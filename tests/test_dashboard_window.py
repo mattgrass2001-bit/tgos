@@ -1271,6 +1271,8 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
         first, second = (next(x for x in g.items if x.advice_headline == app._games.HEADLINE[k]) for k in ("verified", "pending"))
         first.on_this_pc, first.installed_as, first.whole = True, "Heroic", False
         second.on_this_pc, second.played_through = True, "Other Game"
+        third = next(x for x in g.items if x.advice_headline == app._games.OFFLINE_ONLY)
+        third.on_this_pc, third.installed_as = True, "Twice"
         return m
     monkeypatch.setattr(app, "build_model", with_a_library)
     s = screen("--page", "games")
@@ -1278,6 +1280,8 @@ def test_your_own_games_on_the_simple_page(app, screen, measured, monkeypatch):
     mine = {t: x for t, x in there.items() if "(" in t and ": " in t and any(h in t for h in app.simple.HEADLINES.values())}
     (a, first), (b, second) = [(t, x) for t, x in mine.items() if "Heroic" in t or "Other Game" in t]
     assert "Heroic" in a and app._games.NOT_WHOLE in a and a.endswith("Played on TGOS") and sign(app, first) == "pass" and "played through Other Game" in b and sign(app, second) == "fail"
+    part, = [x for t, x in mine.items() if "Twice" in t] or [x for t, x in there.items() if "Twice" in t]
+    assert sign(app, part) == "unknown"                                  # its story mode runs: the group with this name further down has no red cross either
     assert '"Half Name"' in there[app._games.UNSURE].text() and app._games.NOT_LISTED_HELP in there["Not on TGOS's list"].text()[-1] and '"My Game"' in there["Not on TGOS's list"].text()[-1] and "the file x is broken" in there["Couldn't read"].text()
     whole = rows(screen("--view", "advanced", "--page", "games").win.page_content["games"])                    # the same lists in the Advanced view
     assert '"Half Name"' in whole[app._games.UNSURE].text() and '"My Game"' in whole["Not on TGOS's list"].text()[-1]

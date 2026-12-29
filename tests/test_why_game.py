@@ -389,21 +389,40 @@ def test_the_proton_version_that_the_game_ran_with_is_not_advised(pc, ran, named
 
 @pytest.mark.parametrize("app", ["730", "570", "440", "550"])
 @pytest.mark.parametrize("proton, code", [(False, 127), (False, 126), (False, 1), (True, 127), (True, 1), (True, 0)])
-def test_a_game_with_a_linux_version_is_never_sent_to_proton(pc, app, proton, code):
-    """KI-578: Counter-Strike 2 through Proton may cost the account (Bazzite's handbook), and the list knows that these games run on Linux by themselves."""
+def test_a_game_with_a_linux_version_is_not_sent_to_proton(pc, app, proton, code):
+    """KI-578: Counter-Strike 2 through Proton may cost the account (Bazzite's handbook), and the list knows that these games run on Linux by themselves. Whoever plays another one through Proton does that
+    on purpose, and no source says that it is wrong: after a normal end, an error or a full memory the only answer was "Start its Linux version instead"."""
     pc.game(app, "Game V")
     pc.ran(app, lasted=2, code=code, proton=proton)
     f, w, text = explained(pc)
-    assert f.session.native and w.title and not re.search("(?i)(pick|choose|install|try) (a|another|one).{0,20}Proton", text) and "Legacy Runtime" not in text
-    assert (W.NATIVE in text) is proton
-    if proton:                                                      # the first thing it says must not be what can cost the account
-        assert (CS2_BAN if app == "730" else "Start its Linux version instead.") in w.summary and not w.todo.count(CS2_BAN) and w.todo.count(W.NATIVE) == 1
+    another = re.search("(?i)(pick|choose|install|try) (a|another|one).{0,20}Proton", text)
+    assert f.session.native and w.title and "Legacy Runtime" not in text and bool(another) is (proton and app != "730") and w.todo.count(W.NATIVE) == int(proton)
+    if proton and app != "730":
+        assert "tart it again" in text and "game's files" in text and "Linux version" not in w.summary and w.todo[-1] == W.NATIVE
+    elif proton:                                                    # the first thing it says must not be what can cost the account
+        assert CS2_BAN in w.summary and not w.todo.count(CS2_BAN)
         assert "tart it again" not in text and "game's files" not in text and "closed it yourself" not in text and "ignore this" not in text
     else:
         assert CS2_BAN not in text
 
 
+def test_a_linux_game_that_ran_through_proton_gets_the_answer_that_fits(pc):
+    """Its Linux version changes nothing about a full memory, and after an evening that ended in order there is nothing to say of it."""
+    w, _text = told_of("251570", lasted=7000)
+    f = W.Facts(L.Session("steam", "251570", T0, T0 + 7000, exit_code=0, proton=True, native=True), "7 Days to Die", [e for e in ENTRIES if e.get("steam_appid") == 251570], [], checks=a_pc())
+    assert w.cause == "normal" and "Linux version" not in W.in_a_line(f, w)
+    for cause, facts in (("memory", {"memory": W.Full(T0 + 590, "", 0, True), "code": 137}), ("desktop", {"desktop": "Xwayland", "desktop_at": T0 + 598, "code": 1}), ("wake", {"woke": T0 + 590, "code": 1}),
+                         ("vram", {"card_full": T0 + 590, "code": 1}), ("graphics", {"graphics": hung(599, "game.exe"), "code": 1})):
+        w, text = told_of("251570", lasted=600, **facts)
+        assert w.cause == cause and "Linux version" not in text, text
+    w, text = told_of("251570", lasted=2400, code=1)
+    assert w.cause == "error" and "Start it again. If it keeps happening, check the game's files in Steam." in w.summary and w.todo[-1] == W.NATIVE
+    w, text = told_of("251570", lasted=3, code=1, folder_of="another account on this PC")
+    assert w.cause == "account" and w.todo[-1] == W.NATIVE                                       # which needs no such folder
+
+
 CS2_BAN = "Play its Linux version: with Proton, Valve's anti-cheat may ban the account."
+IF_PROTON = "If it ran through Proton, play its Linux version: with Proton, Valve's anti-cheat may ban the account."
 
 
 @pytest.mark.parametrize("cause, facts", [
@@ -411,19 +430,24 @@ CS2_BAN = "Play its Linux version: with Proton, Valve's anti-cheat may ban the a
     ("memory", {"memory": W.Full(T0 + 590, "firefox", 0, False), "code": 1, "lasted": 600}), ("memory", {"memory": W.Full(T0 + 590, "", 0, True), "code": 137, "lasted": 600}), ("crash", {"crash": 11, "lasted": 600}),
     ("crash", {"crash": 11, "lasted": 5}), ("crash", {"crash": 11, "lasted": 600, "leaving": True}), ("crash", {"crash": 11, "around_it": "gamescope"}), ("error", {"code": 1, "lasted": 40}), ("error", {"code": 127, "lasted": 1}),
     ("unknown", {"code": 0, "lasted": 40}), ("unknown", {"code": 0, "lasted": 200, "crashed_before": T0 + 190}), ("wake", {"woke": T0 + 590, "code": 1, "lasted": 600}), ("normal", {"code": 0, "lasted": 70}), ("normal", {"code": 0, "lasted": 7000}),
-    ("vram", {"card_full": T0 + 590, "code": 1, "lasted": 600}), ("error", {"code": 127, "lasted": 1, "wrapped": True}), ("error", {"code": 1, "lasted": 1, "wrapped": True})])
+    ("vram", {"card_full": T0 + 590, "code": 1, "lasted": 600}), ("graphics", {"graphics": "gone", "code": 1, "lasted": 600}), ("error", {"code": 127, "lasted": 1, "wrapped": True}), ("error", {"code": 1, "lasted": 1, "wrapped": True})])
 def test_whatever_ended_counter_strike_2_through_proton_its_linux_version_is_the_answer(cause, facts):
     """KI-578: four causes, and the plain line about a normal end, sent the player back into Proton, and "If you closed it yourself, ignore this" made light of what can cost the account."""
     cs2 = next(e for e in ENTRIES if e["id"] == "counter-strike-2")
     code, lasted, wrapped = facts.pop("code", None), facts.pop("lasted", 30), facts.pop("wrapped", False)
     s = L.Session("steam", "730", T0, T0 + lasted, exit_code=code, native=True, proton=True, wrapped=wrapped)
+    if facts.get("graphics"):
+        facts["graphics"] = hung(5000, "cs2.exe", at=T0 + 590, failed=True)
     f = W.Facts(s, "Counter-Strike 2", [cs2], [], checks=a_pc(), known=[CS2_BAN], **{"signal": facts.pop("crash", 0), **facts})
     w = W.explain(f)
     said = f"{w.title} {w.summary} {' '.join(w.todo)}" if w.title else W.in_a_line(f, w)
     assert w.cause == cause and said.count(CS2_BAN) == 1 and (CS2_BAN in w.summary or not w.title), said
-    assert not re.search(r"(?i)start (it|the game)( again)?\b|closed it yourself|didn't close it|just closing|folder of your own|a Steam library of its own|Proton version", said), said
+    assert not re.search(r"(?i)\bstart (it|the game)( again)?\b|closed it yourself|didn't close it|just closing|folder of your own|a Steam library of its own|Proton version", said), said
     assert not w.title or w.summary.index(CS2_BAN) + len(CS2_BAN + " Click to see more.") <= W.LONGEST_BODY, w.summary                      # a notice shows no more
     assert ("If its Linux version closes too, take out its launch options" in said) is wrapped
+    first = {"graphics": "Restart the PC before you play again.", "drive": "Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam."}.get(cause)
+    assert not first or w.summary.index(first) < w.summary.index(CS2_BAN), w.summary                # nothing starts before that
+    assert "nothing you need to do" not in said
 
 
 def test_a_crash_of_wines_own_server_shows_that_proton_ran(pc):
@@ -501,9 +525,33 @@ def test_a_windows_folder_alone_does_not_say_which_version_ran(pc):
         f = W.gather(s, pc.home, ENTRIES, a_pc(), journal())
         text = " ".join([W.explain(f).summary, *W.explain(f).todo, *W.details(f, W.explain(f))])
         assert (s.proton, s.guessed) == ((True, False) if app == "1245620" else (False, True)), app
-        assert ("Proton version" in text, "Windows games can crash" in text) == (app == "1245620",) * 2, text
-        assert (CS2_BAN in text) is (app == "730") and "Legacy Runtime" not in text
-        assert not W._not_there(s, False) or app == "1245620"
+        assert ("Try another Proton version" in text, "If it runs through Proton, try another version: in Steam" in text, "Windows games can crash" in text) == (app == "1245620", app == "4242424", app != "730"), text
+        assert CS2_BAN not in text and (IF_PROTON in text) is (app == "730") and "Legacy Runtime" not in text
+        assert not W._not_there(f, False) or app == "1245620"
+
+
+def test_a_log_of_easy_anti_cheat_in_the_windows_folder_shows_that_proton_ran(pc):
+    """"No setting on this PC changes that. To play it, use Windows", for a game that has a Linux version: only its Windows version writes there."""
+    pc.game("251570", "7 Days to Die")
+    pc.eac("251570", code=204, words="No anti-cheat module has been found for this game and platform.")
+    s = L.Session("steam", "251570", T0, T0 + 20, by_system=True)
+    f = W.gather(s, pc.home, ENTRIES, a_pc(), journal())
+    w = W.explain(f)
+    assert (s.proton, s.guessed) == (True, False) and w.cause == "refused" and w.summary.endswith("Start its Linux version instead.") and "Windows." not in w.summary, w.summary
+
+
+def test_a_drive_that_is_called_proton_is_not_proton(pc):
+    """The Linux version of Counter-Strike 2, from /var/mnt/proton-games: "with Proton, Valve's anti-cheat may ban the account"."""
+    session = lambda command: L.SteamLog().feed(f"[{stamp(T0)}] AppID 730 adding PID 5 as a tracked process {command}")      # noqa: E731
+    for where, ran in (("/mnt/proton-games/common/Game/game.sh", False), ("/mnt/my/proton games/common/Game/game.sh", False), ("/mnt/x/proton/common/run.sh", False)):
+        log = L.SteamLog()
+        log.feed(f"[{stamp(T0)}] AppID 730 adding PID 5 as a tracked process {(NATIVE_GAME % 730).replace('/x/common/Game/game.sh', where)}")
+        assert log.running["730"].proton is ran and not log.running["730"].ran_proton, where
+    for where, name in (("/x/common/Proton 11.0/proton", "Proton 11.0"), ("'/x/common/Proton - Experimental'/proton", "Proton - Experimental"), ("/mnt/proton-games/common/Proton 9.0 (Beta)/proton", "Proton 9.0 (Beta)"),
+                        (f"/x/{'long' * 30}/proton", "")):
+        log = L.SteamLog()
+        log.feed(f"[{stamp(T0)}] AppID 5 adding PID 5 as a tracked process {(GAME % 5).replace('/x/common/Proton 11.0/proton', where)}")
+        assert log.running["5"].proton and log.running["5"].ran_proton == name, where
 
 
 def test_the_help_page_names_both_tools_of_steam():
@@ -516,12 +564,13 @@ def test_the_help_page_names_both_tools_of_steam():
 def test_easy_anti_cheats_words_about_the_windows_version_of_a_linux_game(code):
     """"To play it, use Windows. Start its Linux version instead." """
     w, text = told_of("251570", code=1, said=[L.Said("Easy Anti-Cheat", False, "Some words.", code)])
-    assert w.cause == "refused" and w.summary.endswith("Start its Linux version instead.") and w.todo[0] == W.NATIVE, text
-    assert not re.search("(?i)windows\\.|linux support|no setting|start the game|small window", f"{w.summary} {' '.join(w.todo)}"), text
+    none, both = code in (204, 206), f"{w.summary} {' '.join(w.todo)}"
+    assert w.cause == "refused" and w.summary.endswith("Start its Linux version instead.") is none and w.todo.count(W.NATIVE) == (code != 505), text          # its server is the same one
+    assert not re.search("(?i)windows\\.|linux support|no setting|small window", both) and ("tart the game" in w.summary) is not none, text
 
 
 def test_the_advice_about_gamescope_stays_for_a_linux_game_that_ran_through_proton():
-    for app, native in (("251570", True), ("377160", False)):
+    for app, native in (("730", True), ("251570", False), ("377160", False)):
         w, text = told_of(app, signal=6, around_it="gamescope")
         assert text.count("Properties > General and look at its launch options") == 1 and (W.NATIVE in w.todo) is native, text
 
@@ -627,6 +676,27 @@ def test_a_windows_folder_of_another_account_is_named(pc, monkeypatch, uid, whos
         text = example("x", "Game X", more.pop("entries", []), **account | more)
         assert says in text and "belongs to root" not in text, text
     assert "belongs to root" in example("x", "Game X", [], missing_runtime="Proton BattlEye Runtime", **account)          # Wine comes before every anti-cheat
+
+
+def test_a_windows_folder_in_another_place_is_not_blamed(pc, monkeypatch):
+    """The second account's way out is a folder of its own (STEAM_COMPAT_DATA_PATH). The one in the library still belongs to the first, and this start didn't use it."""
+    pc.game("377160", "Fallout 4")
+    (pc.root / "steamapps/compatdata/377160/pfx").mkdir(parents=True)
+    monkeypatch.setattr(W.os, "getuid", lambda: 4711)
+    for command, cause in (("", "account"), ("STEAM_COMPAT_DATA_PATH=/home/me/mine ", "error")):
+        monkeypatch.setitem(globals(), "GAME", GAME if not command else GAME.replace('"/x', f'"{command}/x', 1))
+        pc.ran("377160", start=T0 + 5000 * bool(command), lasted=3, code=1)
+        f, w, _text = explained(pc)
+        assert w.cause == cause and f.session.proton, w
+
+
+def test_a_copy_that_is_reported_as_broken_is_said_after_every_end():
+    """Dead by Daylight from Epic's store: the page Games knew that its copy was reported as broken, and the report said to install it again. Ten seconds are too short for the other notes, not for this one."""
+    for lasted in (4, 30):
+        for launcher in ("epic", "steam"):
+            w, text = told_of("dead-by-daylight" if launcher == "epic" else "381210", code=1, lasted=lasted, launcher=launcher)
+            assert w.cause == "error" and ("In September 2024, the copy from the Epic Games Store was reported as broken on Linux. Play the Steam copy." == w.todo[0]) is (launcher == "epic"), text
+    assert "Performance Mode" not in told_of("fortnite", launcher="epic", lasted=4, code=1)[1]
 
 
 def test_the_folder_of_another_library_is_not_blamed(pc, monkeypatch, tmp_path):
@@ -3395,6 +3465,7 @@ def examples() -> str:
         example("The same for a program that was added to Steam by hand", "A game that you added to Steam", [], code=127, lasted=1, app="3000000001"),
         example("Call of Duty, and Proton is missing", "Call of Duty", RICOCHET, code=127, lasted=1),
         example("Counter-Strike 2 through Proton", "Counter-Strike 2", cs2, code=1, lasted=3, native=True, known=W.games.when_it_closes(cs2[0], "steam")),
+        example("7 Days to Die, which has a Linux version, through Proton", "7 Days to Die", [x for x in ENTRIES if x["id"] == "7-days-to-die"], code=1, lasted=2400, native=True),
         example("Counter-Strike 2, and its Linux version couldn't be started", "Counter-Strike 2", cs2, code=127, lasted=1, proton=False, native=True, known=W.games.when_it_closes(cs2[0], "steam")),
         example("A game whose Windows folder belongs to another account", '"Game X"', [], code=1, lasted=3, folder_of="another account on this PC"),
         example("The same, and it belongs to root", '"Game X"', [], code=1, lasted=3, folder_of="root"),
@@ -4034,9 +4105,10 @@ def test_a_notice_whose_first_try_failed_after_a_long_wait_says_when_it_was(monk
 
 
 def test_the_step_that_checks_a_games_files_warns_whoever_uses_mods():
-    for s in (L.Session("steam", "5", T0), L.Session("steam", "5", T0, proton=True)):
-        assert W.MODS in W.again(s)[0] and W.MODS in W.again(s, "If there's no message, ")[0]
-    assert W.MODS not in " ".join(W.again(L.Session("epic", "x", T0), "If there's no message, "))
+    f = lambda *a, **k: W.Facts(L.Session(*a, T0, **k), "", [], [])      # noqa: E731
+    for one in (f("steam", "5"), f("steam", "5", proton=True)):
+        assert W.MODS in W.again(one)[0] and W.MODS in W.again(one, "If there's no message, ")[0]
+    assert W.MODS not in " ".join(W.again(f("epic", "x"), "If there's no message, "))
 
 
 @pytest.mark.parametrize("how", [dict(crash=11), dict(crash=11, leaving=True), dict(code=1), dict(code=127, lasted=1), {}], ids=["a crash", "while closing", "an error", "no start", "no reason"])

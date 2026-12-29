@@ -826,7 +826,7 @@ def test_the_page_games(cases, name, age, sentence):
         head = next(h for h, those in found if any(x.title in (gm.title, f"{gm.title}: {gm.advice_headline}") for x in those))
         x = drawn.get(gm.title) or drawn[f"{gm.title}: {gm.advice_headline}"]
         group = G.group_of(gm.advice_kind, gm.advice_headline)
-        assert head.title.startswith(S.HEADLINES[group]) and head.look == {"verified": "pass", "open": "unknown", "offline": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}[group]
+        assert head.title.startswith(S.HEADLINES[group]) and head.look == {"verified": "pass", "open": "unknown", "offline": "unknown", "pending": "fail", "windows": "fail", "unknown": "unknown"}[group] == S.game_look(gm)
         needs = gm.advice_kind in ("verified", "open") and bool(gm.platform.required)
         asks += needs
         assert not sentence or (sentence in x.text) == needs, (gm.title, x.text)

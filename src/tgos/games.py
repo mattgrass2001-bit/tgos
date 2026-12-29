@@ -1197,10 +1197,10 @@ def list_notes(entry: dict) -> list[tuple[str, str]]:
     return [(clean(n["say"]), clean(str(n.get("store") or ""))) for n in raw if isinstance(n, dict) and isinstance(n.get("say"), str)] if isinstance(raw, list) else []
 
 
-def when_it_closes(entry: dict, store: str) -> list[str]:
-    """Those `notes` of the entry that help after its copy from this store closed or crashed (`on_crash`)."""
+def when_it_closes(entry: dict, store: str, at_start: bool = False) -> list[str]:
+    """Those `notes` of the entry that help after its copy from this store closed or crashed (`on_crash`). `at_start`: only those that count within the first seconds too."""
     raw = entry.get("notes")
-    return [clean(n["say"]) for n in raw if isinstance(n, dict) and n.get("on_crash") is True and isinstance(n.get("say"), str) and n.get("store") in (None, store)] if isinstance(raw, list) else []
+    return [clean(n["say"]) for n in raw if isinstance(n, dict) and n.get("on_crash") in (("at-start",) if at_start else (True, "at-start")) and isinstance(n.get("say"), str) and n.get("store") in (None, store)] if isinstance(raw, list) else []
 
 
 def same_proton(use: str, folder: str) -> bool:

@@ -75,9 +75,9 @@ of 2026-12-24, when 14 more titles came in (E-963, [record](../evidence/games-re
 
 ## At a glance
 
-The title counts come from `data/games/games.yaml`. Five titles use two anti-cheats (Unturned: BattlEye and VAC;
-THE FINALS: Denuvo Anti-Cheat and Anybrain; Squad: EAC and VAC; The First Descendant: EAC and NGS; STALZONE: EAC and its
-own EXENS), so the counts add up to more than 138.
+The title counts come from `data/games/games.yaml`. Six titles use two anti-cheats (Unturned: BattlEye and VAC;
+ARC Raiders and THE FINALS: Denuvo Anti-Cheat and Anybrain; Squad: EAC and VAC; The First Descendant: EAC and NGS;
+STALZONE: EAC and its own EXENS), so the counts add up to more than 138.
 
 | Anti-cheat | Titles in the matrix | Linux path today | Platform evidence it asks for | What TGOS gives today | Main gap, and who must act |
 |---|---|---|---|---|---|
@@ -88,7 +88,7 @@ own EXENS), so the counts add up to more than 138.
 | [EA Javelin](#ea-javelin) | 23 blocked | None. EA is "exploring SteamOS" (Vendor: an undated job listing, reported on 2026-12-07) | Secure Boot, strict TPM 2.0; HVCI and VBS listed but not enforced; VMs and emulation named as threats (Vendor: `EA-1`) | Secure Boot and TPM (PHYSICAL). The EK chain proves a physical TPM (PHYSICAL, Intel PTT) | A Linux client and its requirements (EA) |
 | [Activision RICOCHET](#activision-ricochet) | 4 blocked | None | Kernel driver; TPM 2.0 and Secure Boot checked through Microsoft Azure Attestation (MAA), with an attestation key enrolled by a Windows tool; TPM firmware not on Activision's list; Windows 10 22H2 or later (Vendor: `RIC-1` to `RIC-4`) | TPM quote, event log and EK chain, judged by TGOS's own verifier (PHYSICAL). MAA not used. Activision's listed TPM firmware is only a warning, outside the verdict (UNIT, E-102) | A Linux client and an MAA policy for Linux (Activision). A key-certification path for Linux (Microsoft) |
 | [FACEIT](#faceit) | 1 blocked | None, by design (Vendor) | Boot-start driver; TPM 2.0 and Secure Boot with TPM-signed boot measurements; IOMMU and VBS for some players (Vendor: `FCT-1` to `FCT-5`) | The same boot evidence. A Microsoft-signed shim and a current GRUB, which FACEIT needs on dual-boot PCs (`FCT-4`) | A Linux client (FACEIT). Whether FACEIT on the Windows side of a TGOS PC still passes: not tested (by hand) |
-| [Others with a Linux path](#the-other-anti-cheats) | ACE 7, VAC 6, NetEase Game Security 4, Denuvo Anti-Cheat 3, Anybrain 1, NGS 3, XIGNCODE3 2, HoYoKProtect 2, nProtect GameGuard 1, IronShield 1, Blizzard's own 1, EXENS 1 | Native client or per-title Proton runtime; ACE only on Valve's SteamOS in the titles seen | None published for Linux. On Windows Delta Force (ACE) and Dark and Darker (IronShield) ask for Secure Boot and TPM 2.0 (Vendor: `DF-1`; [matrix](game-compatibility-matrix.md#where-a-publisher-names-secure-boot-tpm-or-attestation)) | Proton's preconditions hold in Protected Gaming Mode (VIRTUAL, software rendering) | A whole match (by hand); ACE and NGS titles that are closed to TGOS: their publishers |
+| [Others with a Linux path](#the-other-anti-cheats) | ACE 7, VAC 6, NetEase Game Security 4, Denuvo Anti-Cheat 3, Anybrain 2, NGS 3, XIGNCODE3 2, HoYoKProtect 2, nProtect GameGuard 1, IronShield 1, Blizzard's own 1, EXENS 1 | Native client or per-title Proton runtime; ACE only on Valve's SteamOS in the titles seen | None published for Linux. On Windows Delta Force (ACE) and Dark and Darker (IronShield) ask for Secure Boot and TPM 2.0 (Vendor: `DF-1`; [matrix](game-compatibility-matrix.md#where-a-publisher-names-secure-boot-tpm-or-attestation)) | Proton's preconditions hold in Protected Gaming Mode (VIRTUAL, software rendering) | A whole match (by hand); ACE and NGS titles that are closed to TGOS: their publishers |
 | [Others without one](#the-other-anti-cheats) | KSS 1, Hyperion 1, Elytra 1 | None | Windows kernel drivers | The same boot evidence | The vendor |
 
 ## Easy Anti-Cheat Linux v2

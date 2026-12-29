@@ -61,7 +61,7 @@
 # `blocker` has the source: the publisher's words, or a dated report of a run.
 # `notes` (optional): what a player has to know besides the status, such as a closed part of an open title. Each: say (one sentence, shown word for word), by (who says so,
 # with their words), date (of the statement; the day it was read if the page has none), source (http(s)), and store (one of the launchers below, or steam) if it is about the copy from that store only.
-# With on_crash: true, `tgos why` says it too after the game crashed or closed without a reason.
+# With on_crash: true, `tgos why` says it too after the game crashed or closed without a reason, but not when it was gone within ten seconds. With on_crash: at-start it says it then too.
 # `proton` (optional, for a title on Steam that runs through Proton): use (the one of Valve's own Proton versions that Valve chose for the title), by, date (of Valve's test or of the statement), source. Never another
 # maker's Proton: some claim to be SteamOS (D-150).
 # `aliases` (optional): other names that players use ("GTA V", "CS2"), for `tgos games --find`. One name belongs to one title.
@@ -118,7 +118,7 @@ games:
         by: "Epic Games: 'Tournaments have special integrity requirements that are not yet supported'"
         date: 2026-12-02
         source: "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
-      - say: "Epic is looking into crashes and freezes of Performance Mode on Linux. If you use it, try DirectX 12 as the rendering mode."
+      - say: "Epic is looking into crashes and freezes of Performance Mode on Linux. The rendering mode DirectX 12 doesn't use it."
         on_crash: true
         by: "Epic Games' help page (no date, read on this day): 'We're investigating an issue with Performance Mode on Linux causing Fortnite to crash'"
         date: 2026-12-24
@@ -199,8 +199,9 @@ games:
     status: platform_requirements_satisfied
     blocker: "Linux path: EAC enabled for Proton by the publisher; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). In September 2026 the publisher tried Denuvo Anti-Cheat for two weeks on Steam and wrote 'Compatibility with Steam Deck and Proton has been tested and will continue to be supported'; the trial ended on 2026-09-15. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-09-01) 'Supported', with the note 'Epic Games Store is broken on Linux. Steam Recommended.' No newer report about Epic's copy was found."
     notes:
-      - say: "The copy from the Epic Games Store was last reported as broken on Linux: play the Steam copy."
+      - say: "In September 2024, the copy from the Epic Games Store was reported as broken on Linux. Play the Steam copy."
         store: epic
+        on_crash: at-start
         by: "AreWeAntiCheatYet: 'Epic Games Store is broken on Linux. Steam Recommended.'"
         date: 2024-09-01
         source: "https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/master/games.json"
@@ -2090,6 +2091,7 @@ games:
   - id: madden-nfl-27
     title: "EA SPORTS Madden NFL 27"
     other_names: ["Madden NFL 27"]
+    aliases: ["Madden 27"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
     profile: null
@@ -2258,6 +2260,7 @@ games:
   - id: madden-nfl-24
     title: "EA SPORTS Madden NFL 24"
     other_names: ["Madden NFL 24"]
+    aliases: ["Madden 24"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
     launcher_ids: {epic_namespace: ["0460f46401ae4bdcadbc931d30028015"]}
@@ -2278,6 +2281,7 @@ games:
   - id: madden-nfl-25
     title: "EA SPORTS Madden NFL 25"
     other_names: ["Madden NFL 25"]
+    aliases: ["Madden 25"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
     launcher_ids: {epic_namespace: ["333cce509c6b413c852e5177f19f8e84"]}
@@ -2298,6 +2302,7 @@ games:
   - id: madden-nfl-26
     title: "EA SPORTS Madden NFL 26"
     other_names: ["Madden NFL 26"]
+    aliases: ["Madden 26"]
     publisher: "Electronic Arts"
     anti_cheat: [javelin]
     launcher_ids: {epic_namespace: ["321462eacf93417e8f22ff506e62792c"]}

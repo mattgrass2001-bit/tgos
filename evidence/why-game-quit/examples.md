@@ -773,6 +773,33 @@ Details
   Measured at 04:48 on 2026-12-16.
 ```
 
+## 7 Days to Die, which has a Linux version, through Proton
+
+Reason from: recorded. Saved, no notice.
+
+```
+7 Days to Die closed after 40 minutes with an error (code 1)
+============================================================
+2026-12-16 05:43
+
+Start it again. If it keeps happening, check the game's files in Steam. If you closed it yourself, nothing's wrong.
+
+What you can do
+---------------
+  How to check the game's files: in Steam, open the game's Properties > Installed Files and pick Verify integrity. If you use mods, switch them off first: they're often the reason, and this check can remove them.
+  Still no luck? Try another Proton version: in Steam, open the game's Properties > Compatibility.
+  This game has a Linux version. To play that one, open the game's Properties > Compatibility in Steam and turn off "Force the use of a specific Steam Play compatibility tool".
+
+Details
+-------
+  Windows games can crash without leaving a record.
+  It ran from 05:03:44 to 05:43:44.
+  Easy Anti-Cheat left no message for this start.
+  These are TGOS's own security checks of this PC, not the game's.
+  (15 lines: Passed)
+  Measured at 04:48 on 2026-12-16.
+```
+
 ## Counter-Strike 2, and its Linux version couldn't be started
 
 Reason from: recorded. Saved, with a notice.
@@ -873,7 +900,7 @@ Fortnite closed after 5 minutes: the graphics card stopped responding
 
 What you can do
 ---------------
-  Epic is looking into crashes and freezes of Performance Mode on Linux. If you use it, try DirectX 12 as the rendering mode.
+  Epic is looking into crashes and freezes of Performance Mode on Linux. The rendering mode DirectX 12 doesn't use it.
   If it keeps happening: turn off ray tracing and frame generation in the game, undo any overclock or undervolt, and check that the card doesn't run hot. A memory profile (XMP or EXPO) can be the cause too. You can turn it off in the BIOS settings. If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
   If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
 
