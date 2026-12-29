@@ -5517,7 +5517,7 @@ def unread_sockets(lines: list[str], shown: str, read: set[str]) -> list[str]:
         about = [line.partition("=")[::2] for line in unit.splitlines()]
         name = re.sub(r"@.*\.", "@.", dict(about).get("Id", ""))
         units |= {value.rsplit(" (", 1)[0]: name for key, value in about if key == "Listen"}
-    found = [re.sub(r"^@\d+ ", "@N ", line.split(" ", 1)[1]) for line in lines]
+    found = [re.sub(r"^@\d+ ", "@N ", line.split(" ", 1)[1]).replace("(udev-worker) (workers), systemd-udevd (udev)", "systemd-udevd (udev)") for line in lines]      # udev's helpers have it too while they work
     return [line for line in found if units.get(line.split(" ")[0]) not in read and line not in MADE_BY_ROOT]
 
 
