@@ -141,6 +141,8 @@ def test_a_held_pc_reads_as_a_sentence():
     assert said(ref + "tgos:0.1.8") == "This PC is on hold: it stays on version 0.1.8 of the desktop image. To get updates again, run `ujust tgos-updates` in Terminal."
     assert said(ref + f"tgos-dev@{BAD}") == \
         "This PC is on hold: it stays on one developer build of the desktop image, bbbbbbbbbbbb. To get updates again, run `ujust tgos-updates dev` in Terminal."
+    assert said(ref + "tgos-nvidia-dev:g0123abc") == \
+        "This PC is on hold: it stays on one developer build of the NVIDIA image, g0123abc. To get updates again, run `ujust tgos-updates dev` in Terminal."
     assert said("ostree-unverified-registry:ghcr.io/mattgrass2001-bit/tgos:0.1.8").startswith(
         "This PC is on hold: it stays on version 0.1.8 of the desktop image WITHOUT a check of TGOS's signature (")
     assert seen(follows=None).follows == ""

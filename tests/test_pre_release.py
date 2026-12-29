@@ -1,16 +1,18 @@
 """A developer build has the number of the version it leads up to and is called its pre-release (D-425). UNIT: the real branding.py on an os-release like Bazzite's; the lab's test of the way
-from a tested version to a developer build and back runs in a VM (E-845)."""
+from a tested version to a developer build and back runs in a VM (E-845), and here against a played PC (fake_developer_pc.py)."""
 from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+from fake_developer_pc import DeveloperPc
 from tgos import bootentries
 
 REPO = Path(__file__).resolve().parents[1]
@@ -80,3 +82,16 @@ def test_the_lab_asks_githubs_registry_and_judges_the_way_back():
     back = test[test.index('step "back: $OLD chosen'):]
     assert test.index("sudo ostree admin pin 0") < test.index("sudo ujust tgos-updates dev 2>&1") and "python3 -I /var/tmp/load-dev-build.py --digest ${1:-$DIGEST} --hold 2>&1; echo rc" in test and "kill -TERM $p" in test and back.count('healthy "$s"') == 4 and "$OLD runs again, starts next" in back
     assert test.rstrip().endswith('| tee -a "$OUT"') and 'RESULT: FAIL" | tee -a "$OUT"; exit 1' in test
+
+
+@pytest.mark.skipif(sys.platform != "linux" or shutil.which("jq") is None, reason="needs Linux and jq")
+@pytest.mark.parametrize("keys, breaks, failed", [
+    ("first", "", []), ("new", "", []), ("new", "takes", ["ujust tgos-updates ends with an error"]), ("new", "network", ["is refused because of its signature"]),
+    ("new", "loads", ["that is so: the same versions"]), ("new", "unpins", ["that is so: the same versions"])])
+def test_the_lab_judges_the_way_back_of_a_build_with_new_update_keys(tmp_path, keys, breaks, failed):
+    """The whole script and the real recipe against a played PC. A build with new keys refuses 0.1.10 until a tested version has them (D-425): that refusal, for that reason and without any change, is the good end."""
+    rc, out = DeveloperPc(tmp_path, keys, breaks).run()
+    assert rc == bool(failed) and out.rstrip().splitlines()[-1].startswith("RESULT: FAIL" if failed else "RESULT: PASS"), out
+    wrong = [line for line in out.splitlines() if line.startswith("+++ FAILED")]
+    assert all(any(f in line for line in wrong) for f in failed) and bool(wrong) is bool(failed), out
+    assert ("chosen: the entry of ostree:1" in out) is (keys == "new"), out

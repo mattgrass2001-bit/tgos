@@ -299,6 +299,12 @@ tgos-updates WHAT="":
             allowed $rc
             echo "Nothing changed. The message above says why. Usual reasons: no internet connection; \"unauthorized\" or \"manifest unknown\""
             echo "(this version isn't published, or not anymore); a signature that TGOS's rule refuses."
+            # A developer build with the new update keys refuses the tested version until the first one that is signed with them is out (docs/update-keys.md). Only a source with
+            # those keys names one for the developer builds (D-360): a build with the earlier keys takes that version, so its problem is another one.
+            if [[ $was == dev && $channel == tested ]] && jq -e '.dev.keys[0]' "$data" >/dev/null; then
+                echo "If it says \"signature verification failed\", this build has newer update keys than the tested version. Restart the PC, choose the tested version"
+                echo "in the boot menu (the line without \"pre-release\") and run 'ujust tgos-updates' there. No such line? Run this again when TGOS $(jq -r .tgos_version "$info") is out."
+            fi
             exit "$rc"
         }
         loaded=$(rpm-ostree status --json | jq -r '.deployments[0].staged == true')

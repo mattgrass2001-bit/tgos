@@ -715,7 +715,7 @@ ASKED = "Without hold, the next start would run "
     ("", "desktop", ON_DEV, "", 0, SWITCH + "tgos:stable", [], [DEV_ASKS, "stays on"]),
     ("", "nvidia-open", [dep(V7, "tgos-nvidia-dev@" + DIGEST, booted=True, digest=DIGEST)], "", 0, SWITCH + "tgos-nvidia:stable", [], []),
 ])
-def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, tool="works"):
+def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, tool="works", source=REPO / "data/update-source.json"):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
     "hold" keeps the running version, and the next restart removes the others that are not pinned: if another version goes, the helper names it and asks (second to fourth
     review). When the running version already follows the address, `bootc switch` changes nothing; then the helper puts the running entry first (third review, HOLD-NOOP).
@@ -727,7 +727,7 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     (tmp_path / "after.json").write_text(json.dumps({"deployments": after, "transaction": None}))
     loaded = [{"version": "loaded", "checksum": "loaded", "booted": False, "staged": True}] + [d for d in deployments if not d["staged"]]    # what `bootc switch` leaves
     (tmp_path / "loaded.json").write_text(json.dumps({"deployments": loaded, "transaction": None}))
-    for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{REPO}/data/update-source.json'")):
+    for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{source}'")):
         assert body.count(a) == 1
         body = body.replace(a, b)
     (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
@@ -806,6 +806,31 @@ def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
     if tool == "refuses":
         says, never = never, says
     test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None, [says], [*done, never], tool=tool)
+
+
+@linux
+@pytest.mark.parametrize("new_keys, word, deployments, told", [
+    (True, "", ON_DEV, True), (True, "", [dep(V7, "tgos-dev:g0123abc", booted=True, digest=DIGEST)], True), (False, "", ON_DEV, False),
+    (True, "dev", ON_DEV, False), (True, "nvidia", ON_DEV, False), (True, "", NORMAL, False)])
+def test_a_developer_build_with_the_new_keys_names_the_way_back(tmp_path, new_keys, word, deployments, told):
+    """It refuses the tested version until one is signed with its keys (D-425), and the boot menu is the way back. A PC with the earlier keys, or on its way to another address, has another problem: it must not
+    read that."""
+    source = json.loads((REPO / "data/update-source.json").read_text())
+    source["dev"].pop("keys", None)
+    if new_keys:
+        source["dev"]["keys"] = ["/etc/pki/containers/tgos-dev.pub"]
+    (tmp_path / "source.json").write_text(json.dumps(source))
+    way = ['If it says "signature verification failed", this build has newer update keys', "in the boot menu (the line without \"pre-release\")", "Run this again when TGOS 0.1.6 is out."]
+    always = ["Nothing changed. The message above says why."]
+    test_the_helper_for_updates(tmp_path, word, "desktop", deployments, "", 1, None, always + way * told, [] if told else way, tool="refuses", source=tmp_path / "source.json")
+
+
+def test_the_guide_says_when_a_developer_build_refuses_the_way_back():
+    tested = json.loads(ti.FILE.read_text())
+    part = next(p for p in (REPO / "docs/install-and-recovery.md").read_text().split("\n\n") if p.startswith("- **Developer builds**"))
+    if all(v["keys"] == tested["0.1.10"]["keys"] for v in tested.values()):                                         # until a tested version has the new keys
+        assert re.search(r'Until version 0\.9\.0 is out, a developer build with the \[new update keys\]\(update-keys\.md\) refuses `ujust tgos-updates` \("signature"\)', part)
+        assert "go back through the boot menu" in part and part.index("Until version 0.9.0") < part.index("`sudo ostree admin pin 0`")
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------

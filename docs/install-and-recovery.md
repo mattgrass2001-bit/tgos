@@ -655,7 +655,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   first ([log](../evidence/M4/0.1.7/helper.txt), scenario dev); with 0.1.6, run
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest` once and restart. The daily
   updater then loads each new build. `ujust tgos-updates` brings the tested versions back, and `ujust tgos-updates hold`
-  keeps the developer build you run. In a tested version that you start from the boot menu, for example because a developer
+  keeps the developer build you run. Until version 0.9.0 is out, a developer build with the [new update keys](update-keys.md) refuses `ujust tgos-updates` ("signature"),
+  because the tested version is signed with the earlier ones: pin the tested version before you go to the developer builds (the command is below), and go back through the boot menu.
+  In a tested version that you start from the boot menu, for example because a developer
   build does not start properly, the plain `ujust tgos-updates` makes that version the next start (scenario devplain of the
   same log). On 0.1.6 it does nothing there (an issue of 0.1.6, §8): run `ujust tgos-updates hold` there, answer yes,
   restart, and then run `ujust tgos-updates`. A developer build is a **pre-release** of the next version: from 0.9 on the boot menu calls it `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)`, and the page Updates says the same with the

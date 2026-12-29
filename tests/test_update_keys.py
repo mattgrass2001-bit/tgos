@@ -2040,13 +2040,26 @@ def test_every_key_that_the_image_ships_exists_on_the_sticks():
     assert {f.name for f in (FILES / uk.PKI).iterdir() if "tgos" in f.name} <= set(nk.FILES.values())
 
 
-def test_the_signatures_in_the_repository_are_good_for_every_pc():
-    tested = json.loads((REPO / "release/tested-images.json").read_text())
-    for f in sorted((REPO / "release/signatures").glob("*.json")):
-        doc, version = json.loads(f.read_text()), f.stem
-        assert doc["version"] == version and version in tested, f
-        for name in ti.NAMES:
-            made = at.signatures(doc, name, tested[version][name])
-            for versions, keys in ti.pcs(tested, version):
-                public = ["".join(base64.b64decode(k).decode().splitlines()[1:3]) for k in keys]
-                assert any(uk.good(p, text, s) for p in public for text, s in made) or set(versions) <= {*doc["leaves_behind"], *doc["github_signs_for"]}, (f, name, versions)
+def test_the_signatures_in_the_repository_are_good_for_every_pc(tmp_path):
+    def judge(repo):
+        tested = json.loads((repo / "release/tested-images.json").read_text())
+        for f in sorted((repo / "release/signatures").glob("*.json")):
+            doc, version = json.loads(f.read_text()), f.stem
+            assert doc["version"] == version, f
+            if version not in tested:       # step 3 of "Publishing a version" (docs/build-and-test.md) puts this file on `dev`, and the version's entry in the list comes there with the tag, in step 8
+                continue
+            for name in ti.NAMES:
+                made = at.signatures(doc, name, tested[version][name])
+                for versions, keys in ti.pcs(tested, version):
+                    public = ["".join(base64.b64decode(k).decode().splitlines()[1:3]) for k in keys]
+                    assert any(uk.good(p, text, s) for p in public for text, s in made) or set(versions) <= {*doc["leaves_behind"], *doc["github_signs_for"]}, (f, name, versions)
+    judge(REPO)
+    (tmp_path / "release/signatures").mkdir(parents=True)
+    listed = {v: {"tgos": A, "tgos-nvidia": A, "keys": [base64.b64encode(uk.pem(uk.FIRST["first-main"])).decode()]} for v in ("0.1.10", "0.9.0")}
+    file = lambda version: (tmp_path / f"release/signatures/{version}.json").write_text(json.dumps(signed_by_hand(version, leaves_behind=[], github_signs_for=[])))
+    file("0.9.0")
+    (tmp_path / "release/tested-images.json").write_text(json.dumps({"0.1.10": listed["0.1.10"]}))
+    judge(tmp_path)                                                                                                 # between step 3 and step 8
+    (tmp_path / "release/tested-images.json").write_text(json.dumps(listed))
+    with pytest.raises(AssertionError, match=r"0\.9\.0\.json"):                                                     # from step 8 on a wrong signature is found
+        judge(tmp_path)
