@@ -244,6 +244,14 @@ def test_the_button_that_matters_stands_at_the_far_right():
     assert flow.index("suspendJob") < flow.index("killJob"), "Cancel is at the left"
 
 
+def test_answers_that_do_not_fit_beside_each_other_stand_below_each_other():
+    """KDE's question about a Bluetooth device has three long ones: the last one stood alone in a second line (E-1100)."""
+    flow = re.search(r"\n    Flow \{.*?\n    \}\n", text("Answers.qml"), re.S)[0]
+    assert "sum + it.implicitWidth + spacing, -spacing) > width" in flow
+    assert "width: parent?.stacked ? parent.width : Math.min(implicitWidth" in text("Answers.qml")
+    assert not re.search(r"\bvisible: (?!answers\.offers)", flow), "a hidden line would count nobody"
+
+
 def test_beside_the_pointer_stands_the_date_and_only_what_somebody_asked_for():
     main = (CLOCK / "contents/ui/main.qml").read_text()
     assert "toolTipMainText: clock.dateTime.toLocaleDateString(Qt.locale(), Locale.LongFormat)" in main

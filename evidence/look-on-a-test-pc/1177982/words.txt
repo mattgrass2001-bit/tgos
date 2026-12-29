@@ -1,0 +1,224 @@
+==> evidence/edge-cases-1.0/vm/a-program-that-crashes.txt <==
+a-program-that-crashes: cases D-405. VIRTUAL. 2026-12-28 23:30:48Z, seed 1798499786, 8ce597010ad0de5e3018e9026a8fb8e014dc39f5, as installed
+the PC runs sha256:fdb7d33125b1c535fdef06b12f5c9df2679c99bc4224c0a0ae12855f43291783: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g1177982 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the watcher runs
+picture: a-program-crashed.png
++++ ok: the system has 1 record of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service']
+1000 lab-tool signal 11 code 1 app-lab\x2dtool\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service
++++ ok: one message on the screen tells of it, 213 points high: ['TGOS: "Lab Tool crashes" crashed']
++++ ok: the same program crashes a second time: no message from anybody
++++ ok: the system has 2 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service']
++++ ok: the system has 1 record of a crash of kwrite: ['1000 kwrite signal 11 code 0 app-org.kde.kwrite@182ade5a7ae24ef69927cfb62ce25bf1.service']
+1000 kwrite signal 11 code 0 app-org.kde.kwrite@182ade5a7ae24ef69927cfb62ce25bf1.service
++++ ok: KDE's editor crashes, and one message tells of it: ['TGOS: Text Editor crashed']
++++ ok: a program from a Flatpak crashes and is started again at once, and one message tells of it: ['TGOS: "Lab Flatpak" crashed']
++++ ok: it runs again
++++ ok: the system has 3 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope']
+1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope
++++ ok: a part of a program crashes, and the rest goes on: no message from anybody
++++ ok: the system has 4 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@56c6bac477c0449382648fb17037d94f.service']
+1000 lab-tool signal 11 code 1 app-lab\x2dtool\x2dpart@56c6bac477c0449382648fb17037d94f.service
++++ ok: the rest of it still runs
++++ ok: a program had finished and crashes while it cleans up: no message from anybody
++++ ok: the system has 5 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@56c6bac477c0449382648fb17037d94f.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@94b67709adcb4ffd9e5fc2c3511d486f.service']
+1000 lab-tool signal 6 code -6 app-lab\x2dtool\x2dleaves@94b67709adcb4ffd9e5fc2c3511d486f.service
++++ ok: a program is ended from outside, as KDE does with one that does not respond: no message from anybody
++++ ok: the system has 6 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@56c6bac477c0449382648fb17037d94f.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@94b67709adcb4ffd9e5fc2c3511d486f.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@92d93e03d068424589b99df43dd511d1.service']
++++ ok: the record shows that another program sent the signal: 1000 lab-tool signal 6 code 0 app-lab\x2dtool\x2dwaits@92d93e03d068424589b99df43dd511d1.service
++++ ok: the system closes a program that does not close by itself: no message from anybody
++++ ok: the system has 7 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@56c6bac477c0449382648fb17037d94f.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@94b67709adcb4ffd9e5fc2c3511d486f.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@92d93e03d068424589b99df43dd511d1.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dslow@9fe2a9c4a2f5407697c9b8427d6897c2.service']
+1000 lab-tool signal 6 code 0 app-lab\x2dtool\x2dslow@9fe2a9c4a2f5407697c9b8427d6897c2.service
++++ ok: a program that runs in the background crashes: no message from anybody
++++ ok: the system has 8 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@56c6bac477c0449382648fb17037d94f.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@94b67709adcb4ffd9e5fc2c3511d486f.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@92d93e03d068424589b99df43dd511d1.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dslow@9fe2a9c4a2f5407697c9b8427d6897c2.service', '1000 lab-tool signal 11 code 1 lab-behind.service']
++++ ok: a program of another account crashes: no message from anybody
++++ ok: the system has 9 records of a crash of lab-tool: ['1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@c08e9eb9624b496baa94f059ee6276de.service', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dcrashes@135aa09e282c4bd9a591dd72d1f3fe10.service', '1000 lab-tool signal 11 code 1 app-flatpak-org.tgos.Lab-111.scope', '1000 lab-tool signal 11 code 1 app-lab\\x2dtool\\x2dpart@56c6bac477c0449382648fb17037d94f.service', '1000 lab-tool signal 6 code -6 app-lab\\x2dtool\\x2dleaves@94b67709adcb4ffd9e5fc2c3511d486f.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dwaits@92d93e03d068424589b99df43dd511d1.service', '1000 lab-tool signal 6 code 0 app-lab\\x2dtool\\x2dslow@9fe2a9c4a2f5407697c9b8427d6897c2.service', '1000 lab-tool signal 11 code 1 lab-behind.service', '1001 lab-tool signal 11 code 1 app-lab-second.service']
+==> what the checks wrote <==
+"Lab Tool crashes" crashed
+==========================
+2026-12-28 23:32
+It hit an error at 23:32 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  23:32:34: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 3029 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"Lab Tool crashes" crashed again
+================================
+2026-12-28 23:32
+It hit an error at 23:32 and had to stop. That's the second time in a day. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  23:32:54: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 3276 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+Such a crash was told not long ago, so there's no notice this time.
+Text Editor crashed
+===================
+2026-12-28 23:33
+It hit an error at 23:33 and had to stop. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  23:33:51: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "/usr/bin/kwrite".
+  The crash was in "kwrite".
+  The technical record: run coredumpctl info 3572 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"Lab Flatpak" crashed
+=====================
+2026-12-28 23:34
+It hit an error at 23:34 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  23:34:37: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 3776 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"lab-tool" crashed (signal 11), and nobody is told: the rest of its program goes on.
+Nothing to tell.
+"Lab Tool leaves" crashed while closing
+=======================================
+2026-12-28 23:36
+It had already finished when it hit an error at 23:36, so there's nothing you need to do. If it closed while you were using it, start it again. If it keeps happening, look for an update of it.
+What you can do
+---------------
+  To report it to the people who make the program, send them what's under Details.
+Details
+-------
+  23:36:25: the system recorded its crash (signal 6: the program gave up by itself).
+  The file that crashed: "~/Games/lab-tool".
+  The crash was in "lab-tool".
+  The technical record: run coredumpctl info 4280 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
+"lab-tool" crashed (signal 6), and nobody is told: it was ended from outside: it did not respond, or was slow to close.
+Nothing to tell.
+"lab-tool" crashed (signal 6), and nobody is told: it was ended from outside: it did not respond, or was slow to close.
+Nothing to tell.
+"lab-tool" crashed (signal 11), and nobody is told: it ran in the background, in a terminal or in a container.
+Nothing to tell.
+picture: crashed-programs-on-the-page-problems.png
++++ ok: the dashboard is open on the page Problems
++++ ok: the page Problems has the crashes of this person's programs, the newest first: ['"Lab Tool leaves" crashed while closing', '"Lab Flatpak" crashed', 'Text Editor crashed', '"Lab Tool crashes" crashed again', '"Lab Tool crashes" crashed']
+==> tgos why kwrite <==
+Text Editor crashed
+===================
+2026-12-28 23:33
+
+It hit an error at 23:33 and had to stop. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
+
+What you can do
+---------------
+  If it began with an update of TGOS, the Updates page of TGOS Security says whether this PC can go back.
+  To report it to the people who make the program, send them what's under Details.
+
+Details
+-------
+  23:33:51: the system recorded its crash (signal 11: the program used a wrong memory address).
+  The file that crashed: "/usr/bin/kwrite".
+  The crash was in "kwrite".
+  The technical record: run coredumpctl info 3572 in Terminal. It also has your account's name and what the program was started with, so read it before you send it to anyone.
++++ ok: no report holds a program's command line: none
++++ ok: the desktop is open
++++ ok: after a restart nothing of it is told again: []
+picture: crashed-programs-after-a-restart.png
++++ ok: the dashboard is open on the page Problems
++++ ok: and the page Problems still has all of it
++++ ok: tgos status: exit 3
+RESULT: PASS (33 checks passed, 0 failed)
+
+==> evidence/edge-cases-1.0/vm/typing-japanese-korean-and-chinese.txt <==
+typing-japanese-korean-and-chinese: cases D-532. VIRTUAL. 2026-12-28 23:17:05Z, seed 1798499786, 8ce597010ad0de5e3018e9026a8fb8e014dc39f5, as installed
+the PC runs sha256:fdb7d33125b1c535fdef06b12f5c9df2679c99bc4224c0a0ae12855f43291783: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g1177982 on Bazzite Stable (F45.20261221)
+Acme-Setup-1.2.exe
+EpicInstaller-18.6.0.msi
+clip.mp4
+letter.pdf
+notes.txt
+photo.jpg
+report.docx
+song.flac
+tool_1.0_amd64.deb
++++ ok: ja_JP.UTF-8: the desktop is open
++++ ok: an account from before opens its videos with the program that it had
++++ ok: and nobody brings it a browser
+/usr/share/applications/org.freedesktop.IBus.Panel.Wayland.Gtk3.desktop
+2472 /usr/libexec/ibus-ui-gtk3 --enable-wayland-im --exec-daemon --daemon-args --xim --panel disable
+2587 ibus-daemon --xim --panel disable
+3016 /usr/libexec/ibus-dconf
+3017 /usr/libexec/ibus-extension-gtk3
+3022 /usr/libexec/ibus-x11 --kill-daemon
+3027 /usr/libexec/ibus-portal
+3043 /usr/libexec/ibus-engine-simple
+
+(process:3397): IBUS-CRITICAL **: 23:19:47.404: ibus_bus_get_global_engine: assertion 'IBUS_IS_BUS (bus)' failed
+No engine is set.
+['xkb:us::eng', 'anthy']
+LANG=ja_JP.UTF-8
+XMODIFIERS=@im=ibus
+picture: typing-ja-0.png
+typed at once: 'nihonn'
+picture: typing-ja-switched-1.png
+picture: typing-ja-1.png
++++ ok: ja_JP.UTF-8: a word in it can be typed: 'nihonn\n日本'
++++ ok: ko_KR.UTF-8: the desktop is open
+/usr/share/applications/org.freedesktop.IBus.Panel.Wayland.Gtk3.desktop
+2416 /usr/libexec/ibus-ui-gtk3 --enable-wayland-im --exec-daemon --daemon-args --xim --panel disable
+2523 ibus-daemon --xim --panel disable
+2537 /usr/libexec/ibus-dconf
+2539 /usr/libexec/ibus-extension-gtk3
+2544 /usr/libexec/ibus-x11 --kill-daemon
+2734 /usr/libexec/ibus-portal
+3028 /usr/libexec/ibus-engine-simple
+
+(process:3064): IBUS-CRITICAL **: 23:24:24.624: ibus_bus_get_global_engine: assertion 'IBUS_IS_BUS (bus)' failed
+No engine is set.
+['xkb:us::eng', 'anthy']
+LANG=ja_JP.UTF-8
+XMODIFIERS=@im=ibus
+picture: typing-ko-0.png
+typed at once: 'gksrmf'
+picture: typing-ko-switched-1.png
+picture: typing-ko-1.png
+picture: typing-ko-switched-2.png
+picture: typing-ko-2.png
+picture: typing-ko-switched-3.png
+picture: typing-ko-3.png
++++ FAILED: ko_KR.UTF-8: a word in it can be typed: 'gksrmfgksrmf\ngksrmfgksrmf'
++++ ok: zh_CN.UTF-8: the desktop is open
+/usr/share/applications/org.freedesktop.IBus.Panel.Wayland.Gtk3.desktop
+2390 /usr/libexec/ibus-ui-gtk3 --enable-wayland-im --exec-daemon --daemon-args --xim --panel disable
+2473 ibus-daemon --xim --panel disable
+2832 /usr/libexec/ibus-dconf
+2833 /usr/libexec/ibus-extension-gtk3
+2838 /usr/libexec/ibus-x11 --kill-daemon
+2851 /usr/libexec/ibus-portal
+2858 /usr/libexec/ibus-engine-simple
+
+(process:3008): IBUS-CRITICAL **: 23:29:36.213: ibus_bus_get_global_engine: assertion 'IBUS_IS_BUS (bus)' failed
+No engine is set.
+['xkb:us::eng', 'anthy']
+LANG=ja_JP.UTF-8
+XMODIFIERS=@im=ibus
+picture: typing-zh-0.png
+typed at once: 'nihao'
+picture: typing-zh-switched-1.png
+picture: typing-zh-1.png
+picture: typing-zh-switched-2.png
+picture: typing-zh-2.png
+picture: typing-zh-switched-3.png
+picture: typing-zh-3.png
++++ FAILED: zh_CN.UTF-8: a word in it can be typed: 'nihao\nに蠔nihao\nに蠔'
+RESULT: FAIL (6 checks passed, 2 failed)

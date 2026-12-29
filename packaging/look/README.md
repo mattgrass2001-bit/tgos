@@ -29,6 +29,7 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
 | The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
 | Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
+| Adding a Bluetooth device, in the place of KDE's wizard | `files/usr/libexec/tgos/add-bluetooth-device`, and `files/usr/bin/bluedevil-wizard` and `org.kde.bluedevilwizard.desktop` that lead to it | by hand |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-first-sign-in.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
 | The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
@@ -115,7 +116,7 @@ ours, every program and the desktop draw with Breeze.
 
 | Part | What it is |
 |---|---|
-| `patches/0001-tgos.patch` | our changes to `kstyle` of Breeze. The measures are in `breezemetrics.h`. What a program gets beside its drawing (the order of the save window, the space around pages with tabs, names in titles) is in `tgosadapt.cpp` |
+| `patches/0001-tgos.patch` | our changes to `kstyle` of Breeze. The measures are in `breezemetrics.h`. What a program gets beside its drawing (the order of the save window, the space around pages with tabs, names in titles, plain words in the window for the password of a Wi-Fi or a VPN) is in `tgosadapt.cpp` |
 | `qml/base.patch` | our changes to QML files that the base has as files: controls, Kirigami, the pages of Settings |
 | `qml/whole/` | changed files that the base has only inside a program: Colors and the first page of Settings, the desktop portal's questions, the question for the administrator's password |
 
@@ -260,7 +261,7 @@ The tray, the clipboard and the rest are built like the notices (D-516): KDE's p
 | On-screen keyboard | files in the modules `org.kde.plasma.keyboard.lib` and `QtQuick.VirtualKeyboard.Styles.Breeze` | `install.sh` takes the line `prefer` out of each module's `qmldir` |
 | Sounds | `draw/sounds.py` writes the sound theme `tgos` at the build | a default in `/etc/xdg/kdeglobals`; a theme that somebody chose stays. A sound that it lacks comes from KDE's Ocean |
 
-`check.py` stops the build when one of these programs or modules no longer has the names that our files use. The question for a password (polkit) is still KDE's page: its program loads it from inside itself and never looks on the disk, so only the colors and the style reach it.
+`check.py` stops the build when one of these programs or modules no longer has the names that our files use. The question for a password (polkit) is still KDE's page: its program loads it from inside itself and never looks on the disk, so only the colors and the style reach it. The window for the password of a Wi-Fi or a VPN is KDE's too, and the style changes four of its texts ([D-561](../../docs/decisions.md#d-561)).
 
 ## What Plasma does and does not do (6.8.4)
 

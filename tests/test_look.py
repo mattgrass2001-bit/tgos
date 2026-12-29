@@ -456,7 +456,9 @@ def base(installed, tmp_path):
         path.touch()
     (root / "usr/bin").mkdir(parents=True, exist_ok=True)
     for program, words in check.WORDS.items():
-        (root / "usr/bin" / program).write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
+        file = Path(os.path.normpath(root / "usr/bin" / program))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes("\0".join(words[:2]).encode("utf-16le") + "\0".join(words[2:]).encode())
     asked = r"required property \w+ (\w+)|\bauthenticator\.(\w+)"                  # what our pages take from KDE's programs by its name
     (root / check.GREETER).write_text(" ".join(map("".join, re.findall(asked, (root / check.SIGN_IN / "SignIn.qml").read_text()))))
     (root / "usr/libexec/kscreenlocker_greet").write_text(" ".join(map("".join, re.findall(asked, (root / check.MODULES / "org/tgos/signin/Lock.qml").read_text()))))
@@ -1907,6 +1909,21 @@ def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
             for choice in re.split(r" \? | : ", value.strip()):
                 fits = float(choice) in numbers if re.fullmatch(r"[\d.]+", choice) else choice in words or re.fullmatch(r"!?[a-z]\w*(\.\w+)*", choice) and "Theme" not in choice
                 assert fits or choice in words, f"{name}: {value.strip()}"
+
+
+def test_nothing_turns_behind_a_game():
+    """KWin makes a picture for everything that moves, also behind a full-screen window (KI-724): what has no end asks whether its screen is covered."""
+    endless = [f for f in LOOK.rglob("*.qml") if "Animation.Infinite" in f.read_text()]
+    assert {f.name for f in endless} >= {"Busy.qml", "Skeleton.qml", "Endless.qml"}
+    for file in endless:
+        for runs in re.findall(r"running: ([^\n]*)\n\s*loops: Animation\.Infinite", text := file.read_text()):
+            assert re.search(r"!Standing\.covered\((\w+)\.Screen\)", runs) and "Window.visibility !== Window.Hidden" in runs, f"{file.name}: {runs}"
+        assert len(re.findall(r"running: [^\n]*\n\s*loops: Animation\.Infinite", text)) == text.count("Animation.Infinite"), file.name
+    assert any("BusyIndicator { running: !Standing.covered(Screen) }" in new for _, new in taskbar.CHANGES["main.qml"]), "the ring of a program that starts"
+    status = SHARE / "plasma/plasmoids/org.kde.plasma.volume/contents/ui"
+    assert re.search(r"(?m)^    Games \{\}$", (status / "main.qml").read_text()) and "Standing.games = found" in (status / "Games.qml").read_text(), "somebody writes down which screens are covered"
+    for file in [*LOOK.rglob("org/tgos/signin/*.qml"), *LOOK.rglob("org/tgos/look/*.qml")]:
+        assert "org.kde.taskmanager" not in file.read_text(), "the sign-in and the lock use these files too, and have no windows to ask for"
 
 
 def test_the_pictures_of_a_pop_up_have_one_size_of_page():

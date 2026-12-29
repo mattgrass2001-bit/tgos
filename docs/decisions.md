@@ -379,6 +379,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-552](#d-552) | Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT | 2026-12-28 |
 | [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
 | [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
+| [D-560](#d-560) | "Pair Device…" opens a window of our own in the place of KDE's wizard | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
+| [D-561](#d-561) | KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
 
 ## Records
 
@@ -10473,3 +10475,26 @@ does (2026-12-22)**
 - **Rejected:** (1) To keep the README as it was and change only the other pages: the README was the clearest case. (2) A technical front page: the README keeps its short sentences and everyday words. (3) A check that judges tone by itself: it cannot tell an explanation that a reader needs from one that talks down. A short list of phrases catches the clearest ones.
 - **Consequences:** `tests/test_player_texts.py` fails on the clearest phrases; the rest needs a reader. The release pages of 0.1.8 to 0.1.10 on GitHub keep their old words until somebody with the right to edit them pastes the new ones.
 - **Evidence:** E-1095, `tests/test_player_texts.py`, a second review of every part.
+
+### D-560
+
+**"Pair Device…" opens a window of our own in the place of KDE's wizard (2026-12-28)**
+
+- **Status:** accepted, with D-415; UNIT.
+- **Context:** the status panel and Settings lead to `bluedevil-wizard`: a page of text, a plain list and "Next", in English of another kind than the rest. It is a compiled program with its pages inside, so no file of ours can stand in their place, and the style changes only their colors.
+- **Decision:** a small GTK window, `add-bluetooth-device`, like the ones for the browser and for installers. It shows what is near, controllers, headsets and keyboards first, and one press on a device pairs, trusts and connects it. It answers BlueZ's questions (a code to compare, to type there or here) only for the device
+  that was pressed in it, and it stops the search and takes back a half-finished pairing when it closes. A program of ours stands before KDE's command in the image, and an entry of the same name before KDE's.
+- **Rejected:** (1) To add devices in the status panel itself: a panel closes when somebody reaches for the headset's button. (2) GNOME's or Blueman's window: a third shape. (3) Our own answer to every question of BlueZ: KDE's service does that for devices that ask by themselves, and it stays.
+- **Consequences:** BlueZ's interface is stable and documented; `check.py` asks each base that the panel and Settings still open the wizard by these two names. The texts are in English ([D-494](#d-494)). Without `packaging/look` KDE's wizard is back.
+- **Evidence:** `tests/test_look_bluetooth.py`, E-1101, [record](../evidence/look-on-a-test-pc/README.md#adding-a-bluetooth-device-e-1101-unit).
+
+### D-561
+
+**KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English (2026-12-28)**
+
+- **Status:** accepted, with D-415; UNIT.
+- **Context:** the window comes from a plug-in of `kded6` and said "Provide the secrets for the VPN connection". KDE's translations can't change an English text, and the plug-in has its texts inside.
+- **Decision:** the style, which is loaded in that program anyway, changes four texts of this one window right before it is drawn, when they are word for word KDE's English ones. An entry `org.kde.kded6.desktop` of ours, in the place of KDE's, gives the bar a picture for it.
+- **Rejected:** (1) An agent of our own for NetworkManager's passwords: whatever sits there sees every one of them, and it would have to know each kind of VPN. (2) A changed copy of the plug-in: it has to follow every version of KDE. (3) To leave it: the words are the first that somebody reads after a mistyped password.
+- **Consequences:** the style never reads or touches the field with the password. In other languages KDE's translations stay. `check.py` stops the build when KDE's texts change, since the old words would be back without anybody noticing.
+- **Evidence:** `tests/test_look_programs.py`, E-1102, [record](../evidence/look-on-a-test-pc/README.md#the-password-of-a-wi-fi-or-a-vpn-e-1102-unit).
