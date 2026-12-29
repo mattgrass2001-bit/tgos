@@ -38,7 +38,8 @@ if [[ ${1-} != now ]]; then
 fi
 
 [[ $EUID == 0 ]] || stop "Run: ujust tgos-updates repair"
-! systemctl is-active uupd.service uupd-manual.service bootc-fetch-apply-updates.service rpm-ostreed-automatic.service | grep -qxE 'active|activating|deactivating|reloading' || stop "An update is running right now. Nothing changed. Try again when it has finished."
+busy() { systemctl is-active uupd.service uupd-manual.service bootc-fetch-apply-updates.service rpm-ostreed-automatic.service | grep -qxE 'active|activating|deactivating|reloading'; }
+! busy || stop "An update is running right now. Nothing changed. Try again when it has finished."
 [[ ${TGOS_OWN_MOUNTS-} == yes ]] || TGOS_OWN_MOUNTS=yes exec unshare -m -- "$0" now
 mount -o remount,rw /sysroot || stop "The disk can't be written to, so nothing was changed. $HELP says what else you can do."
 
@@ -77,7 +78,11 @@ loaded() { good "$runs" && ! grep -qvxFf <(refs ostree/container/blob) <<<"$laye
 others_layers() { refs ostree/container/blob | grep -vxF "$layers"; }
 others() { ostree admin status 2>/dev/null | grep -E '^[* ] \S+ [0-9a-f]{64}\.[0-9]+' | awk '{print NR - 1, ($1 == "*" ? "*" : $2)}' | grep -v '\*$' | sort -rn; }      # "INDEX NAME" of each version that does not run, the last one first
 remove() { echo "The other version on this PC is damaged too, and goes."; ostree admin undeploy "$1" &>/dev/null; }      # it ends with an error when a list is missing; `in_order` has the last word
-in_order() { good "$runs" && ostree prune --repo=$REPO --refs-only --no-prune &>/dev/null && bootc status &>/dev/null; }      # prune: every list that a version, a layer or a package needs is there
+in_order() {                                                # prune: every list that a version, a layer or a package needs is there. What went wrong stays in $error
+  error=$(good "$runs" || echo "error: No such metadata object $runs.commit")
+  [[ -z $error ]] && error=$(ostree prune --repo=$REPO --refs-only --no-prune 2>&1 >/dev/null) && error=$(bootc status 2>&1 >/dev/null)
+}
+lacks() { grep -qiE 'no such metadata object|missing base image ref|corrupted' <<<"$error"; }          # and not, for example, that another program holds the store
 answers() {                                                 # rpm-ostree too. Its service may need a moment after a restart; what it says stays in $error
   systemctl try-restart rpm-ostreed.service
   local _
@@ -98,6 +103,7 @@ if ! ostree container image pull $REPO "$address"; then
   echo "All of $version is there now, so this goes on."       # the error is about the other version, whose record is gone
 fi
 good "$runs" || stop "The update server's $version is another build than the one that runs. $ELSEWHERE"
+! busy || stop "An update has started meanwhile. Run the same command again when it has finished."
 while read -r at name; do good "${name%.*}" || remove "$at"; done < <(others)
 if ! in_order; then                                         # a piece that only another version or a package has
   whole "$runs" || stop "A part of the update system's lists is on no server, because $version was changed on this PC (packages or start files were added with rpm-ostree). $ELSEWHERE That one doesn't have your change. If there is no other one, $HELP says what else you can do."
@@ -107,11 +113,12 @@ if ! in_order; then                                         # a piece that only 
   done
   while read -r at name; do whole "${name%.*}" || remove "$at"; done < <(others)
 fi
-if ! in_order; then                                         # or a piece that only their layers have
+if ! in_order && lacks; then                                # or a piece that only their layers have
   others_layers | xargs -r ostree refs --repo=$REPO --delete
   while read -r at _; do remove "$at"; done < <(others)
 fi
-in_order || stop "The update system still doesn't answer. $HELP says what else you can do."
+in_order || stop "The update system still stops with this error: ${error##*$'\n'}
+Restart the PC, then run the same command again. If it doesn't help, $HELP says what else you can do."
 if ! answers; then
   while read -r at name; do sound "${name%.*}" || remove "$at"; done < <(others)
   answers || stop "The update system's lists are in order, but rpm-ostree still stops with this error: ${error##*$'\n'}

@@ -45,7 +45,7 @@ class Store:
         path.write_text(says if content is None else content)
         return path
 
-    def run(self, answer="y\n", pulls=True, answers=True, updating="inactive", server=True, broken=(), rpm_ostree="exit 0", packages=(), checked=False, no_image_below=(), tools=()):
+    def run(self, answer="y\n", pulls=True, answers: bool | str = True, prune="", updating="inactive", server=True, broken=(), rpm_ostree="exit 0", packages=(), checked=False, no_image_below=(), tools=()):
         repo, runs, old, pinned = self.at / "repo", self.names["runs"], self.names["old"], self.names["pinned"]
         ref = lambda x: self.names.get(x) or (x if "/" in x else f"ostree/container/blob/sha256_3A_{x}")
         lost = {ref(x): {"old": "admin undeploy 1", "pinned": "admin undeploy 2"}.get(x, "container image pull" if x in ("aa", "bb") else f"--delete.* {ref(x)}$") for x in broken}
@@ -59,12 +59,13 @@ case "$*" in
 "rev-parse "*) exit 1 ;;
 "refs --repo={repo} --list ostree/container/blob") printf 'ostree/container/blob/sha256_3A_%s\n' aa bb cc ;;
 "refs --repo={repo} --list rpmostree/pkg") echo "{chr(10).join(packages)}" ;;
-"prune "*) {" && ".join(f"grep -qE -- '{by}' {self.calls}" for by in lost.values()) or ":"} ;;
+"prune "*) {f"echo {prune!r} >&2; exit 1" if prune else ""}
+{" && ".join(f"grep -qE -- '{by}' {self.calls}" for by in lost.values()) or ":"} || {{ echo "error: No such metadata object ab.dirtree" >&2; exit 1; }} ;;
 "ls --repo={repo} -R "*) {gone}
 : ;;
 "container image pull "*) {f"printf 'record of runs' >{self.record('runs')}" if pulls else ":"}; exit {0 if pulls is True else 1} ;;
 esac''',
-            "skopeo": f'echo "skopeo $*" >>{self.calls}; echo \'{{"layers": [{{"digest": "sha256:aa"}}, {{"digest": "sha256:bb"}}]}}\'; exit {0 if server else 1}', "bootc": f"exit {0 if answers else 1}", "rpm-ostree": rpm_ostree,
+            "skopeo": f'echo "skopeo $*" >>{self.calls}; echo \'{{"layers": [{{"digest": "sha256:aa"}}, {{"digest": "sha256:bb"}}]}}\'; exit {0 if server else 1}', "bootc": f"{':' if answers is True else f'echo {answers!r} >&2; false'}", "rpm-ostree": rpm_ostree,
             "systemctl": f'''case "$*" in
 "is-active -q greenboot-success.target") exit {0 if checked else 3} ;;
 is-active*) printf '{updating}\\ninactive\\n' ;;
@@ -144,8 +145,32 @@ def test_a_version_whose_lists_are_not_all_there_goes_last_and_a_whole_one_stays
 
 
 def test_every_other_version_goes_only_when_nothing_less_helps(pc):
-    r, calls = pc.run(answers=False)
+    r, calls = pc.run(answers="error: Status: Missing base image ref ostree/container/blob/x")
     assert r.returncode == 1 and calls == steps(pc, DIGEST["runs"]) + [NOTE.format(pc.at, "cc"), "ostree admin undeploy 2", "ostree admin undeploy 1"]
+
+
+@pytest.mark.parametrize("where", ["answers", "prune"])
+def test_no_whole_version_goes_when_something_else_stops_the_update_system(pc, where):
+    """Another program that holds the store for minutes, for example. The program called the older version damaged, and removed it."""
+    r, calls = pc.run(**{where: "error: Locking repo exclusive failed: Resource temporarily unavailable"})
+    assert r.returncode == 1 and calls == steps(pc, DIGEST["runs"]) and GOES not in r.stdout
+    assert "still stops with this error: error: Locking repo exclusive failed: Resource temporarily unavailable\nRestart the PC, then run the same command again." in r.stdout
+
+
+def test_an_update_that_starts_during_the_load_is_waited_for(pc):
+    """The load takes up to an hour. No version goes while an update works on the same store."""
+    pc.record("old").unlink()
+    r, calls = pc.run(tools={"systemctl": f"[[ $1 != is-active ]] || {{ grep -q 'image pull' {pc.at}/calls && echo active || echo inactive; }}"}.items())
+    assert r.returncode == 1 and calls == steps(pc, DIGEST["runs"]) and "An update has started meanwhile. Run the same command again when it has finished." in r.stdout
+
+
+def test_a_second_try_goes_on_where_the_first_one_broke_off(pc):
+    """The first load brought layer aa and broke off at bb. The second one must not load aa again."""
+    pc.record("runs").unlink()
+    r, calls = pc.run(pulls=False, broken=("aa", "bb"))
+    assert r.returncode == 1 and calls == steps(pc, DIGEST["noted"], "aa", "bb")
+    r, calls = pc.run(broken=("bb",))
+    assert r.returncode == 0 and calls == steps(pc, DIGEST["noted"], "bb")
 
 
 def test_a_damaged_list_goes_before_the_image_is_loaded(pc):
@@ -264,7 +289,7 @@ def test_start_files_made_on_this_pc_are_in_no_image_either(pc, line, stops):
     assert (r.returncode == 1 and calls == [] and "choose the other version in the boot menu" in r.stdout) if stops else r.returncode == 0
 
 
-@pytest.mark.parametrize("change", [{"pulls": False}, {"answers": False}])
+@pytest.mark.parametrize("change", [{"pulls": False}, {"answers": "error: something"}])
 def test_what_did_not_help_is_said_with_the_next_step(pc, change):
     pc.record("runs").unlink()
     r, _ = pc.run(**change)
