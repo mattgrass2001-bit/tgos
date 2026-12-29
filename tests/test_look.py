@@ -487,7 +487,10 @@ def base(installed, tmp_path):
     (root / check.PEOPLE).parent.mkdir(parents=True, exist_ok=True)
     (root / check.PEOPLE).write_text('<property name="PasswordMode" type="i" access="read">')
     (root / check.GTKCONFIG).parent.mkdir(parents=True, exist_ok=True)
-    (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode() + "/themes/Breeze/window_decorations.css".encode("utf-16le"))
+    (root / check.GTKCONFIG).write_bytes(" ".join(re.findall(r"\w+_breeze", (root / check.GTK3).read_text())).encode())
+    (root / "usr/bin/yad").write_text(" ".join(re.findall(r"#(yad-[\w-]+)", (root / check.GTK3).read_text())))
+    (root / "usr/share/glib-2.0/schemas").mkdir(parents=True, exist_ok=True)
+    (root / "usr/share/glib-2.0/schemas/yad.gschema.xml").write_text('<key type="i" name="border">')
     (root / check.MODULES / "QtQuick").mkdir(exist_ok=True)
     qmls = sorted(p for p in DRAWN if check.KWIN not in str(p))
     ways = [p for p in qmls if any(part in str(p) for part in ("signin", "sign-in", "shells"))]
@@ -498,6 +501,7 @@ def base(installed, tmp_path):
         (applets / link.readlink()).write_bytes(" ".join(pages).encode("utf-16be"))
     said = "".join(p.read_text() for p in (modules / "org/tgos/notices").glob("*.qml")) + (SHARE / "plasma/plasmoids/org.kde.plasma.notifications/contents/ui/Popup.qml").read_text()
     (modules / "org/kde/notificationmanager/x.qmltypes").write_text(" ".join(f'"{n[0].upper()}{n[1:]}Role"' for n in set(re.findall(r"\.(\w+)", said))))
+    (modules / "org/kde/kirigami/x.qmltypes").write_text(" ".join(p.read_text() for p in (LOOK / "build/style/qml/programs").glob("*.patch")))
     (root / check.GTK / "gtk.css").write_text("@import 'colors.css';\n@import 'kde_window_geometry.css';\n")
     (root / "etc/xdg/plasma-workspace/env/env.sh").write_text("XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg\n")
     windows = [p for p in (root / check.KWIN).rglob("*") if p.is_file()]
@@ -544,6 +548,16 @@ def test_the_build_stops_when_kde_renames_what_the_ways_in_need(base, file, old,
     assert old in text
     (base / file).write_text(text.replace(old, new) if old else text + new)
     assert [one for one in check.after(base) if said in one]
+
+
+def test_the_boxes_of_scripts_are_found_by_the_names_of_their_program(base):
+    """yad names its window itself, and the theme finds the main button by it. A base without yad has nothing to look for."""
+    assert '"yad-dialog-window" in yad' not in check.after(base)
+    (base / "usr/bin/yad").write_text("yad-list-widget")
+    (base / "usr/share/glib-2.0/schemas/yad.gschema.xml").write_text("")
+    assert {'"yad-dialog-window" in yad', "the setting border of yad"} <= set(check.after(base))
+    (base / "usr/bin/yad").unlink()
+    assert not [one for one in check.after(base) if "yad" in one]
 
 
 def test_the_build_stops_when_a_file_cannot_be_copied(tmp_path):
@@ -619,6 +633,19 @@ def test_our_own_words_stand_where_kde_has_none(base):
                 file = base / f"usr/share/locale/{lang}/LC_MESSAGES/{name}.mo"
                 file.write_bytes(file.read_bytes().replace(text.encode() + b"\0", b"#" * len(text.encode()) + b"\0"))
     assert check.after(base) == []
+
+
+def test_a_page_of_settings_gets_a_tile_in_the_start_menu_and_a_program_keeps_its_own():
+    entry = (LOOK / "files/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/ui/Entry.qml").read_text()
+    line = re.compile(re.search(r"property bool line: .*?&& /(.*)/\.test\(", entry)[1])
+    spec = importlib.util.spec_from_file_location("icons", LOOK / "draw/icons.py")
+    drawn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drawn)
+    assert not [name for names in (*drawn.APPS.values(), *drawn.FOLDERS.values()) for name in names.split() if line.match(name)]
+    assert all(line.match(name) for name in ("preferences-desktop-display-randr", "preferences-system-network", "network-wireless-hotspot", "input-keyboard", "system-log-out"))
+    assert not [name for name in ("steam", "waydroid", "org.mozilla.firefox", "application-x-executable") if line.match(name)]
+    tile = (PARTS / "Tile.qml").read_text()
+    assert tuple(re.findall(r'position: [01]; color: "(#\w{6})"', tile)) == drawn.TILES["settings"][:2], "the same gray as the tile of Settings, in light and dark"
 
 
 def test_enter_in_the_start_menu_runs_no_command():
@@ -1067,6 +1094,7 @@ def test_a_disk_that_is_full_leaves_both_files_as_they_were(full_at, tmp_path, m
 
 GTK_FILE = "etc/skel/.config/gtk-4.0/kde_window_geometry.css"
 BAZZITES = b"window { border-radius: 7px; }\n"
+GTK_START = "@import 'colors.css';\n@import 'kde_window_geometry.css';\n"             # the base's
 
 
 @pytest.fixture
@@ -1087,6 +1115,7 @@ def login(tmp_path):
     (system / "usr/share/tgos").mkdir()
     (system / GTK_FILE).parent.mkdir(parents=True)
     shutil.copy(GTK_COLORS, system / GTK_FILE)
+    (system / GTK_FILE).with_name("gtk.css").write_text(GTK_START)
     for name in ("etc/xdg/plasma-workspace/env/tgos-look.sh", "usr/share/tgos/look-is-gone.sh"):
         (system / name).parent.mkdir(parents=True, exist_ok=True)
         (system / name).write_text((LOOK / "files" / name).read_text().replace("/usr/", f"{system}/usr/").replace("/etc/xdg/", f"{system}/etc/xdg/").replace("/etc/skel/", f"{system}/etc/skel/")
@@ -1327,16 +1356,14 @@ def test_a_version_without_the_look_gets_an_account_that_names_none(login):
     assert login.copied and (config / "kdedefaults/package").read_text() == "com.valve.vapor.desktop" and (config / "kdeglobals").read_text() == "[KDE]\nSingleClick=false\n"
 
 
-@pytest.mark.parametrize("before, exchanged", [(BAZZITES, True), (GTK_COLORS.read_bytes().splitlines()[0] + b"\nold colors", True), (b"window { border-radius: 9px; }\n", False), (b"", False), (None, False)])
+@pytest.mark.parametrize("before, exchanged", [(BAZZITES, True), (GTK_COLORS.read_bytes().splitlines()[0] + b"\nold colors", True), (b"window { border-radius: 9px; }\n", False), (b"", False), (None, True)])
 def test_programs_made_with_gtk_get_the_colors_and_a_file_that_somebody_changed_stays(before, exchanged, login):
     config = login()
     css = config / "gtk-4.0/kde_window_geometry.css"
-    css.parent.mkdir()
     if before is not None:
         css.write_bytes(before)
     login()
-    after = css.read_bytes() if css.exists() else None
-    assert after == (GTK_COLORS.read_bytes() if exchanged else before) and [x.name for x in css.parent.iterdir()] == [css.name] * (before is not None)
+    assert css.read_bytes() == (GTK_COLORS.read_bytes() if exchanged else before) and sorted(x.name for x in css.parent.iterdir()) == ["gtk.css", css.name]
     # a version without the look has Bazzite's file again, or none
     login.there = False
     (login.system / GTK_FILE).write_bytes(BAZZITES)
@@ -1349,10 +1376,78 @@ def test_programs_made_with_gtk_get_the_colors_and_a_file_that_somebody_changed_
         assert not css.exists()
 
 
+@pytest.mark.parametrize("start, exchanged", [
+    (None, True), ("@import 'colors.css';", True), ("@import 'window_decorations.css';\n@import 'colors.css';\n", True),
+    ("@import 'colors.css';\nwindow { font-size: 14px; }\n", False), ("/* nothing here, please */\n@import 'colors.css';\n", False), ("", False),
+], ids=["none", "KDE's line", "KDE's older lines", "own rules", "own words", "empty"])
+def test_an_account_without_the_files_for_gtk_4_gets_them(start, exchanged, login):
+    """KDE writes one line for its colors into an account that has no gtk.css. Programs made with GTK 4 then show GNOME's own shapes and blue. Whatever a person has written stays."""
+    config = login()
+    folder = config / "gtk-4.0"
+    shutil.rmtree(folder)
+    if start is not None:
+        folder.mkdir()
+        (folder / "gtk.css").write_text(start)
+    login()
+    assert (folder / "gtk.css").read_text() == (GTK_START if exchanged else start)
+    assert {x.name for x in folder.iterdir()} == {"gtk.css", *["kde_window_geometry.css"] * exchanged}, "a file that nothing reads isn't put there"
+    if exchanged:
+        assert (folder / "kde_window_geometry.css").read_bytes() == GTK_COLORS.read_bytes()
+        when = [x.stat().st_mtime_ns for x in folder.iterdir()]
+        login()
+        assert [x.stat().st_mtime_ns for x in folder.iterdir()] == when, "written once, not at each login"
+        (folder / "gtk.css").write_text("@import 'colors.css';")
+        login()
+        assert (folder / "gtk.css").read_text() == "@import 'colors.css';", "with the other file there, it was a person who took the line out"
+
+
+def test_a_link_in_place_of_a_file_for_gtk_4_is_never_followed_or_exchanged(login):
+    """Collections of themes put a link there, and people keep their settings in a folder of their own. A link that leads nowhere is a link, too."""
+    config = login()
+    folder, mine = config / "gtk-4.0", config / "mine.css"
+    for name, other in ("gtk.css", "kde_window_geometry.css"), ("kde_window_geometry.css", "gtk.css"):
+        for text in "@import 'colors.css';", None:
+            shutil.rmtree(folder)
+            folder.mkdir()
+            mine.unlink(missing_ok=True)
+            (folder / name).symlink_to(mine)
+            if text:
+                mine.write_text(text)
+            login()
+            assert (folder / name).readlink() == mine and (mine.read_text() if mine.exists() else None) == text and not list(folder.glob("*.new"))
+    # and one with the name that a copy has until it is whole
+    shutil.rmtree(folder)
+    folder.mkdir()
+    mine.write_text("mine")
+    (folder / "gtk.css.new").symlink_to(mine)
+    login()
+    assert mine.read_text() == "mine" and (folder / "gtk.css").read_text() == GTK_START and not (folder / "gtk.css").is_symlink()
+
+
+def test_a_home_that_is_full_or_cannot_be_written_keeps_its_files_for_gtk_4(login):
+    """A copy counts when it is whole. Until then the old file stays, and nothing half-written is left behind."""
+    config = login()
+    folder = config / "gtk-4.0"
+    (folder / "gtk.css").write_text("@import 'colors.css';")
+    (folder / "kde_window_geometry.css").unlink()
+    copy = login.system / "bin/cp"
+    copy.write_text('#!/bin/sh\nfor to; do :; done\nprintf half > "$to"\nexit 1\n')                # as with "No space left on device"
+    copy.chmod(0o755)
+    login()
+    assert {x.name: x.read_text() for x in folder.iterdir()} == {"gtk.css": "@import 'colors.css';"}
+    copy.unlink()
+    shutil.rmtree(folder)
+    folder.write_text("a file where the folder should be")
+    login()
+    assert folder.read_text() == "a file where the folder should be"
+    folder.unlink()
+    login()
+    assert (folder / "kde_window_geometry.css").read_bytes() == GTK_COLORS.read_bytes()
+
+
 def test_the_colors_of_an_account_with_another_look_or_in_a_file_kept_elsewhere_stay(login):
     config = login()
     css = config / "gtk-4.0/kde_window_geometry.css"
-    css.parent.mkdir()
     css.write_bytes(BAZZITES)
     choose(config, "org.kde.breeze.desktop")
     login()
@@ -1945,7 +2040,8 @@ MEASURES = {
     "pointSize": (set(), {"Application.font.pointSize", "Application.font.pointSize * 0.9", "Application.font.pointSize * 1.35", "Application.font.pointSize * 0.77"}),        # in Fonts.qml, which everybody else asks
 }
 # what turns or breathes while something is awaited has times of its own, the time of day on a locked screen is read from across the room, and the picture between start and sign-in keeps the pace of the start
-OTHER_TIMES = {"Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Clock.qml": {"pointSize": {"Application.font.pointSize * 6.4"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
+# The corner of a tile is the one of the drawn tiles (draw/icons.py), which are as large as the program shows them
+OTHER_TIMES = {"Tile.qml": {"radius": {"tile.width * 0.225"}}, "Busy.qml": {"duration": {"1000"}}, "Skeleton.qml": {"duration": {"700"}, r"easing\.type": {"Easing.InOutSine"}}, "Clock.qml": {"pointSize": {"Application.font.pointSize * 6.4"}}, "Splash.qml": {"duration": {"700", "420", "250", "root.still", "root.stage >= 5"}}}
 
 
 @pytest.mark.parametrize("file", QMLS + [f for f in QMLS_ALL if any(part in str(f) for part in ("signin", "sign-in", "/shells/"))], ids=lambda f: f"{f.parent.parent.parent.name}-{f.stem}")
@@ -2022,7 +2118,7 @@ def test_the_bars_files_name_only_what_is_there():
         assert here - used == {"main"}, "a file that nobody uses"
     files = [*MENU.rglob("*.qml"), *STATUS.rglob("*.qml"), *PARTS.glob("*.qml")]
     knobs = "Knob.qml", "Slide.qml"                              # the knob of a switch and of a slider is white in light and dark
-    colors = [(p.name, c) for p in files for c in re.findall(r'color: "(?!transparent)[^"]*"|#[0-9a-fA-F]{6}', p.read_text()) if p.name not in knobs or c != 'color: "white"']
+    colors = [(p.name, c) for p in files for c in re.findall(r'color: "(?!transparent)[^"]*"|#[0-9a-fA-F]{6}', p.read_text()) if p.name != "Tile.qml" and (p.name not in knobs or c != 'color: "white"')]
     assert not colors, "colors come from the scheme, or the menu can't be read in the other one"
     # these run on the clock of the first screen (too fast on the second one) or never end when a value changes at each picture; the last is the first screen's scale
     loose = "Animator", "SpringAnimation", "SmoothedAnimation", "velocity:", "Screen.devicePixelRatio"

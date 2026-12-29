@@ -90,7 +90,7 @@ T.AbstractButton {
         Kirigami.Icon {
             visible: line.chooses && !line.busy
             source: "checkmark"
-            color: Kirigami.Theme.activeTextColor
+            color: Kirigami.Theme.linkColor
             isMask: true
             opacity: line.on ? 1 : 0
             Layout.preferredWidth: 18

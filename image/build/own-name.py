@@ -46,8 +46,9 @@ EDITS = [
     # --- About this System: TGOS, and what it is built on
     ("etc/xdg/kcm-about-distrorc", "Name=Bazzite\n", "Name=TGOS\n"),
     ("etc/xdg/kcm-about-distrorc", "Website=https://bazzite.gg\n", f"Website={PROJECT}\n"),
-    # KDE writes "TGOS 45" there: Fedora's number, which os-release keeps for other programs. The line below says TGOS's own number (@TGOS@, with "pre-release" for a developer build, D-425), and what 45 is. The edition's name follows.
-    ("etc/xdg/kcm-about-distrorc", "\nVariant=", "\nVariant=Version @TGOS@, built on Bazzite @VERSION_ID@ "),
+    # KDE would write "TGOS 45": Fedora's number, which os-release keeps for other programs. TGOS's own number (@TGOS@, with "pre-release" for a developer build, D-425) stands there instead,
+    # and what 45 is on the line below. The edition's name follows.
+    ("etc/xdg/kcm-about-distrorc", "\nVariant=", "\nVersion=@TGOS@\nVariant=Built on Bazzite @VERSION_ID@ "),
     # --- the Portal: its entry in the menu, its window, its pages
     (MENU, "Name=Bazzite Portal\n", f"Name={APP}\n"),
     (MENU, "Name[cs]=Portál Bazzite\n", "Name[cs]=Portál nastavení\n"),
@@ -213,7 +214,7 @@ SEEN = ("etc/profile.d", "etc/skel", "etc/xdg", "usr/bin", "usr/lib/systemd", "u
 NAME = re.compile(r"(?<![A-Za-z])Bazzite(?![A-Za-z])")           # with a capital: small letters are names that programs use
 # (file, the only words around the name that may be there; None: any, why)
 KEEP = (
-    ("etc/xdg/kcm-about-distrorc", "built on Bazzite", "the credit on the page About this System"),
+    ("etc/xdg/kcm-about-distrorc", "Built on Bazzite", "the credit on the page About this System"),
     ("usr/share/bazzite-updater/KAboutData_OS.json", "", "the credit on the updater's page about the system, with the names of Bazzite's makers"),
     ("usr/share/ublue-os/docs/", None, "Bazzite's handbook, which the menu entry Documentation opens"),
     ("usr/share/applications/bazzite-documentation.desktop", None, "it opens Bazzite's handbook"),
