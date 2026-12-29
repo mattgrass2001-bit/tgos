@@ -295,7 +295,7 @@ def test_firefoxs_own_window_about_its_crash_is_not_the_rest_of_firefox(firefox,
     assert games_unit.startswith("app-flatpak-org.mozilla.firefox") and why(monkeypatch, capsys, firefox, rows, *words)[1].startswith("Firefox crashed\n")
 
 
-@pytest.mark.parametrize("closed,says", [(3600, "A part of Google Chrome (\"chrome\") crashed at"), (0, "Google Chrome crashed\n")], ids=["it ran on for an hour", "it went with the page"])
+@pytest.mark.parametrize("closed,says", [(3600, "A part of Google Chrome (\"chrome\") crashed on"), (0, "Google Chrome crashed\n")], ids=["it ran on for an hour", "it went with the page"])
 def test_a_page_of_a_browser_from_flathub_that_was_closed_since(pc, monkeypatch, capsys, closed, says):  # noqa: F811
     as_installed(monkeypatch, pc)
     on_chromes_base(pc, monkeypatch, "com.google.Chrome")

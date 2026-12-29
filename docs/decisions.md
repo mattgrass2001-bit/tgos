@@ -381,6 +381,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
 | [D-560](#d-560) | "Pair Device…" opens a window of our own in the place of KDE's wizard | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
 | [D-561](#d-561) | KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
+| [D-562](#d-562) | A program that is made with QML is redrawn by patches of its own files, which our style brings along | accepted, with [D-415](#d-415); UNIT | 2026-12-29 |
+| [D-563](#d-563) | Terminal stays dark in the light look | accepted, with [D-415](#d-415); UNIT | 2026-12-29 |
+| [D-564](#d-564) | Qt no longer thickens bold letters by itself, in the whole session | accepted, with [D-415](#d-415); UNIT | 2026-12-29 |
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
@@ -10504,6 +10507,40 @@ does (2026-12-22)**
 - **Rejected:** (1) An agent of our own for NetworkManager's passwords: whatever sits there sees every one of them, and it would have to know each kind of VPN. (2) A changed copy of the plug-in: it has to follow every version of KDE. (3) To leave it: the words are the first that somebody reads after a mistyped password.
 - **Consequences:** the style never reads or touches the field with the password. In other languages KDE's translations stay. `check.py` stops the build when KDE's texts change, since the old words would be back without anybody noticing.
 - **Evidence:** `tests/test_look_programs.py`, E-1102, [record](../evidence/look-on-a-test-pc/README.md#the-password-of-a-wi-fi-or-a-vpn-e-1102-unit).
+
+### D-562
+
+**A program that is made with QML is redrawn by patches of its own files, which our style brings along (2026-12-29)**
+
+- **Status:** accepted, with D-415; UNIT.
+- **Context:** Music, Photos, Videos, Calculator and System Updater draw their windows with QML files that are compiled into the program. The style reaches their buttons and fields, but not a gradient, a round button or a word that stands in such a file.
+- **Decision:** `packaging/look/build/style/qml/programs/PACKAGE.patch` changes files of one program. The build takes the originals out of the very program that goes into the image (`originals.py`), applies the patch without any tolerance, and puts the result into our style, which Qt asks before the program's own copy. A patch that doesn't fit stops
+  the build and names the file.
+- **Rejected:** (1) To build the programs ourselves: five more programs whose security updates would wait for us. (2) Copies of the changed files: they would go on fitting while the program behind them has changed, and a window would break on a person's PC and not in the build. (3) To leave them: they are the first programs somebody opens.
+- **Consequences:** a new version of a program can stop the build, and then somebody has to look at the patch. Files of Videos and Calculator are under the GPL, version 3 or later, so the finished plug-in as a whole is too ([NOTICE](../NOTICE)). Without `packaging/look` every program has its maker's look again.
+- **Evidence:** `tests/test_look_everyday.py`, E-1103, [record](../evidence/the-look/side-by-side.md).
+
+### D-563
+
+**Terminal stays dark in the light look (2026-12-29)**
+
+- **Status:** accepted, with D-415; UNIT.
+- **Context:** Terminal has a black ground in both looks, as Windows' own terminal does. Every other program changes with the look.
+- **Decision:** it stays. Many command-line programs, TGOS's among them, write in light yellow, green and gray that somebody picked on a dark ground; on white they can't be read. The title bar, tabs and menus follow the look, and Terminal's tile is dark too.
+- **Rejected:** a light color scheme in the light look: its author would have to know the colors of every program that writes there. Whoever wants one picks it in Terminal's settings, where KDE's light schemes are.
+- **Consequences:** a dark area in a light desktop.
+- **Evidence:** pictures in light and dark, E-1103.
+
+### D-564
+
+**Qt no longer thickens bold letters by itself, in the whole session (2026-12-29)**
+
+- **Status:** accepted, with D-415; UNIT.
+- **Context:** Qt 6.12.1 thickens the bold letters of a font that has every weight in one file a second time: a third more ink, measured ([record](../evidence/the-look/side-by-side.md#bold-letters-that-were-thickened-twice)). The look's font is such a file, and so is most of Noto.
+- **Decision:** `QT_NO_SYNTHESIZED_BOLD=1` for the session, in `/usr/lib/environment.d/60-tgos-bold-letters.conf`.
+- **Rejected:** (1) The font as one file for each weight: only our own font would be right, not Noto. (2) A changed Qt: its updates would wait for us. (3) Weight 600 everywhere: KDE's programs ask for 700 themselves.
+- **Consequences:** a font that has no bold letters at all is shown without any. Programs from Flathub that bring their own Qt get the variable too. The file can go once Qt is repaired; both reports are linked in it.
+- **Evidence:** `tests/test_look_other_apps.py`, E-1103.
 
 ### D-580
 

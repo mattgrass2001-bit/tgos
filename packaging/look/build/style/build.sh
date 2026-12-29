@@ -19,6 +19,23 @@ done
 cp -r "$HERE"/qml/whole qml
 while read -r file; do install -Dpm 0644 "/usr/lib64/qt6/qml/$file" "qml/$file"; done < <(sed -n 's,^--- a/,,p' "$HERE"/qml/base.patch)
 patch -d qml -p1 --fuzz=0 --no-backup-if-mismatch <"$HERE"/qml/base.patch
+# qml/programs/PACKAGE.patch changes the files inside of an everyday program (packaging/apps), or of one that the base has. The original comes out of the very program that goes
+# into the image (qml/originals.py), so a new version of it goes on by itself until it has changed the lines that a patch is about. Then the build stops here.
+APPS=$HERE/../../../apps
+for changes in "$HERE"/qml/programs/*.patch; do
+  package=$(basename "$changes" .patch) found=("$APPS"/rpms/"$package"-[0-9]*.rpm)
+  if (( ${#found[@]} == 1 )); then
+    mkdir -p "programs/$package"
+    rpm2cpio "${found[0]}" | (cd "programs/$package" && cpio -id --quiet './usr/bin/*' './usr/lib64/*')
+    mapfile -t files < <(find "programs/$package" -type f)
+  elif mapfile -t files < <(rpm -ql "$package" 2>/dev/null | grep -E '^/usr/(bin|lib64)/'); (( ! ${#files[@]} )); then
+    [[ ! -e $APPS ]] || { echo "qml/programs/$package.patch: neither the base nor packaging/apps/rpms has the package $package. packaging/apps/fetch.sh brings the everyday programs before the build" >&2; exit 1; }
+    echo "qml/programs/$package.patch: this version comes without the everyday programs"
+    continue
+  fi
+  python3 -I "$HERE/qml/originals.py" "$changes" qml "${files[@]}"
+  patch -d qml -p1 --fuzz=0 --no-backup-if-mismatch <"$changes"
+done
 number=0; units="" rows=""
 while read -r file; do
   (cd qml && /usr/lib64/qt6/libexec/qmlcachegen --only-bytecode --resource-path "/$file" -o "../gen/qmlunit$number.cpp" "$file")

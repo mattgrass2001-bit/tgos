@@ -17,8 +17,13 @@ NAMES = {
     "cardwire-gui": "Graphics Cards",
     "org.kde.koko": "Photos", "org.kde.haruna": "Videos", "org.kde.elisa": "Music", "org.kde.okular": "PDF Viewer", "org.kde.kalk": "Calculator",
 }
+# parts of the desktop that only ask or say something. They are not in the start menu, and their window has a button in the bar like every other: its picture is a tile too
+ASKING = {"org.kde.polkit-kde-authentication-agent-1": ("Permission", "tgos-permission"), "org.kde.ksecretd": ("Passwords", "kwalletmanager"), "org.kde.krdpserver": ("Desktop Sharing", "krfb"),
+          "org.freedesktop.impl.portal.desktop.kde": ("TGOS", "tgos-message"), "org.kde.kdialog": ("Message", "tgos-message"), "org.gnome.Zenity": ("Message", "tgos-message")}
+# two whose picture has a name that KDE uses for something small as well
+PICTURES = {"applications/org.kde.kinfocenter": "org.kde.kinfocenter", "plasma/kinfocenter/externalmodules/kcm_external_plasma-systemmonitor": "speedometer"}
 # the line below the name in English, where the program's own says "flatpak". Its translators' words stay
-COMMENTS = {"io.github.kolunmi.Bazaar": "Get, update and remove programs"}
+COMMENTS = {"io.github.kolunmi.Bazaar": "Get, update and remove apps"}
 # tools for the people who write KDE, and a helper that has no window. They still start by their command
 HIDDEN = "org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart"
 # and one that a PC with one graphics card has no use for. install.sh keeps a visible one, which plasma-workspace/env/tgos-graphics-cards.sh adds on a PC with more
@@ -84,9 +89,23 @@ def commented(text: str, comment: str) -> str:
     return re.sub(r"(?m)^Comment\s*=.*$", lambda _: f"Comment={comment}", text, count=1)
 
 
+def pictured(text: str, icon: str) -> str:
+    return re.sub(r"(?m)^Icon\s*=.*$", f"Icon={icon}", text, count=1) if re.search(r"(?m)^Icon\s*=", text) else text.replace("[Desktop Entry]\n", f"[Desktop Entry]\nIcon={icon}\n", 1)
+
+
+def asking(text: str, name: str, icon: str) -> str:
+    """Its translators know it as a part of the system ("PolicyKit1-KDE-Legitimationsagent"): other languages get our word, or the English one."""
+    return re.sub(r"(?m)^Name\[([^\]]+)\]\s*=.*\n", lambda line: line[0] if line[1] in SHORT.get(name, {}) else "", pictured(named(text, name), icon))
+
+
 def main(root: Path) -> None:
-    for name, change in [(n, lambda t, n=n: named(t, NAMES[n])) for n in NAMES] + [(n, hidden) for n in HIDDEN] + [(n, lambda t, n=n: commented(t, COMMENTS[n])) for n in COMMENTS]:
-        path = root / f"usr/share/applications/{name}.desktop"
+    changes = [(f"applications/{n}", lambda t, n=n: named(t, NAMES[n])) for n in NAMES]
+    changes += [(f"applications/{n}", lambda t, n=n: asking(t, *ASKING[n])) for n in ASKING]
+    changes += [(f"applications/{n}", hidden) for n in HIDDEN]
+    changes += [(f"applications/{n}", lambda t, n=n: commented(t, COMMENTS[n])) for n in COMMENTS]
+    changes += [(n, lambda t, n=n: pictured(t, PICTURES[n])) for n in PICTURES]
+    for name, change in changes:
+        path = root / f"usr/share/{name}.desktop"
         if path.is_file():
             path.write_text(change(path.read_text()))
         else:

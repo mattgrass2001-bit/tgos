@@ -60,7 +60,7 @@ MENUS = {"usr/bin/dolphin": "open_in_new_tab open_in_new_tabs open_in_new_window
 KWIN, KWINS = "usr/share/kwin", "usr/lib64/libkwin.so.6"        # our files for windows, and the library that reads them
 MOTIONS = "scale", "squash", "maximize", "fullscreen", "fadingpopups"
 GTK3 = "usr/share/themes/Breeze/gtk-3.0/gtk.css"
-GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors and window buttons for programs made with GTK
+GTKCONFIG = "usr/lib64/qt6/plugins/kf6/kded/gtkconfig.so"               # the part of KDE that writes its colors for programs made with GTK
 PORTAL, PORTAL_ENTRY = "usr/libexec/tgos/setup-portal", "io.github.ublue_os.yafti_gtk.desktop"
 FILES = Path(__file__).parent / "files"
 # the file of Bazzite that plasma-workspace/env/tgos-look.sh exchanges in accounts that have it as it came
@@ -121,6 +121,9 @@ def used(files: list[Path]) -> tuple[set[str], set[str]]:
     names = {name[2].lower() + name[3:].removesuffix("Changed") if re.match("on[A-Z]", name) else name for name in names}
     ours = {f.stem for f in files} | set(re.findall(r"\b(?:property\s+[\w.<>]+|signal|function|id:|component)\s+(\w+)", text))
     return names - ours, {m for m in modules if not m.startswith("org.tgos.")}
+
+
+LOOSE = {"long", "short"}                                      # System Updater asks Kirigami for these two, which it never had, and gets the usual time
 
 
 def unknown(root: Path, files: list[Path], beside: list[Path] = (), code: bytes = b"") -> list[str]:
@@ -298,8 +301,18 @@ def misread(root: Path) -> list[str]:
     return gone
 
 
+def named(root: Path, patches: list[Path]) -> list[str]:
+    """What the style puts into the everyday programs (build/style/qml/programs) asks of Kirigami. Their own names are checked where the style is built: a line of theirs that has changed stops it."""
+    lines = "\n".join(line[1:] for patch in patches for line in patch.read_text().splitlines() if re.match(r"\+(?!\+\+ )", line))
+    asked = {name for names in re.findall(r"\bKirigami\.(\w+)(?:\.(\w+))?", lines) for name in names} - {""}
+    files = [f for f in (root / MODULES / "org/kde/kirigami").rglob("*") if f.suffix in (".qml", ".qmltypes")] + [f for f in [root / MODULES / "org/kde/kirigami/qmldir"] if f.is_file()]
+    known = {word for file in files for word in [file.stem, *re.findall(r"\w+", file.read_text())]}
+    return [f'"{name}" of Kirigami, for an everyday program' for name in sorted(asked - known - LOOSE)]
+
+
 def after(root: Path) -> list[str]:
     gone = misread(root)
+    gone += named(root, sorted(FILES.parent.glob("build/style/qml/programs/*.patch")))
 
     def need(what: str, *places: str) -> None:
         if not any(next(root.glob(place), None) for place in places):
@@ -367,8 +380,11 @@ def after(root: Path) -> list[str]:
 
     theme, code = (root / GTK3).read_text(), (root / GTKCONFIG).read_bytes() if (root / GTKCONFIG).is_file() else b""
     gone += [f"KDE's color {name} for programs made with GTK 3" for name in sorted(set(re.findall(r"@define-color (\w+_breeze) #", theme))) if name.encode() not in code and name.encode("utf-16le") not in code]
-    if "/themes/Breeze/window_decorations.css".encode("utf-16le") not in code:
-        gone.append("the window buttons that KDE hands to the GTK 3 theme Breeze")
+    # what the theme calls by a name of the program: the boxes that scripts open, and how much space they leave at the edge
+    yad, schema = root / "usr/bin/yad", root / "usr/share/glib-2.0/schemas/yad.gschema.xml"
+    if yad.is_file():
+        gone += [f'"{name}" in yad' for name in sorted(set(re.findall(r"#(yad-[\w-]+)", theme))) if name.encode() not in yad.read_bytes()]
+        gone += [] if schema.is_file() and '<key type="i" name="border">' in schema.read_text() else ["the setting border of yad"]
 
     if "@import 'kde_window_geometry.css';" not in (root / GTK / "gtk.css").read_text():
         gone.append(f"the line in {GTK}/gtk.css that reads the colors for programs made with GTK 4")
