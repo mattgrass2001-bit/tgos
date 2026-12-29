@@ -1,6 +1,6 @@
-# Drives in Files and on the desktop: what was seen where (E-1128, E-1129, E-1131 and E-1132, 2026-12-29)
+# Drives in Files and on the desktop: what was seen where (E-1128 to E-1132, 2026-12-29)
 
-What it is: [packaging/look](../../packaging/look/README.md) (the list) and [image](../../image/README.md) (names, icons, formatting). Why: [D-590](../../docs/decisions.md#d-590), [D-591](../../docs/decisions.md#d-591) and [D-592](../../docs/decisions.md#d-592).
+What it is: [packaging/look](../../packaging/look/README.md) (the list) and [image](../../image/README.md) (names, icons, formatting). Why: [D-590](../../docs/decisions.md#d-590), [D-591](../../docs/decisions.md#d-591), [D-592](../../docs/decisions.md#d-592) and [D-593](../../docs/decisions.md#d-593).
 
 **In short:** Files lists the drives that a person owns, each once, with a plain name and its free space. A drive that can be taken out has an icon on the desktop for as long as it is plugged in. It opens the drive and ejects it. The menu of every drive that TGOS does not run from has "Format…".
 
@@ -15,7 +15,7 @@ What it is: [packaging/look](../../packaging/look/README.md) (the list) and [ima
 | Unit tests: `tests/test_drive_names.py`, `tests/test_drives_on_the_desktop.py`, `tests/test_drives_format.py`, `tests/test_look_devices.py`, `tests/test_look_build.py` | the names from a made-up `/sys`; what `tgos-drives` puts on the desktop, asks udisks and refuses. 25 faults were planted one by one in an earlier state of it, and each one made a test fail | UNIT |
 | A container | the pinned base's own files (Bazzite 45.20261221) with the look and the compiled parts, KWin 6.8.4 with a virtual screen, `plasmashell` and Files as an ordinary account, automated input. The drives are made up: [`tools/udisks.py`](tools/udisks.py) answers in the place of udisks | UNIT: nothing started, no drive, no graphics card |
 | A container | the base's own udisks 2.12, udev, polkit and `solid-hardware6`, and `tgos-drives` as an ordinary account, on files that stand for drives (loop devices). [16 checks](udisks-2.12.txt): opening, ejecting while files are still being written, a drive that another program or another account has open, one Btrfs on two drives, files that are dropped on an icon, and [66 more](udisks-2.12-format.txt) of formatting. The kernel there has no FAT and no exFAT: a folder stands in for those | UNIT |
-| A whole virtual PC | not yet. The cases are `drives-that-come-and-go` and `a-drive-is-formatted` in `lab/edge-cases.py`, with real udisks, udev and file systems on made-up sticks, a card and disks | |
+| A whole virtual PC | the image of this change with real udisks, udev, SELinux and file systems, on sticks, a card and disks that QEMU makes: the cases `drives-that-come-and-go` and `a-drive-is-formatted` in `lab/edge-cases.py` ([E-1130](#a-whole-virtual-pc-e-1130)) | VIRTUAL |
 | A real PC with real drives | not yet | |
 
 ## The list (E-1128)
@@ -96,6 +96,22 @@ Reviews of earlier versions, which were in no build, found five faults that coul
 
 The pictures showed one more: Bazzite's notice "Unsupported filesystem" lay over the drive that TGOS had just formatted ([D-593](../../docs/decisions.md#d-593)).
 
+**Second run, the same day, with the repairs:** [`drives-that-come-and-go`](vm/drives-that-come-and-go.txt) passed with 28 of 28 checks: icons that come and go, a file dropped on one, "Eject" with and without a program in the way, everything on the stick that was
+taken out in that moment, a blank stick, an encrypted one with a wrong and then the right password, a card in a built-in reader, and a PC that was cut off with a stick in it.
+
+**Third run, the same day:** [`a-drive-is-formatted`](vm/a-drive-is-formatted.txt) passed 18 of 19 checks.
+
+![The menu of a 4 GB USB drive in Files on the virtual PC, and the question that "Format…" asks](format-vm.webp)
+
+- "Format…" is offered for each drive beside the system's own. It goes from all of a disk as soon as the system's Btrfs spreads to it, and both disks of the system are refused, also when the program is started by hand.
+- The menu of the system's drive in Files has no such entry. The one of a stick has it, and the question names the drive, its size and what is on it. Enter is "Cancel".
+- A stick that a program reads from is not formatted. Then all of it was one empty exFAT partition: 4,291,821,568 of 4,294,967,296 bytes.
+- The checksums of the other disks and of the other stick were the same before and after.
+- A disk with another system is refused, Disks asks about the one partition of a built-in disk, the drive with the key of the updates is named, and another stick in the place of the one that the question was about stays as it is.
+- SELinux stopped nothing, and no program crashed.
+
+The one that failed was the notice of [D-593](../../docs/decisions.md#d-593), which still came: the change asked `lsblk` for `HOTPLUG`, which says 0 for this USB drive. It asks for the drive's `SUBSYSTEMS` now.
+
 ## Not shown
 
-A whole PC, virtual or real. Nothing of this shows that udev starts the program with a real drive, or that SELinux lets it work. The case for the virtual PC asks both. CDs, phones and cameras have no icon ([KI-744](../../docs/known-issues.md)).
+A real PC with real drives. A virtual stick takes every file at once, never breaks, and has no switch against writing. CDs, phones and cameras have no icon ([KI-744](../../docs/known-issues.md)).

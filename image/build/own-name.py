@@ -137,8 +137,9 @@ EDITS = [
     # --- notices and announcements
     ("usr/libexec/ntfs-exfat-monitor-script", '\nsender="Bazzite"\n', '\nsender="TGOS"\n'),
     # "Unsupported filesystem" is about games on a drive of Windows. exFAT on a USB drive or a card is what "Format…" makes, and how most of them are sold (D-593).
+    # (lsblk's HOTPLUG is no help: it says 0 for a USB disk when the mainboard does not say what the port is for.)
     ("usr/libexec/ntfs-exfat-monitor-script", """    lsblk -o fstype,mountpoint | grep -Ec "^${1}.*\\S+"\n""",
-     """    lsblk -Po FSTYPE,HOTPLUG,MOUNTPOINT | grep -v '^FSTYPE="exfat" HOTPLUG="1"' | grep -c "^FSTYPE=\\"${1}\\".* MOUNTPOINT=\\"/"\n"""),
+     """    lsblk -Po FSTYPE,SUBSYSTEMS,MOUNTPOINT | grep -Ev '^FSTYPE="exfat" SUBSYSTEMS="[^"]*:(usb|mmc)[:"]' | grep -c "^FSTYPE=\\"${1}\\".* MOUNTPOINT=\\"/"\n"""),
     (f"{JUST}/88-bazzite-webapps.just", "notify-send --app-name=Bazzite ", "notify-send --app-name=TGOS "),
     ("etc/xdg/autostart/bazzite-announcement.desktop", "Name=Bazzite Announcements\nName[sv]=Bazzite-meddelanden\nName[uk]=Оголошення Bazzite\n",
      "Name=TGOS Announcements\nName[sv]=TGOS-meddelanden\nName[uk]=Оголошення TGOS\n"),

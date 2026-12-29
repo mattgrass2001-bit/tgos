@@ -402,9 +402,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-592](#d-592) | “Format…” is in the menu of every drive except those that TGOS runs from | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
+| [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
+| [D-592](#d-592) | “Format…” is in the menu of every drive except those that TGOS runs from | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 | [D-593](#d-593) | No “Unsupported filesystem” for a USB drive or a card with exFAT | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
@@ -11002,7 +11002,7 @@ does (2026-12-22)**
 
 **Files lists the drives that a person has, each with a plain name, and not the parts of the system (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL.
 - **Context:** the list beside Files had "/", the system's own partition under its label, the start partition of TGOS, and "931.5 GiB Internal Drive", and none of them said where a person's files are. A flash
   drive made for starting a PC (Ventoy, GParted, an installer) was not in the list at all: udisks hides every start partition, and such a drive has nothing else.
 - **Decision:** a udev rule (`85-tgos-drives.rules`, `tgos-drive-names`) tells udisks which partitions belong to the system or to a start and gives each drive the name that is on its box: "2 TB SSD", "1 TB HDD", "32 GB USB". A
@@ -11012,13 +11012,13 @@ does (2026-12-22)**
   programs for partitions show everything as before. The rule opens no drive and changes nothing on one.
 - **Rejected:** (1) To hide entries in each account's own list of places: a new drive would come with its old name, and an update of KDE writes the list anew. (2) To give drives a label: it would be a change on somebody's drive. (3) To replace KDE's
   library Solid, which has a fault that keeps the name out of other lists ([KI-742](known-issues.md)): the whole desktop and the sign-in load it.
-- **Evidence:** E-1128, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drive_names.py`, `tests/test_look_build.py`.
+- **Evidence:** E-1128, E-1130, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drive_names.py`, `tests/test_look_build.py`.
 
 ### D-591
 
 **A drive that can be taken out has an icon on the desktop for as long as it is plugged in (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL.
 - **Context:** the card of KDE that comes with a drive goes after a few seconds. After that, nothing in sight said that a drive is there or how to open it.
 - **Decision:** `tgos-drives watch`, a service of the signed-in person, puts a file for each such drive into the Desktop folder and takes it away with the drive. The icon opens the drive, takes files that are dropped on it, and has
   "Eject" in its menu. A drive without anything that opens has an icon too, and a press on it says why. Showing an icon mounts nothing. The service ends a minute after the last such drive is gone, and udev starts it with the next one.
@@ -11030,13 +11030,13 @@ does (2026-12-22)**
   program replaces a link in the file's place and never writes through it. Whoever switches the service off deletes the icons that are there by hand.
 - **Rejected:** (1) A widget on the desktop: it lies above the icons, and one more part of Plasma runs all the time. (2) A folder link to the place where the drive is mounted: every drive would have to be mounted when it comes, also one that nobody trusts.
   (3) To take the icons away at each sign-out: they would lose their places, and a program that is killed leaves them anyway.
-- **Evidence:** E-1129, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
+- **Evidence:** E-1129, E-1130, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
 
 ### D-592
 
 **“Format…” is in the menu of every drive except those that TGOS runs from (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL.
 - **Context:** Windows has "Format…" in the menu of a drive. In TGOS it took the program Disks, in which the PC's own drives stand beside the one that is meant. A flash drive that was made for starting a PC has room for files only in a small part, and all of
   it is usable only after its partitions are deleted.
 - **Decision:** the menu of a drive in Files and of its icon on the desktop has "Format…".
@@ -11055,7 +11055,7 @@ does (2026-12-22)**
 - **Rejected:** (1) To propose formatting as soon as a drive cannot be read, as Windows does: somebody's files may still be on it. (2) FAT32: no file above 4 GB. NTFS: a Mac only reads it. (3) udisks' own option `tear-down` for closing the drive before it is
   formatted: udisks 2.12.0 asks for an administrator's password for it and unmounts nothing. (4) The time at which udisks first saw the drive as its identity: udisks has one object for two equal sticks without a serial number, and the time stays the first
   one's. (5) To format built-in drives in TGOS's own window as well: which file system and what name depends on what the partition is for, and Disks asks both.
-- **Evidence:** E-1132, [record](../evidence/clear-drives/README.md#format-e-1132), `tests/test_drives_format.py`, `tests/test_drive_names.py`.
+- **Evidence:** E-1130, E-1132, [record](../evidence/clear-drives/README.md#format-e-1132), `tests/test_drives_format.py`, `tests/test_drive_names.py`.
 
 ### D-593
 
@@ -11064,11 +11064,12 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9; UNIT.
 - **Context:** Bazzite's service `ntfs-nag` shows "Unsupported filesystem" for each NTFS or exFAT volume that is opened, says that games on it will cause problems, and stays on the screen until somebody presses a button. The first run of "Format…" in a whole
   virtual PC showed it over the drive that TGOS had just formatted ([D-592](#d-592)). Most flash drives and larger cards are sold with exFAT, for files between PCs.
-- **Decision:** the service leaves out exFAT on a drive that `lsblk` calls `HOTPLUG`: USB drives and cards. NTFS anywhere, and exFAT on a drive that is built in, get the notice as before. The build changes the one line of Bazzite's script
+- **Decision:** the service leaves out exFAT on USB drives and cards, by the `SUBSYSTEMS` that `lsblk` names. NTFS anywhere, and exFAT on a drive that is built in, get the notice as before. The build changes the one line of Bazzite's script
   (`image/build/own-name.py`).
 - **Consequences:** somebody who puts a Steam library on an external drive with exFAT no longer hears from this notice that it is a bad place. `ujust check-game-drives` says so for each library.
-- **Rejected:** (1) To switch the service off: a library on Windows' own disk is the mistake that it is for. (2) To format with Btrfs or ext4: Windows and macOS can't read it.
-- **Evidence:** `tests/test_own_name.py`; the pictures of the first run are in the [record](../evidence/clear-drives/README.md#a-whole-virtual-pc-e-1130).
+- **Rejected:** (1) To switch the service off: a library on Windows' own disk is the mistake that it is for. (2) To format with Btrfs or ext4: Windows and macOS can't read it. (3) `HOTPLUG`
+  of `lsblk`, which the first version used: it says 0 for a USB drive when the mainboard doesn't say what the port is for, as in the virtual PC.
+- **Evidence:** E-1130, `tests/test_own_name.py`, [record](../evidence/clear-drives/README.md#a-whole-virtual-pc-e-1130).
 
 ### D-595
 
