@@ -24,7 +24,7 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
   Programs without a window that would sit in the desktop's tray, such as a voice chat, have a card there too that says "In the background".
 - **Notices:** while no game is in front, one line at the top says from whom something came. All of them wait in the menu under "Notices". An urgent one is asked in large, also over the home screen, and has to be closed.
 - **Get games** opens a launcher that is on the PC: Steam in its own full-screen interface, Heroic and Lutris as they are. What works only on the desktop, such as setting up a network with a user name, says so and has a button that leads there.
-- **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, and starting in console mode after signing in.
+- **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, starting in console mode after signing in, and whether the PC asks for the password after sleep and breaks.
 - **Turning off and restarting.** When a program on the desktop doesn't close, for example because it asks whether to save, the question comes to the TV: go back, or turn off anyway.
 - **Typing with the controller** in fields of its own. A keyboard that is plugged in types there too.
 - Reduced motion, names for a screen reader, and English only.
@@ -40,7 +40,8 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 - **Out with a keyboard:** Alt+F4 asks the same question.
 - **With animations turned off** in KDE's settings there is no ring: the home screen is there as soon as it is ready, and on the way back stand the words "Opening your desktop…". After a crash there is none either.
 - **When the desktop doesn't start,** console mode stays and says so: "Stay here" or "Try again". The PC can be restarted from the menu.
-- **When console mode crashes or hangs,** systemd ends it, a hang after 20 seconds at most, and the desktop comes back by itself with everything that was open. The next sign-in leads to the desktop then, once, also with the switch above.
+- **When console mode crashes or hangs,** systemd ends it, a hang after 20 seconds at most, and it opens again by itself, about two seconds later. No desktop comes up in between. A game that was in front stays in front and keeps the buttons; console mode takes its place behind it. Otherwise the home screen is there and says "Console mode closed by itself and is back."
+- **When that happens a second time within ten minutes,** the desktop comes back by itself with everything that was open, and a notice says why. The next sign-in leads to the desktop then, once, also with the switch above. The same when console mode crashes twice right after signing in, before its first picture.
 - **When neither of the two starts,** KDE's own screen for signing out, restarting and turning off comes.
 - **For an account that never opens it,** one small program of it runs, the one that waits for the center button (19 MB). With that switched off, nothing of it runs. At each sign-in a few lines of shell look whether the switch is on. And when the PC goes off while a new picture is on trial, the next sign-in starts the service once, which brings the old picture back and ends ([D-453](decisions.md#d-453)).
 
@@ -49,7 +50,7 @@ All of this was [tried in a whole desktop session](../evidence/console-mode/READ
 ## How it runs
 
 **It takes the place of Plasma's shell, the program that draws the desktop, its bar and the start menu, and leaves the rest of the session as it is** ([D-459](decisions.md#d-459)). KWin stays the compositor, so windows, games and the lock don't notice the exchange. `tgos-console-mode.service` runs it, a
-unit of the person's own systemd: it reports when it is there, gives a sign of life every five seconds, and whatever way it ends, its last step is to start the desktop, unless the session ends too. Console mode has no right that other programs lack, and no kernel parameter, no root service and no boot entry come with it.
+unit of the person's own systemd: it reports when it is there, gives a sign of life every five seconds, and whatever way it ends, its last step is to start the desktop, unless the session ends too. After the first crash in ten minutes that step has a second unit, `tgos-console-again.service`, start console mode in place of the desktop. Console mode has no right that other programs lack, and no kernel parameter, no root service and no boot entry come with it.
 
 This way what TGOS hangs on the desktop session goes on working: the lock screen, new devices that wait while the PC is locked ([D-273](decisions.md#d-273)), the password dialogs, and the limits that keep the desktop alive when memory runs short
 ([D-280](decisions.md#d-280)). It is also the compositor of the matches we have on record: [eight Fortnite matches](../evidence/physical/fortnite-2026-12-13-and-14.md) with Easy Anti-Cheat for Linux v2 (PHYSICAL).
@@ -58,7 +59,7 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 |---|---|
 | The screens, [`packaging/console/qml`](../packaging/console/README.md) | Qt Quick. Networks, Bluetooth, sound outputs, windows and power come from the parts of KDE that the desktop uses, so passwords and pairings are the same ones |
 | The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls seven public functions of Qt. The build stops when Qt lacks one of them |
-| The exchange, [`src/tgos/console/shell.py`](../src/tgos/console/shell.py) | Ends the desktop once console mode is on the screen, starts it before console mode closes, and brings it back after a crash. One of the two is always there |
+| The exchange, [`src/tgos/console/shell.py`](../src/tgos/console/shell.py) | Ends the desktop once console mode is on the screen, starts it before console mode closes, and after a crash opens console mode again or brings the desktop back. One of the two is always there |
 | The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
 | The way in with a controller, [`src/tgos/console/button.py`](../src/tgos/console/button.py) | `tgos-console-button.service` runs with the desktop session. It opens the controllers read-only and has the kernel hand over the center button alone, so a stick that moves doesn't wake it up. While the PC is locked, or nobody can say whether it is, no controller is open. After five seconds it asks the kernel whether the button is still down, looks whether the PC is locked, the session is the one on the screen and doesn't end, and console mode isn't open already, and has the person's systemd start `tgos-console-mode.service` |
 | The page in Settings, [`packaging/console/settings`](../packaging/console/settings) | A plugin for KDE's System Settings, made of KDE's own forms and compiled with the parts of the look, because Settings takes a page in no other way ([D-606](decisions.md#d-606)). It holds no setting: `tgos-console-settings` reads and changes both switches with the lines of `facts.py` that console mode uses, in a process of its own, and the page asks again when somebody changes one elsewhere |
@@ -125,9 +126,10 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | The same in a whole session of the base, with a made-up controller: on the desktop, with a game in front, with the lock on, after a crash of the program, switched off | UNIT, in a container, E-1163 | console mode lies over the game, which stays open. systemd is its parent |
 | The page in Settings: both switches with a mouse, with the keys and as a screen reader finds them, a change that fails, one that is made elsewhere, the button that opens console mode, the search | UNIT, in a container with a whole session of the base, E-1164 | as described here. Console mode is a child of systemd, and Settings stays open and answers meanwhile |
 | The center button and the page on an installed system: held for 3, 6 and 12 seconds on the desktop and in a game, the lock, a controller that comes later, both switches from either side | VIRTUAL, E-1163 | 36 of 36 checks passed |
+| Console mode crashes at home, under a game, at eight moments of its start and right after signing in, or hangs: once, and a second time. The switch for the password with KWin's lock | UNIT, in a container with a whole session of the base, E-1166 | as described here. [Not shown](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166): an installed system, a real game, a graphics card |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 96 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 100 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -180,13 +182,13 @@ Step 5 decides the most. Linux tells every program every button, and from Proton
 
 ## What still needs a keyboard
 
-The PC locks after five minutes and after sleep, and the lock screen asks for the password. So does the sign-in screen, and Easy Anti-Cheat asks for it at its first start. The passphrase of an encrypted disk, the installer and the screen that asks about the Secure Boot key come before any of TGOS runs.
+The PC locks after five minutes and after sleep, and the lock screen asks for the password. A switch on the page "Console mode" turns that off ([D-609](decisions.md#d-609)): it is KDE's own setting, and whoever wakes the PC is in the account then, on the desktop too. The sign-in screen asks in any case, and Easy Anti-Cheat asks for it at its first start. The passphrase of an encrypted disk, the installer and the screen that asks about the Secure Boot key come before any of TGOS runs.
 
 ## Not in the first version
 
 | Part | Why it is large |
 |---|---|
-| A lock screen and signing in with a controller | A lock screen of our own look loads and gets the keys (tried). Unlocking with it was not shown. The sign-in screen is KDE's: a controller would need KWin's own controller plugin, which we rejected for the desktop ([D-057](decisions.md#d-057)), or a screen of our own. A short PIN needs a small service of its own and a decision record |
+| A lock screen and signing in with a controller | A lock screen of our own look loads and gets the keys (tried). Unlocking with it was not shown. The sign-in screen is KDE's: a controller would need KWin's own controller plugin, which we rejected for the desktop ([D-057](decisions.md#d-057)), or a screen of our own. A short PIN is new code in the lock and needs a review by somebody outside the project first ([D-609](decisions.md#d-609)) |
 | Windows of other programs that want a mouse | Sign-ins, licenses and questions of the launchers. They need a pointer on the stick, switched off whenever a game is in front |
 | Installing, moving and removing games | Every launcher does it its own way, most in windows for a mouse. Console mode opens the launcher |
 | Several people | Each one is an account of the PC, and switching goes through the sign-in screen |

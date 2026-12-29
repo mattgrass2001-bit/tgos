@@ -11,8 +11,8 @@ OnFailureJobMode=fail
 [Service]
 Type=notify
 ExecStart=/usr/bin/tgos-console --in-its-place
-# However it ends: the desktop comes back, unless the session ends too
-ExecStopPost=-/usr/bin/rm -f %t/tgos-console-first
+# However it ends: after the first crash it opens again (tgos-console-again.service), else the desktop comes back, unless the session ends too
+ExecStopPost=-/usr/bin/rm -f %t/tgos-console-first %t/tgos-console-again
 ExecStopPost=@LIBEXECDIR@/tgos/tgos-console-shell after
 SuccessExitStatus=3
 Restart=no

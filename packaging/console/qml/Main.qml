@@ -21,7 +21,7 @@ Window {
     readonly property var top: ({ menu: menu, switch: switcher, power: power, change: change, quit: change, sure: sure, choice: choice, typing: typing, keep: keep, notice: notice, leaving: leaving }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
 
     visible: true
-    visibility: Window.FullScreen
+    visibility: again === "game" ? Window.Minimized : Window.FullScreen
     width: 1920
     height: 1080
     color: "transparent"                 // `ground` is what hides whatever lies behind
@@ -305,9 +305,9 @@ Window {
     onFrameSwapped: { empty = next; if (lifts && empty) { up() } if (!drawn) { drawn = true; Qt.callLater(replace) } }
     property bool slow: false            // the desktop takes its time to end: a program that somebody opens meanwhile has the whole screen all the same, and stays in front afterwards
     property bool copies: false          // or it can't end yet
-    property bool again: false
-    function replace(): void { toFront(); lasts.restart(); host.ask("alone", {}, replaced) }
-    function toFront(): void { if (!active && !running && !over && !slow && !again) { windows.item?.front() } }          // KWin may leave a window that opens by itself behind the one in use
+    property bool tried: false           // and we ask once more
+    function replace(): void { if (!again) { toFront() } lasts.restart(); host.ask("alone", {}, replaced) }
+    function toFront(): void { if (!active && !over && !slow && !tried && (again ? again !== "game" || !windows.item?.active() : !running)) { windows.item?.front() } }          // KWin may leave a window that opens by itself behind the one in use
     function replaced(answer: var): void {
         lasts.stop();
         toFront();
@@ -321,7 +321,15 @@ Window {
     onSlowChanged: fill()
     onCopiesChanged: fill()
     Timer { id: lasts; interval: 3000; onTriggered: window.slow = true }
-    Timer { id: later; interval: 5000; onTriggered: { window.again = true; window.replace() } }
+    Timer { id: later; interval: 5000; onTriggered: { window.tried = true; window.replace() } }
+    // After a crash the next console mode opens by itself (tgos.console.shell), and what was in front then stays there. So the service knows at any time whether that is a program or one of our pages
+    property string again: Qt.application.arguments.find(a => a.startsWith("again="))?.slice(6) ?? ""         // "game" or "home": the last one has closed by itself
+    property bool hides: again === "game"        // KWin puts every new window in front, unless it is minimized. So ours opens like that and takes its place behind the game, which never loses the buttons
+    Timer { property int times: 0; interval: 100; repeat: true; running: window.hides; onTriggered: { const is = windows.item?.behind() ?? false; if (is || ++times > 30) { window.hides = false; if (!is) { window.hide(); window.showFullScreen() } } } }
+    readonly property bool theirs: clear || visiting || !active && !!foremost && windows.item.shows(foremost)
+    property bool stood: false
+    Timer { interval: 300; running: window.stood !== window.theirs; onTriggered: { window.stood = window.theirs; host.ask("stands", { in: window.theirs ? "game" : "home" }, () => { }) } }
+    Timer { interval: 400; running: window.again !== "" && window.active && window.stage === 3 && home.ready && window.page === "home" && !window.clear && !window.over; onTriggered: { window.again = ""; toast.say(qsTr("Console mode closed by itself and is back."), "rotate-ccw") } }
     function desk(): void {
         if (going === "desktop") { return }
         const done = () => { aside.interval = Math.max(windows.item?.aside() ? 400 : 1, calm || !shell ? 1 : 300); goes.start(); aside.start() };
@@ -646,7 +654,9 @@ Window {
             calm: window.still
             open: window.face === "power"
             title: window.running ? window.two ? qsTr("%1 and another game are still running").arg(window.running.name) : qsTr("%1 is still running").arg(window.running.name) : qsTr("Power")
-            text: (window.running ? (window.two ? qsTr("Turning off or restarting quits them. Save first.") : qsTr("Turning off or restarting quits it. Save first.")) + " " : "") + qsTr("After sleep, you’ll need a keyboard to unlock your PC.")
+            text: (window.running ? (window.two ? qsTr("Turning off or restarting quits them. Save first.") : qsTr("Turning off or restarting quits it. Save first.")) + " " : "") + (locks ? qsTr("After sleep, you’ll need a keyboard to unlock your PC.") : "")
+            property bool locks: true
+            onOpenChanged: if (open) { host.ask("password", {}, answer => locks = answer.on ?? true) }
             answers: [{ text: qsTr("Cancel"), icon: "x", what: "cancel" }, { text: qsTr("Sleep"), icon: "moon", what: "sleep" }, { text: qsTr("Restart"), icon: "rotate-ccw", what: "restart" }, { text: qsTr("Turn off"), icon: "power", what: "off" }]
             onChosen: what => window.choose(what)
         }

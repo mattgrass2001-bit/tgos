@@ -140,6 +140,16 @@ Item {
     function shut(win: string): bool { const w = of(w => w.win === win)[0]; if (w) { all.requestClose(all.makeModelIndex(w.index)) } return !!w }
     function show(): void { raise(of(holds).slice(-1)) }           // what holds the PC up
     function front(): void { raise(of(w => w.name === mine)) }
+    function behind(): bool {            // ours is minimized, and comes back behind the program in front. KWin makes it full: when Qt does, it asks to be in front too. False: KDE's list doesn't have it yet
+        const own = of(w => w.name === mine)[0], seen = active();
+        if (!own) { return false }
+        if (!seen) { front(); return true }
+        const at = all.makeModelIndex(own.index);
+        if (!own.full) { all.requestToggleFullScreen(at) }
+        if (own.low) { all.requestToggleMinimized(at) }
+        raise([seen]);
+        return true;
+    }
     function forward(): bool { return raise(its()) || raise(asking()) }        // the game, or the launcher's question that holds it up
     function asking(): var { return !start ? [] : of(w => !old(w) && (small.includes(w.name) || !start.tool && houses[start.house]?.names.includes(w.name))).slice(-1) }
     readonly property bool launcher: { all.count; return !!start && !start.tool && (still(start.house) || asking().length > 0) }

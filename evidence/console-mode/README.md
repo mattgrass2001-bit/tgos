@@ -189,7 +189,7 @@ no television has seen it yet (UNIT).
 |---|---|
 | Kate is open, `tgos-console`, then Desktop (`into`) | the unit of the desktop is off while console mode is there, Kate stays open, and console mode takes the notices. On the way back the desktop's bar is there first, behind the words "Opening your desktop…", and console mode closes after about 2 seconds |
 | The same six times in a row (`back`) | each time one of the two, and nothing left over. systemd counts the starts of the desktop and would refuse the fourth in a minute, so the count is reset |
-| `kill -9` (`crash`) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
+| `kill -9` (`crash`; since [E-1166](#open-again-after-a-crash-and-the-switch-for-the-password-e-1166) this is what happens the second time) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
 | `kill -9` at eight moments of its start, from 0 to 1.2 seconds (`race`) | the desktop is there each time |
 | `kill -STOP`: it hangs (`crash`) | systemd ends it after 17 seconds, and the desktop comes back |
 | 28 seconds behind a game that fills the screen (`long`) | the watchdog leaves it alone |
@@ -301,6 +301,35 @@ Not shown: the page with a real screen reader.
 
 **The lab case for both**, `the-center-button-opens-the-console-mode` in [`lab/edge-cases.py`](../../lab/edge-cases.py), passed with 36 of 36 checks on an installed system in a VM (VIRTUAL, [`vm/button-1.txt`](vm/button-1.txt), 2026-12-29). What it presses and asks had been tried in the same container (UNIT), with stand-ins for the VM, for the controller and for the lock:
 [33 checks passed](button/case.txt). The controller that it makes up was tried with the base's kernel: held for 3 seconds nothing opens, held for 6 and for 12 seconds the program opens console mode once each.
+
+## Open again after a crash, and the switch for the password (E-1166)
+
+On 2026-12-29, in a whole session of the base 45.20261221 in a container, with real units and the base's KWin 6.8.4 (UNIT). [`shell/again.txt`](shell/again.txt) has the steps and what each one said.
+
+**After a crash** ([D-459](../../docs/decisions.md#d-459), changed). "The desktop" means that Plasma's shell runs.
+
+| Case | What happens |
+|---|---|
+| `kill -9` at home, with Kate open (`r-crash`) | console mode runs again after about two seconds, on a machine that was busy with other things. The desktop never starts, Kate stays open, and home says "Console mode closed by itself and is back." |
+| `kill -9` behind a game (`r-game`) | the game stays in front the whole time and keeps the buttons. The center button opens the menu over it, the menu knows the game, B leads back into it, and Quit leads home |
+| A second one, with the menu over a game (`r-game`) | the desktop comes, with the game in front of it |
+| `kill -STOP`: it hangs, twice (`r-hang`) | systemd ends it after about 15 seconds. The first time console mode is there again 1.6 seconds later, the second time the desktop |
+| `kill -9` while the desktop is still ending (`r-x-crash`) | the same as at home: it doesn't wait for the desktop |
+| `kill -9` at eight moments of its start, from 0 to 1.2 seconds, within half a minute (`r-x-race`) | after the first one console mode opens again, after the other seven the desktop is there |
+| It crashes right after signing in, before its first picture (`r-sign`) | it starts once more and is there. No desktop has started. With the code before, the desktop came at once (`r-old-sign`) |
+| It does so twice (`r-sign2`) | the desktop is there, and the next sign-in leads to the desktop |
+| The desktop can't start, and console mode crashes (`r-nodesk2`), twice (`r-nodesk3`) | the first time console mode opens again, the second time KDE's own screen for signing out and turning off comes |
+| Signing out with a program that doesn't close (`r-end2`), and another program over the question (`r-x-leave`) | as in E-1140, and nothing opens again while the session ends |
+| Signing out while the desktop is still ending (`r-x-end2`), called off | neither of the two for about 40 seconds, then the desktop. The code before does the same (`r-old-end2`). It is KI-765 |
+
+The first attempt put console mode's new window over the game: KWin brings every new window to the front. The window opens minimized now when a game was in front, gets its size from KWin and comes up behind the game.
+
+**The switch for the password** ([D-609](../../docs/decisions.md#d-609)), with KWin's own lock and a limit of 12 seconds in place of five minutes (`r-lock`): switched off, the session was still open after 20 seconds without a press. Switched on again with the controller's buttons on the page, it was locked after 20 seconds, without a new sign-in in between.
+`kwriteconfig6` refuses to change a setting, a group or a file that is locked with `[$i]` (`r-conf`); the switch isn't there then.
+
+Tests: `tests/test_console_shell.py` and `tests/test_console_service.py`, and four more cases with the screens in a real Qt. Five planted faults in the screens were all noticed. The lab case `the-console-mode-in-the-desktops-place` asks for the new behavior; it ran only against its stand-in, not in a VM.
+
+Not shown: an installed system, a graphics card, a real game (a full-screen one that gives up when another window appears, for example), a controller, and a wake-up from sleep with the switch off. What is left is [KI-764 and KI-765](../../docs/known-issues.md).
 
 ## The first use on a real PC (E-899)
 

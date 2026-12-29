@@ -2820,6 +2820,7 @@ class Sofa:
         self.told, self.how, self.files, self.plugged, self.going, self.off = "", "", False, False, "", False
         self.held = True                                                          # the center button opens it on the desktop
         self.fell = self.no_desk = False                                          # console mode has ended by itself; the desktop can't start
+        self.once, self.me, self.desktops = False, 4000, 1                        # it has crashed in the last ten minutes; its process; how often the desktop has started
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         self.locks = 0
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.key(names[0]))
@@ -2852,7 +2853,7 @@ class Sofa:
         self.off = self.plugged = self.x11 = False
         self.starts, self.game, self.front, self.path = self.starts + 1, "", "", []
         self.runs = self.opens and "after signing in" not in self.lacks and (not self.fell or "the desktop after a crash at the sign-in" in self.lacks)
-        self.page, self.over, self.at, self.inside, self.fell = "home", [], {"home": 0, "page": 0, "line": 0}, False, False
+        self.page, self.over, self.at, self.inside, self.fell, self.once = "home", [], {"home": 0, "page": 0, "line": 0}, False, False, False
 
     # --- the screens
     def items(self):
@@ -3022,8 +3023,21 @@ class Sofa:
             self.front, self.over, self.page = "", [], "home" if not self.runs else self.page
             self.runs, self.fell = True, False
             return 0, ""
-        if m := re.match(r"kill -(KILL|STOP) 4000$", command):
-            self.runs, self.fell = m[1] == "STOP" and "an end when it hangs" in self.lacks, True
+        if command == ec.TEN_MINUTES_LATER:
+            self.once = False
+            return 0, ""
+        if command == ec.ITS_STARTS:
+            return 0, str(self.desktops)
+        if m := re.match(r"kill -(KILL|STOP) (\d+)$", command):
+            if int(m[2]) != self.me or m[1] == "STOP" and "an end when it hangs" in self.lacks:
+                return 0, ""
+            self.runs, self.over, self.path, self.page = not self.once and "a second opening" not in self.lacks, [], [], "home"
+            self.once, self.fell, self.me, self.desktops = True, not self.runs, self.me + 1, self.desktops + ("no desktop in between" in self.lacks)
+            self.front = "" if "a game that stays in front" in self.lacks else self.front
+            self.game = "" if "a game that is known again" in self.lacks else self.game
+            return 0, ""
+        if command.startswith("kill $(pgrep -f '[g]ame.py"):
+            self.game = self.front = ""
             return 0, ""
         if "plasma-plasmashell.service.d" in command:
             self.no_desk = command.startswith("mkdir")
@@ -3047,7 +3061,7 @@ class Sofa:
         if command == ec.TAKES_FLATPAKS_NOTICES:
             return 0, "" if "Flatpaks' notices" in self.lacks else "plasmashell"
         if command == ec.THE_CONSOLE:
-            return 0, "4000" if self.runs else ""
+            return 0, str(self.me) if self.runs else ""
         if "-u tgos-console.service | grep -E -A8 'Traceback" in command:
             return 0, "Traceback (most recent call last):" if "a quiet other half" in self.lacks else ""
         if m := re.search(r"-u lab-monkey-(\d)", command):
@@ -3125,7 +3139,9 @@ def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path
 
 @pytest.mark.parametrize("lacks, said", [
     ("the desktop's end", "time 1: the console mode is there"), ("the way out", "time 1: the desktop is there"), ("Flatpaks' notices", "time 1: the desktop takes the notices of Flatpaks again: ''"), ("the desktop after it", "time 1: the desktop is there"),
-    ("the desktop after a crash", "crashes, and the desktop is there by itself"), ("the desktop after a crash", "it crashes then, and the desktop is there by itself"), ("an end when it hangs", "hangs, and the desktop is there by itself"),
+    ("the desktop after a crash", "crashes once more, and the desktop is there by itself"), ("the desktop after a crash", "crashes after signing in once more, and the desktop is there by itself"),
+    ("an end when it hangs", "hangs, and is open again by itself"), ("an end when it hangs", "hangs once more, and the desktop is there by itself"), ("a second opening", "the console mode crashes, and is open again by itself"),
+    ("a second opening", "crashes after signing in, and is open again by itself"), ("no desktop in between", "no desktop has started in between"), ("a game that stays in front", "the game is still in front"), ("a game that is known again", "the menu knows the game"),
     ("a question when it can't start", "a desktop that can't start: "), ("the lock's page", "the lock comes over the console mode"), ("a lock that opens", "takes the password"), ("after signing in", "after signing in the PC starts in console mode"),
     ("the desktop after a crash at the sign-in", "the next sign-in leads to the desktop"), ("a quiet log", "the console mode's log has no error"), ("a program that stays", "nothing else has crashed"),
 ])

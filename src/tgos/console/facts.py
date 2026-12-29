@@ -5,6 +5,7 @@ launchers that are here and the games they start, and the switches for the ways 
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -558,6 +559,52 @@ def button(value: dict) -> dict:
     return {"on": said == "loaded"}
 
 
+# --- asking for the password ------------------------------------------------------------------------------------------------------------------------------------------------
+
+LOCK, LOCKS = ["--file", "kscreenlockerrc", "--group", "Daemon", "--key"], ("Autolock", "LockOnResume")          # after minutes without a press, and after sleep
+
+
+def fixed(env=os.environ) -> bool:
+    """Whether whoever looks after this PC has locked one of the two against changes: [$i] behind the key, behind the group, or at the top of the file."""
+    for folder in [env.get("XDG_CONFIG_HOME") or Path.home() / ".config", *(p for p in (env.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if p)]:
+        try:
+            text = (Path(folder) / LOCK[1]).read_text(errors="replace")
+        except OSError:
+            continue
+        group, flag = "", r"\[\$\w*i\w*\]"
+        for line in map(str.strip, text.splitlines()):
+            if line.startswith("["):
+                if re.fullmatch(flag, line) and not group or re.fullmatch(r"\[Daemon\]" + flag, line):
+                    return True
+                group = line
+            elif group.startswith("[Daemon]") and re.match(rf"({'|'.join(LOCKS)})(\[\w+\])*{flag}", line):
+                return True
+    return False
+
+
+def password(value: dict) -> dict:
+    """Whether the PC asks for the password after sleep and after a while without a press. These are KDE's two settings, changed as its page "Screen Locking" does it: they are written, and
+    KWin, which has the lock, is told to read them again. Locking by hand and signing in stay as they are."""
+    def reads(key):
+        return run(["kreadconfig6", *LOCK, key, "--default", "true"]).strip().lower() not in ("false", "no", "off", "0")         # as KDE reads it
+
+    def writes(wanted):
+        for key, on in wanted.items():
+            run(["kwriteconfig6", *LOCK, key, "--type", "bool", str(on).lower()])
+        run(["busctl", "--user", "--auto-start=no", "--timeout=5", "call", "org.freedesktop.ScreenSaver", "/ScreenSaver", "org.kde.screensaver", "configure"])
+
+    is_ = {key: reads(key) for key in LOCKS}
+    if value.get("on") in (True, False):
+        try:
+            writes(dict.fromkeys(LOCKS, value["on"]))
+        except Failed:
+            with contextlib.suppress(Failed):           # the switch shows what KWin does
+                writes(is_)
+            raise
+        is_ = {key: reads(key) for key in LOCKS}
+    return {"on": any(is_.values()), "fixed": fixed()}
+
+
 LISTED: dict[str, library.Game] = {}
 
 
@@ -571,7 +618,7 @@ def games() -> dict:
 PICTURE = Picture(note=trial(), sign_in=autostart().with_name("org.tgos.Console.picture.desktop"))
 ANSWERS = {
     "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop, "alive": alive,
-    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.give(), "start": start, "button": button, "updates": lambda v: updates(), "security": lambda v: security(),
+    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.leave(), "stands": shell.stands, "start": start, "button": button, "password": password, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
 

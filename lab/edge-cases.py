@@ -13043,6 +13043,8 @@ THE_SCREEN = "systemd-run --user -q --wait --collect --pipe kscreen-doctor"     
 THE_CONSOLE = "pgrep -f '[/]tgos-console --in-its-place$' | head -1"
 ITS_UNIT = "systemctl --user is-active tgos-console-mode || true"
 THE_DESKTOP = "pgrep -u $USER -x plasmashell || true"
+ITS_STARTS = "journalctl --user -b --no-pager -o cat -u plasma-plasmashell | grep -c ^Started || true"          # how often the desktop has started
+TEN_MINUTES_LATER = "rm -f $XDG_RUNTIME_DIR/tgos-console-crashed"                                              # nobody knows of the last crash anymore
 TAKES_FLATPAKS_NOTICES = "busctl --user status org.freedesktop.impl.portal.desktop.plasmanotify 2>/dev/null | sed -n 's/^Comm=//p'"
 THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
 # What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
@@ -13390,8 +13392,9 @@ def a_console_after_signing_in(v: Edge) -> None:
 
 @case("12.10 D-459", 30)
 def the_console_mode_in_the_desktops_place(v: Edge):
-    """The ways between the desktop and the console mode, each with a picture of what comes: there and back three times, a crash, a hang and a desktop that can't start, with a program open all the time; the lock, which has to
-    take the password without a desktop; signing in straight into it; and the sign-in after a crash, which leads to the desktop once. One of the two has to be there each time."""
+    """The ways between the desktop and the console mode, each with a picture of what comes: there and back three times, a crash and a hang, after which it opens again by itself the first time, and a desktop that can't start,
+    with a program open all the time; the lock, which has to take the password without a desktop; signing in straight into it; and the sign-in after a second crash, which leads to the desktop once. One of the two has to be
+    there each time."""
     couch, hardware = signed_in_with_games(v)
     v.picture("place-01-desktop")
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small")
@@ -13420,10 +13423,7 @@ def the_console_mode_in_the_desktops_place(v: Edge):
     at_the_tv(v, hardware, 1920, 1080)
     a_console_after_signing_in(v)
     v.picture("place-06-after-signing-in")
-    v.answer(f"kill -KILL {v.answer(THE_CONSOLE) or 0}")
-    wait(12)
-    v.picture("place-07-it-crashes-after-signing-in")
-    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, "it crashes then, and the desktop is there by itself")
+    it_falls_twice(v, "crashes after signing in", "KILL", 12)
     v.off()
     at_the_tv(v, hardware, 1920, 1080)
     v.r.check(len(desktops_of(v, "tgos")) == 1 and not v.answer(THE_CONSOLE), "the next sign-in leads to the desktop")
@@ -13541,19 +13541,47 @@ def the_desktop_comes(v: Edge) -> str:
     return f"{after} s after the first 8" if after else "not within a minute:\n" + v.answer("journalctl --user -b --no-pager -o short-monotonic -u tgos-console-mode -u tgos-console -u plasma-plasmashell | tail -40")
 
 
+def it_falls_twice(v: Edge, what: str, how: str, seconds: float, meanwhile=lambda: None) -> None:
+    """The first time it opens again by itself, and no desktop starts in between. The next time, within ten minutes, the desktop comes."""
+    me, starts = v.answer(THE_CONSOLE), v.answer(ITS_STARTS)
+    v.r.check(bool(me) and not v.answer(THE_DESKTOP), f"the console mode is open, before it {what}")
+    v.answer(f"kill -{how} {me or 0}")
+    wait(seconds)
+    v.picture(f"place-04-it-{what.replace(' ', '-')}-and-is-back")
+    now, desktop, started = v.answer(THE_CONSOLE), v.answer(THE_DESKTOP), v.answer(ITS_STARTS)
+    v.r.check(bool(now) and now != me and not desktop, f"the console mode {what}, and is open again by itself: {me} before, {now or 'nothing'} now")
+    v.r.check(started == starts, f"no desktop has started in between: {starts} starts before, {started} now")
+    meanwhile()
+    v.answer(f"kill -{how} {now or 0}")
+    wait(seconds)
+    v.picture(f"place-04-it-{what.replace(' ', '-')}-again")
+    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, f"the console mode {what} once more, and the desktop is there by itself")
+
+
 def the_console_mode_falls(v: Edge, couch: Couch) -> None:
-    """It crashes, and then it hangs, with a program open: each time the desktop comes back by itself, and the program is still there. Then a desktop that can't start: the console mode stays and says so."""
+    """It crashes twice with a game in front, and then it hangs twice, with a program open: the game stays in front, and the program is still there. Then a desktop that can't start: the console mode stays and says so."""
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small")
+
+    def the_game_goes_on():
+        v.r.check(the_games_life(v)[1], "the game is still in front, and not the console mode")
+        couch.press("center", 3)
+        v.r.check("Keep playing" in (names := couch.names()), f"the menu knows the game: {names}")
+        couch.press("B", 3)
+        v.r.check(the_games_life(v)[1], "and B leads back into the game")
+
     for what, how, seconds in (("crashes", "KILL", 10), ("hangs", "STOP", 35)):
+        v.answer(TEN_MINUTES_LATER)
         v.answer("systemd-run --user -q --wait --collect tgos-console")
         wait(12)
-        me = v.answer(THE_CONSOLE)
-        v.r.check(bool(me) and not v.answer(THE_DESKTOP), f"the console mode is open, before it {what}")
-        v.answer(f"kill -{how} {me or 0}")
-        wait(seconds)
-        v.picture(f"place-04-after-it-{what}")
-        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, f"the console mode {what}, and the desktop is there by itself")
+        if what == "crashes":
+            couch.to("Hades", "l")
+            couch.press("A", 14)
+            v.r.check(the_games_life(v)[1], "the game is in front, before the console mode crashes")
+        it_falls_twice(v, what, how, seconds, the_game_goes_on if what == "crashes" else lambda: None)
         v.r.check(v.answer("systemctl --user is-active app-lab-editor || true") == "active", "with the program that was open")
+        if what == "crashes":
+            v.answer(f"kill $({THE_LAB_GAME})")
+            wait(3)
     v.answer("systemd-run --user -q --wait --collect tgos-console")
     wait(12)
     v.answer("mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/false\\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/lab.conf; systemctl --user daemon-reload")
