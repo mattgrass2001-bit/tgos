@@ -1057,7 +1057,7 @@ to do then. These steps are **[UNTESTED]** as a whole.
 2. In TGOS, copy the files that you want to keep to another disk or a stick: step 4 erases them. Then open a terminal, type
    `lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL` and take a photo. TGOS's two partitions are the one with `/boot` (about 2 GB)
    and the large one with `/sysroot` (with an encrypted disk, the `crypto_LUKS` line above it). If TGOS no longer starts, do both
-   in the stick's repair console ([§7](#7-recovery), "Nothing boots, and you want to save your files first"). Look first that it
+   in the stick's repair console ([§7](#7-recovery), "Nothing boots, and you want to save your files first"). Check first that it
    opened TGOS: [§2](#2-install-from-the-iso) step 4, "Installing TGOS again next to Windows", says how, and where the two
    partitions are mounted there.
 3. Put **Windows Boot Manager** first in the boot order, in the firmware setup (§1), or in Windows: right-click **Command Prompt**
@@ -1090,7 +1090,9 @@ to do then. These steps are **[UNTESTED]** as a whole.
    whose firmware has no Windows entry restarts without end. Leave `EFI\Microsoft` alone. End with `mountvol S: /D`.
 6. Restart: Windows starts. The entry "Bazzite" can stay in the firmware's list. If TGOS had a disk of its own, that entry still
    leads to `grub>`: leave Windows first. A BIOS update or reset can bring `grub>` back, because TGOS's start files stay on that
-   disk. Nothing is lost: put Windows first again, as below.
+   disk. Nothing is lost: put Windows first again, as below. It ends for good when that disk is erased, with all that is on it.
+   **Do not erase it if Windows starts from it**, as it does if you wrote Windows' start files there in §7.6. If unsure, check
+   first that Windows starts with that disk unplugged ([§1](#1-what-the-pc-needs)).
 
 **Already at `grub>`?** Windows is still there. Type `fwsetup`, press Enter and put Windows Boot Manager first, or restart and
 choose it in the one-time boot menu (§1). Then go on from step 5, or from step 2 if TGOS's partitions are not deleted yet. If
@@ -1140,7 +1142,8 @@ drive C: was on another disk, Windows and your files are still there: only the s
 8. Switch the PC off, remove the stick, and choose in the one-time boot menu the disk that holds that partition, not "Bazzite".
    Windows starts; it may ask for the recovery key once.
 9. Give Windows its own start entry again: in Windows, open **Command Prompt** as administrator and type `bcdboot C:\Windows`.
-   Restart, open the one-time boot menu and choose **Windows Boot Manager**. Go on only when Windows starts that way.
+   Restart, open the one-time boot menu and choose **Windows Boot Manager**. Go on only when Windows starts that way. From now
+   on Windows starts from that partition: erasing its disk stops Windows again.
 10. **If TGOS or a Fedora-based Linux starts from that partition too,** give it its file back. In the administrator Command
     Prompt:
 
@@ -1155,13 +1158,9 @@ drive C: was on another disk, Windows and your files are still there: only the s
     `fedora`, leave the file as it is. To start TGOS by itself again, put "Bazzite" first in the boot order (§1). If
     there is no "Bazzite", choose TGOS's disk in the one-time boot menu once: TGOS starts and adds an entry "Fedora".
 
-From now on Windows starts from that partition: erasing its disk stops Windows again.
-
 ### 7.7 Getting Windows back after TGOS got its disk
 
-Windows comes back by installing it again, as [Microsoft's page](https://support.microsoft.com/en-us/windows/deployment/install-upgrade/reinstall-windows-with-the-installation-media)
-describes. **Do not follow its step that deletes every partition on Disk 0:** delete only TGOS's partitions, as step 4 says,
-because Disk 0 can be the disk with your files. **This erases TGOS and every file on its disk.**
+Windows comes back by installing it again, with the steps below. **This erases TGOS and every file on its disk.**
 
 **While Windows is still there,** open Settings, System, Activation: note the edition, link the license to your Microsoft account
 if it is not linked, and keep a product key if you have one.
@@ -1172,15 +1171,20 @@ if it is not linked, and keep a product key if you have one.
    it.
 3. If the PC has other disks, unplug them first: Windows can put its start files on one of them. Start the PC from the stick
    with the one-time boot menu (§1), choose language and keyboard, then **Install Windows 11**
-   (older sticks: **Custom**). If a box **I agree everything will be deleted** comes, tick it: nothing is deleted yet, and you
+   (older sticks: **Custom**). If a box **I agree everything will be deleted** comes, check it: nothing is deleted yet, and you
    choose the disk in step 4. If it asks for a product key, choose **I don't have a product key** and the edition that the PC
    had before, such as Home or Pro.
 4. In the list of partitions, delete the partitions of TGOS's disk until only unallocated space is left, select it and go on.
-   **Delete nothing on another disk:** if you cannot tell which is which, unplug the others first. Compare the sizes with the
-   disks in your PC: **if TGOS's disk is not in the list, delete nothing.** The stick may lack its driver (often Intel VMD or
-   RST): ask for help.
+   **Delete nothing on another disk.** TGOS's disk is not always "Disk 0" in this list, so **go by the size, not by the
+   number.** If two disks are about the same size, or you cannot tell which is which, delete nothing: turn the PC off, unplug
+   the other disks and start again from step 3. Compare the sizes with the disks in your PC: **if TGOS's disk is not in the
+   list, delete nothing.** The stick may lack its driver (often Intel VMD or RST): ask for help.
 5. Sign in with the Microsoft account that the PC's Windows license is linked to, if it has one. Windows activates by itself
    on a PC that had it activated before.
+
+[Microsoft's page about installing Windows again](https://support.microsoft.com/en-us/windows/deployment/install-upgrade/reinstall-windows-with-the-installation-media)
+shows the same way. Where it says to delete every partition on "Disk 0" and to leave the other disks alone, read "TGOS's
+disk", whatever its number: Disk 0 can be the disk with your files.
 
 The entry "Bazzite" can stay in the firmware's list.
 

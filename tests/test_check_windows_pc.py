@@ -162,6 +162,12 @@ def test_elsewhere_it_says_where_to_go(capsys):
         assert pc.main([]) == 2 and "sudo tgos status" in capsys.readouterr().err
 
 
+def test_the_end_says_again_that_the_disks_could_not_be_read():
+    for told in ("OSError: Windows error 5", {"system": [], "windows": []}):
+        (again,) = [s for s in pc.closing(facts(disks=told)) if "could not be told" in s]
+        assert "unplug it once and see that Windows still starts" in again
+
+
 @pytest.mark.parametrize("change,notes,code", [({}, [], 0), ({"tables": {}}, [], 1), ({}, [{"id": "DBX-UEFI-CA", "level": "warn"}], 0)])
 def test_every_ending_names_the_key_of_another_encrypted_drive(monkeypatch, capsys, change, notes, code):
     monkeypatch.setattr(pc.sys, "platform", "win32")

@@ -53,6 +53,13 @@ def test_the_guide_says_how_windows_comes_back_and_readme_says_to_make_the_stick
     for needle in ("This erases TGOS and every file on its disk", "Media Creation Tool", "I don't have a product key", "Delete nothing on another disk", "if TGOS's disk is not in the list, delete nothing"):
         assert needle in said, needle
     assert "first make a Windows installation stick" in " ".join(README.split())
+    # Microsoft's page says "Disk 0": the warning about the number stands in the step that deletes, and the link after the steps.
+    flat = " ".join(said.split())
+    assert "go by the size, not by the number" in flat
+    assert flat.index("go by the size, not by the number") < flat.index("support.microsoft.com")
+    assert 'read "TGOS\'s disk", whatever its number' in flat
+    # Two disks of one size cannot be told apart in the list, above all when the stick does not see TGOS's disk.
+    assert "If two disks are about the same size, or you cannot tell which is which, delete nothing" in flat
 
 
 def test_every_encrypted_drive_has_its_key_and_the_right_windows_and_disk_are_picked():
@@ -119,8 +126,9 @@ def test_a_drive_that_outlives_its_windows_is_not_left_read_only():             
         assert "Fast Startup" in said and "shut Windows down" in said and "only read" in said, said
     said = section(HELP, '## "A Windows drive is read-only in TGOS"')
     after = said[said.index("Did you erase that Windows"):]
-    for needle in ("Copy your important files off first", "`sudo ntfsfix /dev/NAME`", "Never do this to a drive that a Windows still uses", "**[UNTESTED]**"):
-        assert needle in after, needle
+    for needle in ("Copy your important files off first", "`lsblk -o PATH,SIZE,FSTYPE,LABEL`", "never the one with `BitLocker`", "`sudo ntfsfix PATH`", "Never do this to a drive that a Windows still uses",
+                   "**[UNTESTED]**"):
+        assert needle in flat(after), needle
     assert "Do not force a drive to mount for writing" in said
     assert "#a-windows-drive-is-read-only-in-tgos)" in row("A Windows drive is read-only in TGOS")
 
@@ -133,13 +141,19 @@ def test_windows_edition_and_license_are_noted_before_windows_is_erased():      
 
 def test_section_77_keeps_the_other_disks_safe_and_names_the_installers_box():                                # R365-02, 13, 19
     said = section(GUIDE, PART_77)
-    for needle in ("Do not follow its step that deletes every partition on Disk 0", "delete only TGOS's partitions", "unplug them first",
-                   "Windows can put its start files on one of them", "I agree everything will be deleted", "you choose the disk in step 4"):
+    for needle in ("delete the partitions of TGOS's disk", "unplug them first", "Windows can put its start files on one of them",
+                   "I agree everything will be deleted", "you choose the disk in step 4"):
         assert needle in said, needle
 
 
 def test_removing_tgos_says_that_a_firmware_reset_can_bring_grub_back():                                     # R365-15
-    assert "A BIOS update or reset can bring `grub>` back" in section(GUIDE, PART_75)
+    said = section(GUIDE, PART_75)
+    assert "A BIOS update or reset can bring `grub>` back" in said
+    assert "ends for good when that disk is erased, with all that is on it" in said
+    after = flat(said[said.index("ends for good when that disk is erased"):])
+    assert "**Do not erase it if Windows starts from it**" in after and "with that disk unplugged" in after
+    part = flat(section(GUIDE, PART_76))
+    assert part.index("erasing its disk stops Windows again") < part.index("**If TGOS or a Fedora-based Linux starts from that partition too,**")
 
 
 def test_the_repair_console_is_checked_for_every_version_and_named_as_it_names_tgos():                        # R365-17, 18
@@ -174,7 +188,7 @@ def test_the_commands_of_the_guide_that_delete_or_write_start_files_stay_as_they
     said = flat(GUIDE)
     for forbidden in ("**without a photo, or when a size does not match, delete nothing.**", "Never delete an EFI System Partition or a Recovery partition.",
                       "type neither of the next two lines, only `mountvol S: /D`", "delete nothing yet:", "Do not format, create or delete anything",
-                      "**Delete nothing on another disk:**", "if TGOS's disk is not in the list, delete nothing.", "**Without a photo of TGOS's partitions, delete nothing.**",
+                      "**Delete nothing on another disk.**", "if TGOS's disk is not in the list, delete nothing.", "**Without a photo of TGOS's partitions, delete nothing.**",
                       'press "Cancel & add more disks": "Delete all" would delete Windows', "and never Delete all: both delete Windows."):
         assert forbidden in said, forbidden
 

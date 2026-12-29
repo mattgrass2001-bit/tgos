@@ -309,6 +309,10 @@ def closing(facts: dict) -> list[str]:
         block = facts.get(key)
         return [n for n in (block.get("notes") or [] if isinstance(block, dict) else []) if isinstance(n, dict)]
     out = []
+    disks = facts.get("disks")
+    if "disks" in facts and not (isinstance(disks, dict) and disks.get("system") and disks.get("windows")):
+        out.append("Which disk Windows starts from could not be told (the ?? line above): before you give TGOS a whole disk, unplug it once and see "
+                   "that Windows still starts.")
     if other := other_boot_disks(facts.get("disks")):
         out.append(f"Windows starts from {names(other)}, which is not the disk it is on. Do not give TGOS any of these as a whole disk: {names(needed_disks(facts['disks']))}.")
     if warning := look_alike(facts.get("disks")):

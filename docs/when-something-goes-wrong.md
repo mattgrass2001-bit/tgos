@@ -420,9 +420,10 @@ unavailable") and shut Windows down. Then start TGOS again. A disk, stick or car
 damage files that Windows was still using.
 
 **Did you erase that Windows and keep this drive?** Then nothing can shut it down fully anymore. Copy your important files off
-first. Find the drive with `lsblk -o NAME,SIZE,FSTYPE,LABEL` in the lines with `ntfs`, type
-`sudo umount /dev/NAME` ("not mounted" is fine) and `sudo ntfsfix /dev/NAME` once, with its name in place of NAME, and restart.
-Never do this to a drive that a Windows still uses. **[UNTESTED]**
+first. Unlock an encrypted drive before you go on (next section). Find the drive with `lsblk -o PATH,SIZE,FSTYPE,LABEL`: take
+the line with `ntfs`, never the one with `BitLocker`. Type `sudo umount PATH` ("not mounted" is fine) and `sudo ntfsfix PATH`
+once, with that line's path, such as `/dev/sdb1`, in place of PATH, and restart. Never do this to a drive that a Windows still
+uses. **[UNTESTED]**
 
 ## A drive from Windows asks for a password
 
