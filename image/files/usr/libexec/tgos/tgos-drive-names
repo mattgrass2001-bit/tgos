@@ -1,0 +1,80 @@
+#!/usr/bin/bash
+# Plain names for drives, and which of them a person sees (85-tgos-drives.rules, D-590). udev starts it for each disk and partition, with what it knows of the device as variables.
+# It opens no drive. It reads what udev found already, /sys, /etc/fstab, and prints lines for udev:
+#   TGOS_DRIVE=2 TB SSD         what it is, in the words it is sold with, the same in every language. Files writes it below the name
+#   TGOS_DRIVE_EXTERNAL=1       it can be taken out: on USB, or a memory card
+#   UDISKS_NAME=2 TB SSD        its name in every program, when nobody gave it one. A name that a person gave it stays
+#   UDISKS_IGNORE=1 or 0        whether programs leave it out of their lists. Programs for partitions show it in any case
+#
+# usage: tgos-drive-names KERNEL-NAME          SYS and ETC are other folders in the tests
+name=$1 sys=${SYS:-/sys} etc=${ETC:-/etc}
+shopt -s nullglob
+
+here=$sys/class/block/$name
+path=$(cd -P "$here" 2>/dev/null && echo "$PWD") || exit 0
+disk=$path number=
+[[ ! -e $path/partition ]] || { disk=${path%/*}; read -r number <"$path/partition"; }
+read -r sectors <"$path/size" && read -r whole <"$disk/size" || exit 0
+(( sectors && whole )) || exit 0                          # a card reader without a card
+
+external= kind=SSD
+if [[ $path =~ /usb[0-9]+/ ]]; then
+  external=1 kind=USB
+elif [[ ${disk##*/} == mmcblk* ]]; then
+  type=; [[ ! -r $disk/device/type ]] || read -r type <"$disk/device/type"
+  if [[ $type == SD* ]]; then external=1 kind=SD; else kind=eMMC; fi          # built-in storage of small PCs and handhelds has the same kernel name as a card
+else
+  turns=0; [[ ! -r $disk/queue/rotational ]] || read -r turns <"$disk/queue/rotational"
+  [[ $turns != 1 ]] || kind=HDD
+fi
+
+# The size as it is printed on the box: a stick of "32 GB" has 30.8, a drive of "500 GB" has 500.1. A partition that is alone, or nearly the whole disk, stands for the disk
+parts=("$disk/${disk##*/}"*/partition)
+(( ${#parts[@]} > 1 && sectors * 100 < whole * 85 )) || sectors=$whole
+mb=$(( sectors * 512 / 1000000 )) size=
+if (( mb < 950 )); then
+  size="$mb MB"
+elif (( mb >= 995000 )); then
+  tenths=$(( (mb + 50000) / 100000 )); size=$(( tenths / 10 ))
+  (( tenths % 10 == 0 )) || size+=.$(( tenths % 10 ))
+  size+=" TB"
+else
+  for gb in 120 128 160 240 250 256 320 480 500 512 640 750 800 960; do
+    (( mb < gb * 995 || mb > gb * 1010 )) || size="$gb GB"
+  done
+  if [[ ! $size && $external ]]; then
+    for gb in 1 2 4 8 16 32 64 128 256 512; do (( mb < gb * 880 || mb > gb * 1010 )) || size="$gb GB"; done
+  fi
+  [[ $size ]] || size="$(( (mb + 500) / 1000 )) GB"
+fi
+echo "TGOS_DRIVE=$size $kind"
+[[ ! $external ]] || echo "TGOS_DRIVE_EXTERNAL=1"
+
+# What the running system is made of: its own start partition is no drive of a person, and its big one has a name that the installer made up
+system= label=$ID_FS_LABEL
+if [[ $ID_FS_UUID && -r $etc/fstab ]]; then
+  while read -r what where _; do
+    [[ $what == "UUID=$ID_FS_UUID" ]] || continue
+    case $where in
+      /boot | /boot/efi | /efi) echo "UDISKS_IGNORE=1"; exit 0 ;;
+      / | /sysroot | /var | /home | /var/home) system=1 ;;
+    esac
+  done <"$etc/fstab"
+fi
+[[ ! $system || ! ${label,,} =~ fedora|bazzite|tgos|^root$ ]] || label=
+
+# The start partition of a stick is the only thing on it, as on many sticks that start a program for disks: without this the stick would be nowhere
+if [[ $external && $number && $ID_FS_USAGE == filesystem && ${ID_PART_ENTRY_TYPE,,} =~ ^(c12a7328-f81f-11d2-ba4b-00a0c93ec93b|0xef)$ ]]; then
+  (( ${#parts[@]} != 1 )) || echo "UDISKS_IGNORE=0"
+fi
+
+[[ ! $label ]] || exit 0
+# Windows gives its own partition no name. It follows the 16 MB (on old PCs 128 MB) that Windows keeps free for itself, and that partition is the third or a later one.
+# On a disk that Windows only keeps files on, the 16 MB come first
+if [[ ! $external && $ID_FS_TYPE =~ ^(ntfs|BitLocker)$ ]] && (( number > 2 )); then
+  for before in "$disk/${disk##*/}"*/partition; do
+    read -r other <"$before" && read -r room <"${before%/partition}/size" || continue
+    (( other != number - 1 || (room != 32768 && room != 262144) )) || { echo "UDISKS_NAME=Windows"; exit 0; }
+  done
+fi
+echo "UDISKS_NAME=$size $kind"
