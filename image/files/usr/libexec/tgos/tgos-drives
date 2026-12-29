@@ -486,7 +486,8 @@ def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = ""
             folder, next_, problem = "", "not done", ""
             try:
                 folder = set_up(bus, drive, person)
-                subprocess.run(["kde-open", folder] if folder else ["true"], check=False)
+                if folder:
+                    subprocess.run(["kde-open", folder], check=False)
             except Kept as e:
                 next_, problem = "kept", str(e)
             except GLib.Error as e:
