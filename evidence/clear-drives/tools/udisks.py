@@ -1,12 +1,13 @@
 #!/usr/bin/python3 -I
 """Made-up drives for a desktop session without a VM: org.freedesktop.UDisks2 on the bus $DBUS_SYSTEM_BUS_ADDRESS, as the real one shows it, with the drives of a PC as people have it.
 It answers what KDE and tgos-drives ask. Mounting only notes it down: the folders are there before the session starts (drives.pre). Every call that would change a drive is printed.
-As the real one (2.12) it takes a drive out of the list of mounted ones before everything is written.
+As the real one (2.12) it erases nothing that is mounted, wants an administrator for "tear-down", and takes a drive out of the list of mounted ones before everything is written.
 
 usage: udisks.py [NAME...]      the drives that are there from the start, of DRIVES below (default: the two that are built into an ordinary PC)
 What only a test calls: org.tgos.Lab.Do WORD NAME at /lab: plug NAME, pull NAME, unlock NAME (an encrypted partition, and it is mounted), lock NAME, fail METHOD:TEXT (the next call of it ends with that error), or
 slow METHOD:SECONDS (the next one takes that long)."""
 import contextlib
+import subprocess
 import sys
 from pathlib import Path
 
@@ -49,8 +50,8 @@ FIELDS = {
              "OpticalBlank:b RotationRate:i ConnectionBus:s Seat:s Removable:b Ejectable:b SortKey:s CanPowerOff:b SiblingId:s",
     "Manager": "Version:s SupportedFilesystems:as", "Job": "Operation:s Objects:ao Progress:d ProgressValid:b Cancelable:b",
 }
-METHODS = {"Block": {"Rescan": ("a{sv}", "")}, "Filesystem": {"Mount": ("a{sv}", "s"), "Unmount": ("a{sv}", "")}, "Encrypted": {"Unlock": ("sa{sv}", "o"), "Lock": ("a{sv}", "")}, "Drive": {"Eject": ("a{sv}", ""), "PowerOff": ("a{sv}", "")},
-           "Manager": {"CanCheck": ("s", "(bs)"), "CanFormat": ("s", "(bs)"), "CanRepair": ("s", "(bs)")}}
+METHODS = {"Block": {"Format": ("sa{sv}", ""), "Rescan": ("a{sv}", "")}, "Filesystem": {"Mount": ("a{sv}", "s"), "Unmount": ("a{sv}", "")}, "Encrypted": {"Unlock": ("sa{sv}", "o"), "Lock": ("a{sv}", "")}, "Drive": {"Eject": ("a{sv}", ""), "PowerOff": ("a{sv}", "")},
+           "PartitionTable": {"CreatePartitionAndFormat": ("ttssa{sv}sa{sv}", "o")}, "Manager": {"CanCheck": ("s", "(bs)"), "CanFormat": ("s", "(bs)"), "CanRepair": ("s", "(bs)")}}
 
 
 def single(types: str) -> list[str]:
@@ -188,7 +189,7 @@ def called(_bus, _sender, path, face, method, args, call) -> None:
         answered(path, face, method, given, call)
         return
     job = f"{TOP}/jobs/{method}{name}"
-    add(job, Job={"Operation": {"Unmount": "filesystem-unmount", "Mount": "filesystem-mount"}.get(method, method.lower()), "Objects": [path], "Progress": 0.0, "ProgressValid": False,
+    add(job, Job={"Operation": {"Unmount": "filesystem-unmount", "Mount": "filesystem-mount", "Format": "format-erase"}.get(method, method.lower()), "Objects": [path], "Progress": 0.0, "ProgressValid": False,
                   "Cancelable": True})
     if method == "Unmount":                                          # the kernel's list has it no more, and it still writes
         tell(path, "Filesystem", MountPoints=[])
@@ -223,9 +224,32 @@ def answered(path, face, method, given, call) -> None:
         lock(name)
     elif method in ("Eject", "PowerOff"):
         GLib.idle_add(lambda: pull(name) and False)
+    elif method == "Format" and given[1].get("tear-down"):
+        call.return_dbus_error(f"{NAME}.Error.NotAuthorizedCanObtain", "Not authorized to perform operation")
+        return
+    elif method == "Format" and any(things[p].get("Filesystem", {}).get("MountPoints") for p in things if p.startswith(path)):
+        call.return_dbus_error(f"{NAME}.Error.Failed", f"Error wiping device: Failed to open the device '/dev/{name}': Device or resource busy")
+        return
+    elif method == "Format":
+        for part in [p for p in things if p.startswith(path) and p != path]:
+            remove(part)
+        old = {f: x for f, x in things[path].items() if f != "PartitionTable"}
+        remove(path)
+        add(path, **old, PartitionTable={"Type": given[0], "Partitions": []})
+    elif method == "CreatePartitionAndFormat":
+        n, uuid = name + ("p1" if name[-1].isdigit() else "1"), f"X{len(done)}"
+        done.append(n)
+        said = subprocess.run(["bash", "/usr/libexec/tgos/tgos-drive-names", n], capture_output=True, text=True, check=True, env={
+            "PATH": "/usr/bin", "SYS": "/tmp/fakesys", "ETC": "/tmp/fakeetc", "ID_FS_USAGE": "filesystem", "ID_FS_TYPE": given[5], "ID_FS_UUID": uuid, "ID_PART_ENTRY_TYPE": "0x7"}).stdout
+        with open(f"/run/udev/data/b{number_of(n) >> 8}:{number_of(n) & 255}", "w") as f:
+            f.write("".join(f"E:{line}\n" for line in said.splitlines()))
+        DRIVES[name][3][:] = [(1, block_["Size"] - MB, given[5], given[6].get("label", ""), uuid, "0x07", "", None)]
+        partition(n, name, DRIVES[name][3][0], False)
+        answer = V("(o)", (f"{TOP}/block_devices/{n}",))
     call.return_value(answer)
 
 
+done: list[str] = []
 add(f"{TOP}/Manager", Manager={"Version": "2.11.0", "SupportedFilesystems": ["exfat", "vfat", "ext4", "ntfs"]})
 for drive_name in sys.argv[1:] or ["nvme0n1", "sda"]:
     plug(drive_name)
