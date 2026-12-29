@@ -4471,18 +4471,19 @@ class Stick(AtTheBar):
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
         self.plugged = self.mounted = self.read = self.safe = self.told = self.list = False
-        self.windows = []
+        self.windows, self.since = [], 0
         monkeypatch.setattr(ec, "wait", self.passes)
 
     def passes(self, seconds):
+        self.since += seconds
         self.told = self.told and (seconds < 10 or not self.has("a message that goes"))
 
     def shown(self):
         line = "Used by sleep" * self.has("the name of the program") if self.read and self.asked else "It can be pulled out safely" * self.has("a word at the end") if self.safe else "120 MB free of 256 MB" * self.has("how much room")
-        there = self.plugged and (self.told or self.list) and self.has("a message") or not self.has("a list that forgets") and self.list
+        there = self.plugged and (self.told or self.list) and self.has("a message") and not (self.safe and self.since > 4) or not self.has("a list that forgets") and self.list
         told = self.told and not self.list and self.has("one place")
         more = {"USB Device Detected": ("notification", "")} if self.told and not self.has("room for it") else {}
-        return {**buttons("Disks & Devices"), **more, **({} if not there else {"HOLIDAY": ("notification", "Open in File Manager")} if told else {"HOLIDAY": ("button", line), "Safely Remove": ("button", "")})}
+        return {**buttons("Disks & Devices"), **more, **({"HOLIDAY": ("icon", "")} if self.plugged and not there else {} if not there else {"HOLIDAY": ("notification", "Open in File Manager")} if told else {"HOLIDAY": ("button", line), "Safely Remove": ("button", "")})}
 
     pointed, asked = "", False
 
@@ -4506,7 +4507,7 @@ class Stick(AtTheBar):
             self.mounted = self.has("a way in")
             self.windows = [*self.windows, "HOLIDAY — Files"]
         else:
-            self.asked = True
+            self.asked, self.since = True, 0
             self.mounted = self.mounted and (self.read and self.has("care") or not self.has("a way out"))
             self.safe = not self.mounted
 
@@ -4656,7 +4657,7 @@ class Drives(AtTheBar):
 
 class Presses(AtTheBar):
     """Notices that a mouse presses on. `opens` is what the one in the corner leads to."""
-    WINDOWS = {"a keyboard": "Keyboard — System Settings", "problems": "TGOS Security", "disks": "256 MB USB — Disks", "org.kde.dolphin": "HOLIDAY — Files"}
+    WINDOWS = {"a keyboard": "Keyboard — System Settings", "problems": "Security", "disks": "256 MB USB — Disks", "org.kde.dolphin": "HOLIDAY — Files"}
 
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
@@ -4674,8 +4675,7 @@ class Presses(AtTheBar):
     def qmp(self, command, **what):
         if what.get("driver") == "usb-storage":
             self.stick, self.mounted, self.opens = True, not self.has("a stick that nobody opened"), "org.kde.dolphin"
-        elif what.get("driver") == "usb-kbd":
-            self.opens = "a keyboard"
+        self.newest = what.get("driver")
 
     def click(self, x, y):
         what = self.opens
@@ -4689,7 +4689,8 @@ class Presses(AtTheBar):
 
     def notify(self, notes):
         super().notify(notes)
-        self.opens = notes[-1][6].get("x-tgos-opens") or notes[-1][6]["desktop-entry"]
+        hints = notes[-1][6]
+        self.opens = "a keyboard" if hints.get("x-kde-eventId") == "deviceAdded" and self.newest == "usb-kbd" else hints.get("x-tgos-opens") or hints["desktop-entry"]
         self.late = False
 
     def ssh(self, command):
@@ -4940,7 +4941,7 @@ PARTS_OF_THE_DESK = {
         ("emoji", "Meta+. shows the emoji"), ("a copy of it", "a word and Enter copy one"), ("Escape in emoji", "and Escape closes the window"), ("silence", "the PC is silent: 5"), ("sounds", "a key for the volume gives a sound: 0"),
         ("a song", "has its sign in the bar, and is heard (0)"), ("its buttons", "a click shows who plays it"), ("a pause", "Pause stops it"), ("a way on", "and Play goes on"), ("a player that goes", "the sign goes with the player")]),
     "a-stick-that-is-plugged-in": (Stick, [
-        ("a message", "a stick that is plugged in has a notice and opens no panel: HOLIDAY is a nothing"), ("one place", "opens no panel: HOLIDAY is a button"), ("room for it", "and it is the only one"), ("the keyboard", "the keyboard stays where somebody writes"), ("a stick that nobody opened", "nothing on it was opened by itself"), ("a way in", "a press opens it in Files"),
+        ("a message", "a stick that is plugged in has a notice and opens no panel: HOLIDAY is a icon"), ("one place", "opens no panel: HOLIDAY is a button"), ("room for it", "and it is the only one"), ("the keyboard", "the keyboard stays where somebody writes"), ("a stick that nobody opened", "nothing on it was opened by itself"), ("a way in", "a press opens it in Files"),
         ("how much room", "its line says how much room it has"), ("care", "while a program reads from it, it stays"), ("the name of the program", "the line names the program"), ("a way out", "then it can go"), ("a word at the end", "and the line says so"),
         ("a message that goes", "the message goes by itself"), ("a clean end", "nothing of it is left: /run/media"), ("a list that forgets", "it goes from the list")]),
     "drives-that-come-and-go": (Drives, [
@@ -4954,7 +4955,7 @@ PARTS_OF_THE_DESK = {
         ("peace with SELinux", "no protection of the system stopped these programs"), ("a file that is left", "the PC is cut off with a stick in it"), ("a clean start", "the next time somebody signs in without it, it is gone")]),
     "a-press-on-a-notice": (Presses, [
         ("a notice", "has its notice"), ("a stick that nobody opened", "nothing on it was opened by itself"), ("a folder", "a press on it opens its folder: not mounted"), ("a keyboard", "a press opens its settings, in front is HOLIDAY"),
-        ("problems", "a warning of TGOS opens the page that it is about: in front is Keyboard"), ("its page", "a warning of TGOS opens the page that it is about: in front is TGOS Security"), ("disks", "one about a disk opens Disks"),
+        ("problems", "a warning of TGOS opens the page that it is about: in front is Keyboard"), ("its page", "a warning of TGOS opens the page that it is about: in front is Security"), ("disks", "one about a disk opens Disks"),
         ("care", "answers nothing"), ("org.kde.dolphin", "brings its program to the front"), ("a word above the game", "an urgent notice comes above a game"), ("a step aside", "the game has the screen for itself again: 90"),
         ("the way back", "when the game ends the notice is there: 0")]),
     "typing-with-a-finger": (Finger, [
