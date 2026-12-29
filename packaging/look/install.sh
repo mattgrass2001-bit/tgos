@@ -91,6 +91,8 @@ done < <(find usr/lib64/qt6/qml/org/kde usr/lib64/qt6/qml/QtQuick -name '*.qml' 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 # the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
 [ ! -e "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so" ] || python3 -I -B "$HERE/taskbar.py" "${DESTDIR:-/}"
+# the menu of the desktop's empty space
+[ ! -e "$DESTDIR/usr/share/plasma/plasmoids/org.kde.desktopcontainment" ] || python3 -I -B "$HERE/desktop.py" "${DESTDIR:-/}"
 
 # the entry for choosing a graphics card is hidden now (names.py). The visible one, for a PC with more than one card (plasma-workspace/env/tgos-graphics-cards.sh)
 card=share/applications/cardwire-gui.desktop
@@ -197,7 +199,7 @@ put("etc/xdg/kdeglobals", "KFileDialog Settings", {"Places Icons Auto-resize": "
 put("etc/xdg/dolphinrc", "PlacesPanel", {"IconSize": "16"})
 # the menu of a right click in Files without what few need. All of it stays in Files' settings, "Context Menu"
 put("etc/xdg/dolphinrc", "ContextMenu", {"ShowOpenInSplitView": "false", "ShowCopyLocation": "false", "ShowDuplicateHere": "false"})
-put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false"})
+put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false", "tagsfileitemaction": "false", "movetonewfolderitemaction": "false"})
 # the menu behind one button at the right instead of a menu bar. Ctrl+M shows the bar
 for editor in ("katerc", "kwriterc"):
     put(f"etc/xdg/{editor}", "General", {"Show Menu Bar": "false"})

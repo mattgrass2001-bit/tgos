@@ -81,7 +81,7 @@ def settings(tmp_path_factory):
 @pytest.mark.parametrize("file, group, wanted", [
     ("dolphinrc", "ContextMenu", {"ShowOpenInSplitView": "false", "ShowCopyLocation": "false", "ShowDuplicateHere": "false"}),
     ("dolphinrc", "PlacesPanel", {"IconSize": "16"}),
-    ("kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false"}),
+    ("kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false", "tagsfileitemaction": "false", "movetonewfolderitemaction": "false"}),
     ("katerc", "General", {"Show Menu Bar": "false"}), ("kwriterc", "General", {"Show Menu Bar": "false"}),
     ("katerc", "MainWindow", {"MenuBar": "Disabled"}), ("kwriterc", "MainWindow", {"MenuBar": "Disabled"}), ("arkrc", "MainWindow", {"MenuBar": "Disabled"}),
     ("kdeglobals", "KDE", {"ShowIconsInMenuItems": "false", "ShowIconsOnPushButtons": "false", "frameContrast": "0.1"}),

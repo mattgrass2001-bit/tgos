@@ -491,6 +491,12 @@ def base(installed, tmp_path):
     (root / check.OSD / "plasmashell_osd.qmltypes").write_text('exports: ["org.kde.plasma.workspace.osd/OsdWindow 254.0"]')
     (root / check.TIPS / "corebindingsplugin.qmltypes").write_text('exports: ["org.kde.plasma.core/ToolTipArea 2.0"]')
     with_a_taskbar(root)
+    # what the menus of a right click know KDE's entries by, and the programs in the menu of the start button
+    for file, names in check.MENUS.items():
+        (root / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / file).write_text("".join(f"{name}\0" for name in names.split()))
+    for name in re.findall(r"the program ([\w.-]+), for the menu of the start button", "\n".join(check.right_click(root))):
+        (root / f"usr/share/applications/{name}.desktop").write_text("[Desktop Entry]\nName=x\n" + "".join(f"Name[{language}]=x\nGenericName[{language}]=x\n" for language in check.LANGUAGES))
     return root
 
 
@@ -1713,7 +1719,7 @@ def test_fortnite_from_epics_own_launcher_is_in_the_row(entry, recent, tmp_path)
     if entry:
         desktop_file(tmp_path / ".local/share", entry)
     found = recent.recent(tmp_path)
-    assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
+    assert found[:-1] == ([{"name": "Fortnite", "open": f"app:{entry}", "picture": "", "folder": "", "through": "Epic Games Launcher"}] if entry else []) and found[-1]["name"] == "Older"
 
 
 def test_what_heroic_says_about_each_store(recent, tmp_path):

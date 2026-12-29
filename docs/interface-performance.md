@@ -64,6 +64,7 @@ A file in `bench/ui/` holds the steps of one part. Each step has a name and `pre
 | `key 125`, `down 125`, `up 125` | a key, by its number in `linux/input-event-codes.h` |
 | `move 960 300`, `move -197 -34` | the pointer; a minus sign counts from the right or from the bottom |
 | `click`, `press`, `release` | the left button, where the pointer is |
+| `right` | a click of the right button |
 | `wheel 3` | the wheel, up; -3 is down |
 | `sleep 0.6` | waits |
 | `!` | the next word is the moment that counts. Without it, the first press is |

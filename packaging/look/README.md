@@ -30,6 +30,7 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
 | Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
 | Adding a Bluetooth device, in the place of KDE's wizard | `files/usr/libexec/tgos/add-bluetooth-device`, and `files/usr/bin/bluedevil-wizard` and `org.kde.bluedevilwizard.desktop` that lead to it | by hand |
+| The menus of a right click | `build/filemenu`, `build/menus`, `desktop.py`, and the start menu's files ([below](#the-menus-of-a-right-click)) | by hand, two files from KDE's |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-first-sign-in.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
 | The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
@@ -51,39 +52,13 @@ too. The lab cases `the-look-on-the-desktop` and `the-windows-of-the-look` then 
 
 ## The compiled parts
 
-A frame for windows can only be a compiled program. Each is a folder in `build/`:
+A style for Qt's widgets, a frame for windows and a menu that is put in order can only be compiled programs. Each is a folder in `build/`:
 
 | Part | What it makes | From |
 |---|---|---|
 | `build/frame` | the frame of windows, `org.kde.kdecoration3/org.tgos.frame.so` | `frame.cpp`, by hand |
-
-The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
-
-1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `build/packages.txt` and the archives of `build/*/sources.txt`, each with a checksum.
-   `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
-2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
-   the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
-   build folder. Equal inputs give equal bytes.
-3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
-
-**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
-what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
-
-**After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
-
-1. Put the new version into the address: `https://kojipkgs.fedoraproject.org/packages/SOURCE/VERSION/RELEASE/x86_64/NAME-VERSION-RELEASE.x86_64.rpm`.
-2. Fetch that file and the signed one, whose address has `data/signed/KEY/` before `x86_64/`. Fedora 45's KEY is `f577861e`.
-3. In the new base, `rpm -Kv SIGNED-FILE` must say `OK` to the signature, and `rpm -qp --nosignature --qf '%{SHA256HEADER}\n'` must say the same for both files.
-4. Put the `sha256sum` of the first file into the line.
-
-To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
-
-## The compiled parts
-
-A style for Qt's widgets and a frame for windows can only be compiled programs. Each is a folder in `build/`:
-
-| Part | What it makes | From |
-|---|---|---|
+| `build/filemenu` | the menus of files, folders and empty space in Files and on the desktop, `kf6/kfileitemaction/org.tgos.filemenu.so` ([below](#the-menus-of-a-right-click)) | by hand |
+| `build/menus` | the QML module `org.tgos.menus` for the menus of the desktop, the start button, the start menu and the bar. Shortcuts and words are those of `build/filemenu` | by hand |
 | `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
 
 The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
@@ -95,7 +70,7 @@ The base has no C++ compiler and the image build has no network. So the work has
    build folder. Equal inputs give equal bytes.
 3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
 
-**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
+**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...` or `usr/lib64/qt6/qml/org/tgos/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
 what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
 
 **After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
@@ -167,6 +142,27 @@ button in every version of the system, also in an older one that somebody goes b
 - Every button changes its look while it is pressed, before anything else happens. A launcher can need ten seconds to show itself, so the screen says at once which
   game is starting.
 - The words come from KDE's translations. `words.js` has the few that KDE does not have, in 21 languages.
+
+## The menus of a right click
+
+They have the entries of Windows 10, in its order, with the same word for the same thing everywhere ([D-580](../../docs/decisions.md#d-580)). What was seen where: [evidence/right-click-menus](../../evidence/right-click-menus/README.md).
+
+| Where | What stands there besides KDE's own entries | Made by |
+|---|---|---|
+| A file, a folder, several of them (Files, desktop) | Open, Open File Location, Open With as one list, Pin to Start, Send To (desktop, zip, Bluetooth, Documents, plugged-in drives), Copy as Path, Create Shortcut | `build/filemenu` |
+| Empty space in a folder | View, Sort By, Group By, Refresh, Paste Shortcut, Undo | `build/filemenu` |
+| Empty desktop | View with "Show Desktop Icons", Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes two files of KDE's by their exact text |
+| Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Shut Down or Sign Out | `main.qml` of the start menu |
+| Bar | Show Desktop, Task Manager, Taskbar Settings | `main.qml` of the start menu |
+| A program in the start menu | Pin to Start, Pin to Taskbar and back, Create Desktop Shortcut, Uninstall (what came from the Store) | `Actions.qml` |
+| A game in the start menu | Create Desktop Shortcut, Open File Location, Don't Show Here, Uninstall (Steam asks first) | `Menu.qml` |
+
+- **An entry that we do not know stays**, between Open and Send To: what a program or KDE Connect adds is not lost. A menu without the entries that every menu of Files and of the desktop has is left as it is.
+- **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter keeps the address in `X-TGOS-Target`.
+  A copy of a starter that KDE would ask about is asked about, too. Ctrl+Z takes a shortcut back.
+- **Without the compiled parts** the desktop and the start menu come up with KDE's entries. The module is loaded with `Qt.createQmlObject`, because an `import` of what is missing takes the whole file with it.
+- **After a new KDE** `check.py` asks for the names by which `build/filemenu` knows KDE's entries (`MENUS`), and `desktop.py` stops the build when a place that it changes reads otherwise.
+- KDE's "Assign Tags" and "Move to New Folder" are off at first. All of it can be chosen in Files' settings, "Context Menu".
 
 ## The status panel
 

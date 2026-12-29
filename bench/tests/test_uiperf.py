@@ -123,6 +123,8 @@ def test_the_words_of_a_step(monkeypatch):
     hands.did.clear()
     uiperf.act(hands, "wheel -2 key 1 sleep 3 press release")
     assert hands.did == [("wheel", -2), ("key", 1, True), ("key", 1, False), ("button", True), ("button", False)]
+    hands.did.clear()
+    assert uiperf.act(hands, "move 38 -34 right") and hands.did[1:] == [("button", True, 0x111), ("button", False, 0x111)]
     with pytest.raises(ValueError, match="jump"):
         uiperf.act(hands, "jump 3")
 
