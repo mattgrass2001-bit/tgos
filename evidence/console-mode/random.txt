@@ -1,0 +1,11 @@
+Three orders of 3,500 presses each on the screens of 2026-12-28 (UNIT, lab/console/monkey.qml). A state is the page and what is open over it; the number is how many presses fell into it.
+
+seed 51: 0 bad
+qml: at 2000
+qml: END 3500 presses, B 0 times, home - {"home/-":953,"home/menu":492,"game/-":462,"starting/-":257,"starting/menu":109,"game/menu":321,"library/-":131,"library/menu":100,"game/change":24,"game/quit":5,"home/notice":133,"home/change":237,"settings/-":80,"settings/menu":79,"settings/change":7,"starting/change":11,"game/notice":5,"home/sure":15,"game/power":41,"game/sure":6,"library/sure":26,"home/choice":6}
+seed 52: 0 bad
+qml: at 2000
+qml: END 3500 presses, B 1 times, home - {"home/-":941,"game/-":437,"game/menu":223,"home/menu":869,"starting/-":265,"starting/menu":131,"starting/power":42,"home/change":113,"game/change":12,"settings/-":83,"settings/menu":73,"settings/power":13,"library/-":45,"game/notice":27,"library/menu":22,"settings/notice":16,"settings/change":12,"home/notice":39,"home/quit":47,"home/power":15,"library/change":4,"starting/change":51,"starting/quit":2,"home/choice":11,"game/sure":7}
+seed 53: 0 bad
+qml: at 2000
+qml: END 3500 presses, B 0 times, home - {"home/-":1059,"home/menu":586,"game/-":498,"starting/-":266,"starting/menu":118,"game/menu":298,"game/change":77,"home/notice":27,"home/change":203,"settings/-":104,"settings/menu":44,"settings/choice":15,"game/notice":27,"starting/change":24,"library/-":41,"library/menu":51,"library/notice":22,"home/choice":13,"home/power":27}

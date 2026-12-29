@@ -19,5 +19,5 @@ said="\"${names[0]}\""
 # The message takes simple HTML, and notify-send reads a backslash and what follows it as another sign.
 said=$(sed 's/\\/\\\\/g; s/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g' <<<"$said")
 # The names come last: a device chooses its own, and long ones must not push the advice out of sight. Many mice have keys for text too, so the title doesn't say "a keyboard".
-LC_ALL=C.UTF-8 "${0%/*}/tgos-show-notice" --urgency=critical --icon=input-keyboard "Something that can type was plugged in while the PC was locked" \
+LC_ALL=C.UTF-8 "${0%/*}/tgos-show-notice" --urgency=critical --icon=input-keyboard --hint=string:x-tgos-opens:usb --hint=boolean:x-tgos-steps-aside:true "Something that can type was plugged in while the PC was locked" \
   "If that wasn't you, pull it out now: it can type commands in your name. If it's your keyboard or mouse, there's nothing to do. It calls itself $said." && echo "$now" > "$told"

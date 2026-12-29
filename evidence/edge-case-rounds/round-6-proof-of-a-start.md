@@ -14,6 +14,7 @@ holds a release, rare, shown by a run, 0.1.10 has it
 
 high, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired for 0.9 (E-910), [record](../fixes/honest-pcs/README.md)
 - **When:** A separate Nuvoton TPM whose certificate names its issuer as one set of three parts in an order that strict DER does not allow. 13 of the 17 stored Nuvoton roots have such a name, for example Nuvoton_TPM_Root_CA_2110, 1110 and NTC_TPM_EK_Root_CA_02.
 - **What happens:** 13 of the 17 stored Nuvoton roots carry a name that the strict parser refuses. A chip certificate that repeats this name as its issuer is refused before its signature is looked at, so TPM-1 fails and the remote verdict is always not_met; the local `tgos status` does not read this certificate.
 - **Smallest repair:** When the strict parser refuses the chip's own certificate, split it by hand as parse_lenient_intermediate() already does (names, validity, key and extensions from the signed bytes) and accept it only if a pinned anchor with the byte-identical name verifies the signature over the original bytes. Until then, correct the 'Encoding note' and give the error a text that does not call the player's certificate invalid.
@@ -24,6 +25,7 @@ high, now and then, shown by a run, 0.1.10 has it
 
 medium, common, shown by a run, 0.1.10 has it
 
+- **State:** repaired for 0.9 (E-914), [record](../fixes/honest-pcs/README.md)
 - **When:** A processor without UMIP (Ryzen 1000 and 2000, Intel desktop chips of the Skylake family up to the 10th generation, according to WikiChip), and a game server that uses the default of strict_rules() or runs `tgos verify-result --require-baseline 1`.
 - **What happens:** On an unchanged PC whose processor has SMEP and SMAP but no UMIP (Ryzen 1000 and 2000, Intel desktop chips up to the 10th generation) the main verdict is met, but CPU-1 fails and baseline 1 is not_met. A game server that starts from strict_rules() or uses --require-baseline 1 then refuses the player for good; nobody does so yet.
 - **Smallest repair:** In checks.py let a missing UMIP alone be a warning with its own text, and keep fail for a missing SMEP or SMAP. Baseline 1 refuses only 'fail' for CPU-1, so its published definition needs no edit; record the change of meaning in a decision.
@@ -34,6 +36,7 @@ medium, common, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired for 0.9 (E-912), [record](../fixes/honest-pcs/README.md)
 - **When:** A new TGOS release with the same kernel and a new initrd (the normal case) is installed overnight, and the verifier's boot-files.json does not name that release yet. The same happens with every developer build.
 - **What happens:** A PC runs a release with a listed kernel and an initrd that the verifier's list does not name yet; the verifier gives not_met, as decided in D-106, but states as a fact that the initrd was exchanged or built on the PC, and its advice begins with rpm-ostree commands. The signed result does carry the verifier's TGOS version and the list's entry count and SHA-256, but no newest release, no date and no hint that the list may be old.
 - **Smallest repair:** Change the sentence in bootfiles.py to what is known ("this verifier's list, newest release X, does not name this initrd: the release is newer than the list, or the file was changed"), put the sentence about the verifier first in the advice, and add the newest listed release to K-10's evidence. The agent's version may only be used as a hint, because the PC reports it itself.
@@ -44,6 +47,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** repaired for 0.9 (E-913), [record](../fixes/honest-pcs/README.md)
 - **When:** A TPM without a stored RSA certificate (many AMD firmware TPMs, some Intel ones). After a successful attestation the maker's certificate service is down, is blocked by a DNS filter, or needs longer than 30 seconds.
 - **What happens:** The TPM stores no RSA certificate and the maker's service does not answer: `tgos attest` and every newly started `tgos session` end with 'EK certificate required', and the message names the service. A `tgos session` that already runs goes on, and the state ends when the service is back.
 - **Smallest repair:** Keep the fetched certificate below /var/lib/tgos (mode 0600) with the SHA-256 of ek.pub, use it while that hash is the same, and ask the service only when there is none. Write a reason to no-online-certificate.txt also when the tool succeeds with an empty or missing file.
@@ -54,6 +58,7 @@ medium, now and then, shown by a run, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** open; since E-911 the verifier's start names a damaged or empty list of start files, first boot loaders or GRUB builds ([record](../fixes/honest-pcs/README.md))
 - **When:** A mistyped --trust-physical-dir, an empty folder or key list, or a list that was copied only in part.
 - **What happens:** A mistyped or empty folder of TPM makers' certificates, a root that cannot be read, an empty key list or a list copied only in part does not stop the verifier and is not reported at the start. Every PC that needs the missing part then gets not met, or an error 400 with the text of a JSON parser.
 - **Smallest repair:** At the start read every list and folder once, print how many roots, keys and releases were loaded and what was skipped, and end with code 2 and the file's name when one is missing, empty or unreadable. Answer 500 or 503, not 400, when one of the verifier's own files cannot be read.

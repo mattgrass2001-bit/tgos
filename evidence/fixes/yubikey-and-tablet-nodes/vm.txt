@@ -1,0 +1,97 @@
+kernel 7.3.9-ogc1.1.fc45.x86_64 udev 262
+Starting systemd-udevd version 262.2-1.fc45
+--- before
+a YubiKey (1050:0407)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    ykchalresp -2 test: USB error: Access denied (insufficient permissions) (right: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff)
+    ykman otp calculate 2 74657374: ERROR: Failed to connect to YubiKey.
+    it types, and a program of 1000 listens at the hidraw node: PermissionError: [Errno 13] Permission denied: '/dev/hidraw0'
+    it types, and a program of 1000 takes the interface at the USB node: PermissionError: [Errno 13] Permission denied: '/dev/bus/usb/001/002'
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+a YubiKey without a smart-card interface (1050:0403)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    it types for 1001, and a program of 1000 that still runs takes the interface at the USB node: PermissionError: [Errno 13] Permission denied: '/dev/bus/usb/001/003'
+    then 1000 again, without unplugging it: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+a device with Yubico's vendor number that the base does not name (1050:0499)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+a keyboard that openrgb-udev-rules names and that calls itself a security key and a smart-card reader (1532:0221)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw EACCES, interface 0 event EACCES
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw EACCES, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 0 event EACCES
+a tablet (256c:006e)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw opens, interface 1 hidraw opens, interface 1 event EACCES, interface 1 mouse EACCES
+    OpenTabletDriver's question for its name (string 201): PermissionError: [Errno 13] Permission denied: '/dev/bus/usb/001/006'
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw opens, interface 1 hidraw opens, interface 1 event EACCES, interface 1 mouse EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 1 event EACCES, interface 1 mouse EACCES
+--- after
+a YubiKey (1050:0407)
+    1000 is at the screen: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    ykchalresp -2 test: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff (right: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff)
+    ykman otp calculate 2 74657374: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff
+    it types, and a program of 1000 listens at the hidraw node: the keys [6, 5, 7, 40]; 4 of 4 keys reach the desktop's node
+    it types, and a program of 1000 takes the interface at the USB node: the keys [6, 5, 7, 40]; 0 of 4 keys reach the desktop's node
+    then 1001 is at the screen, for 1001: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+a YubiKey without a smart-card interface (1050:0403)
+    1000 is at the screen: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    ykchalresp -2 test: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff (right: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff)
+    ykman otp calculate 2 74657374: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff
+    then 1001 is at the screen, for 1001: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    it types for 1001, and a program of 1000 that still runs takes the interface at the USB node: PermissionError: [Errno 13] Permission denied: '/dev/bus/usb/001/008'
+    it types for 1001, and a program of 1000 that has had the USB node open since before takes the interface: the keys [6, 5, 7, 40]; 0 of 4 keys reach the desktop's node
+    then 1000 again, without unplugging it: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+a device with Yubico's vendor number that the base does not name (1050:0499)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+a keyboard that openrgb-udev-rules names and that calls itself a security key and a smart-card reader (1532:0221)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw EACCES, interface 0 event EACCES
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw EACCES, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 0 event EACCES
+a tablet (256c:006e)
+    1000 is at the screen: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 1 event EACCES, interface 1 mouse EACCES
+    OpenTabletDriver's question for its name (string 201): HUION_T173_000000
+    then 1001 is at the screen, for 1001: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 1 event EACCES, interface 1 mouse EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 1 event EACCES, interface 1 mouse EACCES
+--- before, with the file that KI-556 names
+a YubiKey (1050:0407)
+    1000 is at the screen: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    ykchalresp -2 test: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff (right: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff)
+    ykman otp calculate 2 74657374: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff
+    then 1001 is at the screen, for 1001: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+a YubiKey without a smart-card interface (1050:0403)
+    1000 is at the screen: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    ykchalresp -2 test: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff (right: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff)
+    ykman otp calculate 2 74657374: b2e7e6b190bb942b7f36ff293cd2864ad3dbbdff
+    then 1001 is at the screen, for 1001: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    it types for 1001, and a program of 1000 that still runs takes the interface at the USB node: PermissionError: [Errno 13] Permission denied: '/dev/bus/usb/001/013'
+    then 1000 again, without unplugging it: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+--- after, without the line for bind
+a YubiKey without a smart-card interface (1050:0403)
+    1000 is at the screen: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node opens, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    it types for 1001, and a program of 1000 that still runs takes the interface at the USB node: the keys [6, 5, 7, 40]; 0 of 4 keys reach the desktop's node
+    then 1000 again, without unplugging it: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event EACCES
+--- Bazzite, without TGOS's file
+a YubiKey without a smart-card interface (1050:0403)
+    1000 is at the screen: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event opens
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event opens
+    then 1001 is at the screen, for 1000: USB node opens, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    it types for 1001, and a program of 1000 that still runs takes the interface at the USB node: the keys [6, 5, 7, 40]; 0 of 4 keys reach the desktop's node
+    then 1000 again, without unplugging it: USB node opens, interface 0 hidraw opens, interface 1 hidraw opens, interface 0 event opens
+--- after, with a file that closes the keys
+a YubiKey without a smart-card interface (1050:0403)
+    1000 is at the screen: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    then 1001 is at the screen, for 1001: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    then 1001 is at the screen, for 1000: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES
+    it types for 1001, and a program of 1000 that still runs takes the interface at the USB node: PermissionError: [Errno 13] Permission denied: '/dev/bus/usb/001/016'
+    then 1000 again, without unplugging it: USB node EACCES, interface 0 hidraw EACCES, interface 1 hidraw EACCES, interface 0 event EACCES

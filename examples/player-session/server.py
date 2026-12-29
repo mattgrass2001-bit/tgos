@@ -25,7 +25,7 @@ def lab_rules(result: dict) -> list[str]:
     state = result["verdicts"]["eac_linux_v2_platform_requirements"]["state"]
     protected = [c["status"] for c in result["checks"] if c["id"] == "PM-1"]
     return ([] if state in ("met", "met_on_virtual_tpm") else [f"the platform requirements are {state}"]) + (
-        [] if protected == ["pass"] else ["the PC did not start in Protected Gaming Mode"])
+        [] if protected == ["pass"] else ["the PC did not start in Protected Gaming Mode with all of its parameters"])
 
 
 class Server:

@@ -1,0 +1,3 @@
+module org.tgos.menus
+plugin tgosmenus
+classname TgosMenusPlugin
