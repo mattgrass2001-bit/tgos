@@ -286,6 +286,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
 | [D-362](#d-362) | The way back from the version with the new update keys is made and tested before that version goes to all PCs: 0.1.10 under a higher number, with the new keys. It is not signed ahead | accepted, for version 0.9; UNIT, VIRTUAL with test keys | 2026-12-24 |
+| [D-363](#d-363) | New update keys are made without the first ones. GitHub's first key signs along for PCs with 0.1.6 to 0.1.10, and nothing of the project deletes it | accepted, for the version after 0.1.10; changes [D-360](#d-360), points 3, 4 and 6; UNIT with test keys | 2026-12-29 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT, the suite also VIRTUAL | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -8664,12 +8665,12 @@ does (2026-12-22)**
   1. **A key for developer builds only.** PCs accept it for `tgos-dev` and `tgos-nvidia-dev` and nowhere else. It is the only key that GitHub is meant to hold.
   2. **Tested versions are signed off GitHub**, with `tools/update-keys.py sign` from a USB stick. The result, `release/signatures/VERSION.json`, is public. GitHub's job checks it against the tested digests and the keys of every published version, and puts it next to the images.
      A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
-  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
+  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates. *(By [D-363](#d-363) GitHub's job makes this signature, not the stick.)*
   4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
      With one stick, the safe copy is a file ([D-361](#d-361)).
   5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
      characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
-  6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
+  6. *(Replaced by [D-363](#d-363) before the real keys were made: GitHub's old key stays, and `finish` is gone.)* **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
      with the new keys: until then the stick can sign a repair of 0.1.10, and the main key leaves GitHub weeks earlier. The price: in that time a PC with 0.1.10 cannot go to the developer builds.
 - **Rejected alternatives and why:**
   1. *A GitHub environment with a required reviewer for the present secret.* It stops a mistake, not a thief: a token with the scope `repo` can approve a waiting deployment and change the environment's rules (GitHub's documentation, read on 2026-12-23). The
@@ -8699,7 +8700,7 @@ does (2026-12-22)**
   1. `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy-XXXXXX.zip` with the start of its SHA-256 in the name, for a cloud drive. The keys in it are closed one by one with the passphrase "safe" (100 bits, only on paper). The place learns what the file is for, its date and the public
      keys, and it holds the closed keys; without the passphrase it cannot open them.
   2. The program deletes the PC's own copy and wants the file back. It takes only a file that came to this PC after that and is the same, byte for byte, then opens it and tries every key. This is weaker than taking a stick out: the program cannot see where the file was.
-  3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
+  3. The working stick keeps the file's SHA-256. So `check` and `finish` *(gone since [D-363](#d-363))* see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
      which the file was last good. `sign` shows it at each release and asks for a check after 60 days, because a file can vanish from a cloud drive without a sign.
   4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. A new working stick gets the main keys only, and a new passphrase, so that the
      spare does not go to every release and a lost stick stays closed. `copy` also doubles a working stick, for the day on which the safe copy is gone. No text of the program calls a stick worthless because the project has other keys:
@@ -8737,6 +8738,34 @@ does (2026-12-22)**
 - **Consequences:** one more release run for the first version with the new keys, and for no other: later versions have the same keys. The next ordinary version gets the number after it. The take-back has the update program of 0.1.10, which does not compare numbers (D-304 came later). So as long as PCs run it, whoever has the GitHub login can lead them to an
   older version that their keys have signed, and that is the withdrawn one. PCs with 0.1.10 are in the same state today, with 0.1.6 to 0.1.9. D-304's part was left out to keep the content the one that was tested, and the next ordinary version should follow soon.
 - **Evidence:** E-704, [record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704).
+
+### D-363
+
+**New update keys are made without the first ones, and GitHub's first key stays and signs along (2026-12-29)**
+
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT, E-706). The real keys are unchanged so far. It changes points 3, 4 and 6 of [D-360](#d-360), before any real key was made that way.
+- **Context:** D-360 copied the first two keys onto the new sticks, so that the maintainer could sign for PCs with 0.1.6 to 0.1.10, and then deleted the main one from GitHub. That had two costs. `make` needed the folder in which the first keys were made, so a key that was possibly copied was carried on to each new stick. And the program, the guide and the
+  roadmap each had a step that deletes a secret which GitHub cannot give back, and on which every PC with 0.1.6 to 0.1.10 depends.
+- **Decision:**
+  1. **`make` needs none of the first keys.** It makes the new main key, the new spare and the key for developer builds. The working stick has the main key, the safe copy the main key and the spare, and nothing else.
+  2. **GitHub's first key signs along.** The person signs a version with the new main key. `sign` finds out which published versions do not know that key, and writes them into the file with the signatures (`github_signs_for`). GitHub's job then adds the signature of `TGOS_SIGNING_KEY`, checks the result as a PC of every published version would, and fails when one of them would refuse it. When the secret is missing, it publishes nothing.
+     A developer build is signed by both keys on GitHub for the same reason.
+  3. **Nothing of the project deletes, renames or replaces that secret.** `finish` is gone. `make` stops when the secret is missing, and says so when it changed while it ran. A developer build warns when it is missing or not the key that PCs know. A unit test looks through the programs, scripts, workflows and the guide for a command that deletes or sets it.
+  4. **The way across does not depend on the key for longer than it must.** Signatures stay good. The first developer build with the new keys carries both signatures, and so does the first tested version. From then on a PC with 0.1.6 to 0.1.10 can get over by hand, also when the key is lost ([the table](update-keys.md#the-first-key-on-github-stays)). So `make` comes as early as possible, and version tags are never deleted ([D-177](#d-177)).
+  5. A version that needs the lost key can still be published for the PCs with the new keys: `sign --leave-behind` with the versions that only the lost key reaches.
+- **What stays true for PCs with 0.1.6 to 0.1.10:** they trust the first two keys until they run a later version, so whoever has the GitHub login can give *them* a false update, as today. PCs with the version after it do not trust those keys: a signature of `TGOS_SIGNING_KEY` alone is refused there (E-701, E-702, E-706).
+- **What happens when the key or the account is lost:** see [KI-401](known-issues.md) and the [guide](update-keys.md#when-something-goes-wrong). The gravest time is until the first developer build with the new keys.
+- **Rejected alternatives and why:**
+  1. *Copy the first keys onto the sticks, as D-360 had it.* A signature would then not depend on GitHub's secret. But `make` needs the folder of the first keys for it, keys that count as possibly copied go on to each new stick, and the program has to carry a second pair for as long as one PC with 0.1.10 exists. The first main key has to be reachable for GitHub's job anyway, as long as developer builds shall reach those PCs.
+  2. *Let a workflow hand the key out, encrypted for the maintainer, so that a stick can have it.* This is exactly what a thief would do, the closed text would be public for good, and rule 6 of [CONTRIBUTING.md](../CONTRIBUTING.md) keeps scripts away from the keys for that reason.
+  3. *A small version 0.1.11 first, which brings nothing but the new keys.* It would be a bridge a few days earlier. It costs a release run and a restart of every PC, and the first developer build with the new keys is a bridge already.
+  4. *Keep `finish` for later.* Nobody can say when the last PC with 0.1.10 is gone, because TGOS reports nothing. A command that must not be used is a trap.
+- **Consequences:**
+  - Whoever takes over the GitHub account can read the first key for good. That reaches PCs with 0.1.6 to 0.1.10 and the developer builds from before the change only.
+  - The secret has no second home in this plan, so the maintainer's token on the development PC should not be able to touch secrets once `make` is done.
+  - Each release needs both: the stick, and GitHub's secret. When one is missing, nothing is published, and the message says which.
+  - A repair of 0.1.10 that comes before the new keys is signed by GitHub alone, as before.
+- **Evidence:** E-706, [record](../evidence/update-keys/README.md#new-keys-without-the-first-ones-e-706); `tests/test_update_keys.py`; [lab/key-cases.py](../lab/key-cases.py), case 9.16.
 
 ### D-370
 

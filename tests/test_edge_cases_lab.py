@@ -4690,7 +4690,7 @@ def test_versions_with_other_keys(tmp_path):
         for layer in shop.json(sig)["layers"] if sig else []:
             said = shop.blobs / layer["digest"][7:]
             (tmp_path / "sig").write_bytes(base64.b64decode(layer["annotations"]["dev.cosignproject.cosign/signature"]))
-            assert json.loads(said.read_text())["critical"]["identity"]["docker-reference"] == f"ghcr.io/{kc.DEV if name == 'dev-build' else kc.OURS}:stable"
+            assert json.loads(said.read_text())["critical"]["identity"]["docker-reference"] == f"ghcr.io/{kc.DEV if name in kc.DEV_BUILDS else kc.OURS}:stable"
             for k in "ABCDEFG":
                 (tmp_path / "pub").write_bytes(shop.public(k))
                 ok = subprocess.run(["openssl", "dgst", "-sha256", "-verify", tmp_path / "pub", "-signature", tmp_path / "sig", said], capture_output=True).returncode == 0
@@ -4736,23 +4736,26 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
 
     class Shop:
         def name(self, n):
-            return "sha256:" + str(list(kc.VERSIONS).index(n)) * 64
+            return "sha256:" + f"{list(kc.VERSIONS).index(n):02d}" * 32
 
         def public(self, k):
             return f"key {k}\n".encode()
 
         def json(self, digest):
-            return {"config": {"digest": digest, "Labels": {"version": "45-tgos.0.1." + digest[-1]}}}
+            return {"config": {"digest": digest, "Labels": {"version": "45-tgos.0.1." + digest[-2:]}}}
 
     class Keys(kc.Pc):
-        careful, now, staged, stable = True, "one", "", "one"
+        careful, now, staged, stable, latest = True, "one", "", "one", "dev-build"
 
         def serve(self, n):
-            self.stable = n
+            if n in kc.DEV_BUILDS:
+                self.latest = n
+            else:
+                self.stable = n
             return self.images[n]
 
         def load(self, n):
-            if not self.careful or set(kc.VERSIONS[self.now][0][:3 if n == "dev-build" else 2]) & set(kc.VERSIONS[n][1]):       # the third key: developer builds only (D-360)
+            if not self.careful or set(kc.VERSIONS[self.now][0][:3 if n in kc.DEV_BUILDS else 2]) & set(kc.VERSIONS[n][1]):       # the third key: developer builds only (D-360)
                 self.staged = n
 
         def ssh(self, command, timeout=900):
@@ -4762,10 +4765,10 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                                                       for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
             if "systemctl start uupd.service" in command and not (self.careful and list(kc.VERSIONS).index(self.stable) < list(kc.VERSIONS).index(self.now)):      # D-304
                 self.load(self.stable)
-            if m := re.search(r"ujust tgos-updates( dev)? 2>&1", command):
-                self.load("dev-build" if m[1] else self.stable)
+            if m := re.search(r"ujust tgos-updates (dev)? ?2>&1", command):
+                self.load(self.latest if m[1] else self.stable)
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
-                self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+                self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1].split(".")[-1])])
             if "bootc upgrade" in command:
                 self.load(self.stable)
                 return 0, "" if self.staged else f"error: Upgrading: {kc.OTHER_KEY} ASN.1 encoded signature"

@@ -1,25 +1,20 @@
 #!/usr/bin/env python3
-"""tools/update-keys.py `make` and `check` with the Python and skopeo of an unpacked base (tools/unpack-base.py), on a real terminal (E-700, E-703). As root, in a throw-away machine:
+"""tools/update-keys.py `make` and `check` with the Python and skopeo of an unpacked base (tools/unpack-base.py), on a real terminal (E-700, E-703, E-706). As root, in a throw-away machine:
 
   terminal.py SCRATCH-FOLDER UNPACKED-BASE
 
-First `make` for two sticks, then `make --one-stick` and `copy`. A window of 80 columns. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked.
-Every key is made here: a copy of the program gets the test keys in the place of the first keys of TGOS, and takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the
-device's path; the address of GitHub's files is a small server here that has none; nothing else is changed). The answers are typed by this script. A folder stands for the cloud drive."""
+First `make` for two sticks, then `make --one-stick` and `copy`. A window of 80 columns. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked, and has a secret TGOS_SIGNING_KEY.
+Every key is made here. A copy of the program takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the device's path), and the address of GitHub's files is a small server
+here that has none. Nothing else is changed. The answers are typed by this script. A folder stands for the cloud drive."""
 import fcntl, http.server, json, os, pathlib, pty, re, select, shutil, struct, subprocess, sys, termios, threading, time, zipfile
 S, B = sys.argv[1], sys.argv[2]
 T, REPO = B + "/tmp/keytest", pathlib.Path(__file__).resolve().parents[3]
-for d in (f"{B}/dev", f"{B}/run/media/t/SAFE", f"{B}/run/media/t/WORK", f"{B}/run/user/0", T + "/bin", T + "/home", T + "/old"):
+for d in (f"{B}/dev", f"{B}/run/media/t/SAFE", f"{B}/run/media/t/WORK", f"{B}/run/user/0", T + "/bin", T + "/home"):
     os.makedirs(d, exist_ok=True)
 pathlib.Path(f"{B}/dev/null").touch()                                              # the unpacked base has no devices, and the program starts gh with an empty input
 ch=lambda *a,**k: subprocess.run(["chroot",B,*a],check=True,capture_output=True,**k)
-for n in ("main","spare"):
-    pathlib.Path(f"{T}/old/{n}-pass.txt").write_text(f"phrase {n}\n")
-    ch("skopeo","generate-sigstore-key","--output-prefix",f"/tmp/keytest/old/{n}","--passphrase-file",f"/tmp/keytest/old/{n}-pass.txt")
-pub=lambda n: "".join(pathlib.Path(f"{T}/old/{n}.pub").read_text().split("\n")[1:-2])
 src=(REPO / "tools/update-keys.py").read_text()
-a=re.findall(r'"(first-\w+)": "([^"]+)"',src); assert len(a)==2
-src=src.replace(a[0][1],pub("main")).replace(a[1][1],pub("spare")); assert src.count('"/usb" in str(node)')==1; src=src.replace('"/usb" in str(node)','"/loop" in str(node)')
+assert src.count('"/usb" in str(node)')==1; src=src.replace('"/usb" in str(node)','"/loop" in str(node)')
 class Nothing(http.server.BaseHTTPRequestHandler):                                 # stands for raw.githubusercontent.com, where the project has no new keys yet
     def do_GET(self): self.send_error(404)
     def log_message(self,*a): pass
@@ -27,7 +22,8 @@ web=http.server.ThreadingHTTPServer(("127.0.0.1",0),Nothing); threading.Thread(t
 assert src.count("https://raw.githubusercontent.com/")==1; src=src.replace("https://raw.githubusercontent.com/",f"http://127.0.0.1:{web.server_port}/"); pathlib.Path(T+"/update-keys.py").write_text(src)
 pathlib.Path(T+"/bin/gh").write_text('''#!/bin/bash
 cd /tmp/keytest; echo "gh ${*:1:3}" >>gh.log
-case "$2" in set) cat >>gh.stdin; date -u +%FT%TZ >gh.time ;; list) [ ! -f gh.time ] || cat gh.time ;; esac
+case "$2" in set) cat >>gh.stdin; date -u +%FT%TZ >gh.time ;;
+  list) echo "[{\\"name\\":\\"TGOS_SIGNING_KEY\\",\\"updatedAt\\":\\"2026-12-01T00:00:00Z\\"}$([ ! -f gh.time ] || echo ",{\\"name\\":\\"TGOS_DEV_SIGNING_KEY\\",\\"updatedAt\\":\\"$(cat gh.time)\\"}")]" ;; esac
 '''); os.chmod(T+"/bin/gh",0o755)
 sticks={"safe":(f"{S}/safe.img",f"{B}/run/media/t/SAFE"),"working":(f"{S}/work.img",f"{B}/run/media/t/WORK")}
 mount=lambda k: subprocess.run(["mount","-o","loop",*sticks[k]],check=True); umount=lambda k: subprocess.run(["umount",sticks[k][1]],check=True)
@@ -61,8 +57,7 @@ def download(m):
     print("  files in Downloads before this download:",len(os.listdir(D))); time.sleep(0.1); n=os.listdir(T+"/cloud")[0]
     for f in os.listdir(D): os.remove(D+"/"+f)
     shutil.copy(T+"/cloud/"+n,D); return ""
-answers=[(r"Type (yes|replace) and press Enter[^:]*: ",lambda m:m[1]),(r"folder with the present keys[^:]*: ",lambda m:"'/tmp/keytest/old'"),
- (r"passphrase of the (\w+) (?:stick|copy).*?\n\s{6}(\S+)\s.*?from the screen: ",paper),(r"Type it from the (?:first |second )?paper \((\w+) (?:stick|copy)\): ",lambda m:papers[m[1]].lower().replace("-"," ")),
+answers=[(r"Type (yes|replace) and press Enter[^:]*: ",lambda m:m[1]),(r"passphrase of the (\w+) (?:stick|copy).*?\n\s{6}(\S+)\s.*?from the screen: ",paper),(r"Type it from the (?:first |second )?paper \((\w+) (?:stick|copy)\): ",lambda m:papers[m[1]].lower().replace("-"," ")),
  (r"Press Enter when it is plugged in and open: ",lambda m:""),(r"  1  (\w+) .*?nothing to look again: ",lambda m:"1"),
  (r"take the (?:NEW )?(\w+) stick (?:\((\w+)\) )?out[^\n]*plug it in again\.",out),(r"Passphrase of the (?:NEW )?(\w+) (?:stick|copy)[^:]*: ",lambda m:papers[m[1]]),(r"Send it now[^\]]*\] ",lambda m:""),
  (r"Press Enter when the upload is complete[^:]*: ",upload),(r"Press Enter when it is downloaded(?:[^)]*\) |, or type skip: )",download),(r"Type working or safe: ",lambda m:new)]

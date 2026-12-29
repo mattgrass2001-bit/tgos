@@ -558,7 +558,7 @@ TGOS inherits Bazzite's image-based lifecycle ([research/R8 §2.1](../research/R
   its date is older. This was shown with the real bootc, ostree and rpm-ostree of the 0.1.6 image, in a container with test
   images and a test registry, not on a whole PC ([outputs](../evidence/fixes/updates/taken-back/), E-055; the test images have
   no `/usr/bin/true`, so rpm-ostree's last check ends with an error after the version is loaded). A PC that has already
-  loaded a bad version starts it once. Both private keys are still on the development PC and the main one on GitHub; [D-360](decisions.md#d-360) moves them to USB sticks, which
+  loaded a bad version starts it once. The key that signs is a secret on GitHub; [D-360](decisions.md#d-360) replaces it by new ones on USB sticks, which
   is a [step by hand](update-keys.md) ([threat-model.md](threat-model.md) §4.6 and R8 also say what a stolen key can do). The
   repository has been public since 2026-12-10. Its history holds no private key
   ([check](../evidence/M4/0.1.6/public-repository-check.txt)), but the signing key on GitHub is a repository secret that any

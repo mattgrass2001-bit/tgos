@@ -1,14 +1,14 @@
-# The keys for updates: off GitHub, off the PC (E-700 to E-705)
+# The keys for updates: off GitHub, off the PC (E-700 to E-706)
 
 The question: can the keys that PCs trust for tested versions leave GitHub and the development PC, and be replaced, without cutting any PC with 0.1.6 to 0.1.10 off from updates? The decision is
-[D-360](../../docs/decisions.md#d-360), the guide [docs/update-keys.md](../../docs/update-keys.md).
+[D-360](../../docs/decisions.md#d-360), changed in three points by [D-363](../../docs/decisions.md#d-363) (E-706, [below](#new-keys-without-the-first-ones-e-706)), the guide [docs/update-keys.md](../../docs/update-keys.md).
 
 **Every key here was made for the test and deleted. No key of TGOS was read or used, and nothing was changed on GitHub.**
 
 | What | Level | Result | Output |
 |---|---|---|---|
 | E-700: the base's own `skopeo` 1.25.1 and `bootc` 1.17.1 judge versions signed with the first keys, the new ones, the developer key, and stolen ones. The rule for each PC comes from `image/build/update-source.py` | UNIT | 42 of 42 as expected (38 on 2026-12-23, four more with E-704) | [out/skopeo-and-bootc.txt](out/skopeo-and-bootc.txt), made by [key_changes.py](../edge-cases-1.0/tools/key_changes.py), section "D-360" |
-| E-701: GitHub's own scripts against a throw-away registry | UNIT | 70 of 70 facts | [out/github-scripts.txt](out/github-scripts.txt), made by [lab/github-scripts-test.sh](../../lab/github-scripts-test.sh) |
+| E-701, and with E-706 once more: GitHub's own scripts against a throw-away registry | UNIT | 89 of 89 facts (70 of 70 before E-706) | [out/github-scripts.txt](out/github-scripts.txt), made by [lab/github-scripts-test.sh](../../lab/github-scripts-test.sh) |
 | E-702: a whole TGOS in a VM goes over the change of keys by its daily update, refuses the first key and the developer key afterward, goes to a developer build and back. The older case "the main key is lost" once more | VIRTUAL | 25 of 25 and 11 of 11 checks | [out/vm-no-key-on-github.txt](out/vm-no-key-on-github.txt), [out/vm-the-main-key-is-lost.txt](out/vm-the-main-key-is-lost.txt), the images in [out/vm-images.txt](out/vm-images.txt), made by [lab/key-cases.py](../../lab/key-cases.py) |
 
 In the VM the letters A to G stand for the keys: A and B are the first two, E and F the new main key and spare, G the developer key. "The journal says why" shows the end of the last two lines of the journal that name a signature; the line after it is the last one, whole.
@@ -17,7 +17,7 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
 
 **The program for the sticks** (`tools/update-keys.py`):
 
-- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 106 of 106 faults that were planted in the newer checks are noticed (64 of 64 before E-705) ([out/planted-faults.txt](out/planted-faults.txt), made by
+- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 109 of 109 faults that were planted in the newer checks are noticed (106 of 106 before E-706, 64 of 64 before E-705) ([out/planted-faults.txt](out/planted-faults.txt), made by
   [tools/planted_faults.py](tools/planted_faults.py)). An earlier round on the first version of the program noticed 33 of 34 (no output kept).
 - `make` and `check` ran on a real terminal with the base's Python 3.15.3 and `skopeo` 1.25.1, in a window of 80 columns, and with two loop-mounted file systems that were taken away and mounted again ([out/terminal.txt](out/terminal.txt), what was on the screen in
   [out/terminal-screen.txt](out/terminal-screen.txt), made by [tools/terminal.py](tools/terminal.py)). Two things were not as with a real stick: the cloud machine's kernel has no FAT, so they were ext4, and the program was told that a loop device is a stick.
@@ -86,7 +86,8 @@ is plugged in again ([out/pulled-out.txt](out/pulled-out.txt), made by [tools/pu
 | | FAT | exFAT |
 |---|---|---|
 | the program before E-705 | 7 of 10 wrong | 6 of 10 wrong |
-| now | 10 of 10 right | 10 of 10 right |
+| after E-705 | 10 of 10 right | 10 of 10 right |
+| after E-706, for a stick from `copy` and for one from `make` | 10 of 10 right, each | 10 of 10 right, each |
 
 - **"Nothing is left on it"** was said about a stick with closed keys on it, when it was pulled out, read-only or broken. The stick itself cannot be asked: on FAT the folder of a stick that is gone can look empty, and a deletion can seem to work without the stick. So the program goes by the files that it began, and asks the kernel whether the stick is there. The keys are
   written after the other files, and the list of them last.
@@ -101,6 +102,21 @@ stick was tidied up ended the program without a word about the keys on it; a `ma
 On the real terminal `make`, `make --one-stick`, `check` and `copy` ended well again, with the question before the second `make` replaces the key.
 
 **Not shown:** a real stick that is pulled out or turns read-only, a real stick with Btrfs or encryption, a real shutdown, and the real keys.
+
+## New keys without the first ones (E-706)
+
+Up to E-705, `make` asked for the folder of the first keys, copied them onto each new stick, and `finish` later deleted the main one from GitHub. [D-363](../../docs/decisions.md#d-363) ends that: `make` needs no earlier key, GitHub's job makes the signature for PCs with 0.1.6 to 0.1.10, and nothing of the project deletes the secret.
+With keys made for the test:
+
+- **The program** (UNIT): `make`, `make --one-stick`, `check` and `copy` ended well on a real terminal with the base's Python ([out/terminal.txt](out/terminal.txt), [out/terminal-screen.txt](out/terminal-screen.txt)). The working stick has `main`, the safe copy `main` and `spare`. `make` stops when GitHub does not have the first key, and says at its end when that key changed while it ran.
+  `sign` writes into its file for which versions GitHub has to sign along. A version that still ships the first keys is left to GitHub alone.
+- **GitHub's scripts** (UNIT, [out/github-scripts.txt](out/github-scripts.txt)), with the base's `skopeo` against a registry on the same machine: a version that is signed by hand with the new key and by the secret is accepted by a PC of every version. With another key in the secret the job fails and names the PCs that would refuse it; `stable` has not moved then. The secret alone cannot publish a version with the new keys.
+  A developer build is signed by both keys. With a wrong first key it is published for the PCs that know the developer key, with a warning that names the others. That the job stops without the secret, and that `dev.sh` warns then, is shown by the unit tests only.
+- **No way to delete the secret** (UNIT): a test looks through the programs, scripts, workflows and the guide for a command that deletes or sets it.
+- **The sticks** (VIRTUAL): the ten moments of E-705 again, now for a stick from `copy`, whose keys PCs trust, and for one from `make`, whose keys are new and worth nothing when it stops ([out/pulled-out.txt](out/pulled-out.txt)).
+- **What a PC does when the first key is lost** has two cases for a whole TGOS in a VM ([lab/key-cases.py](../../lab/key-cases.py), 9.16). They have not run yet.
+
+**Not shown:** GitHub's real job with both signatures, the real secret, a real stick, a real cloud drive, the real keys.
 
 ## The reviews
 

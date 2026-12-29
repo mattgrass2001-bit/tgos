@@ -2,7 +2,9 @@
 """What is on a USB stick, and what tools/update-keys.py says about it, when the stick is pulled out, turns read-only or refuses to be written while the program writes it. The kernel of the base, its FAT and exFAT and an
 unplugged USB device are real; the PC is QEMU, without KVM, without root and without a network. The "keys" are 400 letters each: no key is made or read.
 
-    python3 -I pulled_out.py BASE PROGRAM [vfat|exfat]        BASE: a folder made by tools/unpack-base.py. PROGRAM: the update-keys.py to try
+    python3 -I pulled_out.py BASE PROGRAM [vfat|exfat [copy|make]]
+                                      BASE: a folder made by tools/unpack-base.py. PROGRAM: the update-keys.py to try. copy: PCs trust the keys already, so a stick that keeps them
+                                      has to be destroyed; make: they are new, and worth nothing when it stops
 
 Exit 0: in every case the program said nothing milder than what was on the stick when it was plugged in again.
 """
@@ -22,7 +24,7 @@ from pathlib import Path
 GUEST = r'''#!/usr/bin/python3 -I
 import ctypes, importlib.util, inspect, json, os, signal, sys, time, traceback, types
 from pathlib import Path
-KIND = "@KIND@"
+KIND, COPY = "@KIND@", "@MODE@" == "copy"
 libc = ctypes.CDLL(None, use_errno=True)
 for kind, where in (("proc", "/proc"), ("sysfs", "/sys"), ("devtmpfs", "/dev"), ("tmpfs", "/tmp"), ("tmpfs", "/run")):
     os.makedirs(where, exist_ok=True)
@@ -42,8 +44,8 @@ spec = importlib.util.spec_from_file_location("uk", "/update-keys.py")
 uk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(uk)
 
-KEYS = ["main.key", "first-main.key"]
-FILES = {**{k: b"x" * 400 for k in KEYS}, "keys.json": json.dumps({"stick": "working", "id": "1", "public": dict.fromkeys(uk.SAFE, "")}).encode(), "READ-ME.txt": b"y" * 400}
+KEYS = ["main.key", "spare.key"]
+FILES = {**{k: b"x" * 400 for k in KEYS}, "keys.json": json.dumps({"stick": "safe", "id": "1", "public": dict.fromkeys(uk.SAFE, "")}).encode(), "READ-ME.txt": b"y" * 400}
 uk.closed = lambda *a: dict(FILES)
 write, rmtree = uk.write, uk.shutil.rmtree
 wrong = []
@@ -116,7 +118,7 @@ def case(n, title, how, at_file):
         rmtree(folder, *a, **k)
     uk.write, uk.shutil.rmtree = writes, deletes
     try:
-        uk.write_stick(at, "working", **({"papers": "PAPERS"} if "papers" in inspect.signature(uk.write_stick).parameters else {}))
+        uk.write_stick(at, "safe", **{k: v for k, v in {"papers": "PAPERS", "in_use": COPY}.items() if k in inspect.signature(uk.write_stick).parameters})
         said = "(nothing: it goes on to the next step)"
     except uk.Stop as e:
         said = str(e)
@@ -130,16 +132,16 @@ def case(n, title, how, at_file):
         host("REFUSE", on=False)
     there = really_there(n, f"b{n}")
     key = any(b"xx" in d for d in there.values())
-    if key and "destroy" not in said and "goes on" not in said or "goes on" in said and any(there.get(f) != d for f, d in FILES.items()) or "no key" in said.lower() and set(begun) & set(KEYS):
+    if key and ("destroy" if COPY else "worth nothing") not in said and "goes on" not in said or "goes on" in said and any(there.get(f) != d for f, d in FILES.items()) or "no key" in said.lower() and set(begun) & set(KEYS):
         wrong.append(title)
         print("   WRONG", flush=True)
 
 try:
     os.umask(0)
-    case(1, "Pulled out between two files", "between", "first-main.key")
+    case(1, "Pulled out between two files", "between", "spare.key")
     case(2, "Pulled out while the first key is written", "during", "main.key")
-    case(3, "The file system turns read-only, as after an error", "read-only", "first-main.key")
-    case(4, "Refuses to be written", "refuses", "first-main.key")
+    case(3, "The file system turns read-only, as after an error", "read-only", "spare.key")
+    case(4, "Refuses to be written", "refuses", "spare.key")
     case(5, "Pulled out while the first file is written", "during", next(iter(sorted(FILES | {"update-keys.py": 0}, key=lambda n: uk.ORDER.get(n, 1)) if hasattr(uk, "ORDER") else FILES)))
     case(6, "Ctrl and C, and pulled out at once", "ctrl-c", "keys.json")
     case(7, "Ctrl and C, and pulled out before it is tidied up", "ctrl-c, out", "keys.json")
@@ -158,7 +160,7 @@ try:
         print("   WRONG", flush=True)
     uk.write, uk.shutil.rmtree = write, rmtree
     getattr(uk, "end_like_ctrl_c", lambda: None)()                              # last, because after it the program ends
-    case(10, "Refuses to be written, and Ctrl and C while it is tidied up", "refuses, ctrl-c", "first-main.key")
+    case(10, "Refuses to be written, and Ctrl and C while it is tidied up", "refuses, ctrl-c", "spare.key")
 
     print("\nBeside the program: what brings a new name onto the stick, when a file is written, flushed with fsync, renamed, and the stick is pulled out at once", flush=True)
     def flush(path, call):
@@ -170,7 +172,7 @@ try:
     for n, (what, how) in enumerate(ways.items(), 11):
         at = plug(n, f"a{n}")
         (at / uk.FOLDER).mkdir()
-        for name in ("READ-ME.txt", "update-keys.py", "main.key", "first-main.key", "keys.json"):
+        for name in ("READ-ME.txt", "update-keys.py", "main.key", "spare.key", "keys.json"):
             file = at / uk.FOLDER / name
             with open(file.with_name(name + ".new"), "wb") as f:
                 f.write(FILES.get(name, b"p" * 70000))
@@ -191,7 +193,7 @@ time.sleep(20)
 '''
 
 
-def main(base: Path, program: Path, kind: str) -> int:
+def main(base: Path, program: Path, kind: str, mode: str = "copy") -> int:
     repo = Path(__file__).resolve().parents[3]
     source = (repo / "lab/small-kernel-vm.py").read_text()
     spec = importlib.util.spec_from_file_location("small_kernel_vm", repo / "lab/small-kernel-vm.py")
@@ -203,7 +205,7 @@ def main(base: Path, program: Path, kind: str) -> int:
     exec(text.replace(one, f'*(next(library.glob(f"lib-dynload/{{m}}.*.so")) for m in {more})'), vm.__dict__)
     work = Path(tempfile.mkdtemp(prefix="pulled-out."))
     modules = next((base / "usr/lib/modules").glob("*/vmlinuz")).parent
-    vm.initrd(base, work / "initrd", GUEST.replace("@KIND@", kind).encode(), {"update-keys.py": program, "exfat.ko": modules / "kernel/fs/exfat/exfat.ko"})
+    vm.initrd(base, work / "initrd", GUEST.replace("@KIND@", kind).replace("@MODE@", mode).encode(), {"update-keys.py": program, "exfat.ko": modules / "kernel/fs/exfat/exfat.ko"})
     drives = []
     for n in range(1, 14):
         stick = work / f"stick{n}"
@@ -215,7 +217,7 @@ def main(base: Path, program: Path, kind: str) -> int:
                           "-kernel", str(modules / "vmlinuz"), "-initrd", str(work / "initrd"), "-append", "console=ttyS0 quiet loglevel=1 panic=-1", "-serial", "stdio", "-qmp", f"unix:{work}/qmp,server,nowait",
                           "-device", "qemu-xhci,id=x,p2=8,p3=8", *drives], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, restore_signals=False)      # SIGXFSZ stays ignored: see REFUSE
     talk, good, started, end = None, False, False, time.monotonic() + 560
-    print(f"# {program.name}, SHA-256 {hashlib.sha256(program.read_bytes()).hexdigest()[:16]}..., on a stick with {kind}, kernel {modules.name}")
+    print(f"# {program.name}, SHA-256 {hashlib.sha256(program.read_bytes()).hexdigest()[:16]}..., `{mode}` onto a stick with {kind}, kernel {modules.name}")
 
     def ask(command, arguments):
         talk.write(json.dumps({"execute": command, "arguments": arguments}) + "\n")
@@ -252,4 +254,4 @@ def main(base: Path, program: Path, kind: str) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), (sys.argv[3:] or ["vfat"])[0]))
+    sys.exit(main(Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), *(sys.argv[3:] or ["vfat"])))

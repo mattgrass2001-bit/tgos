@@ -201,6 +201,7 @@ The other cases of this section need a graphics card ([1.0](release-criteria-1.0
 | 9.13 | The lab's build and GitHub's build differ | U | **shown** (E-055, E-059: then nothing is published) |
 | 9.14 | The release server is gone for good, and the PC goes back to Bazzite | V | **shown** (VIRTUAL, E-039, E-144). Bazzite's images are on GitHub's registry too. If GitHub itself is gone, a Bazzite installer is the way, which is no work of TGOS's |
 | 9.15 | The version that brings new update keys is withdrawn, and a PC has no older version on its disk | U, V | **shown** (UNIT and VIRTUAL, E-704): the PC refuses the older version, by the daily update and by hand, and stays as it is. A version with a higher number and the new keys arrives by the daily update. In the VM the versions differ in number and keys only, so the way from 0.9's system to that of 0.1.10 is still to be shown by the take-back's own release run. It has to be ready before 0.9 goes to all PCs ([D-362](decisions.md#d-362)) |
+| 9.16 | The key on GitHub that PCs with 0.1.6 to 0.1.10 know is lost after the new keys were made | U, V | **open**: a version that is signed with the new key only is refused by such a PC, as shown for 9.7 (E-412). The two ways across by hand, over the version that brought the new keys and over a developer build, are ready as cases of [lab/key-cases.py](../lab/key-cases.py) and have not run yet ([D-363](decisions.md#d-363), [guide](update-keys.md#the-first-key-on-github-stays)) |
 
 ## 10. Anti-cheat and real games
 
@@ -303,7 +304,7 @@ Three programs run the cases, each on a VM that is put back to the same state be
 |---|---|
 | [lab/edge-cases.py](../lab/edge-cases.py) | on an installed PC: power losses at random moments, full disks, a network that goes at 99 %, wrong clocks, the power button at nine moments, devices that go or come late, other hardware, sleep, 50 starts, 50 sleeps, ten updates with their ways back, the combinations 11.2, 11.4, 11.6 and 11.8 |
 | [lab/install-cases.py](../lab/install-cases.py) | with the installer's own ISO on a USB stick: 3.1, 3.2, 3.3, 3.5, 5.3, 5.12, 9.12 and 11.10 |
-| [lab/key-cases.py](../lab/key-cases.py) | changes of the update keys, with keys made for it: 9.4 to 9.8, 9.1, 9.15 |
+| [lab/key-cases.py](../lab/key-cases.py) | changes of the update keys, with keys made for it: 9.4 to 9.8, 9.1, 9.15, 9.16 |
 
 Each has a `list`. They run on GitHub's machines, without anyone's PC: one line in a file starts them
 ([The lab on GitHub's machines](build-and-test.md#the-lab-on-githubs-machines)). In the lab the same programs run from a snapshot, for example:

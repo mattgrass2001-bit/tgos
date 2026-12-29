@@ -422,16 +422,17 @@ Whether to accept a VM is the vendor's decision; TGOS makes the VM *visible* so 
 are neither on GitHub nor on a PC, but on two USB sticks with passphrases. GitHub keeps a key that counts only for developer builds, so a stolen login or push token cannot make an update that the PCs on
 tested versions accept. A new main key and a new spare replace the first two, which count as possibly copied. What stays: PCs with 0.1.6 to 0.1.10 until they update; the minutes in which the stick is open on
 a PC with a harmful program; a bad change that passes review and is signed properly; and the loss of both sticks. When only one stick is at hand, the second copy is a closed file in a cloud drive
-([D-361](decisions.md#d-361), UNIT): whoever gets into that account has it, and then only a passphrase of 100 bits, kept on paper, protects it. The rest of this section describes the state until then.
+([D-361](decisions.md#d-361), UNIT): whoever gets into that account has it, and then only a passphrase of 100 bits, kept on paper, protects it. The first main key stays on GitHub, and
+signs along for PCs with 0.1.6 to 0.1.10 ([D-363](decisions.md#d-363)): whoever steals it reaches those PCs only, and when it is lost they need a step by hand, or cannot be reached at all if no build with the new keys was out ([KI-401](known-issues.md)). The rest of this section describes the state until then.
 
 Theft of the Universal Blue, Fedora, or verifier key is catastrophic and not OS-fixable; SBAT/dbx revocation and
-key rotation are the upstream remedies (§4.6). TGOS's own update key (since 0.1.6) has a spare
-that every installed system already accepts. If the main key is **lost**, the spare signs the next version, which ships a new spare.
-If it is **stolen**, the thief most likely came through the GitHub account or the build PC, and the secret `TGOS_SIGNING_KEY` can be
+key rotation are the upstream remedies (§4.6). TGOS's own update keys come in pairs, a main key and a spare,
+and every installed system accepts both. With the new pair a **lost** main key is no harm: the spare signs the next version, which ships a new spare. For the first pair no plan counts on the spare. Its way out is the version with the new keys, which the first main key itself signs along.
+If the main key is **stolen**, the thief most likely came through the GitHub account or the build PC, and the secret `TGOS_SIGNING_KEY` can be
 read by any workflow that someone with push rights adds. So the order matters: first cut the thief off (revoke every token, session
 and key of the account, check collaborators, branches, tags and workflow runs, and treat the PCs that held the key as compromised);
-only then sign the next version with the spare, preferably outside GitHub with the sign job's skopeo command on the tested digest.
-That version names the former spare as main key and a new key as spare. PCs trust the stolen key until they have that version, and
+only then sign the next version with the spare, outside GitHub (`tools/update-keys.py sign --with spare`).
+That version names the former spare as main key and a new key as spare. If the first main key is stolen before the new pair is out, the next version is signed with that same key, brings the new pair, and has to reach the PCs before the thief does. PCs trust the stolen key until they have that version, and
 PCs on `ujust tgos-updates hold` only after their owners end the hold (`.github/workflows/image.yml`). Up to 0.1.7 a PC whose key
 file in `/etc/pki/containers` was ever changed keeps its own file across updates, and with it the stolen key (second audit, U-3,
 KI-101); since 0.1.9 `tgos-update-rule` puts the running version's keys back at every start (D-072, UNIT). The keys belong to the version, so a PC
@@ -440,8 +441,8 @@ publish under the project's address. A PC that was off during two changes of key
 version between them. These cases were tried with test keys, the base's own skopeo and bootc's code (E-355, UNIT) and by a PC in a VM (E-412, VIRTUAL); how keys are
 changed is [D-177](decisions.md#d-177). The spare and its passphrase
 belong offline (a USB stick in a drawer), never on the build PC or in the lab: a copy there would be stolen together with the main
-key. **State on December 11, 2026:** both private keys are still on the development PC (the maintainer's folder; the lab's copy was deleted, DEVELOPMENT.md section 5a); moving
-the spare offline is the maintainer's step. GitHub's protections for the repository, which has been public since December 10, 2026,
+key. **State on December 29, 2026:** the first main key is a secret on GitHub, which signs every version so far. Making the new pair on USB sticks is a [step by hand](update-keys.md).
+GitHub's protections for the repository, which has been public since December 10, 2026,
 were switched on the day after ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)): secret scanning with push protection, private
 vulnerability reporting, only GitHub's own actions and only pinned by commit, and rules against rewriting `main` and moving version tags. They do not stop
 somebody who holds the maintainer's account or an admin token, and the main key is still a repository secret that a workflow added by
