@@ -404,6 +404,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-592](#d-592) | “Format…” is in the menu of every drive except those that TGOS runs from | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; UNIT | 2026-12-29 |
@@ -11029,6 +11030,30 @@ does (2026-12-22)**
 - **Rejected:** (1) A widget on the desktop: it lies above the icons, and one more part of Plasma runs all the time. (2) A folder link to the place where the drive is mounted: every drive would have to be mounted when it comes, also one that nobody trusts.
   (3) To take the icons away at each sign-out: they would lose their places, and a program that is killed leaves them anyway.
 - **Evidence:** E-1129, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
+
+### D-592
+
+**“Format…” is in the menu of every drive except those that TGOS runs from (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Windows has "Format…" in the menu of a drive. In TGOS it took the program Disks, in which the PC's own drives stand beside the one that is meant. A flash drive that was made for starting a PC has room for files only in a small part, and all of
+  it is usable only after its partitions are deleted.
+- **Decision:** the menu of a drive in Files and of its icon on the desktop has "Format…".
+  - **A USB drive or a card** is formatted as a whole. A window names the drive and its size, says that everything on it is deleted and how much that is, and has the focus on Cancel. Then udisks writes a new partition table and one exFAT partition over all
+    of it, which TGOS, Windows and macOS read, and the empty drive opens.
+  - **A volume of a drive that is built in** goes to Disks, whose own dialog formats this one partition after it has named it and asked. What is beside it on the drive stays. TGOS refuses before that when a system is installed on the drive.
+  - **No disk that TGOS runs from has the entry.** `tgos-drive-names` finds these disks by what is mounted and by `/etc/fstab`, through LUKS, LVM, RAID and a Btrfs on several disks, and gives every other one the udev note `TGOS_DRIVE_FORMAT`. In doubt there
+    is no note, and Files shows the entry only with it.
+  - `tgos-drives` looks at everything anew before the question and again before the first write, whatever the note says. It has to be the drive that the question was about: the kernel's count of plugged-in drives (`diskseq`), the size, and each partition with
+    its UUID. Nothing of the running system may be on it: no mount outside of the person's own, no swap, no joined volume in use, no line in `fstab` or `crypttab`.
+  - It closes what is on the drive itself and waits until udisks is through with writing. A drive with a file open is not formatted, and the window names the program.
+  - "Format" can be pressed only 0.7 seconds after the question is there: the second half of a double click must not answer it.
+  - A drive with the folder that [`tools/update-keys.py`](../tools/update-keys.py) makes gets a question of its own. The program reads the names at the top of the drive for that, and never what is in the folder.
+- **Consequences:** TGOS never asks for the administrator's password for a USB drive or a card, and what needs one is refused. Disks asks for it. For the question TGOS opens each closed volume for a moment, to say how much is on it.
+- **Rejected:** (1) To propose formatting as soon as a drive cannot be read, as Windows does: somebody's files may still be on it. (2) FAT32: no file above 4 GB. NTFS: a Mac only reads it. (3) udisks' own option `tear-down` for closing the drive before it is
+  formatted: udisks 2.12.0 asks for an administrator's password for it and unmounts nothing. (4) The time at which udisks first saw the drive as its identity: udisks has one object for two equal sticks without a serial number, and the time stays the first
+  one's. (5) To format built-in drives in TGOS's own window as well: which file system and what name depends on what the partition is for, and Disks asks both.
+- **Evidence:** E-1132, [record](../evidence/clear-drives/README.md#format-e-1132), `tests/test_drives_format.py`, `tests/test_drive_names.py`.
 
 ### D-595
 
