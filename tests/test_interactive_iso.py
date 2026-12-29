@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), rea
 
 LABEL = "Container-Installer-x86_64"
 ENTRY = f"\tlinux /images/pxeboot/vmlinuz inst.stage2=hd:LABEL={LABEL} inst.ks=hd:LABEL={LABEL}:/osbuild.ks%s quiet\n\tinitrd /images/pxeboot/initrd.img\n"
-MENU = "".join(f"menuentry 'Install {i}' {{\n{ENTRY % extra}}}\n" for i, extra in enumerate(("", " rd.live.check", " nomodeset", " inst.rescue")))
+MENU = "".join(f"menuentry 'Install TGOS 45 {i}' {{\n{ENTRY % extra}}}\n" for i, extra in enumerate(("", " rd.live.check", " nomodeset", " inst.rescue")))
 KS = "%include /run/install/repo/osbuild-base.ks\n# a comment\n%post --erroronfail\necho 'protected & \\1 parameters'\n%end\n"
 BASE = "ostreecontainer --url=/run/install/repo/container --transport=oci\n%post --erroronfail\necho base\n%end\n"
 EFI = {"BOOTX64.EFI": b"shim" * 999, "grubx64.efi": b"grub" * 5000, "mmx64.efi": b"mokm" * 3000}
@@ -101,7 +101,7 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     assert r.returncode == 0, r.stderr
     for name in ("/EFI/BOOT/grub.cfg", "/boot/grub2/grub.cfg"):
         text = extract(out, name).decode()
-        assert text == MENU.replace(f" inst.ks=hd:LABEL={LABEL}:/osbuild.ks", "") and text.count("inst.stage2=") == 4 and "rd.live.check" in text
+        assert text == MENU.replace(f" inst.ks=hd:LABEL={LABEL}:/osbuild.ks", "").replace("TGOS 45", "TGOS") and text.count("inst.stage2=") == 4 and "rd.live.check" in text
     fat = tmp_path / "fat.img"                                                                                      # the copy that the firmware starts from
     fat.write_bytes(extract(out, "/images/efiboot.img"))
     for name, data in EFI.items():

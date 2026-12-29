@@ -60,7 +60,7 @@ HEAD
 find "$W/product" -exec touch -d @0 {} +               # the same input gives the same file
 ( cd "$W/product" && find . -print0 | LC_ALL=C sort -z | cpio --null --quiet --reproducible -H newc -R 0:0 -o | gzip -n9 >"$W/add/images/product.img" )
 
-# The boot menu exists three times: two files, and the FAT image that the firmware starts from (partition 2 of a USB stick, also kept as a file). In each only the text ' inst.ks=...' goes.
+# The boot menu exists three times: two files, and the FAT image that the firmware starts from (partition 2 of a USB stick, also kept as a file). In each only the text ' inst.ks=...' goes, and the number behind TGOS.
 iso "$IN" -extract /EFI/BOOT/grub.cfg "$W/efi.cfg" -extract /boot/grub2/grub.cfg "$W/bios.cfg" -extract /images/efiboot.img "$W/efiboot.img"
 chmod u+w "$W"/*.cfg "$W/efiboot.img"
 mcopy -n -i "$W/efiboot.img" ::/EFI/BOOT/grub.cfg "$W/fat.cfg"
@@ -68,6 +68,7 @@ for g in efi bios fat; do
   n=$(grep -c ' inst\.ks=' "$W/$g.cfg") || true; sed -i -E 's/ inst\.ks=[^ ]+//' "$W/$g.cfg"
   (( n >= 4 )) && ! grep -q 'inst\.ks' "$W/$g.cfg" && [[ $(grep -c 'inst.stage2=hd:LABEL=' "$W/$g.cfg") == "$n" ]] || die "unexpected boot menu ($g)"
 done
+sed -i -E "s/^([[:space:]]*menuentry '.*TGOS) [0-9]+/\1/" "$W/efi.cfg" "$W/bios.cfg" "$W/fat.cfg"        # "Install TGOS": the number is the one of Fedora's version
 mcopy -o -n -i "$W/efiboot.img" "$W/fat.cfg" ::/EFI/BOOT/grub.cfg
 CHANGED=(/EFI/BOOT/grub.cfg /boot/grub2/grub.cfg /images/efiboot.img /images/product.img)
 xorriso -indev "$IN" -outdev "$OUT" -joliet on -boot_image any replay -append_partition 2 C12A7328-F81F-11D2-BA4B-00A0C93EC93B "$W/efiboot.img" \
