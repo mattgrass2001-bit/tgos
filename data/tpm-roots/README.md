@@ -66,8 +66,8 @@ without a flag, says at start how many entries it has, and refuses a path throug
 certificate, a stored intermediate, one the TPM sends, or a pinned non-strict one); an anchor it names is not used.
 An entry is the certificate's serial number, its issuer's key and, when a stored CA of the CRL's issuer name holds that
 key, that name. A list that exists but cannot be read, or has a key that is not known, refuses every EK certificate.
-A root is withdrawn by removing its file, any other CA only by this list, because a TPM can send that CA's certificate in its own chain. A
-word in `index.json` withdraws nothing, and `tgos verifier` says so at its start. The list of 2026-12-22, made again for 0.1.9, comes from
+A root that signed itself is withdrawn by removing its file, any other CA only by this list, because a TPM can send that CA's certificate in its own
+chain. That holds for the seven CAs in `physical/` that another stored root signed, too. A word in `index.json` withdraws nothing, and `tgos verifier` says so at its start. The list of 2026-12-22, made again for 0.1.9, comes from
 122 CRLs fetched from the addresses the stored certificates name and the issuing CAs' own CRL addresses (raw files and
 addresses: [evidence/fetched/tpm-crls-2026-12-22/](../../evidence/fetched/tpm-crls-2026-12-22/README.md)): 96 stored,
 182 entries, the same certificates as in the first list of 2026-12-16. Of the stored CAs only Nationz's first certificates of its CAs 001 to 003 are revoked, and their re-issues

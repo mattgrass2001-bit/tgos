@@ -300,7 +300,7 @@ def cmd_verifier(args) -> int:
             for item in skipped:
                 print(f"[verifier]   {item[:200]}", flush=True)
     for item in store.remarks:
-        print(f"[verifier] {item[:400]}", flush=True)
+        print(f"[verifier] {item}", flush=True)
     # FF3-2: hash-pinned non-strict intermediates are used only after their signature over the original TBS bytes
     # verified with a configured anchor (verify_lenient runs again here in case anchors were added after them).
     store.verify_lenient()

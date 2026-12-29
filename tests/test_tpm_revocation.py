@@ -349,14 +349,14 @@ def _odd_ca(k, ik, algorithm: str = SHA256, usage: str = "", after: bytes = b"")
 @pytest.mark.parametrize("algorithm", [SHA256, SHA1, MD5])
 def test_a_root_that_is_not_strict_der_is_looked_up_too(tmp_path, ek, algorithm):
     """Fourteen of the stored roots are not strict DER, eight of them signed with SHA-1. A CA like them that its issuer revoked is no anchor either. Where its
-    signature cannot be checked, its serial number and its issuer's name decide."""
+    signature cannot be checked, its serial number and its issuer's name decide, and an entry without a name does not count: another maker's CA can have the number."""
     k, ik, other = (ec.generate_private_key(ec.SECP256R1()) for _ in range(3))
     (tmp_path / "ica.crt").write_bytes(der := _odd_ca(k, ik, algorithm))
     assert ekcert.parse_lenient_intermediate(der, "x").signed_by(k.public_key()) is (algorithm == SHA256), "an old hash shows a revocation, never trust"
     unknown = algorithm == MD5
     for by, serial, name, ok in ((k, 0x5002, "Test Vendor Root", True), (k, 0x5001, "Test Vendor Root", False), (k, 0x5001, "Another Root", True),
-                                 (other, 0x5001, "Test Vendor Root", not unknown)):
-        _write_list(tmp_path, [(by.public_key(), serial, name)])
+                                 (other, 0x5001, "Test Vendor Root", not unknown), (k, 0x5001, None, unknown), (other, 0x5001, None, True)):
+        _write_list(tmp_path, [(by.public_key(), serial, name) if name else (by.public_key(), serial)])
         for first in (True, False):
             st = ekcert.TrustStore()
             if not first:
@@ -394,8 +394,8 @@ def test_a_revoked_root_is_dropped_where_the_library_refuses_its_hash(tmp_path, 
             raise UnsupportedAlgorithm("sha1 is not supported by this backend")
         return real(algorithm)
     monkeypatch.setattr(ekcert.ec, "ECDSA", refusing)
-    for serial, name, ok in ((0x5002, "Test Vendor Root", True), (0x5001, "Another Root", True), (0x5001, "Test Vendor Root", False)):
-        _write_list(tmp_path, [(k.public_key(), serial, name)])
+    for serial, name, ok in ((0x5002, "Test Vendor Root", True), (0x5001, "Another Root", True), (0x5001, "Test Vendor Root", False), (0x5001, None, True)):
+        _write_list(tmp_path, [(k.public_key(), serial, name) if name else (k.public_key(), serial)])
         st = ekcert.TrustStore()
         st.add_dir(tmp_path, "physical")
         assert ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st).ok is ok and len(st.dropped_anchors) == (not ok), (serial, name)
@@ -418,7 +418,7 @@ def test_every_stored_root_stays_where_the_library_refuses_sha1(monkeypatch):
     """Whether a signature can be checked or not: the stored list revokes none of them."""
     labels = [a.label for a in _verifier_store(ROOTS).anchors]
     monkeypatch.setattr(ekcert, "_signed_by", lambda child, key, unsure=False: unsure)
-    monkeypatch.setattr(ekcert.LenientIntermediate, "signed_by", lambda self, key, unsure=False: unsure)
+    monkeypatch.setattr(ekcert.LenientIntermediate, "signed_by", lambda self, key, unsure=None: bool(unsure))
     st = ekcert.TrustStore()
     st.add_dir(ROOTS / "physical", "physical")
     assert [a.label for a in st.anchors] == labels and len(labels) > 50 and st.dropped_anchors == [] and st.revocations.count() > 100
@@ -571,7 +571,7 @@ def test_each_list_that_covers_the_folder_counts(world, ek, tmp_path, where):
     assert not r.ok and any("revoked" in p or "could not be read" in p for p in r.problems), r.problems
 
 
-@pytest.mark.parametrize("place", ["below the folder", "beside a link in the middle", "beside a link above the folder", "above a link's target, named", "above a link's target, by a link",
+@pytest.mark.parametrize("place", ["below the folder", "beside a link in the middle", "beside a link above the folder", "above a link's target, named", "above a link's target, by a link", "beside a link, before a folder and ..",
                                    "beside the target of a certificate's link"])
 def test_a_list_counts_wherever_the_certificates_are_read_from(world, ek, tmp_path, place):
     root, k, ik, _ica = world
@@ -593,6 +593,9 @@ def test_a_list_counts_wherever_the_certificates_are_read_from(world, ek, tmp_pa
         (way / "up").symlink_to(beside / "g")
         (way / "used").symlink_to("up/../middle")
         used = way / "used" if place.endswith("by a link") else Path(f"{way}/up/../middle")
+    elif place == "beside a link, before a folder and ..":                      # a/b/c/d/up -> root: up/physical/.. is up
+        (way / "up").symlink_to(root)
+        used, beside = Path(f"{way}/up/physical/.."), way
     elif place == "beside the target of a certificate's link":
         used, beside = way / "used", root / "physical" / "test"
         used.mkdir()
@@ -616,6 +619,27 @@ def test_a_list_counts_wherever_the_certificates_are_read_from(world, ek, tmp_pa
     st = ekcert.TrustStore()
     st.add_dir(used, "physical")
     assert any("could not be read" in p for p in ekcert.validate_ek_certificate(_leaf(ek, ik), ek[1], st).problems)
+
+
+def test_a_folder_named_in_full_is_read_where_the_working_folder_is_gone(world, monkeypatch, tmp_path):
+    root, *_ = world
+    (tmp_path / "gone").mkdir()
+    monkeypatch.chdir(tmp_path / "gone")
+    (tmp_path / "gone").rmdir()
+    st = ekcert.TrustStore()
+    assert st.add_dir(root / "physical", "physical") == [] and len(st.anchors) > 50
+
+
+def test_each_damaged_index_is_named(world, tmp_path):
+    root, *_ = world
+    other = tmp_path / "other"
+    shutil.copytree(root, other)
+    st = ekcert.TrustStore()
+    for folder in (root, other):
+        (folder / "index.json").write_text("{")
+        for part in ("physical", "intermediates"):
+            st.add_dir(folder / part, "physical", as_intermediate=part == "intermediates")
+    assert [r.split(": ")[0] for r in st.remarks] == [str(root / "index.json"), str(other / "index.json")]
 
 
 def test_a_list_named_in_two_ways_is_read_once(world, monkeypatch):
@@ -678,7 +702,8 @@ def test_a_withdrawal_in_the_index_is_said_to_withdraw_nothing(world, ek, monkey
 
 
 def test_a_ca_is_withdrawn_by_the_list_and_not_by_removing_its_file(world, ek):
-    """What the verifier's start and data/tpm-roots/README.md say: a TPM can send the CA's certificate, and the root signed it. Only a root goes with its file."""
+    """What the verifier's start and data/tpm-roots/README.md say: a TPM can send the CA's certificate, and the root signed it. Only a root that
+    signed itself goes with its file."""
     root, k, ik, ica = world
     (root / "intermediates" / "test" / "test-ica.crt").unlink()
     leaf, sent = _leaf(ek, ik), [ica.public_bytes(DER)]
@@ -686,6 +711,10 @@ def test_a_ca_is_withdrawn_by_the_list_and_not_by_removing_its_file(world, ek):
     _write_list(root, [(k.public_key(), 0x5001)])
     assert not _check(root, ek, leaf, extra=sent).ok
     (root / LIST).unlink()
+    (root / "physical" / "test" / "test-ica.crt").write_bytes(sent[0])          # seven stored roots are such CAs, which another stored root signed
+    assert _check(root, ek, leaf).ok
+    (root / "physical" / "test" / "test-ica.crt").unlink()
+    assert not _check(root, ek, leaf).ok and _check(root, ek, leaf, extra=sent).ok
     (root / "physical" / "test" / "test-root.crt").unlink()
     assert not _check(root, ek, leaf, extra=sent).ok
 

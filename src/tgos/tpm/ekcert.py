@@ -291,11 +291,11 @@ def _index_remarks(index: Path) -> list[str]:
     from ..policy.bootfiles import withdrawal_keys              # here, because the policy package imports this module
 
     if not load_pinned_index(index):
-        return [f"{index.name}: not a readable list of the trust set, so no certificate that is not strict DER is used"]
+        return [f"{index}: not a readable list of the trust set, so no certificate that is not strict DER is used"]
     doc = json.loads(index.read_text(encoding="utf-8"))
     places = [(str(e.get("file")) if isinstance(e, dict) else "an entry", e) for e in doc.pop("files")] + [("the list itself", doc)]
-    return [f"{index.name}: nothing reads the key {odd[0]!r:.60} of {name:.120}, so it withdraws nothing. A root is withdrawn by removing its file, any "
-            f"other CA only by {REVOCATIONS_NAME}, because a TPM can send its certificate" for name, held in places if (odd := withdrawal_keys(held))]
+    return [f"{index}: nothing reads the key {odd[0]!r:.60} of {name:.120}, so it withdraws nothing. A root that signed itself is withdrawn by removing its "
+            f"file, any other CA only by {REVOCATIONS_NAME}, because a TPM can send its certificate" for name, held in places if (odd := withdrawal_keys(held))]
 
 
 def find_pinned_index(path: Path, levels: int = 3) -> tuple[Path, dict[str, dict]] | None:
@@ -404,12 +404,12 @@ class Revocations:
 
     def revoked(self, serial: int | None, signed_by, issuer_der: bytes) -> str:
         """Why a certificate is revoked, or "": an entry with its serial number whose issuer key verifies its signature
-        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer. Two CAs can share one key under different names, each with its own serial
+        (`signed_by(key, the answer where it cannot be checked)`: yes only if a name was compared) and, when the entry has an issuer name, whose name is the certificate's issuer. Two CAs can share one key under different names, each with its own serial
         numbers and CRL (review RV37-1)."""
         for key, name, e in self.by_serial.get(serial, ()) if serial is not None else ():
             if name is not None and not _same_name(issuer_der, name[0]):
                 continue
-            if signed_by(key):
+            if signed_by(key, name is not None):
                 return (f"was revoked by its issuer {e['issuer']} on {e['date']} (reason: {e['reason']}; CRL {e['crl']}; "
                         "in the trust set's revocation list, D-119)")
         return ""
@@ -450,12 +450,12 @@ class LenientIntermediate:
         return (f"{self.subject} (non-strict encoding; hash-pinned {self.label}; signature verified with "
                 f"{self.verified_by.label})" if self.verified_by else f"{self.subject} (non-strict encoding; NOT verified)")
 
-    def signed_by(self, public_key, unsure: bool = False) -> bool:
+    def signed_by(self, public_key, unsure: bool | None = None) -> bool:
         """This certificate's own signature over its original TBS bytes, verified with `public_key`. `unsure`: the answer where it
         cannot be checked at all; only the lists of revocations ask with it, and for them SHA-1 counts too."""
-        algorithms = {**_SIG_ALGS, **_OLD_SIG_ALGS} if unsure else _SIG_ALGS
+        algorithms = _SIG_ALGS if unsure is None else {**_SIG_ALGS, **_OLD_SIG_ALGS}
         if self.sig_oid not in algorithms:
-            return unsure
+            return bool(unsure)
         kind, hash_cls = algorithms[self.sig_oid]
         try:
             if kind == "ecdsa" and isinstance(public_key, ec.EllipticCurvePublicKey):
@@ -468,7 +468,7 @@ class LenientIntermediate:
         except InvalidSignature:
             return False
         except Exception:  # noqa: BLE001 - not checked, so not signed by this key as far as trust goes
-            return unsure
+            return bool(unsure)
 
     def signed_by_certificate(self, issuer: x509.Certificate) -> bool:
         try:
@@ -676,9 +676,9 @@ def _ways(path: Path, links: list[Path] | None = None) -> list[Path]:
     kernel walks it: ".." is the folder above the one that a link leads to."""
     links = [] if links is None else links
     ways = [Path("/")]
-    for part in (Path.cwd() / path).parts[1:]:
+    for part in (path if path.is_absolute() else Path.cwd() / path).parts[1:]:
         if part == "..":
-            ways = [ways[-1].parent]
+            ways = [*(way.parent for way in ways[:-1] if not way.is_symlink()), ways[-1].parent]
             continue
         ways = [way / part for way in ways]
         if ways[-1].is_symlink() and len(links) < 40:                   # as many as Linux follows
@@ -732,8 +732,8 @@ class TrustStore:
         if original is not None:
             cert = original
         if isinstance(cert, LenientIntermediate):
-            return self.revocations.revoked(cert.serial, lambda key: cert.signed_by(key, unsure=True), cert.issuer_der)
-        return self.revocations.revoked(cert.serial_number, lambda key: _signed_by(cert, key, unsure=True), _name_bytes(cert))
+            return self.revocations.revoked(cert.serial, cert.signed_by, cert.issuer_der)
+        return self.revocations.revoked(cert.serial_number, lambda key, unsure: _signed_by(cert, key, unsure), _name_bytes(cert))
 
     def add_file(self, path: Path, klass: str, label: str | None = None, as_intermediate: bool = False) -> None:
         data = Path(path).read_bytes()
@@ -824,7 +824,7 @@ class TrustStore:
         # link of that name leads to, beside each link on the way, also to one certificate, and in each folder whose certificates are read (D-466).
         inside = sorted(Path(directory).glob("**/*"))
         certificates = [p for p in inside if p.suffix.lower() in (".pem", ".crt", ".cer", ".der") and p.is_file()]
-        ways = _ways(directory)
+        ways = _ways(Path(directory))
         above = [ways[-1], *list(ways[-1].parents)[:2]]
         ways += [way.parent for p in certificates if p.is_symlink() for way in _ways(p)]
         beside = [d / REVOCATIONS_NAME for way in ways for d in (way, *list(way.parents)[:2])]
