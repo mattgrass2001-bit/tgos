@@ -353,7 +353,7 @@ private:
     {
         QAction *action = entry("insert-link", word(Word::PasteShortcut), [this, folder] {
             if (const QMimeData *data = KSystemClipboard::instance()->mimeData(QClipboard::Clipboard)) {
-                makeShortcuts(KUrlMimeData::urlsFromMimeData(data), folder, m_window);
+                makeShortcuts(KUrlMimeData::urlsFromMimeData(data, KUrlMimeData::PreferLocalUrls), folder, m_window);
             }
         });
         const QMimeData *data = KSystemClipboard::instance()->mimeData(QClipboard::Clipboard);
@@ -455,7 +455,7 @@ private:
         QList<QList<QAction *>> groups;
         if (items) {
             const bool one = m_items.size() == 1, folder = one && m_items.first().isDir();
-            const QString target = m_path.isEmpty() ? QString() : targetOf(m_path);
+            const QString target = m_path.isEmpty() || m_drives ? QString() : targetOf(m_path);
             QList<QAction *> opens;
             if (one && (folder || before || known.contains(Kind::Open) || m_items.first().isDesktopFile())) {
                 opens.append(open());
@@ -469,7 +469,8 @@ private:
             if (one && before) {
                 opens.append(before);
             }
-            if (!known[Kind::Target].isEmpty() && known[Kind::Target].first()->isEnabled()) {
+            const bool own = m_desktop && QFileInfo::exists(target); // the desktop's own entry takes a link's relative path for a whole one
+            if (!own && !known[Kind::Target].isEmpty() && known[Kind::Target].first()->isEnabled()) {
                 opens.append(instead(known[Kind::Target].first(), "document-open-folder", word(Word::OpenLocation)));
             } else if (!target.isEmpty()) {
                 opens.append(entry("document-open-folder", word(Word::OpenLocation), [target] { KIO::highlightInFileManager({QUrl::fromLocalFile(target)}); }));

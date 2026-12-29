@@ -3480,6 +3480,76 @@ def test_a_bar_that_a_player_ends_does_not_pass(lacks, said, tmp_path, monkeypat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Menus:
+    """A desktop with the menus of a right click. LACKS: which entry does nothing, or something else."""
+
+    def __init__(self, v, monkeypatch, *lacks):
+        self.v, self.lacks, self.typed, self.files, self.icons, self.clip, self.ran, self.asks, self.start = v, lacks, [], set(), True, "", False, False, "one"
+        monkeypatch.setattr(ec, "Monitor", lambda path: self)
+        monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.typed.clear())
+        monkeypatch.setattr(v, "another_start", lambda old: ec.Edge.another_start(v, old))         # which looks for a new start
+        monkeypatch.setattr(v, "failed_units", lambda *a: None)
+        monkeypatch.setattr(v, "up", lambda *a: None)
+        monkeypatch.setattr(ec, "right_click", lambda v, x, y: setattr(self, "typed", [f"right {x}"]))
+        monkeypatch.setattr(ec, "on_the_keys", lambda v, *words: self.keys(words))
+
+    def size(self, width, height):
+        pass
+
+    def keys(self, words):
+        if words[0] == "ctrl+z" and "the way back" not in self.lacks:
+            self.files.discard("Lab/notes - Shortcut.txt")
+        self.typed = [] if words[0] in ("esc", "meta_l") and len(words) < 3 else self.typed + list(words)
+        if words[-1] != "ret":
+            return
+        did, self.typed = " ".join(self.typed).removeprefix("esc "), []
+        for keys, name in (("n o t e s compose up*4 ret", "Lab/notes - Shortcut.txt"), ("n o t e s compose up*8 right ret", "Desktop/notes - Shortcut.txt"), ("r u n compose up*4 ret", "Lab/run - Shortcut.desktop"),
+                           ("l e t t e r compose up*4 ret", "stick/letter - Shortcut.desktop"), ("k o n s o l e compose down*3 ret", "Desktop/org.kde.konsole.desktop"), ("right 100 down ret", "Desktop/Portal.desktop")):
+            if did.endswith(keys) and name not in self.lacks:
+                self.files.add(name)
+        self.clip = "/home/tgos/Lab/notes.txt" if did.endswith("up*5 ret") and "the path" not in self.lacks else self.clip
+        if did == "right 1200 down right up ret" and "the icons" not in self.lacks:
+            self.icons = not self.icons
+        self.asks, self.start = did == "right 38 down*9 right up*2 ret" and "Restart" not in self.lacks, "another" if did == "ret" and self.asks else self.start
+
+    def ssh(self, command):
+        if command == ec.BOOT_ID:
+            return 0, self.start
+        if "kioclient exec" in command:
+            self.ran = "Lab/run - Shortcut.desktop" in self.files and "a question" not in self.lacks
+        for part, answer in {"readlink ~/Lab": ("Lab/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "readlink ~/Desktop": ("Desktop/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "test -L ": ("Lab/notes - Shortcut.txt", "there"),
+                             "grep ^X-TGOS-Target=": ("stick/letter - Shortcut.desktop", "X-TGOS-Target=file:///var/mnt/lab-stick/letter.txt"), "test -x ~/Desktop/org.kde.konsole": ("Desktop/org.kde.konsole.desktop", "there"),
+                             "cat ~/Desktop/Portal.desktop": ("Desktop/Portal.desktop", 'Exec=kde-open "steam://rungameid/400"')}.items():
+            if part in command:
+                return 0, answer[1] if answer[0] in self.files else ""
+        for part, answer in {"wl-paste": self.clip, "test -e ~/lab-ran": "ran" * self.ran, "^showIcons=false": str(int(not self.icons)), "coredumpctl -q": "plasmashell" * ("a desktop that stays" in self.lacks), "echo $HOME": "/home/tgos",
+                             "journalctl --user -b": "org.tgos.menus: is not a type" * ("a quiet log" in self.lacks)}.items():
+            if part in command:
+                return 0, answer
+        return None
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("Lab/notes - Shortcut.txt", "Create Shortcut makes a link beside a file"), ("the way back", "Ctrl+Z takes the shortcut away"), ("the path", "Copy as Path copies the path"), ("Desktop/notes - Shortcut.txt", "Send To, Desktop"),
+    ("Lab/run - Shortcut.desktop", "a shortcut to a program starts it"), ("a question", "a shortcut to a program starts it"), ("stick/letter - Shortcut.desktop", "the shortcut is a starter"), ("the icons", "hides the icons, and shows them again: ['0', '0']"),
+    ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
+])
+def test_a_menu_whose_entry_does_nothing_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Menus(v, monkeypatch, lacks)
+    ec.CASES["the-menus-of-a-right-click"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_restart_in_the_start_buttons_menu_that_does_nothing_does_not_pass(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Menus(v, monkeypatch, "Restart")
+    with pytest.raises(ec.Failed, match="no new start"):
+        ec.CASES["the-menus-of-a-right-click"][0](v)
+
+
 class FirstEvening(Look):
     """A new PC with the everyday programs, without a browser and offline at first. LACKS: what of it does not come."""
 
@@ -3823,6 +3893,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
                "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "media-players-that-come-and-go": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)),
+               "the-menus-of-a-right-click": lambda: Menus(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),

@@ -21,7 +21,8 @@ programs, files, folders and games.
 | A file, a folder, a program, a zip file, a picture, several files at once | the entries of each kind in the same order; "Pin to Start" and "Open File Location" only where they do something |
 | "Create Shortcut", then Ctrl+Z | the shortcut stands beside the file, and Ctrl+Z takes it away. A second one is called " (2)" |
 | "Send To", "Desktop" | a link on the desktop, which opens the file |
-| "Create Desktop Shortcut" of a program and of a game | the program's own entry on the desktop; a starter with the game's name and picture and the address `steam://rungameid/...`. Steam itself was not there |
+| Shortcuts that a second review broke, after the repair: an `.exe`, a page with 25 Japanese letters in its name, a script in a folder named `100% Ca$h`, a `.lua` that is marked as a program, a program that is not marked as one, a program copied on the desktop | each opens as the file itself does on the desktop: the `.exe` reaches the program that is registered for it, the script finds the file beside it, the `.lua` opens in the editor, and KDE asks about the program that is not marked |
+| "Create Desktop Shortcut" of a program and of a game | a copy of the program's own entry on the desktop; a starter with the game's name and picture and the address `steam://rungameid/...`. Steam itself was not there |
 | A folder on a drive that holds no links (made for the test) | starters for a folder, a file with odd characters in its name, a script and a program; each opens what it stands for |
 | Search results | "Open File Location" shows the folder; a shortcut lands beside the file |
 | The Trash in Files | Restore, Cut, Copy, Delete, Properties; Restore puts the file back |

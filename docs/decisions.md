@@ -10002,11 +10002,12 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9; UNIT.
 - **Context:** Windows has one kind of shortcut, the `.lnk` file. Linux has links of the file system and `.desktop` files, and KDE's menus offer both under "Create New", as a form to fill in.
 - **Decision:** "Create Shortcut" makes a link for a folder and for a document: every program follows it, and its icon is the file's. It makes a starter (`.desktop`) for a program, for a file that looks for others beside itself, and on a drive
-  that cannot hold links (FAT, exFAT, NTFS, a network drive of Windows). A program of the start menu gets a link to its own entry, a game a starter with the address that its launcher has registered. The name is "NAME - Shortcut", as in Windows; on the
-  desktop, made from the start menu, it is the program's name.
+  that cannot hold links (FAT, exFAT, NTFS, a network drive of Windows). The starter runs `kioclient exec` with the address of the file, which does what a double click on the file does. A program of the start menu gets a copy of its own entry, a game a starter with
+  the address that its launcher has registered. The name is "NAME - Shortcut", as in Windows; on the desktop, made from the start menu, it is the program's name.
 - **What it does not weaken:** KDE asks before it runs a starter that nobody has allowed. A starter that TGOS makes is allowed because a press made it, and it starts only what was pressed on; a copy of somebody else's starter is asked about as before.
-- **Rejected:** (1) Links only: a program that looks for its files beside itself does not start through one, and FAT and exFAT have none. (2) Starters only: other programs open the starter's text in the place of the file. (3) KDE's form: it asks for a path that the press already named.
-- **Consequences:** a link opens nothing once its target is gone. A starter moved to another PC names a path that is not there.
+- **Rejected:** (1) Links only: a program that looks for its files beside itself does not start through one, and FAT and exFAT have none. (2) Starters only: other programs open the starter's text in the place of the file. `Type=Link`: on the desktop it is as good, but Files takes its address for a folder. `kde-open`: it refuses whatever can run, an `.exe` too. The program's own path in `Exec=`: KDE does not find it when it has a `%`.
+  A link to a program's entry: a new name for it on the desktop renamed the program in the start menu, too. (3) KDE's form: it asks for a path that the press already named.
+- **Consequences:** a link opens nothing once its target is gone. A starter moved to another PC names a path that is not there. In Files KDE asks before it runs a starter, as it does for the program itself; on the desktop it does not.
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
 
 ### D-581

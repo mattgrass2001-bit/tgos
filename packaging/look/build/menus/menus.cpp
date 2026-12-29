@@ -73,7 +73,7 @@ public:
     Q_INVOKABLE void pasteShortcut(const QUrl &folder) const
     {
         if (canPaste(folder)) {
-            Tgos::makeShortcuts(KUrlMimeData::urlsFromMimeData(KSystemClipboard::instance()->mimeData(QClipboard::Clipboard)), pathOf(folder), nullptr);
+            Tgos::makeShortcuts(KUrlMimeData::urlsFromMimeData(KSystemClipboard::instance()->mimeData(QClipboard::Clipboard), KUrlMimeData::PreferLocalUrls), pathOf(folder), nullptr);
         }
     }
 
@@ -110,9 +110,7 @@ public:
     //! a game of the start menu, as recent-games describes it: its name, what opens it, its picture
     Q_INVOKABLE void gameShortcut(const QVariantMap &game) const
     {
-        const QString open = game.value(QStringLiteral("open")).toString(), program = QStringLiteral("app:");
-        const QString exec = open.startsWith(program) ? QLatin1String("kstart --application ") + Tgos::quoted(open.mid(program.size())) : QLatin1String("kde-open ") + Tgos::quoted(open);
-        Tgos::makeGameShortcut(game.value(QStringLiteral("name")).toString(), exec, QUrl(open), QUrl(game.value(QStringLiteral("picture")).toString()).toLocalFile(), made);
+        Tgos::makeGameShortcut(game.value(QStringLiteral("name")).toString(), game.value(QStringLiteral("open")).toString(), QUrl(game.value(QStringLiteral("picture")).toString()).toLocalFile(), made);
     }
 
     //! an installed program by the name of its entry: what it is called in this language, and its sign. Nothing when it is not there
