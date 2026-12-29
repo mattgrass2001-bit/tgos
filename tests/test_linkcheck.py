@@ -83,7 +83,7 @@ def test_the_main_documents_have_no_broken_link():
 
 
 def test_no_document_still_waits_for_a_result():
-    """While a run goes on, `@@NAME@@` holds the place of its result. None may be left when a pull request merges."""
+    """While a run goes on, `@@NAME@@` holds the place of its result. None may be left when a pull request merges, nor one of another form that was left once."""
     documents = [p for p in REPO.rglob("*.md") if not any(part.startswith(".") for part in p.relative_to(REPO).parts)]
     assert len(documents) > 100
-    assert [f"{p.relative_to(REPO)}: {place}" for p in documents for place in re.findall(r"@@[A-Z0-9_]+@@", p.read_text(errors="replace"))] == []
+    assert [f"{p.relative_to(REPO)}: {place}" for p in documents for place in re.findall(r"@@[A-Z0-9_]+@@|\bREPLACE_[A-Z]+\b", p.read_text(errors="replace"))] == []
