@@ -1,6 +1,6 @@
 INSTALLATION SUMMARY	Set up TGOS
 LOCALIZATION	Language and time
-SYSTEM	This PC
+SYSTEM	System
 DATA	Data
 USER SETTINGS	Accounts
 GUI|Spoke	_Language Support	_Languages
@@ -12,11 +12,11 @@ GUI|Spoke	_User Creation	Your _account
 GUI|Summary	_Begin Installation	_Install TGOS
 GUI|Main	_Yes	_Quit
 GUI|Main	_No	_Cancel
-No disks selected	Choose a disk
-Root account is disabled	Off
-Root password is set	On
+No disks selected	No disk chosen
+Root account is disabled	Root can't sign in
+Root password is set	Root has a password
 Root password is not set	Needs a password
-No user will be created	Not set up yet
+No user will be created	No account will be created
 CREATE USER	Your account
 We won't touch your disks until you click 'Begin Installation'.	Nothing is written to your disks until you press Install TGOS.
 Please complete items marked with this icon before continuing to the next step.	Finish the entries with this sign first.
@@ -26,7 +26,8 @@ INSTALLATION PROGRESS	Installing TGOS
 %s is now successfully installed and ready for you to use!\nGo ahead and reboot your system to start using it!	%s is installed\nRestart the PC to start using it.
 GUI|Progress	_Reboot System	_Restart
 Preparing to install	Getting ready
-Select the device(s) you'd like to install to.  They will be left untouched until you click on the main menu's "Begin Installation" button.	Pick the disk for TGOS.
+Select the device(s) you'd like to install to.  They will be left untouched until you click on the main menu's "Begin Installation" button.	Pick the disk for TGOS. Nothing is written to it until you press Install TGOS.
+Note:  The settings you make on this screen will not be applied until you click on the main menu's 'Begin Installation' button.	Nothing on this page is applied until you press Install TGOS on the main page.
 Disks left unselected here will not be touched.	Disks that you don't pick aren't touched.
 Local Standard Disks	Disks in this PC
 Specialized & Network Disks	Network disks
@@ -121,7 +122,7 @@ Configuring storage	Dividing the disk
 Running pre-installation scripts	Getting ready
 Running pre-installation tasks	Getting ready
 Installing the software	Copying TGOS to the disk
-Deployment starting: {}	Copying TGOS to the disk. This takes a few minutes.
+Deployment starting: {}	Copying TGOS to the disk. This can take 15 minutes or more, and the bar stands still meanwhile.
 Deployment complete: {}	TGOS is on the disk
 Installing boot loader	Making the PC start TGOS
 Performing post-installation setup tasks	Setting up TGOS

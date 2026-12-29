@@ -11,8 +11,8 @@
 # images/product.img, which Anaconda's start program unpacks into the running installer. The files in image/installer/product go the same way, each to the place that it has there:
 #   * etc/anaconda/conf.d/90-tgos.conf: a user needs a password; usr/share/anaconda/addons/org_tgos_user_password: the same in text mode;
 #   * usr/share/anaconda/addons/org_tgos_kernel_key: says before the restart what the blue screen will ask, and the password for it.
-# TGOS's look for the installer (packaging/look/draw/installer.py; FONT: the letters of the desktop, and of languages that the installer has none for) goes the same way. Without the folder packaging/look the installer looks as Fedora made it,
-# and so it does with "tgos.plain" added to the start words in the boot menu.
+# TGOS's look for the installer (packaging/look/draw/installer.py; FONT: the letters of the desktop, and of languages that the installer has none for) goes the same way. Without the folder packaging/look the installer looks and speaks as Fedora made it.
+# With "tgos.plain" added to the start words in the boot menu it has Fedora's look and our English words.
 # Nothing else on the medium changes: the kernel, shim, GRUB, the installer system (install.img) and the container are the ones that bootc-image-builder wrote. OUT.iso appears only when
 # every check at the end has passed.
 set -euo pipefail

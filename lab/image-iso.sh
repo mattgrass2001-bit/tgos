@@ -337,7 +337,7 @@ build_one() {  # build_one NAME TYPE CONFIG RESULT_RELPATH FINAL_NAME [extra bib
     if [[ -d "$REPO/packaging/look" ]]; then       # the installer shows the desktop's letters, and those of ten languages that it offers as empty boxes without them
       mkdir -p "$dir/fonts"
       podman run --rm --pull=never --network=none "$IMAGE" bash -c 'cd /usr/share/fonts && tar -cf - adwaita-sans-fonts/AdwaitaSans-Regular.ttf \
-        $(ls google-noto-vf/NotoSans{Bengali,Gujarati,Gurmukhi,Kannada,Oriya,Sinhala,Tamil,Telugu,Thai}\[wght\].ttf)' | tar -xf - -C "$dir/fonts" --strip-components=1 || die "$IMAGE has no Adwaita Sans for the installer's look"
+        google-noto-vf/NotoSans{Bengali,Gujarati,Gurmukhi,Kannada,Oriya,Sinhala,Tamil,Telugu,Thai}\[wght\].ttf' | tar -xf - -C "$dir/fonts" --strip-components=1 || die "$IMAGE lacks a font for the installer's look (tar names it above)"
       fonts=("$dir"/fonts/*.ttf)
     fi
     "$REPO/lab/iso-interactive-finish.sh" "$OUT/$final.bib" "$OUT/$final" "${fonts[@]}" 2>&1 | tee "$EVID/iso-interactive-finish.txt"

@@ -72,9 +72,10 @@ class Installer:
     def stop(self) -> None:
         pid = self.dir / "pid"
         if pid.exists():
-            try:
-                os.killpg(int(pid.read_text()), signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
+            try:                                # after a restart of the PC another program can have the number
+                if f"\0box\0{self.dir}\0".encode() in Path(f"/proc/{int(pid.read_text())}/cmdline").read_bytes():
+                    os.killpg(int(pid.read_text()), signal.SIGKILL)
+            except (OSError, ValueError):
                 pass
             pid.unlink()
             time.sleep(.3)

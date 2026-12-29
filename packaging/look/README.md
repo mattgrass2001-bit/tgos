@@ -309,9 +309,10 @@ The installer is Fedora's (Anaconda, GTK 3) with all of its pages and questions.
 
 - **A fault in the look never stops an installation.** Each part of `look.py` is on its own: when one fails, the fault goes into the installer's log and that page keeps Fedora's look. Anaconda lets only an `ImportError` of an add-on pass, so `gui/spokes/look.py` catches everything else.
   A broken `anaconda.mo` would end it before that; `tests/test_look_installer.py` therefore reads the file as Anaconda does.
-- **`tgos.plain` among the kernel's start words** (press E in the stick's menu) starts the installer as Fedora made it. A medium that was built without `packaging/look` is the same.
-- **No warning may go or get shorter.** After every change: `lab/installer-pages/tour.py` with the look and without it, then `same_words.py`, which compares every text that could be read
+- **`tgos.plain` among the kernel's start words** (press E in the stick's menu) starts the installer in Fedora's look, with our English words: those are files of their own. A medium that was built without `packaging/look` has neither.
+- **No warning may go or get shorter.** After every change: `lab/installer-pages/tour.py` with the look and without it (it ends with 1 when a page has a fault or a part of the look failed), then `same_words.py`, which compares every text that could be read
   ([how](../../lab/installer-pages/README.md)). What is left out on purpose is a list in that program, with the place that says the same.
+- **`words.txt` also holds in text mode,** where a word can stand below another title ("Root password" instead of "System account"). A word has to be right in both, and without the look too.
 - The look has no page of its own, answers no question and runs no program. A test holds that.
 - Anaconda draws its own signs over an entry's picture and does so again at every change, so `look.py` looks before each picture. A style sheet that changes while GTK lays out a page ended Anaconda on a screen of 800x600: such changes wait for the next idle moment.
 - The installer has no letters for ten of the languages that it offers (Thai, Tamil, Bangla and others). `lab/image-iso.sh` takes those fonts, 1.3 MB, out of the image, as it does with Adwaita Sans.

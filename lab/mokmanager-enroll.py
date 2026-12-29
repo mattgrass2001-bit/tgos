@@ -9,6 +9,7 @@ Exit 0 when MokManager accepted the password and the VM was told to reboot; 1 ot
 each step is printed (ANSI stripped) so the run is auditable.
 """
 import argparse
+import os
 import re
 import socket
 import sys
@@ -65,7 +66,7 @@ def main():
     ap.add_argument("--timeout", type=float, default=900)
     ap.add_argument("--transcript")
     a = ap.parse_args()
-    s = Serial(f"/srv/tgos-lab/vms/{a.vm}/run/serial.sock", a.transcript)
+    s = Serial(f"{os.environ.get('LAB_ROOT', '/srv/tgos-lab')}/vms/{a.vm}/run/serial.sock", a.transcript)
     text = s.wait_for(rb"Press any key to perform MOK management|Shim UEFI key management|Perform MOK management", a.timeout)
     print("MokManager detected:", " ".join(text.decode(errors="replace").split())[-200:], flush=True)
     s.key(b" ", 3, "any key")

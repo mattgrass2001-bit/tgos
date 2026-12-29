@@ -6,6 +6,7 @@ import gettext
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 import types
 from pathlib import Path
@@ -162,3 +163,45 @@ def test_a_walk_that_lost_a_text_is_noticed(tmp_path, capsys):
     assert walk.main([str(tmp_path / "plain"), str(tmp_path / "look")]) == 0
     capsys.readouterr()
     assert walk.main([str(tmp_path / "plain"), str(tmp_path / "lost")]) == 1 and "All data on this disk will be erased!" in capsys.readouterr().out
+    # what is put into a text counts, and a walk that ended early is no result
+    for name, texts in ("plain", {"main": ["America/New York timezone"]}), ("look", {"main": ["New York"]}), ("lost", {"main": ["Time and date"]}), ("short", {}):
+        (tmp_path / name).mkdir(exist_ok=True)
+        (tmp_path / name / "texts.json").write_text(json.dumps(texts))
+    assert [walk.main([str(tmp_path / "plain"), str(tmp_path / name)]) for name in ("look", "lost", "short")] == [0, 1, 1] and walk.main([str(tmp_path / "short")] * 2) == 1
+
+
+@pytest.mark.parametrize("looked, log, faults, ends_with", [
+    ("True True", "TGOS: the look is on", "", 0), ("False False", "", "CUT a word of Fedora's", 0), ("True True", "TGOS: the look is on", "CUT a word", 1),
+    ("True True", "TGOS: a part of the look failed; the installer goes on without it", "", 1), ("False True", "", "", 1)], ids=["good", "plain", "cut", "failed", "fell off"])
+def test_a_walk_says_when_the_look_has_a_fault_or_is_not_there(tmp_path, monkeypatch, looked, log, faults, ends_with):
+    monkeypatch.syspath_prepend(str(REPO / "lab/installer-pages"))
+    walk = program(REPO / "lab/installer-pages/tour.py")
+
+    class Stand:
+        def __init__(self, name): pass
+        def picture(self, *a): pass
+        def log(self, name): return log
+        def do(self, code, helpers=False): return faults if "check()" in code else '["words"]' if "texts()" in code else looked if "tgos_look" in code else ""
+    monkeypatch.setattr(walk, "Installer", Stand)
+    assert walk.main(["one", str(tmp_path / "out"), "main"]) == ends_with
+
+
+def test_stopping_an_installer_leaves_another_program_with_its_number_alone(tmp_path, monkeypatch):
+    """The file with the number outlives a restart of the PC; the number then belongs to somebody else."""
+    monkeypatch.setenv("INSTALLER_PAGES", str(tmp_path))
+    run = program(REPO / "lab/installer-pages/run.py")
+    with subprocess.Popen(["sleep", "60"], start_new_session=True) as other:
+        try:
+            one = run.Installer("one")
+            one.dir.mkdir(parents=True, exist_ok=True)
+            (one.dir / "pid").write_text(str(other.pid))
+            one.stop()
+            assert other.poll() is None and not (one.dir / "pid").exists() and str(one.dir).startswith(str(tmp_path))
+        finally:
+            other.kill()
+
+
+def test_the_page_about_the_disk_says_once_that_nothing_is_written_yet():
+    """The words stay in words.txt for the installer without the look, and look.py takes the second one away by its exact end."""
+    told = re.search(r'^TOLD = "(.*?)"', (INSTALLER / "product" / ADDON / "look.py").read_text(), re.M)[1]
+    assert next(new for old, new in WORDS.items() if old.startswith("Select the device(s)")).endswith(told)

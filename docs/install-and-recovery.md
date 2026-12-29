@@ -10,7 +10,7 @@
 tests.** A PC with Bazzite can switch instead of installing: [§2.1](#21-from-an-installed-bazzite-instead-of-the-iso).
 Read section 2 to its end before you begin,
 and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
-screens of versions 0.1.4, 0.1.5 and 0.1.6. What is different from 0.1.8 on is marked "since 0.1.8", from 0.1.9 on
+screens of versions 0.1.4, 0.1.5 and 0.1.6; those of the installer's pages from 0.9 on were drawn without a PC. What is different from 0.1.8 on is marked "since 0.1.8", from 0.1.9 on
 "since 0.1.9".
 
 TGOS is Bazzite (Universal Blue), a Linux for gaming, as a bootc image. It starts in **Protected Gaming Mode**, with
@@ -201,12 +201,14 @@ Set up the firmware (§1) first.
    choose the stick. If it is listed twice, take the entry with UEFI in its name.
    - **Do not turn Secure Boot off:** the installer then does not queue the key of step 5. If the firmware refuses the stick,
      allow the Microsoft 3rd-party UEFI CA (§1).
-   - In the menu of the stick ([picture](../evidence/M5/0.1.4/by-hand/01-iso-boot-menu.png)), "Install TGOS" is
+   - In the menu of the stick ([picture](../evidence/M5/0.1.4/by-hand/01-iso-boot-menu.png); up to 0.1.10 with "45" behind the name), "Install TGOS" is
      preselected and starts by itself after a minute. Better press the down arrow and Enter: "Test this media & install TGOS"
      checks the stick first (about a minute, longer with a slow stick). "Supported ISO: no" on the screen
      is normal.
    - The installer is Fedora's own (Microsoft-signed shim, Fedora-signed GRUB and kernel) in TGOS's look.
-4. **Install.** The names below are the English ones. To leave without installing, press **Quit** on the page **Set up TGOS** and
+4. **Install.** The names below are the English ones, from 0.9 on. **Up to 0.1.10 the installer has Fedora's look:** "Done" is at the top left, the mark on a chosen
+   disk is black and has no blue edge, and the names are Installation Summary (Set up TGOS), Installation Destination (Disk), User Creation (Your account), Root Account (System
+   account), Begin Installation (Install TGOS) and Reboot System (Restart). To leave without installing, press **Quit** on the page **Set up TGOS** and
    then **Quit** again. The PC restarts, and nothing on its disks has been changed.
    - **Language:** choose it and press **Continue**. The desktop uses the same language; TGOS's own windows and messages are in English. With a
      network cable the page may already be in the language of your country, because the installer asks a server of the Fedora
@@ -366,8 +368,8 @@ is on, the request to enroll the Universal Blue kernel key as a Machine Owner Ke
 Since 0.1.8 also: the same key as the file `TGOS-KERNEL-KEY.cer` on the EFI partition (the same script); the time in the PC's
 clock the way the installed system reads it ([clock.ks](../image/installer/clock.ks)); and a setting that keeps ostree from
 running GRUB's own tool, which an old Linux's files made it do ([shared-efi.ks](../image/installer/shared-efi.ks)). The
-installer itself has two additions ([files](../image/installer/product)): the rule that a user needs a password, and the page
-before the restart.
+installer itself has three additions: the rule that a user needs a password, the page before the restart ([files](../image/installer/product)), and from 0.9 on
+TGOS's look with shorter English words and the letters of ten more languages ([files](../packaging/look/installer)).
 
 ### 2.1 From an installed Bazzite instead of the ISO
 

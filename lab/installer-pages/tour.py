@@ -3,7 +3,7 @@
 
   tour.py NAME OUT_DIR [STEP...]     STEP: only these (the others of the same page are done too, without a picture)
 
-OUT_DIR/texts.json has all that could be read on each, for same_words.py.
+OUT_DIR/texts.json has all that could be read on each, for same_words.py. Ends with 1 when a page with the look has a fault, when a step did not come about, or when a part of the look failed.
 """
 from __future__ import annotations
 
@@ -31,14 +31,17 @@ STEPS = [
     ("disk", "print(pick('nvme0n1'))", .5, ""),
     ("disk-summary", "ask(lambda: press('summary_button'))", .6, CLOSE),
     ("disk-refresh", "ask(lambda: press('refresh_button'))", .6, CLOSE),
+    ("disk-again", HUB + "; print(enter('StorageSpoke'))", .6, ""),
     ("disk-passphrase", "part('encryptionCheckbox').set_active(True); ask(lambda: press('Done'))", 1.2, CLOSE + "part('encryptionCheckbox').set_active(False)"),
     ("disk-too-full", "print(pick('sda')); ask(lambda: press('Done'))", 1.2, CLOSE),
     ("disk-reclaim", "part('reclaimCheckbox').set_active(True); ask(lambda: press('Done'))", 1.2, ""),
-    ("disk-reclaim-all", "print(press('Delete All', 'Delete all'))", .5, CLOSE + "part('reclaimCheckbox').set_active(False); pick('nvme0n1'); " + HUB),
+    ("disk-reclaim-all", "print(press('Delete All', 'Delete all'))", .5, CLOSE + "part('reclaimCheckbox').set_active(False); pick('nvme0n1')"),
+    ("disk-errors", "ask(disk_errors)", 1, CLOSE + HUB),
     ("disk-add", "print(enter('StorageSpoke')); print(press('addSpecializedButton'))", 1.5, "press('Done'); settle(.6); " + HUB),
     ("custom", "print(enter('StorageSpoke'), pick('nvme0n1')); part('customRadioButton').set_active(True); print(press('Done'))", 2.5, ""),
     ("custom-made", "ask(lambda: press('Click here to create them automatically.'))", 2.5, ""),
-    ("custom-add", "ask(lambda: press('addButton'))", .6, CLOSE),
+    ("custom-add", "ask(lambda: press('addButton'))", .6, ""),
+    ("custom-add-used", "next(x for x in walk(question()) if isinstance(x, Gtk.Entry)).set_text('/'); print(press('Add Mount Point', 'Add mount point'))", .5, CLOSE),
     ("custom-disks", "ask(lambda: press('Modify...'))", .6, CLOSE),
     ("custom-remove", "ask(lambda: press('removeButton'))", .6, CLOSE),
     ("custom-done", "ask(lambda: press('Done'))", 1.5, ACCEPT + AGAIN),
@@ -57,7 +60,7 @@ STEPS = [
     ("account-advanced", "ask(lambda: press('advanced_button'))", .6, CLOSE + HUB),
     ("main-ready", "", 1, ""),
     ("quit", "ask(lambda: press('Quit'))", .6, CLOSE),
-    ("error", "ask(lambda: main_error('The installation was stopped due to an error which occurred while running in non-interactive cmdline mode. The disk did not answer.'))", .6, CLOSE),
+    ("error", "ask(lambda: main_error('The following error occurred while installing the payload. This is a fatal error and installation will be aborted.\\n\\nThe command \\'ostree container image deploy --sysroot=/mnt/sysimage --image=/run/install/repo/container --transport=oci\\' exited with the code 1:\\nerror: Importing: Unencapsulating base: Layer sha256:0123456789: failed to write the file system: No space left on device'))", .6, CLOSE),
     ("progress", "to_progress(.42, 'Copying TGOS to the disk')", .8, ""),
     ("progress-done", "finished()", .5, ""),
     ("key", "kernel_key()", .8, ""),
@@ -70,7 +73,7 @@ def main(argv: list[str]) -> int:
     one, out, only = Installer(argv[0]), Path(argv[1]), argv[2:]
     out.mkdir(parents=True, exist_ok=True)
     one.do("", helpers=True)
-    texts = {}
+    texts, wrong = {}, []
     pages = {"welcome", *(name.partition("-")[0] for name in only or [n for n, *_ in STEPS])}
     for name, code, settle, after in STEPS:
         if name.partition("-")[0] not in pages:
@@ -80,6 +83,7 @@ def main(argv: list[str]) -> int:
             one.picture(out / f"{name}.png", settle)
             faults = one.do("print(*check(), sep='\\n')").strip()
             texts[name] = json.loads(one.do("print(texts())"))
+            wrong += [name] * bool(faults)
             print(f"{name:18} {said.strip()[:60]!r:40} {faults or 'fine'}".replace("\n", "\n" + " " * 20), flush=True)
         else:
             time.sleep(settle)
@@ -91,8 +95,19 @@ def main(argv: list[str]) -> int:
                 break
         said += one.do(then) if then else ""
         if "Traceback" in said or "still" in said:
+            wrong.append(name)
             print(f"{name}: {said}")
     (out / "texts.json").write_text(json.dumps(texts, indent=1, ensure_ascii=False))
+    # the plain installer has faults of its own, and they are Fedora's
+    looked = one.do("print(hasattr(main(), 'tgos_look'), os.path.exists('/usr/share/anaconda/addons/org_tgos_look/look.py') and 'tgos.plain' not in open('/proc/cmdline').read())").split()
+    failed = [line for line in one.log("anaconda").splitlines() if "a part of the look failed" in line or "goes on without the look" in line]
+    print(*failed, sep="\n", end="\n" if failed else "")
+    if looked[1:] == ["True"] and looked[0] != "True":
+        failed.append("the look is not on")
+        print(failed[-1])
+    if not texts or failed or looked[:1] == ["True"] and wrong:
+        print(f"{len(texts)} pages and questions, with something wrong: {', '.join(dict.fromkeys(wrong)) or 'see above' if texts else 'none was there'}")
+        return 1
     return 0
 
 

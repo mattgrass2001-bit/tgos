@@ -25,6 +25,7 @@ FADE = 200                              # ms, from page to page
 DISK = 200                              # the width of a disk's card
 LONG = 80                               # letters: the longest line in a question
 NO_NOUNS = "bei der einen erkennen erstellen festlegen für hinzufügen konfigurieren mit neuen und zum".split()
+TOLD = " Nothing is written to it until you press Install TGOS."       # words.txt: without the look this is the only place on the page that says so
 SIDE = .15                              # of the window's width: Anaconda keeps it free for Fedora's sidebar
 FIXED = re.compile(r"""\s*(?:fgcolor|foreground|color|size)=(['"])(black|white|(?:dark )?gr[ae]y|red|green|blue|large)\1""")
 MEANT = {"red": "bad", "green": "good", "blue": "link"}      # every gray is ours, all other names are plain text
@@ -230,6 +231,7 @@ class Look:
             return
         self.size, (w, h) = size, size
         looks(main, "tgos-small", small(w, h))
+        looks(main, "tgos-low", h < 800)
         x, y, _w, _h = Ground.place(w, h)
         side = int(w * SIDE)
         old, self.margins = self.margins, self.sheet(lambda css: css.load_from_data((
@@ -301,9 +303,16 @@ class Look:
             elif isinstance(widget, Gtk.ScrolledWindow) and isinstance(widget.get_child(), Gtk.TextView) and isinstance(dialog, Gtk.Dialog):      # as high as its text
                 for box in (dialog, widget):
                     box.set_size_request(-1, -1)
-                widget.set_properties(propagate_natural_height=True, min_content_width=440, min_content_height=56, max_content_height=300)
+                widget.set_properties(propagate_natural_height=True, min_content_width=440, min_content_height=56, max_content_height=max(300, self.main.get_allocated_height() // 2),
+                                      overlay_scrolling=False)
+                widget.get_vadjustment().connect("changed", self.all_lines, widget)
             elif isinstance(widget, Gtk.ScrolledWindow):        # as wide as its table, where the screen has the room
-                widget.set_properties(propagate_natural_width=True, max_content_width=max(widget.get_min_content_width(), min(WIDTH, self.main.get_allocated_width()) - 120))
+                wide, high = self.main.get_allocated_width() - 56, self.main.get_allocated_height() - 340
+                widget.set_properties(propagate_natural_width=True, max_content_width=max(widget.get_min_content_width(), wide), overlay_scrolling=False)
+                if isinstance(table := widget.get_child(), Gtk.TreeView):
+                    widget.get_hadjustment().connect("changed", self.all_columns, table)
+                    if Gtk.Buildable.get_name(table) == "diskView":     # what is to be deleted: as many rows as the screen has room for
+                        widget.set_properties(propagate_natural_height=True, max_content_height=max(200, high))
         if isinstance(dialog, Gtk.Dialog) and (answers := [w for w in walk(dialog.get_action_area()) if isinstance(w, Gtk.Button) and w.get_visible()]):
             looks(answers[-1], "suggested-action")
             parts = dialog.get_content_area()
@@ -311,6 +320,35 @@ class Look:
             for box in {w.get_parent() for w in answers if isinstance(w.get_parent(), Gtk.ButtonBox)}:
                 for button in box.get_children():
                     box.set_child_secondary(button, False)          # Quit stands beside the main button, not at the other end
+
+    @staticmethod
+    @guarded
+    def all_lines(lines, box):
+        """How high a text is shows only when its lines have found their ends. What the box can't hold then has a scroll bar that stays."""
+        need = min(math.ceil(lines.get_upper()), box.get_max_content_height())
+        if lines.get_upper() > lines.get_page_size() + 1 and need > box.get_min_content_height():
+            GLib.idle_add(lambda: box.set_min_content_height(need))
+
+    @staticmethod
+    @guarded
+    def all_columns(columns, table):
+        """No column may lie outside the box: the last one says what happens to a partition. Where there is no room for all, the widest one gives way, and its words end in dots."""
+        over = math.ceil(columns.get_upper() - columns.get_page_size())
+        shown = [c for c in table.get_columns() if c.get_visible() and any(isinstance(cell, Gtk.CellRendererText) for cell in c.get_cells())]
+        if over < 1 or not shown:
+            return
+        widest = max(shown, key=lambda c: c.get_width())
+        width = max(80, widest.get_width() - over)
+        if width < widest.get_width():
+            GLib.idle_add(Look.narrow, widest, width)
+
+    @staticmethod
+    @guarded
+    def narrow(column, width):
+        for cell in (c for c in column.get_cells() if isinstance(c, Gtk.CellRendererText)):
+            cell.set_property("ellipsize", Pango.EllipsizeMode.END)
+        column.set_min_width(width)
+        column.set_max_width(width)
 
     @guarded
     def arrive(self, stack, what):
@@ -327,6 +365,8 @@ class Look:
         """Some pages make parts of themselves only when they need them."""
         if isinstance(widget, Gtk.Label):
             guarded(Look.label)(widget)
+        elif isinstance(widget, AnacondaWidgets.DiskOverview):      # new ones at every visit and after "Refresh..."
+            Look.disk(widget)
         return True         # and the next one too
 
     # ---- the parts of a page
@@ -400,7 +440,8 @@ class Look:
                 if a.as_int().value >= Pango.Weight.BOLD:
                     looks(label, "tgos-head")
             elif kind == Pango.AttrType.FOREGROUND:
-                looks(label, "dim-label")
+                shade = a.as_color().color
+                looks(label, "tgos-bad" if shade.red > 2 * max(shade.green, shade.blue) else "dim-label")       # red is an error
             elif kind not in (Pango.AttrType.STYLE, Pango.AttrType.SCALE, Pango.AttrType.UNDERLINE, Pango.AttrType.SIZE, Pango.AttrType.FAMILY):
                 keep.insert(a.copy())
                 continue
@@ -640,12 +681,21 @@ class Look:
             box.set_properties(margin_start=0, margin_end=0, margin_top=0, margin_bottom=0)
             box.get_parent().set_shadow_type(Gtk.ShadowType.NONE)
             box.get_ancestor(Gtk.ScrolledWindow).set_shadow_type(Gtk.ShadowType.NONE)
-            box.connect("add", self.disk)
             box.connect("draw", self.chosen)
             for card in box.get_children():
-                self.disk(box, card)
-        parts["specializedLabel"].set_margin_top(16)
-        parts["other_options_grid"].set_properties(row_spacing=8, margin_top=16)
+                self.disk(card)
+        parts["specializedLabel"].set_margin_top(8)
+        parts["other_options_grid"].set_properties(row_spacing=8, margin_top=8)
+        parts["storageScrolledWindow"].set_overlay_scrolling(False)         # a message on a low screen: then "Encrypt my data" may lie below the edge
+        # these two rows made the window wider than a screen of 800
+        parts["partitioningTypeBox"].set_properties(homogeneous=False, spacing=24)
+        said = parts["summary_label"]
+        said.set_ellipsize(Pango.EllipsizeMode.END)
+        said.connect("notify::label", guarded(lambda *_: said.set_tooltip_text(said.get_text())))
+        # the page has said it one line above
+        pick = next((w for w in walk(parts["storageMainBox"]) if isinstance(w, Gtk.Label) and w.get_text().endswith(TOLD)), None)
+        if pick:
+            pick.set_text(pick.get_text().removesuffix(TOLD))
         parts["refresh_button_revealer"].set_margin_start(6)
         parts["summary_button_revealer"].set_margin_start(0)
         add = parts["addSpecializedButton"]
@@ -656,16 +706,27 @@ class Look:
 
     @staticmethod
     @guarded
-    def disk(_box, card):
-        """Every disk's card has the same width. A long name goes on in a second line and then ends in dots; all of it stands in the tooltip."""
+    def disk(card):
+        """Every disk's card has the same width. A long name goes on in a second line and then ends in dots; all of it stands in the tooltip, above the serial number."""
         if not isinstance(card, AnacondaWidgets.DiskOverview):
             return
+        GLib.idle_add(Look.in_view, card, priority=GLib.PRIORITY_LOW)
         card.set_size_request(DISK, -1)
         card.set_properties(hexpand=False, valign=Gtk.Align.FILL)
         name = named(card, "anaconda-disk-description")
         name.set_properties(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=2, ellipsize=Pango.EllipsizeMode.END, max_width_chars=1, hexpand=True, justify=Gtk.Justification.CENTER)
-        if not card.get_tooltip_text():
-            card.set_tooltip_text(name.get_text())
+        if name.get_text() not in (serial := card.get_tooltip_text() or ""):
+            card.set_tooltip_text("\n".join(filter(None, (name.get_text(), serial))))
+
+    @staticmethod
+    @guarded
+    def in_view(card):
+        """More disks than the page is wide: the first one that is chosen can be seen."""
+        box = card.get_parent()
+        first = next((c for c in box.get_children() if isinstance(c, AnacondaWidgets.DiskOverview) and c.get_chosen()), None) if box else None
+        if first == card:
+            at = card.get_allocation()
+            box.get_ancestor(Gtk.ScrolledWindow).get_hadjustment().clamp_page(at.x, at.x + at.width)
 
     @staticmethod
     @guarded

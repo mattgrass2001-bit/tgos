@@ -79,6 +79,9 @@ def pick(*names):
         card.set_chosen(card.get_property("name") in names)
     s._update_disk_list()
     s._update_summary()
+    for card in (c for c in s.local_overviews if c.get_chosen()):       # nobody can click on what is out of view
+        at = card.get_allocation()
+        card.get_ancestor(Gtk.ScrolledWindow).get_hadjustment().clamp_page(at.x, at.x + at.width)
     return s._selected_disks
 
 
@@ -156,6 +159,21 @@ def main_error(text):
     d = ErrorDialog(None)
     d.refresh(text)
     with main().enlightbox(d.window):
+        d.run()
+    d.window.destroy()
+
+
+def disk_errors():
+    """The question behind "See why" with four of Anaconda's own errors at once: their lines wrap."""
+    from pyanaconda.ui.gui.spokes.lib.detailederror import DetailedErrorDialog
+    from pyanaconda.core.i18n import _
+    d = DetailedErrorDialog(None, buttons=["_Quit", "_Cancel", _("_Change It")], label=_("The following errors were encountered when checking your storage configuration.  You can modify your storage layout or quit the installer."))
+    errors = ["You have not defined a root partition (/), which is required for installation of TGOS to continue.",
+              "No valid boot loader target device found. See below for details.",
+              "For a UEFI installation, you must include an EFI System Partition on a GPT-formatted disk, mounted at /boot/efi.",
+              "Your / partition must be on one of the file systems that TGOS supports, and it may not be on a device that another system uses."]
+    with main().enlightbox(d.window):
+        d.refresh("\n".join(errors))
         d.run()
     d.window.destroy()
 
@@ -238,6 +256,26 @@ def until(label, key="Tab", most=30):
     return "never", now
 
 
+def hidden(box):
+    """What lies outside a part that scrolls, and must not: lines of an error, a column of a table in a question, a check box."""
+    down, across, inside = box.get_vadjustment(), box.get_hadjustment(), box.get_child()
+    name = Gtk.Buildable.get_name(box)
+    if isinstance(inside, Gtk.TextView) and not inside.get_editable() and down.get_upper() > down.get_page_size() + 1:
+        yield f"LINES HIDDEN in {name}: {down.get_page_size():.0f} of {down.get_upper():.0f}"
+    if isinstance(inside, Gtk.TreeView) and box.get_toplevel() is not main() and across.get_upper() > across.get_page_size() + 1:
+        yield f"COLUMN HIDDEN in {name}: {across.get_page_size():.0f} of {across.get_upper():.0f}"
+    for x in walk(box):
+        if main().get_allocated_height() > 700 and isinstance(x, Gtk.CheckButton) and not isinstance(x, Gtk.RadioButton) and x.get_mapped() and x.get_ancestor(Gtk.ScrolledWindow) is box:
+            at = x.translate_coordinates(box, 0, 0)
+            if at and at[1] + x.get_allocated_height() > box.get_allocated_height() + 1:
+                yield f"HIDDEN {plain(x.get_label())!r} at {at[1]}+{x.get_allocated_height()} of {box.get_allocated_height()}"
+    cards = [x for x in walk(box) if isinstance(x, AnacondaWidgets.DiskOverview) and x.get_mapped() and x.get_ancestor(Gtk.ScrolledWindow) is box]
+    if any(x.get_chosen() for x in cards) and not any(x.get_chosen() and 0 <= x.translate_coordinates(box, 0, 0)[0] <= box.get_allocated_width() - x.get_allocated_width() for x in cards):
+        yield "NO CHOSEN DISK in view"
+    if any(x.get_allocated_width() > 240 for x in cards):       # 200, or a little more for a long number in another language
+        yield f"DISKS too wide: {[x.get_allocated_width() for x in cards]}"
+
+
 SMALL_WORDS = set("a an and as at but by for from in into of on or the to with".split())
 
 
@@ -261,6 +299,9 @@ def check():
             ow, oh = max(ow, page().get_preferred_width()[0]), max(oh, page().get_preferred_height_for_width(screen.width)[0])
         if ow > screen.width or oh > screen.height:
             out.append(f"TOO LARGE {type(w).__name__} {ow}x{oh} on {screen.width}x{screen.height}")
+        for x in walk(w if w is not main() else page()) if hasattr(main(), "tgos_look") else ():
+            if isinstance(x, Gtk.ScrolledWindow) and x.get_mapped():
+                out += hidden(x)
         for x in walk(w if w is not main() else page()):
             if not (x.get_mapped() and isinstance(x, (Gtk.Label, Gtk.Button, Gtk.Entry))):
                 continue
@@ -276,7 +317,7 @@ def check():
             if isinstance(x, Gtk.Label) and x.get_text().strip():
                 if x.get_layout().get_unknown_glyphs_count():
                     out.append(f"NO LETTERS for {what}")
-                if x.get_layout().is_ellipsized():
+                if x.get_layout().is_ellipsized() and not any(x.get_text() in (y.get_tooltip_text() or "") for y in (x, x.get_ancestor(AnacondaWidgets.DiskOverview)) if y):
                     out.append(f"CUT {what}")
                 need = x.get_layout().get_pixel_size()
                 if need[0] > a.width + 1 or need[1] > a.height + 1:

@@ -9670,7 +9670,7 @@ does (2026-12-22)**
   1. Every page and question stays Anaconda's own. `packaging/look/installer` has a style sheet and one add-on without a page of its own. The add-on moves and hides parts, and answers no question; a test holds that.
   2. It reaches the installer as `images/product.img` on the medium, as TGOS's other files for it do. The installer system that bootc-image-builder wrote stays as it is.
   3. Each part of the add-on is on its own. A fault goes into the installer's log, and that page keeps Fedora's look. A small loader catches what Anaconda would not: it lets only an `ImportError` of an add-on pass and ends at any other.
-  4. `tgos.plain` among the kernel's start words leaves the look out, and a medium built without `packaging/look` has none.
+  4. `tgos.plain` among the kernel's start words leaves the look out; the English words of [D-541](#d-541) stay, because they are files that Anaconda reads by itself. A medium built without `packaging/look` has neither.
   5. The installer is dark, as the desktop is until the first sign-in asks. The light version is drawn and tested, and nothing chooses it yet.
 - **Rejected:** (1) An installer of our own: disks, encryption, RAID and Windows beside it are what Anaconda has twenty years of cases for. (2) Anaconda's newer pages in a browser: the medium that bootc-image-builder makes does not have them, and they bring a browser and a web server into the installer.
   (3) Changed copies of Anaconda's own files: every new version would need them again, and one that no longer fits ends the installer.
@@ -9685,9 +9685,10 @@ does (2026-12-22)**
 - **Context:** Fedora's words speak of "Installation Destination", a "wheel group membership" and "storage configuration", and tell the size of a disk that is too small in a sentence that names the partition twice.
 - **Decision:**
   1. `packaging/look/installer/words.txt` has Fedora's text and ours side by side. A program makes the message files for English from it, the place where Anaconda looks for a translation. No file of Anaconda's is changed.
-  2. Every other language keeps Anaconda's words. A half translated page would be worse than a long sentence.
-  3. A text that warns of lost data keeps its warning, and what the installer puts into a text (a size, a name) stays in it. A test compares each pair, and `lab/installer-pages/same_words.py` compares all that can be read on 44 pages and questions, with the look and without it. What is left out on purpose is a list with the place that says the same.
-  4. The page about the root account is called "System account", says what root can do, and is still there: whoever wants it finds it.
+  2. The same words hold in Anaconda's text mode, so each has to be right there too.
+  3. Every other language keeps Anaconda's words. A half translated page would be worse than a long sentence.
+  4. A text that warns of lost data keeps its warning, and what the installer puts into a text (a size, a name) stays in it. A test compares each pair, and `lab/installer-pages/same_words.py` compares all that can be read on 44 pages and questions, with the look and without it. What is left out on purpose is a list with the place that says the same.
+  5. The page about the root account is called "System account", says what root can do, and is still there: whoever wants it finds it.
 - **Consequences:** a picture or a guide made with an older installer names other buttons ([install-and-recovery.md](install-and-recovery.md)).
 - **Evidence:** E-1075, [record](../evidence/installer-look/README.md#the-words).
 

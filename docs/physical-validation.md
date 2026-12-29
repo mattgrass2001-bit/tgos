@@ -73,7 +73,7 @@ without explicit permission. For that first PC it was given.
    stayed bit-identical too, after the installation and again after the first start ([VIRTUAL](../evidence/M5/0.1.6/by-hand/README.md)).
    On a real machine, unplug disks that must not be touched. With Secure Boot on, the installer queues the Universal Blue key. Confirm it in
    MokManager at the first reboot (password `universalblue`). Since 0.1.8 the interactive installer shows the questions and the answers on a
-   page after "Restart" (in text mode before the installation), and the key also lies on the EFI partition as `TGOS-KERNEL-KEY.cer`
+   page after "Restart" (up to 0.1.10 "Reboot System"; in text mode before the installation), and the key also lies on the EFI partition as `TGOS-KERNEL-KEY.cer`
    ([record](../evidence/fixes/real-pc/installer/README.md#3-the-blue-screen), VIRTUAL). If that step was missed, GRUB refuses the kernel
    ("bad shim signature"), and since 0.1.8 the PC itself shows how to enroll the key from disk: follow it, or
    [install-and-recovery.md §7.2](install-and-recovery.md#72-bad-shim-signature-the-kernels-key-is-missing). With 0.1.7 follow
