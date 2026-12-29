@@ -40,7 +40,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 |---|---|---|---|---|
 | 1 | Holding a letter key in a game opens a pop-up of accented characters (Plasma 6.7 and later); movement stops | High: every KDE user who holds W, A, S or D | One config file | In 0.1.8, UNIT: [1](#1-the-hold-a-key-pop-up-interrupts-games) |
 | 2 | A game closes at once after it was started, because its launch options begin with `gamemoderun` | High: the line is copied from guides and videos | One small script | In 0.1.8, UNIT: [2](#2-games-that-close-at-once-because-of-gamemoderun) |
-| 3 | Shader stutter comes back because the shader caches are full (1 GB by default in Mesa and in NVIDIA's driver) | Medium to high | One config file | In 0.1.8, UNIT: [3](#3-shader-stutter-from-full-shader-caches) |
+| 3 | Shader stutter comes back because the shader caches are full (1 GB by default in Mesa and in NVIDIA's driver) | Medium to high | One config file | In 0.1.8, UNIT, for programs outside Steam. By Steam's client, games that Steam starts do not get the Mesa value (read, not seen on a PC): [3](#3-shader-stutter-from-full-shader-caches) |
 | 4 | Lag spikes on Wi-Fi from the adapter's power saving | Medium: only Wi-Fi users | One config file | In 0.1.8, UNIT: [4](#4-wi-fi-lag-spikes) |
 | 5 | The PC's name changes while the session runs: with no static hostname NetworkManager renames it after DHCP, once or twice per start | Medium: broken sessions are possible, and no stable name on the network | One config file | In 0.1.8, UNIT: [5](#5-the-pcs-name-changes-during-a-session) |
 | 6 | A Bluetooth headset drops to the low-quality "call" sound when a game or an app opens a microphone | Medium | One small file, but a trade-off: opt-in | In 0.1.8, opt-in, UNIT: [6](#6-a-bluetooth-headset-drops-to-low-quality-sound) |
@@ -197,9 +197,9 @@ has each of them.
   alone still lost shaders between starts. So the NVIDIA line may not be enough. The Mesa line follows Mesa's documentation.
   In Steam's issue tracker a commenter (kisak-valve; the page does not state a role) writes that "Steam sets `__GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1` when running games"
   ([issue 11392](https://github.com/ValveSoftware/steam-for-linux/issues/11392)), so for games that Steam starts NVIDIA's cleanup may already be off. That was not checked on a PC.
-- **Cost.** A cache can now grow to 10 GB before shaders are dropped. Deleting `~/.cache/mesa_shader_cache` and NVIDIA's
-  cache folder gives the space back.
-- **Steam's games do not get the Mesa value** (read on 2026-12-28, E-1106, [MESA-03](../evidence/graphics-stack/mesa.md); not seen on a PC). Steam's client sets `MESA_SHADER_CACHE_MAX_SIZE=5G` and
+- **Cost.** Outside Steam a cache can now grow to 10 GB before shaders are dropped. Deleting `~/.cache/mesa_shader_cache` and NVIDIA's
+  cache folder gives the space back. The cache of a game that Steam starts has no limit of ours (next point).
+- **By Steam's client, games that Steam starts do not get the Mesa value** (read on 2026-12-28, E-1106, [MESA-03](../evidence/graphics-stack/mesa.md); not seen on a PC). Steam's client sets `MESA_SHADER_CACHE_MAX_SIZE=5G` and
   `MESA_DISK_CACHE_SINGLE_FILE=1` itself for a game it starts (one function of `steamclient.so` of client 1792618285 was read; whether Steam ever leaves a value that is already set was not traced). With the cache in one file,
   Mesa 26.3 applies no size limit at all (`docs/envvars.rst`, `src/util/disk_cache.c`), so neither Steam's 5 GiB nor our 10 GiB limits it: that cache grows until it is deleted. The Mesa line therefore serves
   games started by other launchers (Lutris, Heroic, umu) and native programs outside Steam, and the NVIDIA line serves NVIDIA's cache. To see it on a PC, read the names that begin with `MESA_` in the environment of a running Steam game.

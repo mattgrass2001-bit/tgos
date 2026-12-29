@@ -2,20 +2,22 @@
 
 Part of the [record of the graphics path](README.md), which says how this was read and checked. Nothing here was measured on a graphics card unless a line says so.
 
+**The base.** This was read on 2026-12-28 against Bazzite 45.20261221 (with Mesa 26.3.2), the base of `dev` on that day; "the base" below means that one. Since [E-1105](../fixes/base-45.20261228/README.md) `dev` stands on Bazzite 45.20261228. Among the packages that the eight files of this record read, the two bases differ only in Mesa (26.3.3, twelve packages: six for x86_64 and the same six for i686) and in `cardwire` (0.12.5); kernel 7.3.9-ogc1.1, KWin 6.8.4-3, Xwayland 26.0.99.903, gamescope 3.17.2 and `linux-firmware` 20261124 are the same. Of the two, this file names only `cardwire`. [docs/graphics-stack.md](../../docs/graphics-stack.md) has the state after the move.
+
 ## Summary of the first reading
 
-No timer of TGOS and none of its programs talks to the security chip during a game, and TGOS's steady background load is small: about 0.05 % of one core for `tgos-game-memory` and 0.01 % for `tgos-game-watch` (measured in the container with made-up files). One TGOS program is the exception: `tgos-controller-activity` wakes once for every report of a controller, 250 to 1000 times a second (1.2 % and 3.8 % of one core in the container), and does not need to. The kernel does read the TPM during games: the base builds the TPM's random number source in, and a kernel thread reads it about once a minute on Intel PTT, while the same source is switched off for AMD processors because of the known stutter. Whether that read stalls an Intel PC is not known; it can be tested in minutes without a restart. Nothing holds an update back while a game runs: `uupd` compares the load average, not a percentage, with 50, checks once before it starts, and its unit has no lower priority. The fs-verity walk that follows a loaded update is niced, but its idle I/O class has no effect under kyber, the scheduler the base gives to NVMe disks. On the development PC such a walk took 35.4 s with 65 syncs (recorded for 0.1.9), and another one ran 782 s after a start. These jobs run at most about once a day or once a week, so they can explain single bad minutes but not stutter in nearly every game. Of the periodic work found, only the TPM read (each minute) and the disk health reads (every 10 and 30 minutes) are regular enough to be suspects, and neither is shown to be a cause. Logging, the journal's flush, the dashboard and the game watchers need no change.
+No timer of TGOS and none of its programs talks to the security chip during a game, and TGOS's steady background load is small: about 0.05 % of one core for `tgos-game-memory` and 0.01 % for `tgos-game-watch` (measured in the container with made-up files; reported, not recorded). One TGOS program is the exception: `tgos-controller-activity` wakes once for every report of a controller, 250 to 1000 times a second (1.2 % and 3.8 % of one core in the container, reported, not recorded), and does not need to. The kernel does read the TPM during games: the base builds the TPM's random number source in, and a kernel thread reads it about once a minute on Intel PTT, while the same source is switched off for AMD processors because of the known stutter. Whether that read stalls an Intel PC is not known; it can be tested in minutes without a restart. Nothing holds an update back while a game runs: `uupd` compares the load average, not a percentage, with 50, checks once before it starts, and its unit has no lower priority. The fs-verity walk that follows a loaded update is niced, but its idle I/O class has no effect under kyber, the scheduler the base gives to NVMe disks. On the development PC such a walk took 35.4 s with 65 syncs (recorded for 0.1.9), and another one ran 782 s after a start. These jobs run at most about once a day or once a week, so they can explain single bad minutes but not stutter in nearly every game. Of the periodic work found, only the TPM read (each minute) and the disk health reads (every 10 and 30 minutes) are regular enough to be suspects, and neither is shown to be a cause. Logging, the journal's flush, the dashboard and the game watchers need no change.
 
 ## Summary of the second reading
 
 Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only in part (BG-02, 03, 04, 06, 10, 12) and none is refuted. Nothing was measured on the development PC.
 
-**Most important correction (BG-03):** the proposed `CPUWeight=` and `Nice=` on `uupd.service` would not help a game. The updater is in system.slice and the game in user.slice, and the two share a full processor half and half. In a small test in this container the updater kept 50 % with nice 19 and with a low weight, and fell to 2 % only in a top-level group of its own. The same holds for TGOS's own units with `Nice=19`.
+**Most important correction (BG-03):** the proposed `CPUWeight=` and `Nice=` on `uupd.service` would not help a game. The updater is in system.slice and the game in user.slice, and the two share a full processor half and half. In a small test in the container (reported, not recorded) the updater kept 50 % with nice 19 and with a low weight, and fell to 2 % only in a top-level group of its own. The same holds for TGOS's own units with `Nice=19`.
 
 **Other corrections:**
 - **BG-02:** the settings 50 and 700000 are uupd's built-in values, not in the file that was named. The sentence quoted from D-163 is about the network check and is right.
 - **BG-04:** the 35.4 s were the one-time walk over all files. After an ordinary update it is 7 to 32 s in VMs, and 2 to 3 s in the two later walks recorded on the PC.
-- **BG-06:** a recorder exists already, so the finding should become a list of what it saves.
+- **BG-06:** a frame recorder (`bench/screenpace.py`, not in `dev` yet) exists already, so the finding should become a list of what it saves.
 
 **BG-01** stays the only regular suspect with an open question. Reading `/dev/hwrng` once a second during a scene would settle it in about two minutes, without a restart or a changed setting.
 
@@ -50,7 +52,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
   - Same tag, drivers/char/random.c: CRNG_RESEED_INTERVAL = 60 * HZ (line 197), used once the uptime is two intervals.
   - Same tag, drivers/char/tpm/tpm_crb.c lines 893 to 900, and v7.4: the source is switched off only for AMD processors without Pluton (link to PA-410).
   - Same tag, tpm2-cmd.c tpm2_get_random(), tpm2-sessions.c tpm2_start_auth_session(), tpm-dev-common.c: the session handling is as described.
-  - Base kernel config: CONFIG_HW_RANDOM_TPM=y, CONFIG_TCG_CRB=y, CONFIG_TCG_TPM2_HMAC=y. No rng-tools in packages.tsv; no udev rule or tmpfiles line in the base names hw_random.
+  - Base kernel config: CONFIG_HW_RANDOM_TPM=y, CONFIG_TCG_CRB=y, CONFIG_TCG_TPM2_HMAC=y. No rng-tools in the package list of the base (read from its package database); no udev rule or tmpfiles line in the base names hw_random.
   - Logs of the TPM and hwrng code from v7.3 to v7.4: subjects only; none changes the Intel rule.
 
 ### BG-02: Nothing holds the daily update back while a game runs: uupd's processor check compares the load average with 50
@@ -89,7 +91,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
 - **Sources:**
   - READ base `usr/lib/systemd/system/uupd.service`, `rpm-ostreed.service`; TGOS `image/files/usr/lib/systemd/system/uupd.service.d/*`.
   - READ uupd v1.5.10: no Go file outside `vendor/` sets a priority or an I/O class for the programs it starts.
-  - READ TGOS `30-tgos-update-kargs.conf`: a PC with local rpm-ostree changes is updated with `rpm-ostree upgrade`, whose work is done by `rpm-ostreed.service`. E-492 says that the development PC had added packages.
+  - READ TGOS `30-tgos-update-kargs.conf`: a PC with local rpm-ostree changes is updated with `rpm-ostree upgrade`, whose work is done by `rpm-ostreed.service`. Whether the development PC is such a PC: see E-492.
   - READ uresourced `src/r-manager.c` lines 137 to 164: the weight 500 goes to `user-UID.slice`; `user.slice` itself gets only a memory setting. INFERRED: `system.slice` with the updater and `user.slice` with the game have equal shares when the processor is full.
   - READ base kernel config: `CONFIG_BLK_DEV_THROTTLING=y`, so `IOWriteBandwidthMax=` works with any I/O scheduler.
 - **Upstream:** Nothing newer found in uupd up to a130133 or in ublue-os/bazzite up to 8fc60394.
@@ -98,13 +100,13 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
 - **Proposed step:** Drop-ins with `CPUWeight=` of about 20 and `Nice=10` for `uupd.service`, and the weight for `rpm-ostreed.service` and `flatpak-system-helper.service`. Try a write limit (`IOWriteBandwidthMax=`) as a second, separate change. Leave `uupd-manual.service` as it is, because a person waits for it.
 - **Measurement:** In a VM: update from a local registry while a load with a fixed work interval records its latest wake-ups and `fsync` times, with and without the drop-ins. On a PC with a graphics card: `bench/gameperf.py` with an update loaded during the scene, A B B A; no restart needed until the end.
 - **Security:** None for signatures or measurements. A slower update makes the time longer in which a restart interrupts it; that case is covered already (KI-284, KI-285).
-- **Correction by the second reader:** The state is described correctly, but the proposed repair would not work. `CPUWeight=20` and `Nice=10` on uupd.service count only against other services inside system.slice. The game is in user.slice, and the two slices still share a full processor half and half. The finding states this equal share itself and then proposes a setting that does not change it. For the same reason the `Nice=19` of TGOS's own background units does not protect a game. That the development PC had added packages (E-492) was not checked again.
+- **Correction by the second reader:** The state is described correctly, but the proposed repair would not work. `CPUWeight=20` and `Nice=10` on uupd.service count only against other services inside system.slice. The game is in user.slice, and the two slices still share a full processor half and half. The finding states this equal share itself and then proposes a setting that does not change it. For the same reason the `Nice=19` of TGOS's own background units does not protect a game. Whether the development PC is such a PC (E-492) was not checked again.
 - **The second reader on the step:** Change it: put uupd.service, rpm-ostreed.service, flatpak-system-helper.service and TGOS's heavy units into one slice at the top level (for example `Slice=tgos-background.slice`) with a very low CPUWeight= or `CPUWeight=idle`. Check what systemd-oomd's defaults for system.slice mean for services that leave it. An I/O weight does nothing under kyber; IOWriteBandwidthMax= is the right separate trial. Show the share of processor time with cgroup v2 under the image's own systemd before any run on a PC. No security invariant is touched.
 - **What the second reader opened:**
   - Base uupd.service and rpm-ostreed.service, and TGOS's drop-ins: no Nice=, CPUWeight= or I/O setting. flatpak-system-helper.service has only IOSchedulingClass=idle.
   - uresourced v0.5.6, src/r-manager.c: set_user_slice_resources() ignores the CPU and I/O weights for user.slice; etc/uresourced.conf gives 500 to the active user's own slice.
   - Base systemd.resource-control(5), Example 1: without a setting for system.slice and user.slice, "CPU resources will be split equally between them".
-  - MEASURED here (cgroup v1 cpu controller, kernel 6.18, one processor, two endless loops, 5 s each). Share of the "updater" against the "game": 50 % without a setting, 50 % with weight 20/100 and nice 10 inside its "system" group, 50 % with nice 19, 2 % in its own top-level group with weight 2/100.
+  - MEASURED here (cgroup v1 cpu controller, kernel 6.18, one processor, two endless loops, 5 s each). Share of the "updater" against the "game": 50 % without a setting, 50 % with weight 20/100 and nice 10 inside its "system" group, 50 % with nice 19, 2 % in its own top-level group with weight 2/100. Reported, not recorded: the script and its output were not kept.
   - Base kernel config: CONFIG_BLK_DEV_THROTTLING=y and CONFIG_FAIR_GROUP_SCHED=y.
 
 ### BG-04: After an update is loaded, the fs-verity walk starts at once, also during a game, and its idle I/O class does nothing under kyber
@@ -138,19 +140,19 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
 - **What TGOS ships:** `image/files/usr/libexec/tgos/tgos-controller-activity`: `select` on the controllers' event devices, every event decoded in Python; `POKE_SECONDS = 5.0`; the unit has `CPUQuota=20%` and no `Nice=`.
 - **Sources:**
   - READ the program: `step()` returns at each readable device, `read()` unpacks each event, `activity()` reports to the desktop at most every 5 s.
-  - MEASURED in the cloud container (the image's program, a pipe with three events a report instead of a controller): 250 reports a second gave 250 wake-ups a second and 1.2 % of one core; 1000 gave 979 and 3.8 %.
-  - MEASURED the same way with a pause of 5 s after each look: no measurable processor time. Not included: the kernel's own work for the device.
+  - MEASURED in the cloud container (the image's program, a pipe with three events a report instead of a controller): 250 reports a second gave 250 wake-ups a second and 1.2 % of one core; 1000 gave 979 and 3.8 %. Reported, not recorded: the script and its output were not kept.
+  - MEASURED the same way with a pause of 5 s after each look: no measurable processor time. Not included: the kernel's own work for the device. Reported, not recorded, as the line above.
 - **Upstream:** Not an upstream matter.
 - **Applies to:** Every PC on which a game is played with a controller. On the development PC only then, whatever the screen's settings.
 - **Expected effect:** Hundreds of wake-ups a second less during a game with a controller. An effect on frame times is likely too small to see on a PC with many cores; it can matter on small ones.
 - **Proposed step:** After a call, do not listen to the devices for the rest of the 5 s; then read what waits and call again if it was activity. The kernel drops the oldest events when the queue is full, which does not matter here. Keep the scan for new controllers. Add `Nice=10`, as `tgos-game-watch` has.
 - **Measurement:** In the cloud container: the same pipe test, as a unit test that counts the looks, plus `tests/test_controller_activity.py`. In a VM: the made-up controller of `evidence/fixes/controller-activity/virtual-pad.py`, to show that the screen still does not lock.
 - **Security:** none
-- **The second reader on the step:** Sound. After the 5 s the program must listen until it sees activity, not only take one look, because an overfull kernel queue keeps only the newest events and could have lost a single button press. The existing extra call at the end of the 5 s must stay. `Nice=10` is of little use here; the pause does the work. An effect on frame times on a PC with 24 threads is not to be expected, and the finding says so.
+- **The second reader on the step:** Sound. After the 5 s the program must listen until it sees activity, not only take one look, because an overfull kernel queue keeps only the newest events and could have lost a single button press. The existing extra call at the end of the 5 s must stay. `Nice=10` is of little use here; the pause does the work. An effect on frame times on a PC with many cores is not to be expected, and the finding says so.
 - **What the second reader opened:**
   - image/files/usr/libexec/tgos/tgos-controller-activity: step(), read(), activity(), POKE_SECONDS = 5.0, SCAN_SECONDS = 3.0.
   - tgos-controller-activity.service: CPUQuota=20%, no Nice=.
-  - MEASURED here with the image's program and a pipe: 250 reports a second gave 250 looks a second and 1.03 % of a core; 1000 gave 960 looks and 3.51 %.
+  - MEASURED here with the image's program and a pipe: 250 reports a second gave 250 looks a second and 1.03 % of a core; 1000 gave 960 looks and 3.51 %. Reported, not recorded: the script and its output were not kept.
 
 ### BG-06: No measurement ties a frame spike to what ran in the background at that moment
 
@@ -166,8 +168,8 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
 - **Proposed step:** Add an option to the harness that saves, beside the frame log, the starts of units from the journal, the processor time of each control group and `/proc/pressure/*` once a second, and a report that lists the slowest frames with what ran then, and tests for a rhythm of 60 s and 10 min.
 - **Measurement:** In the cloud container: a made-up frame log with spikes at known times has to be matched. On a PC: one capped scene of 30 minutes, no restart. Whether the tracers may be used in Protected Gaming Mode was not tried.
 - **Security:** none; it only reads. No guard has to be opened for the parts named here.
-- **Correction by the second reader:** The gap in the harness exists. But a recorder that reads the kernel's trace of frames has already been written in another line of work, and a second one would be double work. The finding should be handed over as a list of what that recorder should save.
-- **The second reader on the step:** Give the list to the existing recorder: starts of units from the journal, cpu.stat of each control group, /proc/pressure/*, the reads by the kernel thread `hwrng`, and a test for rhythms of 60 s, 10 min and 30 min. The hwlat tracer switches interrupts off while it samples and so disturbs frames itself; use it in a run of its own, never in a run that is judged by frame times.
+- **Correction by the second reader:** The gap in the harness exists. But the frame recorder, which reads the kernel's trace of frames, has already been written, and a second one would be double work. The finding should become a list of what the frame recorder should save.
+- **The second reader on the step:** Give the list to the frame recorder: starts of units from the journal, cpu.stat of each control group, /proc/pressure/*, the reads by the kernel thread `hwrng`, and a test for rhythms of 60 s, 10 min and 30 min. The hwlat tracer switches interrupts off while it samples and so disturbs frames itself; use it in a run of its own, never in a run that is judged by frame times.
 - **What the second reader opened:**
   - bench/gameperf.py, all its options: none records units, processor time by group or pressure; it records the load average before a run (docs/game-performance-measurement.md line 212).
   - Base kernel config: CONFIG_OSNOISE_TRACER=y and CONFIG_HWLAT_TRACER=y.
@@ -205,7 +207,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
   - READ TGOS D-384: in Protected Gaming Mode udisks no longer asks SATA disks. NVMe disks are still asked.
   - INFERRED: these are short commands to the disk. A stall is possible only with a disk whose firmware answers them slowly; none is known here.
 - **Upstream:** No newer change was looked for beyond the tag.
-- **Applies to:** All PCs. On the development PC: its NVMe disks in both modes.
+- **Applies to:** All PCs, the development PC included. In Protected Gaming Mode only NVMe disks are still asked.
 - **Expected effect:** Most likely none. It is listed because it is one of the few things with a steady rhythm.
 - **Proposed step:** Nothing now. If BG-06 shows spikes every 10 or 30 minutes, let only one of the two programs ask.
 - **Measurement:** On a PC, no restart: `smartctl -a` on the NVMe disk several times by hand during a capped scene, and look at the frame log.
@@ -216,7 +218,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
   - udisks tag udisks-2.12.0, src/udiskslinuxprovider.c line 818 (10*60 s), and the housekeeping function in udiskslinuxdriveobject.c: it reads the health of ATA disks and of live NVMe controllers.
   - Base etc/smartmontools/smartd.conf (`DEVICESCAN ... -n standby,10,q`), etc/sysconfig/smartmontools, and smartd(8): the default is 1800 s.
   - docs/decisions.md, D-384.
-  - evidence/physical/journal-scan-2026-12-15.md: on the development PC with 0.1.7 smartd watched one NVMe disk and no SATA disk; udisks' request to the SATA disk was refused every 10 minutes.
+  - evidence/physical/journal-scan-2026-12-15.md: on the development PC with 0.1.7 smartd watched no SATA disk, only NVMe; udisks' request to a SATA disk was refused every 10 minutes.
 
 ### BG-09: A notice that waits behind a full-screen game asks the desktop every 2 seconds
 
@@ -244,7 +246,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
 - **Kind:** already right. **Proposed:** nothing to do. **Certainty of the first reader:** high. **Second reading: right in part.**
 - **What TGOS ships:** `tgos-game-memory`, `tgos-game-watch`, `tgos-game-check@`, `tgos-disk-watch`, `tgos-disk-errors`, `tgos-restart-keys`, the dashboard.
 - **Sources:**
-  - MEASURED in the cloud container with made-up control groups and logs: `tgos-game-memory` 0.62 ms every 2 s plus 0.054 ms every 0.25 s; `tgos-game-watch` 0.19 ms every 3 s. The kernel's part for real control groups is not in it.
+  - MEASURED in the cloud container with made-up control groups and logs: `tgos-game-memory` 0.62 ms every 2 s plus 0.054 ms every 0.25 s; `tgos-game-watch` 0.19 ms every 3 s. The kernel's part for real control groups is not in it. Reported, not recorded: the script and its output were not kept.
   - READ `gamelogs.Follow` and `graphics.NewLines`: the watcher keeps its place in the launchers' logs and waits for two `journalctl --follow`. The explanation of why a game closed is worked out only afterward, in `tgos-game-check@` (`Nice=10`, `CPUQuota=50%`).
   - READ units: `tgos-disk-watch` about every 4 to 5 minutes and `tgos-disk-errors` every 10, both `Nice=19`, both read lists of the kernel and exit. `tgos-restart-keys` runs once at the start.
   - READ `dashboard/app.py`: nothing runs when it is closed; an open window looks every 10 s and starts `tgos-status.service` only for a missing or stale snapshot.
@@ -334,7 +336,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
   - READ base systemd.resource-control(5), Example 1: system.slice and user.slice get equal shares when neither has a setting.
   - READ uresourced v0.5.6, src/r-manager.c, set_user_slice_resources(): no CPU weight for user.slice. No file of the base or of TGOS that was searched sets a CPU weight for system.slice.
   - READ base kernel config: CONFIG_FAIR_GROUP_SCHED=y.
-  - MEASURED in the container (cgroup v1, kernel 6.18, one processor): a job in the "system" group took 50 % of the contended processor from the "game" with nice 0, with nice 19 and with weight 20; in its own top-level group with weight 2 against 100 it took 2 %.
+  - MEASURED in the container (cgroup v1, kernel 6.18, one processor): a job in the "system" group took 50 % of the contended processor from the "game" with nice 0, with nice 19 and with weight 20; in its own top-level group with weight 2 against 100 it took 2 %. Reported, not recorded: the script and its output were not kept.
 - **Why it matters:** TGOS's units for fs-verity, Homebrew, the disk checks and the updater rely on Nice=, which has no effect against a game in user.slice when the processor is full. It matters most on PCs with few cores and during shader compilation. On the development PC it matters only when all threads are busy.
 - **Proposed step:** Create one top-level slice with a very low CPUWeight= (or `idle`) and place uupd, rpm-ostreed, flatpak-system-helper and TGOS's heavy units there. Test the shares with cgroup v2 under the image's own systemd (evidence/fixes/real-systemd/boot.sh) or in a VM, then an update during a scene with bench/gameperf.py. Check systemd-oomd's settings for the new slice.
 
@@ -345,13 +347,13 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
   - READ fs/btrfs/discard.c, comment at its head: "there is no persistence. We opt to load all the block groups in as not discarded". BTRFS_DISCARD_DELAY is 120 s, BTRFS_DISCARD_MAX_IOPS is 1000.
   - INFERRED: with much free space this gives a stretch of up to 1000 discards a second in the first minutes of use, and again after a large deletion, such as a game or an old system version. How long it lasts on the PC is not known.
 - **Why it matters:** This is disk work at every start, not once a week, and it can fall into the first game. Some SSDs answer reads more slowly while they discard. It explains nothing that lasts for hours.
-- **Proposed step:** Measure first, without a restart: record the discard counters in /sys/block/DEVICE/stat once a second in the recorder that exists already, and compare them with slow frames. Only then try a lower limit (btrfs has iops_limit and kbps_limit in its discard settings) in an A B B A run.
+- **Proposed step:** Measure first, without a restart: record the discard counters in /sys/block/DEVICE/stat once a second in the frame recorder, and compare them with slow frames. Only then try a lower limit (btrfs has iops_limit and kbps_limit in its discard settings) in an A B B A run.
 
 ### Steam is set to process shaders in the background with up to 16 threads
 
 - **Sources:**
   - READ base usr/bin/bazzite-steam: it writes `unShaderBackgroundProcessingThreads` = nproc - 2, at most 16, into steam_dev.cfg when the setting is missing.
-  - READ notes of the layer "layers": Fossilize's limiter looks at dirty pages and /proc/pressure/io, not at the processor (not read again here).
+  - Not read here; see LAYER-03 in [layers.md](layers.md): Fossilize's limiter looks at dirty pages and /proc/pressure/io, not at the processor.
   - Not known: whether Steam pauses this work while a game runs. The client's code is not public and was not read.
 - **Why it matters:** It is the largest load on the processor that the base itself makes larger, and it runs in the same user's slices as the game. If it runs during play, it competes for cores and for the shared cache in many games, which fits "nearly every game" better than the timers do.
 - **Proposed step:** On the PC, look during a game whether `fossilize_replay` runs and how much processor time it takes. Then compare one scene with background processing on and off in Steam's settings. Change the number of threads only after that.
@@ -359,21 +361,22 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
 ### `cardwired` hooks every file access of every program and reads each graphics card's power state twice a second
 
 - **Sources:**
-  - READ base usr/bin/cardwired (0.12.4): it contains the BPF programs lsm/file_open, lsm/inode_permission and lsm/inode_getattr.
+  - READ usr/bin/cardwired of the base that was read (0.12.4): it contains the BPF programs lsm/file_open, lsm/inode_permission and lsm/inode_getattr.
   - READ OpenGamingCollective/cardwire v0.12.4, crates/cardwire-ebpf/src/main.rs: in the mode `hybrid` each program ends after a lookup of the program's name, the daemon check and the mode. crates/cardwire-daemon/src/file/state.rs: `hybrid` is the default.
   - READ crates/cardwire-daemon/src/tasks/watch_power_state.rs: one task for each card reads `power_state` in sysfs every 500 ms.
   - INFERRED: one call is short, and the read of `power_state` does not reach the card. The cost was not measured.
+  - Added after the second reading, for the move of the base: `dev`'s base has cardwire 0.12.5 since E-1105. READ the same repository, tags `v0.12.4` and `v0.12.5`: besides the commit that sets the version, one commit lies between them (`cccd821`). It changes in crates/cardwire-ebpf/src/main.rs how the `inode_permission` program takes its argument. The three hooks are still there, and the daemon's code is the same. The program file of 0.12.5 was not opened. By [E-1105](../fixes/base-45.20261228/README.md) the unit and its rules are unchanged.
 - **Why it matters:** It is enabled on every PC, and a game that opens or looks up many files while it streams data passes these hooks each time. The first reader lists the service as not read. A large effect is unlikely, but it is the only thing in this layer that runs inside the game's own system calls.
 - **Proposed step:** Measure in a VM with the base's kernel: a loop of stat() and open() calls with cardwired running and stopped. If it is more than a few percent, tell its project that the hooks could be attached only when a card is hidden. Do not remove it without checking what Bazzite's start of Steam needs from it.
 
 ### The repository already holds records of the development PC that answer some of the layer's open points
 
 - **Sources:**
-  - READ evidence/physical/journal-scan-2026-12-15.md: the processor is a Core Ultra 7 270K Plus; thermald ends at every start with "THD engine init failed"; the kernel's lockdown names `lact`, so that tool ran there.
+  - READ evidence/physical/journal-scan-2026-12-15.md: it names the processor (an Intel Core Ultra); thermald ends at every start with "THD engine init failed"; the kernel's lockdown names `lact`, so that tool ran there.
   - A search of the base's package list for `lact` found nothing, so it was added on that PC.
   - READ evidence/physical/first-start-2026-12-10.md, line 3: the same processor, with Intel PTT.
-- **Why it matters:** thermald can be crossed off for this PC. LACT is a control tool for graphics cards that was not part of any reader's list. Whether it runs now, and whether it reads the card's sensors during a game, is not known.
-- **Proposed step:** Ask the line of work on the development PC whether LACT's service still runs, and stop it for one comparison run if the maintainer agrees.
+- **Why it matters:** thermald can be crossed off for this PC. LACT is a control tool for graphics cards that none of the eight parts of this record read. Whether it runs now, and whether it reads the card's sensors during a game, is not known.
+- **Proposed step:** Look on the development PC whether LACT's service still runs, and stop it for one comparison run if the maintainer agrees.
 
 ### Already right: KDE's brightness service does not poll the monitor
 
@@ -382,7 +385,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
   - READ ddcutil v3.0.2, src/dw/dw_main.c and dw_udev.c: the default resolves to the udev mode, which by its own comments waits in poll() on an event without a timeout. The 500 ms loop is not used then.
   - READ ddcutildisplay.cpp: the monitor is asked when it is set up and when the brightness changes.
 - **Why it matters:** Steady traffic to the monitor over the DisplayPort side channel would be a plausible cause of regular hitches on any card, so it is worth ruling out by the source.
-- **Proposed step:** None. The recorder can confirm it by counting i2c transfers during a scene.
+- **Proposed step:** None. The frame recorder can confirm it by counting i2c transfers during a scene.
 
 ## Not covered by the first reading
 
@@ -390,7 +393,7 @@ Of the 13 findings, 7 are confirmed (BG-01, 05, 07, 08, 09, 11, 13), 6 hold only
 - No source was found that says whether a command to Intel PTT stalls other cores; no web search was made for it.
 - How much KWin, Xwayland, Proton or games write to the journal: only a running PC shows that.
 - The size and duration of a real system or Flatpak update (download, unpacking): only the numbers of the project's earlier records of the fs-verity walk were read. The source of bootc and rpm-ostree was not read.
-- Not read closely: `cardwired`, `thermald`, `intel_lpmd` (its model files are mostly off; the development PC's processor model was not known for this reading), `input-remapper`, `ds-inhibit`, `dmemcg-booster`, ModemManager, `kunifiedpush`, KDE Connect, Akonadi, KDE's disk module `smart.so` and Valve's Steam itself (shader processing and downloads in the background).
+- Not read closely: `cardwired` (the second reader read 0.12.4: see above), `thermald`, `intel_lpmd` (its model files are mostly off; the first reading did not have the development PC's processor model, which the second reader found in the repository's records: see above), `input-remapper`, `ds-inhibit`, `dmemcg-booster`, ModemManager, `kunifiedpush`, KDE Connect, Akonadi, KDE's disk module `smart.so` and Valve's Steam itself (shader processing and downloads in the background).
 - `tgos-game-memory` under a memory shortage, and the kernel's cost of reading the counters of a large game's control group, were not measured.
 - The effect of the proposed update condition on `OnSuccess=`, `ExecStopPost=` and `ujust tgos-updates` was read in the manual only, not tried.
-- fstrim: whether btrfs already discards by itself on an installed TGOS was not settled, so whether the weekly trim is needed at all is open.
+- fstrim: whether btrfs already discards by itself on an installed TGOS was not settled, so whether the weekly trim is needed at all is open. The second reader answered a part of it: see the correction under BG-07.

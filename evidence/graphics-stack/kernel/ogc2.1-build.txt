@@ -1,0 +1,137 @@
+Kernel build 7.3.9-ogc2.1 of the Open Gaming Collective, as Universal Blue packages it for Bazzite: what it changes for the color
+pipeline of a Radeon card's planes (KERNEL-01, KI-720). Read on 2026-12-29 on a machine in the cloud. Nothing was started as a PC.
+
+== 1. The package
+Image ghcr.io/ublue-os/akmods:ogc-45-7.3.9-ogc2.1.fc45.x86_64
+  manifest sha256:fcd667dfeaf2662f88259b6c5eabf1e9cdb66e5cf76f18095cda3a7d36b76a64, made 2026-12-19T18:00:32Z
+  its one layer sha256:59d6ac1e651447e37cadbc056c619819158a4d015e791b697e8a007bbba076a0, 171730069 bytes; the digest of the fetched file was checked
+For comparison: ghcr.io/ublue-os/akmods:ogc-45-7.3.9-ogc1.1.fc45.x86_64, made 2026-12-18T02:17:57Z; its kernel is the one in Bazzite 45.20261228,
+and the config and driver file of 7.3.9-ogc1.1 below were taken from that unpacked base.
+SHA-256 of the two packages that were unpacked (lead and headers read by hand, payload zstd, cpio):
+  9d17b01e45da0af337e707b5be7001c580c00d8b1e5dbd68fa0b199354f9c34c  kernel-core-7.3.9-ogc2.1.fc45.x86_64.rpm
+  e1c9a10cb954f518eabde8ce733217b14379b5790ffa41024799b41540fb5430  kernel-modules-7.3.9-ogc2.1.fc45.x86_64.rpm
+
+== 2. The kernel's config: lib/modules/<version>/config
+7.3.9-ogc1.1: 7026:CONFIG_DRM_AMD_COLOR_STEAMDECK=y
+7.3.9-ogc2.1: 7026:# CONFIG_DRM_AMD_COLOR_STEAMDECK is not set
+Every line that differs between the two files (diff of the files):
+  3c3
+  < # Linux/x86 7.3.9-ogc1.1.fc45.x86_64 Kernel Configuration
+  ---
+  > # Linux/x86 7.3.9-ogc2.1.fc45.x86_64 Kernel Configuration
+  49c49
+  < CONFIG_BUILD_SALT="7.3.9-ogc1.1.fc45.x86_64"
+  ---
+  > CONFIG_BUILD_SALT="7.3.9-ogc2.1.fc45.x86_64"
+  7026c7026
+  < CONFIG_DRM_AMD_COLOR_STEAMDECK=y
+  ---
+  > # CONFIG_DRM_AMD_COLOR_STEAMDECK is not set
+
+== 3. The driver file: kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+How often each name occurs in the file (grep -c -a NAME):
+  name                                       7.3.9-ogc1.1   7.3.9-ogc2.1
+  AMD_PLANE_DEGAMMA_LUT                      1              0
+  AMD_PLANE_HDR_MULT                         1              0
+  AMD_PLANE_CTM                              1              0
+  AMD_PLANE_LUT3D                            1              0
+  AMD_CRTC_REGAMMA_TF                        1              0
+  dm_plane_init_colorops                     0              3
+  dm_crtc_init_colorops                      0              1
+  amdgpu_dm_initialize_default_pipeline      3              3
+The AMD_* names are the properties of gamescope's own interface; dm_plane_init_colorops() creates the planes' COLOR_PIPELINE property.
+
+== 4. The source: github.com/OpenGamingCollective/linux
+Tags: v7.3.9-ogc1 is 9a22016bbd of 2026-12-16, v7.3.9-ogc2 is 108021c9c8 of 2026-12-17; the branch ogc-7.3.y ended at the second tag when it was fetched.
+The switch is in the source of both tags (git grep -n CONFIG_DRM_AMD_COLOR_STEAMDECK v7.3.9-ogc2 -- drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_plane.c):
+  v7.3.9-ogc2:drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_plane.c:1928:#ifdef CONFIG_DRM_AMD_COLOR_STEAMDECK
+  v7.3.9-ogc2:drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_plane.c:2158:#ifdef CONFIG_DRM_AMD_COLOR_STEAMDECK
+  v7.3.9-ogc2:drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_plane.c:2280:#ifdef CONFIG_DRM_AMD_COLOR_STEAMDECK
+Its Kconfig entry has no default, so the build's config decides:
+  config DRM_AMD_COLOR_STEAMDECK
+  	bool "Enable color calibration features for Steam Deck"
+  	depends on DRM_AMD_DC
+  	help
+  	  Choose this option if you want to use AMDGPU features for broader
+  	  color management support on Steam Deck.
+The 48 commits of v7.3.9-ogc1..v7.3.9-ogc2 (git log --format='%h %s'):
+  108021c9c8 Merge branch 'features/intel-color-pipeline' into ogc-7.3.y
+  1d72d60ab7 [FROM-UPSTREAM] drm/amd/display: Set color_space to plane_infos
+  81fede08f3 [FROM-UPSTREAM] drm/amd/display: Check actual state during commit_tail
+  077e91d0b4 [MAINTAINED-EXTERNALLY] drm/i915/color: put the pipe degamma and gamma LUTs in the CRTC color pipeline
+  1ca77a3b30 [MAINTAINED-EXTERNALLY] drm/i915/color: expose the plane LUTs' entry at 1.0
+  0f576880fd [MAINTAINED-EXTERNALLY] drm/i915/color: load plane LUTs with indexed DSB writes
+  ef803e468a [MAINTAINED-EXTERNALLY] drm/i915/color: expose the pipe 3D LUT as a CRTC color pipeline
+  47e4f525ae [MAINTAINED-EXTERNALLY] drm/i915/display: track which pipes have a 3D LUT in runtime info
+  60db2c7645 [MAINTAINED-EXTERNALLY] drm/colorop: add a CRTC variant of the 3D LUT colorop helper
+  1e92e3ac3e [FROM-ML] drm/i915/color: Disable 3D LUT when its plane is disabled
+  4d242253ed [FROM-ML] drm/i915/color: Don't skip 3D LUT programming on a stale READY bit
+  fd79513375 [FROM-ML] drm/i915/color: Program the 3D LUT on the plane's own pipe with joiner
+  040770a199 [FROM-ML] drm/i915/color: load the 3D LUT in the order the hardware indexes it
+  d014e33275 [FROM-ML] drm/i915/color: only let the owning plane program the 3D LUT
+  019711b951 [FROM-ML] drm/amd/display: add support to post-blend 1D-LUT colorop
+  8d0a85e342 [FROM-ML] drm/amd/display: add support to post-blend 1D-Curve colorop
+  365b5d2cd6 [FROM-ML] drm/amd/display: enable post-blend CTM colorop
+  e3885ab06c [FROM-ML] drm/amd/display: move CRTC CTM color mgmt prop to check helper
+  b567ffc55d [FROM-ML] drm/drm_ioctl: guard DRM_CLIENT_CAP_CRTC_COLOR_PIPELINE
+  990342328c [FROM-ML] drm/atomic: set hidden CRTC color mgmt model to default values
+  4a28a3e564 [FROM-ML] drm/drm_mode_object: hide deprecated CRTC color mgmt props if colorop is set
+  fadb25c429 [FROM-ML] drm/colorop: distinguish whether a colorop belongs to a plane or a CRTC
+  7580ac8605 [FROM-ML] drm/colorop: Introduce colorop helpers for crtc
+  6e4466dcb3 [FROM-ML] drm/colorop: Factor out common paths from colorops helpers
+  412b4dd063 [FROM-ML] drm/atomic: Print the color pipeline as part of the CRTC state print
+  af07022150 [FROM-ML] drm: Introduce DRM_CLIENT_CAP_CRTC_COLOR_PIPELINE
+  700ed273ed [FROM-ML] drm/atomic: track individual CRTC colorop updates
+  59b556bef6 [FROM-ML] drm/crtc: Add COLOR_PIPELINE property
+  aa694aa97c [FROM-ML] drm: Factor out common color_pipeline property initialization code
+  74b85257d6 [FROM-ML] drm/atomic: duplicate CRTC colorop states
+  2fc2ee547c [FROM-ML] drm/colorop: Allow parenting colorop to CRTC
+  c0e5dd7fcc [FROM-ML] drm/crtc: Add color pipeline to CRTC state
+  a328fec3c9 [FROM-UPSTREAM] drm/amd/display: enable shaper when programming 3DLUT
+  f68beedfab [FROM-UPSTREAM] drm/i915/color: Add YUV buffer support on HDR planes
+  b5a101cd56 [FROM-UPSTREAM] drm/i915/color: Add color pipeline support for SDR planes
+  4cca04b928 [FROM-UPSTREAM] drm/i915/color: Program Plane Post CSC registers for SDR planes
+  860a37da7d [FROM-UPSTREAM] drm/i915/color: Extract HDR post-CSC LUT programming to helper function
+  86be2c293e [FROM-UPSTREAM] drm/i915/color: Add support for 1D LUT in SDR planes
+  0be101bc9a [FROM-UPSTREAM] drm/i915/display: Program CSC on SDR planes based on Fixed Matrix Colorop
+  796266abbd [FROM-UPSTREAM] drm/i915/display: simplify glk_plane_color_ctl_input_csc
+  a61071fed0 [FROM-UPSTREAM] drm/i915/display: extract glk_plane_color_ctl_input_csc helper
+  b974886034 [FROM-UPSTREAM] drm/i915/color: Add CSC on SDR plane color pipeline
+  a5480072d0 [FROM-UPSTREAM] drm/amd/display: Use GAMCOR for first TF if YUV conversion is needed
+  70c0cd8d27 [FROM-UPSTREAM] drm/amd/display: Implement fixed matrix colorop color space mapping
+  cb01ccda7e [FROM-UPSTREAM] drm/amd/display: Add fixed matrix colorop to color pipeline
+  ac459ed830 [FROM-UPSTREAM] drm/vkms: Add atomic check and matrix handling for fixed matrix colorop
+  e947f284ab [FROM-UPSTREAM] drm/vkms: Add fixed matrix colorop to color pipeline
+  6debf50303 [FROM-UPSTREAM] drm/colorop: Add DRM_COLOROP_FIXED_MATRIX
+Two repairs of the color pipeline that upstream has and this tag lacks, searched by subject in v7.3.9..v7.3.9-ogc2 (0 matches each):
+  e740f5dd45 drm/atomic: reject colorop property changes in async flips (first in v7.3.10)
+  20331505df drm/amd/display: pull colorops into state when recreating a plane (first in v7.4-rc1)
+
+== 5. KWin: invent.kde.org/plasma/kwin
+v6.8.4 src/backends/drm/drm_gpu.cpp:207:        m_colorPipelineSupported = s_colorPipelineEnv.value_or(false) && drmSetClientCap(m_fd, DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE, 1) == 0;
+master (24f303f3f9 of 2026-12-28) src/backends/drm/drm_gpu.cpp:203:        m_colorPipelineSupported = s_colorPipelineEnv.value_or(true) && drmSetClientCap(m_fd, DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE, 1) == 0;
+Plasma/6.8 (55dbbabe12 of 2026-12-23): the same line as v6.8.4
+86a66f6d52 2026-03-20 backends/drm: add an environment variable to control use of drm color pipeline
+    Drm color pipelines are still enabled by default, but can be disabled with
+    KWIN_DRM_USE_COLOR_PIPELINE=0 for debugging purposes or to work around bugs.
+9ca199df4d 2026-07-21 compositor: offload a single fullscreen layer's trailing encode to the output post-blend pipeline
+    When a single fullscreen layer is directly scanned out, its color pipeline
+    often ends in the encode to the panel (the OETF / inverse transfer function).
+    Plane gamma LUTs are frequently too coarse to represent that encoding, which
+    caused the whole plane color pipeline to be rejected and the frame to fall back
+    to shader composition.
+    Rather than splitting the plane pipeline inside the DRM backend, drive the
+    offload from the compositor. When a single layer covers the whole output,
+    Compositor::setupLayers re-targets that layer at a normalized-linear
+01222b41cb 2026-10-08 backends/drm: disable color pipelines for 6.8
+    There's some remaining issues, some of which seem to be on the driver side.
+    Until they're figured out, efficiency is less important than visible color
+    problems in games and videos.
+    CCBUG: 525839
+01222b41cb is in v6.8.1 and later tags of 6.8 and not on master. No tag or branch names a request to the kernel for CRTC color pipelines (git grep CRTC_COLOR_PIPELINE: no match in v6.8.4 or master).
+
+== 6. KDE bug 525839, as its page read on 2026-12-29
+"Weird Colors in Multiple Games With Direct Scanout": CONFIRMED and open, reported against 6.7.90 on 2026-09-16, eleven reports marked as its duplicates.
+The reporter's monitor has no HDR. Colors are wrong with direct scanout and no pointer in sight, and right without direct scanout or with the pointer in sight.
+KWin's developer in comment 9 (2026-10-05) calls it a regression from merge request 9640 and writes: "it looks like the LUTs in a lot of hardware have a lot
+less resolution than I expected". Comment 11 names commit 01222b41cb. The merge request was not opened; 9ca199df4d above fits it by day and content.

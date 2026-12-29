@@ -2,9 +2,11 @@
 
 Part of the [record of the graphics path](README.md), which says how this was read and checked. Nothing here was measured on a graphics card unless a line says so.
 
+**The base.** This was read on 2026-12-28 against Bazzite 45.20261221 (with Mesa 26.3.2), the base of `dev` at that time; "the base" in this file is that one. With [E-1105](../fixes/base-45.20261228/README.md) `dev` moves to Bazzite 45.20261228. Among the packages read for the graphics path, the two bases differ only in Mesa (26.3.3, twelve packages for x86_64 and i686) and cardwire (0.12.5). The kernel of the Open Gaming Collective (OGC), 7.3.9-ogc1.1, with its configuration and modules, KWin 6.8.4-3, Xwayland 26.0.99.903, gamescope 3.17.2 and `linux-firmware` 20261124 are the same, so what this file says about the kernel and the firmware holds for both bases. [docs/graphics-stack.md](../../docs/graphics-stack.md) has the versions that `dev` ships now.
+
 ## Summary of the first reading
 
-TGOS ships the OGC kernel 7.3.9-ogc1.1 unchanged, so a kernel repair reaches it only through a newer base or through OGC. All results come from reading source, plus checks of the shipped `amdgpu.ko` and firmware files; nothing was measured on hardware. The clearest defect is a build switch, `CONFIG_DRM_AMD_COLOR_STEAMDECK=y`, which removes the plane color pipeline from every Radeon. With it, `KWIN_DRM_USE_COLOR_PIPELINE=1` does nothing on the RX 9070 XT, and the planned measurement for KDE bug 527628 would show no change there. The best candidate for stutter with Adaptive Sync both on and off is a missing 7.4 repair, d07fc866c5: 7.3.9 rewrites the variable-refresh registers at every refresh, on DCN 4.0.1 possibly as a blocking firmware command under the lock that page flips need. The size of that cost is unknown, and `amdgpu.dcdebugmask=0x20000` gives a one-restart diagnostic for it. Other missing pieces are 7.4's flip and FAMS2 changes, DMCUB firmware 0.1.86.0, a rewritten VRAM allocator, and a 7.3.10 cursor repair that needs two displays. OGC adds no graphics scheduler, dmem or VRAM-overcommit patches; it does force SubVP off and changes flip throttling for every Radeon. The protected kernel parameters do not touch VRAM or page flips; `iommu.strict=1` adds work when system-memory graphics buffers are freed, and that was never measured on a graphics card. The kernel config and the amdgpu module defaults contain nothing else known to be wrong for this card.
+TGOS ships the OGC kernel 7.3.9-ogc1.1 unchanged, so a kernel repair reaches it only through a newer base or through OGC. All results come from reading source, plus checks of the shipped `amdgpu.ko` and firmware files; nothing was measured on hardware. The clearest defect is a build switch, `CONFIG_DRM_AMD_COLOR_STEAMDECK=y`, which removes the plane color pipeline from every Radeon. With it, `KWIN_DRM_USE_COLOR_PIPELINE=1` does nothing on the RX 9070 XT, and a measurement of KDE bug 527628 with that variable would show no change there. The best candidate for the stutter reported from the development PC with Adaptive Sync both on and off is a missing 7.4 repair, d07fc866c5: 7.3.9 rewrites the variable-refresh registers at every refresh, on DCN 4.0.1 possibly as a blocking firmware command under the lock that page flips need. The size of that cost is unknown, and `amdgpu.dcdebugmask=0x20000` gives a one-restart diagnostic for it. Other missing pieces are 7.4's flip and FAMS2 changes, DMCUB firmware 0.1.86.0, a rewritten VRAM allocator, and a 7.3.10 cursor repair that needs two displays. OGC adds no graphics scheduler, dmem or VRAM-overcommit patches; it does force SubVP off and changes flip throttling for every Radeon. The protected kernel parameters do not touch VRAM or page flips; `iommu.strict=1` adds work when system-memory graphics buffers are freed, and that was never measured on a graphics card. The kernel config and the amdgpu module defaults contain nothing else known to be wrong for this card.
 
 ## Summary of the second reading
 
@@ -16,7 +18,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 - **KERNEL-09:** it misses that this kernel leaves Intel DMA translation off by default. The protected start turns on translation itself, not only strict mode. The protection stays; the measurement plan must say what it compares.
 - **KERNEL-05:** the merge scan runs only after a normal allocation has failed.
 - **Most important missed point:** when the plane setup changes, amdgpu's atomic check waits for the previous flip and recalculates bandwidth, also for KWin's test commits. That fits single late frames when a game switches between scanout and composition. It is inferred, and trace points for it already exist.
-- **No action needed:** a FreeSync fault with HDR under KWin that resembles the reported problem is already repaired in 7.3.9.
+- **No action needed:** a FreeSync fault with HDR under KWin that resembles the uneven frames reported from the development PC is already repaired in 7.3.9.
 
 **Limits:** We checked the i915 and OGC IOMMU statements mostly by search and commit subject. We did not search for newer Fedora or Bazzite kernel builds.
 
@@ -28,7 +30,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 - **What TGOS ships:** `CONFIG_DRM_AMD_COLOR_STEAMDECK=y` in the base's /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/config line 7026. amdgpu then offers only the AMD private plane properties.
 - **Sources:**
   - READ v7.3.9-ogc1 drivers/gpu/drm/amd/display/amdgpu_dm/amdgpu_dm_plane.c:2280: with the option, `dm_atomic_plane_attach_color_mgmt_properties()` runs instead of `dm_plane_init_colorops()`; the option comes from OGC commit 7fac29a264, titled a HACK
-  - READ shipped amdgpu.ko (byte search run in the container): `AMD_PLANE_CTM` and `AMD_PLANE_LUT3D` are present, `drm_plane_create_color_pipeline_property` and `dm_plane_init_colorops` are absent
+  - READ shipped amdgpu.ko (byte search run in the container; reported, not recorded: its output was not kept. A second search on 2026-12-29 is kept, [section 3](kernel/ogc2.1-build.txt): it counts the `AMD_PLANE_*` names and `dm_plane_init_colorops`, not the other name): `AMD_PLANE_CTM` and `AMD_PLANE_LUT3D` are present, `drm_plane_create_color_pipeline_property` and `dm_plane_init_colorops` are absent
   - READ v7.3.9-ogc1 drivers/gpu/drm/drm_ioctl.c:376-394: `DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE` returns -EOPNOTSUPP when no plane has a pipeline
   - READ KWin v6.8.4 src/backends/drm/drm_gpu.cpp:207: color pipeline support needs the environment variable and success of that call
   - READ KWin v6.8.4 drm_egl_layer.cpp `earlyScanoutChecks()`: a surface that needs a color conversion is refused for scanout when no plane pipeline matches; KWin has no `AMD_PLANE_*` use
@@ -37,15 +39,20 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 - **Upstream:** Upstream 7.3.9 creates the pipeline on amdgpu unless `AMD_PRIVATE_COLOR` is defined. v7.3.9-ogc2 keeps the switch (amdgpu_dm_plane.c:2280, amdgpu_dm_crtc.c:852). Repairs to have with it: e740f5dd45 (7.3.10), and f6c58e4ae8 Fixed Matrix, 45e781c8b0 DCN 4 shaper and 20331505df (all 7.4). ogc2 has the Fixed Matrix and shaper ones.
 - **Applies to:** All Radeon cards, in KWin sessions with HDR on. Applies to the development PC (RX 9070 XT, HDR on). Monitors on Intel graphics are not affected, because i915 creates the property.
 - **Expected effect:** Makes direct scanout of SDR games on an HDR desktop possible, which removes one composition pass per frame. It is a precondition only: KWin leaves the feature off by default, and other scanout conditions remain. The gain is unknown.
-- **Proposed step:** Draft a report for OGC: expose both interfaces, or choose at run time, so that KWin gets the pipeline and gamescope keeps its color management. With ogc1 alone, simply turning the option off would remove gamescope's color management, because its pipeline has no Fixed Matrix. Only the maintainer files the report. Tell the HDR work now that the environment variable cannot act on this kernel.
-- **Measurement:** PC with a graphics card: `drm_info` shows whether planes have `COLOR_PIPELINE` (read-only, no restart). After a kernel with the pipeline: compare HDR on, variable on and off, with `bench/gameperf.py` and KWin's scanout state; needs a restart for the kernel and a KWin restart per setting.
+- **Proposed step:** Draft a report for OGC: expose both interfaces, or choose at run time, so that KWin gets the pipeline and gamescope keeps its color management. With ogc1 alone, simply turning the option off would remove gamescope's color management, because its pipeline has no Fixed Matrix. Only the maintainer files the report. Say now, wherever scanout with HDR on is measured (KWIN-04 in [kwin.md](kwin.md)), that the environment variable cannot act on this kernel.
+- **Measurement:** PC with a graphics card: `drm_info` shows whether planes have `COLOR_PIPELINE` (read-only, no restart). After a kernel with the pipeline: compare, with HDR on, the environment variable on and off, with `bench/gameperf.py` and KWin's scanout state; needs a restart for the kernel and a KWin restart per setting.
 - **Security:** none
 - **Correction by the second reader:** The finding holds. Three conditions are missing. KWin also refuses scanout when the output needs a shadow buffer, and it refuses a non-identity pipeline when the color setting is "prefer accuracy". In the kernel, a changed plane color state is a full update (`should_reset_plane()`), and amdgpu refuses a tearing flip for a full update. So a working pipeline helps synchronized flips first.
+- **Added on 2026-12-29, after both readings** ([what was read](kernel/ogc2.1-build.txt)): three statements above are out of date or too narrow.
+  - "v7.3.9-ogc2 keeps the switch" is true of the source only. The build of that tag that Universal Blue packages, 7.3.9-ogc2.1, has `# CONFIG_DRM_AMD_COLOR_STEAMDECK is not set`; it is the only line in which its configuration differs from 7.3.9-ogc1.1's besides the build's name. Its `amdgpu.ko` holds `dm_plane_init_colorops` and none of the `AMD_PLANE_*` names, the reverse of 7.3.9-ogc1.1's. So the Open Gaming Collective has done what the proposed step wanted to ask for, and no report is drafted anymore. That build is in Bazzite's `testing` only.
+  - The 48 commits between the two tags are all about color. They bring the Fixed Matrix operation, so gamescope of the collective can use the planes' pipeline too, and from the mailing list a color pipeline after blending (`DRM_CLIENT_CAP_CRTC_COLOR_PIPELINE`), which KWin does not ask for. Two upstream repairs of the planes' pipeline are not in `v7.3.9-ogc2`: `e740f5dd45` (7.3.10) and `20331505df` (7.4).
+  - The title says that KWin "cannot use it" because of the kernel. KWin 6.8 does not use it on any card unless `KWIN_DRM_USE_COLOR_PIPELINE=1` is set: KDE switched color pipelines off for the 6.8 series in `01222b41cb` because of wrong colors with direct scanout (KDE bug 525839, confirmed and open: KWin's developer writes that the tables of much hardware have less resolution than expected). KWin's main branch has them on. See KWIN-04 in [kwin.md](kwin.md).
+  - What a kernel with the pipeline would let a PC show, in this order: the planes' `COLOR_PIPELINE` property (read only); with the variable and a new sign-in, the planes' state in `/sys/kernel/debug/dri/*/state`; a gradient judged by eye with and without a pointer in sight, because bug 525839 shows only without one; then frames. A VM with `vkms` (built as a module in both builds) can show KWin's path and its arithmetic, not a card's tables. Nothing of this was run.
 - **The second reader on the step:** Sound and safe. A report that asks for both interfaces, or a choice at run time, is right; only the maintainer files it. The check with `drm_info` changes nothing. `drm_info` must set the plane color pipeline capability to see the property; otherwise the refused capability call is the proof.
 - **What the second reader opened:**
   - Base config line 7026: `CONFIG_DRM_AMD_COLOR_STEAMDECK=y`
   - `amdgpu_dm_plane.c` in v7.3.9-ogc1: `#ifdef` attaches the AMD private properties, `#else` calls `dm_plane_init_colorops()`; commit 7fac29a264 is in ogc1 and ogc2
-  - String search in the shipped `amdgpu.ko`, run here: `AMD_PLANE_CTM` and `AMD_PLANE_LUT3D` present, `drm_plane_create_color_pipeline_property` and `dm_plane_init_colorops` absent
+  - String search in the shipped `amdgpu.ko`, run in the container (reported, not recorded: its output was not kept): `AMD_PLANE_CTM` and `AMD_PLANE_LUT3D` present, `drm_plane_create_color_pipeline_property` and `dm_plane_init_colorops` absent
   - `drm_ioctl.c`: -EOPNOTSUPP when no plane has a pipeline
   - KWin v6.8.4 `drm_gpu.cpp` (environment variable AND that call) and `earlyScanoutChecks()`
   - gamescope-ogc f981a8c `DRMBackend.cpp`: falls back to the private properties without a Fixed Matrix
@@ -61,9 +68,9 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
   - READ v7.3.9-ogc1 amdgpu_dm_irq.c `dm_handle_vmin_vmax_update()`: the worker holds `dm.dc_lock`, which page-flip commits also take
   - READ v7.3.9-ogc1 dcn401_optc.c:309-366 and dc_dmub_srv.c:1926-1948: on DCN 4.0.1 the write goes through a waiting DMUB command when the firmware's FAMS version matches and `fams2_config.enable` is set (default true in dcn401_resource.c)
   - INFERRED: at 240 Hz that is up to 240 blocking commands a second, able to delay a flip that waits for the lock
-- **Upstream:** First in 7.4-rc1. Not in 7.3.10, 7.3.11 or v7.3.9-ogc2, and it carries no stable tag. It applies cleanly to v7.3.9-ogc1 (checked with a temporary index).
+- **Upstream:** First in 7.4-rc1. Not in 7.3.10, 7.3.11 or v7.3.9-ogc2, and it carries no stable tag. It applies cleanly to v7.3.9-ogc1 (checked with `git apply --cached --check` in a temporary index; reported, not recorded: its output was not kept, and the same holds wherever this file says that a commit applies or does not apply).
 - **Applies to:** DCN 4.0.1 cards (RX 9070 series) on a monitor that supports variable refresh, with Adaptive Sync on or off. Applies to the development PC. Not verified there: that its firmware reports the matching FAMS version.
-- **Expected effect:** Fewer late flips and less time under the display lock. It fits stutter in nearly all games with Adaptive Sync on and off, but the cause is not shown and the size is unknown.
+- **Expected effect:** Fewer late flips and less time under the display lock. It fits the stutter reported from the development PC (in nearly all games, with Adaptive Sync on and off; reported, not recorded), but the cause is not shown and the size is unknown.
 - **Proposed step:** First run the diagnostic with `amdgpu.dcdebugmask=0x20000`, which turns FAMS2 off. If it helps, draft a request to OGC to carry d07fc866c5; otherwise wait for a 7.4 base. Do not ship the parameter as a default: it may keep the memory clock high.
 - **Measurement:** PC with a graphics card: A/B with and without `amdgpu.dcdebugmask=0x20000`, one restart per side, `bench/gameperf.py` with repeated runs, Adaptive Sync on and off; record memory clock and power. Tracing the duration of `dm_handle_vmin_vmax_update` would show the cost directly. The cloud container and a VM have no DCN hardware.
 - **Security:** none for the kernel repair. The diagnostic parameter is not a protected one; it is a test setting only.
@@ -106,7 +113,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 - **What TGOS ships:** `dcn_4_0_1_dmcub.bin.xz` from package `amd-gpu-firmware 20261124-1.fc45`; its content is identical to linux-firmware tag 20261124.
 - **Sources:**
   - READ linux-firmware commit 8d6d62ac (2026-11-27): DCN401 DMCUB 0.1.86.0, "Do not optimize immediate flip time"
-  - READ sha256 comparison run in the container: the base's DCN401 file equals tag 20261124 and differs from the current head
+  - READ sha256 comparison run in the container (reported, not recorded: the sums were not kept): the base's DCN401 file equals tag 20261124 and differs from the current head
   - READ same comparison: gc_12_0_1, sdma_7_0_1, smu_14_0_3 and gc_12_0_0_uni_mes are identical in base, tag and head
 - **Upstream:** In linux-firmware tag 20261224. No other RX 9000 firmware changed since 20261124.
 - **Applies to:** RX 9070 series. Applies to the development PC; INFERRED that only tearing (immediate) flips are affected.
@@ -118,7 +125,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 - **What the second reader opened:**
   - linux-firmware 8d6d62ac: DCN401 DMCUB 0.1.86.0, "Do not optimize immediate flip time"
   - `git log 20261124..20261224 -- amdgpu`: three commits, all DMCUB
-  - sha256 run here for 12 files (DMCUB, SMU, PSP, GC, SDMA, VCN): base equals tag 20261124 for all; only `dcn_4_0_1_dmcub` differs in 20261224
+  - sha256 run in the container for 12 files (DMCUB, SMU, PSP, GC, SDMA, VCN; reported, not recorded: the sums were not kept): base equals tag 20261124 for all; only `dcn_4_0_1_dmcub` differs in 20261224
 
 ### KERNEL-05: The VRAM allocator can stall while it merges fragmented memory
 
@@ -148,7 +155,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
   - READ commit ccc59de77a (upstream 7b7139e470), "Disallow idle on cursor update during ISM hysteresis": reported on an RX 9070 XT under Xorg, up to four waiting DMUB commands per cursor update under the display lock, 9172 of 12675 cursor updates affected
   - READ the same commit: the case needs another display controller that is static
 - **Upstream:** In 7.3.10 (stable). Not in v7.3.9-ogc2. Applies cleanly to ogc1.
-- **Applies to:** DCN 4.0.1 with two or more displays on the card. Does not apply to the development PC as described, with one monitor; it would with a second one.
+- **Applies to:** DCN 4.0.1 with two or more displays on the card. Does not apply to the development PC while it has one monitor; it would with a second one.
 - **Expected effect:** Removes hitches while the mouse moves on multi-monitor RX 9000 PCs. The effect on such PCs is likely clear; none with one monitor.
 - **Proposed step:** Take a base with 7.3.10 or later, or an OGC build that merges it.
 - **Measurement:** PC with an RX 9000 card and two monitors, one static: move the mouse in a game, compare `bench/gameperf.py` before and after; restart for the kernel.
@@ -218,7 +225,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 - **Proposed step:** Keep the parameter. Measure the cost once, so that it can be stated.
 - **Measurement:** PC with a graphics card: `bench/gameperf.py` on a streaming-heavy game, protected start against the General entry, one restart per side. The two entries differ in more than this one parameter, so also trace the time in `__iommu_dma_unmap`; needs root.
 - **Security:** Touches a protected parameter only as the thing measured. No change to it is proposed; it protects against DMA from devices.
-- **Correction by the second reader:** The finding looks only at strict mode and misses the larger difference on Intel PCs. This kernel leaves Intel's DMA translation off by default, so the General entry normally gives the Radeon no translation, while the protected start turns it on through `intel_iommu=on`. Every access of the card to system memory is then translated, not only the freeing of buffers. The project's own VM result points the same way: strict invalidation was not the cause of the slower input and output there, translation was. That result is specific to a virtual IOMMU and says nothing about the size on this PC.
+- **Correction by the second reader:** The finding looks only at strict mode and misses the larger difference on Intel PCs. This kernel leaves Intel's DMA translation off by default, so the General entry normally gives the Radeon no translation, while the protected start turns it on through `intel_iommu=on`. Every access of the card to system memory is then translated, not only the freeing of buffers. The project's own VM result points the same way: strict invalidation was not the cause of the slower input and output there, translation was. That result is specific to a virtual IOMMU and says nothing about the size on the development PC.
 - **The second reader on the step:** Keeping the parameters is right. Protected against General measures translation, strict mode and all other parameters together, so report it as the cost of the whole protected start. The trace of `__iommu_dma_unmap` isolates the unmap part without touching a protected parameter. Do not add a weakened entry on the development PC; that belongs in the lab.
 - **What the second reader opened:**
   - `ttm_pool.c`: `dma_map_page()` per chunk, `dma_unmap_page()` when freed to the pool
@@ -316,7 +323,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
   - READ the base's /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/config
   - READ v7.3.9-ogc1 drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c for the defaults
   - READ base usr/lib/modprobe.d, etc/modprobe.d and kargs.d, and the TGOS image files: no amdgpu, i915 or drm option is set
-  - READ v7.3.9-ogc1 `amdgpu_device_aspm_support_quirk`: Alder, Raptor and Tiger Lake are listed, Arrow Lake is not, so link power saving follows the BIOS on the Z890 board
+  - READ v7.3.9-ogc1 `amdgpu_device_aspm_support_quirk`: Alder, Raptor and Tiger Lake are listed, Arrow Lake is not, so link power saving follows the BIOS there
 - **Upstream:** No later change of a default for Navi 48 was found.
 - **Applies to:** All TGOS PCs. Applies to the development PC.
 - **Expected effect:** None; no change is proposed. PCIe link power saving on Arrow Lake is an open question, not a known fault.
@@ -334,7 +341,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 ### KERNEL-15: Several high-refresh and Navi 48 repairs are already in the shipped kernel
 
 - **Kind:** already right. **Proposed:** nothing to do. **Certainty of the first reader:** medium. **Second reading: confirmed.**
-- **What TGOS ships:** 7.3.9-ogc1 contains the repairs listed under evidence.
+- **What TGOS ships:** 7.3.9-ogc1 contains the repairs listed under Sources.
 - **Sources:**
   - READ v7.3.9-ogc1 history: 63e19ef3dd "Atomize IRQ register read/modify/write ops" (vertical interrupt timeouts at high refresh rates)
   - READ v7.3.9-ogc1 history: 2ac2fe765e "fix MALL hysteresis timer underflow at high refresh rates", 2e54a92e01 (no self-refresh on tearing flips), eaeac1498b (SDMA workaround for DCC corruption)
@@ -365,7 +372,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
   - READ KWin v6.8.4 `drm_output.cpp`: `testPresentation()` sends a test commit while a frame is prepared; the comment in `recommendsOverlayUse()` says amdgpu "on some hardware has really slow atomic tests when overlays are involved", and release versions leave overlays off
   - READ v7.4: the same wait is still there
 - **Why it matters:** INFERRED: whenever a game switches between direct scanout and composition, or a plane changes, KWin can stall until the previous flip is done, plus the bandwidth calculation. This gives single late frames rather than a steady cost, with Adaptive Sync on and off. In steady play with an unchanged setup it does not happen.
-- **Proposed step:** Measure first. The frame recorder should capture `amdgpu_dm_atomic_check_begin` and `amdgpu_dm_atomic_check_finish`, and KWin's switches between scanout and composition, and match long checks with hitches. This needs a PC with a graphics card and root, no restart. Keep overlays off (`KWIN_USE_OVERLAYS` unset).
+- **Proposed step:** Measure first. A frame recorder (`bench/screenpace.py`, not in `dev` yet) should capture `amdgpu_dm_atomic_check_begin` and `amdgpu_dm_atomic_check_finish`, and KWin's switches between scanout and composition, and match long checks with hitches. This needs a PC with a graphics card and root, no restart. Keep overlays off (`KWIN_USE_OVERLAYS` unset).
 
 ### The protected start turns Intel DMA translation on; the General entry normally runs without it
 
@@ -394,7 +401,7 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
   - READ f9dc167b0f (v7.3.9): vertical interrupt reference only on active displays
   - READ 9b4315d340 (v7.3.5 and later): HDR flag in the FreeSync packet on DisplayPort
   - READ KWin 8c5bd6e6c5 (in v6.8.2 and later): post-blend offloading off without color pipelines
-- **Why it matters:** The first one describes uneven frames with HDR and Adaptive Sync under KWin, close to the reported problem. It is repaired on both sides in what we ship, so it is not the cause.
+- **Why it matters:** The first one describes uneven frames with HDR and Adaptive Sync under KWin, close to what was reported from the development PC. It is repaired on both sides in what we ship, so it is not the cause.
 - **Proposed step:** None. Record it, so that nobody searches for it again. Check de5818e8a0's upstream twin when moving to a 7.4 base; v7.4 has it.
 
 ## Not covered by the first reading
@@ -402,8 +409,8 @@ We checked all 15 findings in the kernel, KWin, gamescope and firmware sources a
 - No run on hardware: every effect is read or inferred, none is measured.
 - Whether the DCN 4.0.1 firmware reports the FAMS version that turns on the blocking command of KERNEL-02, and which memory-clock switching method 4K at 240 Hz uses.
 - Whether the monitor of the development PC runs with DSC.
-- The drm/amd issue pages, because web pages of gitlab.freedesktop.org were off limits; only commit texts were used.
+- The drm/amd issue pages: trackers on gitlab.freedesktop.org were not opened ([why](../../docs/upstream/README.md#what-each-project-says-about-ai)); only commit texts were used.
 - i915 and xe repairs were only skimmed by commit subject, as were SMU 14 power management and 7.4's cleanup commits.
 - Whether Fedora, Bazzite or OGC already publish a build with newer firmware or a kernel after ogc2. The head of OGC's 7.3 branch, as fetched, was ogc2.
 - The OGC feature branches for scheduler, dmem and sparse binding were read by commit subject only.
-- The remaining smaller missing repairs (for example 6ebbd1d979, fb1b272dbf, 1da69d79fd, 78cdd96ab4 and the MST DSC repairs of 7.3.11) are in the notes file, not ranked here.
+- The remaining smaller missing repairs were only listed by commit, not ranked and not read a second time: 6ebbd1d979 (in 7.3.11, "Stop drm_crtc_wait_one_vblank() when vblank is turned off"), fb1b272dbf (7.4, "Fall back to overlay cursor on dcn4x when top plane doesn't fill CRTC"), 1da69d79fd (7.3.10, "allow dispatch tunneling on GFX12"), 78cdd96ab4 (7.4, "place VRAM-capable dma-buf imports in the PREEMPT domain"), 385373fb37 and 3d0b5a60e4 (both 7.3.10), the i915 repairs 99522306c7 and 0150ae414a (both 7.3.10), and the MST DSC repairs of 7.3.11 (470c7ff149, 6fd40ed331 and 64530ae527).

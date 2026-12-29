@@ -1,0 +1,47 @@
+date 23:41:45; loaded: as 29 "shakecursor" "outputlocator" "colorpicker" "zoom" "screenedge" "login" "sessionquit" "logout" "slidingpopups" "slidingnotifications" "windowaperture" "slide" "dimscreen" "fadingpopups" "frozenapp" "scale" "squash" "maximize" "fullscreen" "dialogparent" "windowview" "tileseditor" "overview" "highlightwindow" "blendchanges" "startupfeedback" "systembell" "screentransform" "kscreen"
+plasma look: com.valve.vapor.desktop
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+1 desktop at rest: 60 s, KWin pictures 0, kwin cpu 20 ms, plasmashell cpu 60 ms, plasmashell wakeups 119, kwin wakeups -18; active effects at the end: as 0
+-- a still full-screen window is open
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+as 0
+held back: b true
+2 still full-screen window in front, nothing else: 60 s, KWin pictures 0, kwin cpu 00 ms, plasmashell cpu 70 ms, plasmashell wakeups 116, kwin wakeups 15; active effects at the end: as 0
+as 0
+as 1 "slidingnotifications"
+as 0
+as 0
+-- urgent notice over it
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,946,356,89|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+3 urgent notice stands over the still window: 2 s, KWin pictures 0, kwin cpu 00 ms, plasmashell cpu 10 ms, plasmashell wakeups 7, kwin wakeups 0; active effects at the end: as 0
+3b it goes, and the seconds after: 10 s, KWin pictures 0, kwin cpu 00 ms, plasmashell cpu 10 ms, plasmashell wakeups 15, kwin wakeups 0; active effects at the end: as 0
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,946,356,89|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+-- ordinary notice while the window is full screen:
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,946,356,89|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+-- volume message:
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,946,356,89|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=8|geo=804,665,312,48|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+as 0
+-- 5 s later:
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,946,356,89|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+as 0
+4 a small window that draws 30 pictures/s, seen: 10 s, KWin pictures 408, kwin cpu 670 ms, plasmashell cpu 260 ms, plasmashell wakeups 3413, kwin wakeups 8936; active effects at the end: as 0
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=2|geo=800,397,320,240|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,921,356,89|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+5 the same small window, completely covered by a still full-screen window: 10 s, KWin pictures 307, kwin cpu 200 ms, plasmashell cpu 30 ms, plasmashell wakeups 89, kwin wakeups 4360; active effects at the end: as 0
+as 0

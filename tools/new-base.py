@@ -7,7 +7,7 @@ VERSION is the TGOS version that is to stand on it, for example 0.9.0. The step 
 the same Bazzite with the same kernel, or are not newer than the pinned ones. Then it changes this checkout:
 
     lab/bases.sh                          the two digests
-    data/reference/boot-files.json        kernel and initramfs of both images (tools/bootfiles.py); without it the build stops
+    data/reference/boot-files.json        kernel and initramfs of both images, when the list does not hold that kernel yet (tools/bootfiles.py, D-571); without the kernel the build stops
     data/reference/kernel-modules.json    the kernel's modules (tools/kernelmodules.py)
     tests/fixtures/kernel/                two of the three tables of a kernel that is new here (evidence/fixes/real-pc/kernel/tables.py)
     data/reference/kernel-fixes.json      the published repairs that the kernels lack, with --records (tools/kernel-fixes.py)
@@ -157,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
             for other in shared:
                 print(f"{name}.json: {a.version} no longer stands in the entry of {other}, which other versions have too. Look whether the earlier base brought something into it that they do not have")
         for variant, (_, image) in IMAGES.items():
-            run(sys.executable, "-I", REPO / "tools/bootfiles.py", "add", "--image", image, "--release", a.version, "--base", references[variant], "--registry", references[variant])
+            run(sys.executable, "-I", REPO / "tools/bootfiles.py", "add", "--image", image, "--release", a.version, "--base", references[variant], "--registry", references[variant], "--only-a-new-kernel")
             run(sys.executable, "-I", REPO / "tools/kernelmodules.py", "add", "--image", image, "--release", a.version, references[variant])
         new = not all((FIXTURES / f"{kind}-{kernel}.tsv").exists() for kind in ("early-words", "initcalls"))
         if new:

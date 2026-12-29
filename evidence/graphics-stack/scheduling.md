@@ -2,13 +2,15 @@
 
 Part of the [record of the graphics path](README.md), which says how this was read and checked. Nothing here was measured on a graphics card unless a line says so.
 
+**The base.** This file was read on 2026-12-28 against Bazzite 45.20261221 (Mesa 26.3.2), which was the base of `dev` on that day. Since [E-1105](../fixes/base-45.20261228/README.md) the base of `dev` has been Bazzite 45.20261228. Among the packages read for the graphics path, the two bases differ only in Mesa (26.3.3, twelve packages for x86_64 and i686) and `cardwire` (0.12.5); kernel 7.3.9-ogc1.1, KWin 6.8.4-3, Xwayland 26.0.99.903, gamescope 3.17.2 and `linux-firmware` 20261124 are the same. Nothing in this file was read in Mesa or in `cardwire`, and no file of the base that it cites is in that record's list of files that differ, so what it says about the base holds for both. [docs/graphics-stack.md](../../docs/graphics-stack.md) has the state after the move.
+
 ## Summary of the first reading
 
-Scheduling, power and memory are mostly the base's (Bazzite's) defaults, and they are largely sound for games: 1000 Hz tick, no sched_ext scheduler, MGLRU, zram, ntsync, no IRQ pinning. The OGC tag changes nothing in kernel/sched, mm, cpufreq or cpuidle, and the hybrid-CPU and flat-hierarchy fixes of OGC's scheduler branch are already in the base kernel. Four things are worth work. Lazy preemption can delay a wake-up onto a busy core by up to one tick, and `preempt=full` is an allowed parameter to test. `uresourced` very likely overwrites KDE's focus boost once a game plays sound. `vm.min_free_kbytes` is only raised on the first start after an update. The strict IOMMU's cost on real hardware was never measured. TGOS's BPF guards, IMA rule, lockdown, module rules and sysctls hook no per-frame path by code reading, so the strict IOMMU is the only security setting with a plausible frame-time cost. `scx_lavd` 1.1.5 has a bug that ranks CPUs above 4.19 GHz as slow, so it should not be tried on the development PC before a fixed build. Nothing here was measured on a PC or in a VM; the only measurement is the CPU cost of `tgos-game-memory` on simulated files in the cloud container. No effect on frame times is shown for any proposal, so each one starts with a measurement.
+Scheduling, power and memory are mostly the base's (Bazzite's) defaults, and they are largely sound for games: 1000 Hz tick, no sched_ext scheduler, MGLRU, zram, ntsync, no IRQ pinning. The OGC tag changes nothing in kernel/sched, mm, cpufreq or cpuidle, and the hybrid-CPU and flat-hierarchy fixes of OGC's scheduler branch are already in the base kernel. Four things are worth work. Lazy preemption can delay a wake-up onto a busy core by up to one tick, and `preempt=full` is an allowed parameter to test. `uresourced` very likely overwrites KDE's focus boost once a game plays sound. `vm.min_free_kbytes` is only raised on the first start after an update. The strict IOMMU's cost on real hardware was never measured. TGOS's BPF guards, IMA rule, lockdown, module rules and sysctls hook no per-frame path by code reading, so the strict IOMMU is the only security setting with a plausible frame-time cost. `scx_lavd` 1.1.5 has a bug that ranks CPUs above 4.19 GHz as slow, so it should not be tried on the development PC before a fixed build. Nothing here was measured on a PC or in a VM; the only measurement is the CPU cost of `tgos-game-memory` on simulated files in the cloud container, and it is reported, not recorded (SCHED-13). No effect on frame times is shown for any proposal, so each one starts with a measurement.
 
 ## Summary of the second reading
 
-Seven findings are confirmed (02, 06, 08, 10, 11, 13, 14), seven hold only in part (01, 03, 04, 05, 07, 09, 12), and none is refuted as a whole. No result here shows an effect on frame times; everything is by reading, except a rerun of the first reader's timing script for `tgos-game-memory` and one arithmetic check.
+Seven findings are confirmed (02, 06, 08, 10, 11, 13, 14), seven hold only in part (01, 03, 04, 05, 07, 09, 12), and none is refuted as a whole. No result here shows an effect on frame times; everything is by reading, except a rerun of the first reader's timing script for `tgos-game-memory` (reported, not recorded) and one arithmetic check.
 
 The corrections that change priorities:
 - SCHED-01: the kernel's high-resolution slice timer is on and interrupts a busy CPU when a second task is queued. The delay of up to 1 ms is therefore mostly limited to long system calls and already crowded CPUs, so `preempt=full` drops in rank.
@@ -33,7 +35,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
   - READ docs/protected-gaming-mode.md:230: ordinary options such as preempt=full pass in protected mode
   - INFERRED from the code: a normal task woken onto a busy core may wait until that core returns to user space or ticks, up to 1 ms at 1000 Hz
 - **Upstream:** Nothing newer found that changes this behavior in 7.3.10, 7.3.11 or 7.4.
-- **Applies to:** All PCs. It applies to the development PC, but with 24 cores mainly while cores are saturated, for example during shader compiling. PCs with 4 to 8 cores should be affected more.
+- **Applies to:** All PCs. It applies to the development PC, but with its many cores mainly while cores are saturated, for example during shader compiling. PCs with 4 to 8 cores should be affected more.
 - **Expected effect:** Possibly fewer late frames under CPU load, at a possible small throughput cost. At 240 Hz a frame is 4.17 ms, so 1 ms matters if it occurs. Not shown.
 - **Proposed step:** Compare preempt=lazy with preempt=full. Add the parameter to the image only if the 1 % and 0.1 % lows improve without a loss of average frame rate.
 - **Measurement:** First a lab VM with KVM, no graphics card needed: schbench or cyclictest as SCHED_OTHER, or bench/guest/latency.py, with CPU hogs. Then bench/gameperf.py on a PC with a monitor, at least 5 runs each, one restart per change (B A A B).
@@ -141,7 +143,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
 - **Proposed step:** Measure both profiles, then the performance profile with a smaller fixed dirty limit. Consider switching profiles only while a game runs if a difference appears.
 - **Measurement:** PC with a graphics card: gameperf.py, alternating runs, one CPU-limited title, idle and with a large download. The write burst alone can be shown in a VM with fio and a frame-like periodic task.
 - **Security:** none
-- **Correction by the second reader:** The profile values are right. The write-burst reasoning is overstated. The 40 % is a share of available memory (free memory and file cache), not of all 32 GB, so with a game loaded it is far less than 12 GB. Background writeback starts at 10 % in this profile, and 10 % is also the kernel's default, so writing starts at about the same point in both profiles. Only the point where writers are held back differs. On the development PC the performance profile was already in use on 2026-12-15, so the profile is unlikely to explain the stutter there.
+- **Correction by the second reader:** The profile values are right. The write-burst reasoning is overstated. The 40 % is a share of available memory (free memory and file cache), not of all 32 GB, so with a game loaded it is far less than 12 GB. Background writeback starts at 10 % in this profile, and 10 % is also the kernel's default, so writing starts at about the same point in both profiles. Only the point where writers are held back differs. On the development PC the performance profile was already in use on 2026-12-15, so the profile is unlikely to explain the stutter reported there.
 - **The second reader on the step:** Safe to measure. Change one thing at a time: the profile also changes the governor, the minimum clock, swappiness and the platform profile. For the development PC the useful question is whether balanced is worse, not whether performance would repair something. Read the active profile first.
 - **What the second reader opened:**
   - READ base tuned profiles balanced, balanced-bazzite, throughput-performance, throughput-performance-bazzite, and etc/tuned/ppd.conf
@@ -191,7 +193,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
 - **Proposed step:** Take them with the next base that has 7.3.10 or later. No separate patch. If one is ever carried, take 72dacf188e and 8aa0e823dc together.
 - **Measurement:** VM: schbench or hackbench on both kernels. PC: gameperf.py old against new base.
 - **Security:** none beyond the normal kernel update process
-- **Correction by the second reader:** 1d09331fc5 is not a scheduler repair; it is mm/rmap (batched TLB flush). 124e8fe5ad matters only for groups with a CPU bandwidth limit that were throttled, and nothing read here sets such a limit for games. 72dacf188e describes a transient wrong value, and 8aa0e823dc repairs a leak that 72dacf188e itself brings, so the base does not have that leak. The first reader's notes also list fcceb7da94 as 7.4 only, but the base has it as 02ed9a0d65.
+- **Correction by the second reader:** 1d09331fc5 is not a scheduler repair; it is mm/rmap (batched TLB flush). 124e8fe5ad matters only for groups with a CPU bandwidth limit that were throttled, and nothing read here sets such a limit for games. 72dacf188e describes a transient wrong value, and 8aa0e823dc repairs a leak that 72dacf188e itself brings, so the base does not have that leak. The first reading also took fcceb7da94 to be in 7.4 only (in its notes, which were not kept; no finding names it), but the base has it as 02ed9a0d65.
 - **The second reader on the step:** Taking them with the next base is right. Nothing here justifies a patch of our own, and no stutter on the development PC should be explained with them.
 - **What the second reader opened:**
   - READ git log v7.3.9..v7.3.9-ogc1 for the scheduler, memory, cgroup, cpufreq and cpuidle folders: empty
@@ -258,7 +260,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
 - **Applies to:** All PCs in protected mode, including the development PC.
 - **Expected effect:** No visible frame-time cost expected. No nanosecond figures exist for the guards.
 - **Proposed step:** No change. Add nanosecond figures to docs/performance.md when the lab next runs.
-- **Measurement:** Lab VM without a graphics card: time socket(), process_vm_readv() and module requests with the guards on and off. An attempt in the cloud container failed because loading a BPF LSM program was refused there (EPERM).
+- **Measurement:** Lab VM without a graphics card: time socket(), process_vm_readv() and module requests with the guards on and off. An attempt in the cloud container failed because loading a BPF LSM program was refused there (EPERM): the first guard it tried, the one on socket_setsockopt, was not loaded, so nothing was timed with a guard (the script and its log were not kept).
 - **Security:** none; every guard stays
 - **Correction by the second reader:** One piece of evidence is worded too strongly. E-481 saw no request for io_uring from Steam's start and from two Windows programs that copy files under one Proton; no game was started. SDL3 can use io_uring. So 'Wine and Proton do not use io_uring' is shown only for these cases. That no hook lies on a per-frame path is by reading; a game that reads another process's memory often would meet the ptrace hook.
 - **The second reader on the step:** Sound: no change, every guard stays. The figures in nanoseconds are optional and can be taken in a lab VM.
@@ -318,7 +320,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
 - **What TGOS ships:** image/files/usr/libexec/tgos/tgos-game-memory checks four times a second while a Steam game runs and keeps the game out of swap.
 - **Sources:**
   - READ the script and app-steam-.scope.d/50-tgos-memory.conf
-  - READ (measured in this run, cloud container, 2.1 GHz Xeon, fake files for 31 groups, 16 GB simulated free swap; script the working folder's sched/gm2.py): 0.56 ms CPU every 2 s and 0.06 ms per quarter second, about 0.05 % of one core
+  - MEASURED (reported, not recorded; during the first reading, cloud container, 2.1 GHz Xeon, fake files for 31 groups, 16 GB simulated free swap): 0.56 ms CPU every 2 s and 0.06 ms per quarter second, about 0.05 % of one core. The script loaded the program, made the files of one game and 30 other groups in a temporary folder, and took the CPU time of 200 looks and of 200 quarter-second rounds (the script was not kept, and its output was not saved)
   - INFERRED: reading real memory.stat costs more because the kernel must sum its counters; not measured
 - **Upstream:** Not applicable.
 - **Applies to:** All PCs while a Steam game runs, including the development PC.
@@ -330,7 +332,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
 - **The second reader on the step:** Sound. The unit's CPU time over a real game settles it.
 - **What the second reader opened:**
   - READ image/files/usr/libexec/tgos/tgos-game-memory: a look every 2 s, the setting itself 8 times in that time
-  - RAN a copy of gm2.py in this container: 0.69 ms per look and 0.07 ms per quarter second, about 0.06 % of one core
+  - RAN a copy of the first reading's timing script in a cloud container (reported, not recorded; neither the script nor its output was kept): 0.69 ms per look and 0.07 ms per quarter second, about 0.06 % of one core
 
 ### SCHED-14: Interrupts and the common gaming sysctls are already right
 
@@ -354,7 +356,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
   - READ base files: no irqbalance program or unit (only TuneD's plugin and an SELinux module), usr/lib/sysctl.d/60-kernel.conf and 70-gaming.conf, usr/lib/modules-load.d/ntsync.conf, etc/systemd/zram-generator.conf (zstd, min(ram / 2, 16384)), oomd drop-ins (80 %, 20 s), udev 60-schedulers.rules (kyber for NVMe)
   - READ base config: LRU_GEN_ENABLED=y
   - READ image/build/sound-profiles.py and evidence/physical/journal-scan-2026-12-15.md
-  - READ docs/decisions.md:8982: swappiness 60 and 180 were no better within the spread
+  - READ docs/decisions.md, D-280: swappiness 60 and 180 were no better within the spread
 
 ## What the second reader found in addition
 
@@ -365,7 +367,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
   - READ v7.3.9-ogc1 include/asm-generic/resource.h:26: the default is {0, 0}
   - READ base etc/security/limits.d/25-pw-rlimits.conf: nice only for the group `pipewire`; no LimitNICE in user@.service, its drop-ins, system.conf.d or user.conf.d
   - INFERRED: a normal user's game runs all its threads at the same priority. Not run; the wineserver of a real game was not checked
-- **Why it matters:** A game that marks its render or audio thread as high and its background workers as low gets equal shares for all of them. With a saturated processor, for example while shaders compile, background workers can delay the frame. With free cores there is no effect, so the gain on the development PC with 24 CPUs is uncertain. PCs with few cores should gain more. The kernel's cgroup weights still separate the game from other programs.
+- **Why it matters:** A game that marks its render or audio thread as high and its background workers as low gets equal shares for all of them. With a saturated processor, for example while shaders compile, background workers can delay the frame. With free cores there is no effect, so the gain on the development PC with its many cores is uncertain. PCs with few cores should gain more. The kernel's cgroup weights still separate the game from other programs.
 - **Proposed step:** Measure first. In a VM with Proton, read the nice values of a test program's threads with and without a LimitNICE drop-in for user@.service, and the wake-up delay of a high-priority thread beside low-priority hogs. Then run `bench/gameperf.py` on a PC in a processor-limited title. Judge the side effect before shipping: every program of the person could raise its own priority. No protected parameter or guard is touched.
 
 ### The graphics driver's 2 MB system-memory blocks are allocated with direct reclaim and compaction
@@ -376,7 +378,7 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
   - READ v7.4 ttm_pool.c: the same code
   - READ mm/page_alloc.c: the repair 0c36ef49c5 in the base covers only __GFP_NORETRY requests, so not this one
   - INFERRED: with fragmented or nearly full memory a buffer allocation can wait for compaction in the calling thread
-- **Why it matters:** A game or driver thread that allocates system memory for the card, for example upload buffers or when the card is full, could stall while memory is compacted. It fits stutter during loading and streaming with 32 GB nearly in use, but no measurement shows it. It also gives SCHED-04 a concrete mechanism to test.
+- **Why it matters:** A game or driver thread that allocates system memory for the card, for example upload buffers or when the card is full, could stall while memory is compacted. It fits stutter during loading and streaming with the memory nearly full, but no measurement shows it. It also gives SCHED-04 a concrete mechanism to test.
 - **Proposed step:** Measure only. On the PC, record compact_stall, compact_fail and allocstall_* from /proc/vmstat before and after a `gameperf.py` run and compare them with the hitches. If they rise with hitches, trace the caller and draft a report for the maintainer. No kernel patch before that.
 
 ### Several repairs listed as 7.4 only are already in the base as stable copies
@@ -402,8 +404,8 @@ Not covered: nothing ran on a PC or in a VM, the thread priorities of a real Pro
 - Cost in nanoseconds of the BPF guards: loading a BPF LSM program was refused in the container (EPERM).
 - The uresourced and focus booster sequence was read, not run.
 - The development PC's current power profile, IRQ layout, firmware C-states and top clock: its settings were last recorded on 2026-12-15 with TGOS 0.1.7.
-- scx release notes: the GitHub API refused them; the commit history and READMEs were read instead.
+- scx release notes were not read (they could not be fetched); the commit history and READMEs were read instead.
 - NVIDIA drivers and AMD IOMMU paths (amd_iommu=force_isolation) were not read.
-- OGC branches features/dmem-cgroups, features/fixes and features/vram-overcommit: the fetch did not finish; they belong to the kernel reader.
-- Whether a sched_ext scheduler can be loaded at all under TGOS's bpf() guard in protected mode.
+- OGC branches features/dmem-cgroups, features/fixes and features/vram-overcommit were not read here (the fetch did not finish); for features/vram-overcommit see KERNEL-10 in [kernel.md](kernel.md).
+- Whether a sched_ext scheduler can be loaded at all under TGOS's bpf() guard in protected mode. (The second reading found this mostly answered in the repository: see the correction under SCHED-06.)
 - The cost of reading real memory.stat files in tgos-game-memory.

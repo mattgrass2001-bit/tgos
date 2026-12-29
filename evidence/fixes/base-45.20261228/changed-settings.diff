@@ -129,4 +129,41 @@
          <application name="Horizon Forbidden West" executable="HorizonForbiddenWest.exe">
              <!-- Missing barrier between clear/init shader & write
                   shader.
-
+--- 45.20261221/etc/bpfrag/bpfrag.toml
++++ 45.20261228/etc/bpfrag/bpfrag.toml
+@@ -34,9 +34,13 @@
+ # Native games launched outside Steam/Lutris/Heroic etc. can also be tagged
+ # per launch with BPFRAG_GAME=1 in the environment (e.g. Steam launch
+ # options: BPFRAG_GAME=1 %command%).
+-# allow = ["mynativegame", "Moonlight"]
++# allow = ["mynativegame"]
+ # deny = ["some-voip-thing*"]
+ # launchers = ["my-launcher"]
++# Game streaming apps, besides chiaki-ng, Moonlight, Steam Link, Parsec
++# (clients) and Sunshine (host): tuned like a game while they stream.
++# stream_clients = ["my-stream-client"]
++# stream_hosts = ["my-stream-host"]
+ 
+ [dscp]
+ # class = "CS4"          # RFC 4594 real-time interactive; EF if your router wants it
+--- 45.20261221/usr/lib/rpm/macros.d/macros.selinux-policy
++++ 45.20261228/usr/lib/rpm/macros.d/macros.selinux-policy
+@@ -19,7 +19,7 @@
+ # RPM macros for packages installing SELinux modules
+ 
+ # Latest version of selinux-policy
+-%_selinux_policy_version 45.33
++%_selinux_policy_version 45.34
+ # Updated after major policy changes
+ %_selinux_policy_stable_version 42.10
+ 
+--- 45.20261221/etc/selinux/targeted/contexts/files/file_contexts
++++ 45.20261228/etc/selinux/targeted/contexts/files/file_contexts
+@@ -3617,6 +3617,7 @@
+ /dev/vchiq	-c	system_u:object_r:v4l_device_t:s0
+ /dev/vmmon	-c	system_u:object_r:vmware_device_t:s0
+ /dev/vsock	-c	system_u:object_r:vsock_device_t:s0
++/dev/vtpmx	-c	system_u:object_r:vtpmx_device_t:s0
+ /dev/aztcd	-b	system_u:object_r:removable_device_t:s0
+ /dev/hitcd	-b	system_u:object_r:removable_device_t:s0
+ /dev/optcd	-b	system_u:object_r:removable_device_t:s0

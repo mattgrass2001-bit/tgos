@@ -1,0 +1,62 @@
+Updating and loading repositories:
+ tgos-u                                 100% |   6.9 MiB/s |   9.2 MiB |  00m01s
+ tgos-f                                 100% |  15.7 MiB/s |  37.1 MiB |  00m02s
+Repositories loaded.
+Package                  Arch   Version          Repository      Size
+Installing:
+ elisa-player            x86_64 0:26.12.0-1.fc45 tgos-u       7.2 MiB
+ haruna                  x86_64 0:1.9.0-2.fc45   tgos-u       6.7 MiB
+ kalk                    x86_64 0:26.12.0-1.fc45 tgos-u       1.1 MiB
+ koko                    x86_64 0:26.12.0-1.fc45 tgos-u      33.3 MiB
+ okular                  x86_64 0:26.12.0-1.fc45 tgos-u       7.2 MiB
+Installing dependencies:
+ compat-lua-libs         x86_64 0:5.1.5-32.fc45  tgos-f     498.0 KiB
+ djvulibre-libs          x86_64 0:3.5.30-2.fc45  tgos-f       1.9 MiB
+ dragon-media-backend    x86_64 0:0.90.0-1.fc45  tgos-u     855.9 KiB
+ ebook-tools-libs        x86_64 0:0.2.2-33.fc45  tgos-f      61.3 KiB
+ kdsingleapplication-qt6 x86_64 0:1.2.1-2.fc45   tgos-f      58.4 KiB
+ kf6-threadweaver        x86_64 0:6.33.0-1.fc45  tgos-u     228.3 KiB
+ kirigami-app-components x86_64 0:1.1.1-1.fc45   tgos-u     663.8 KiB
+ libXpresent             x86_64 0:1.0.0-29.fc45  tgos-f      24.1 KiB
+ libmarkdown             x86_64 0:2.2.7-15.fc45  tgos-f      89.5 KiB
+ libspectre              x86_64 0:0.2.12-12.fc45 tgos-f      89.4 KiB
+ mpv-libs                x86_64 0:0.41.0-10.fc45 tgos-f       3.0 MiB
+ mpvqt                   x86_64 0:1.1.1-3.fc45   tgos-f     145.2 KiB
+ mujs                    x86_64 0:1.3.7-3.fc45   tgos-f       1.1 MiB
+ okular-libs             x86_64 0:26.12.0-1.fc45 tgos-u       1.4 MiB
+ okular-part             x86_64 0:26.12.0-1.fc45 tgos-u      11.5 MiB
+ uchardet                x86_64 0:0.0.8-11.fc45  tgos-f     275.4 KiB
+ vapoursynth-libs        x86_64 0:79-3.fc45      tgos-f       6.6 MiB
+
+Transaction Summary:
+ Installing:        22 packages
+
+Total size of inbound packages is 26 MiB. Need to download 26 MiB.
+After this operation, 84 MiB extra will be used (install 84 MiB, remove 0 B).
+The operation will only download packages for the transaction.
+[ 1/22] kalk-0:26.12.0-1.fc45.x86_64    100% | 961.3 KiB/s | 304.7 KiB |  00m00s
+[ 2/22] haruna-0:1.9.0-2.fc45.x86_64    100% |   3.2 MiB/s |   1.5 MiB |  00m00s
+[ 3/22] elisa-player-0:26.12.0-1.fc45.x 100% |  12.2 MiB/s |   2.2 MiB |  00m00s
+[ 4/22] koko-0:26.12.0-1.fc45.x86_64    100% |  16.2 MiB/s |   9.2 MiB |  00m01s
+[ 5/22] kirigami-app-components-0:1.1.1 100% |   2.6 MiB/s | 198.6 KiB |  00m00s
+[ 6/22] okular-0:26.12.0-1.fc45.x86_64  100% |  31.9 MiB/s |   4.8 MiB |  00m00s
+[ 7/22] kdsingleapplication-qt6-0:1.2.1 100% | 661.4 KiB/s |  31.7 KiB |  00m00s
+[ 8/22] mpvqt-0:1.1.1-3.fc45.x86_64     100% |   1.0 MiB/s |  52.6 KiB |  00m00s
+[ 9/22] dragon-media-backend-0:0.90.0-1 100% |   5.1 MiB/s | 279.7 KiB |  00m00s
+[10/22] okular-libs-0:26.12.0-1.fc45.x8 100% |   7.1 MiB/s | 494.4 KiB |  00m00s
+[11/22] mpv-libs-0:0.41.0-10.fc45.x86_6 100% |   7.8 MiB/s |   1.1 MiB |  00m00s
+[12/22] okular-part-0:26.12.0-1.fc45.x8 100% |  15.7 MiB/s |   2.5 MiB |  00m00s
+[13/22] djvulibre-libs-0:3.5.30-2.fc45. 100% |   8.2 MiB/s | 702.3 KiB |  00m00s
+[14/22] ebook-tools-libs-0:0.2.2-33.fc4 100% | 646.6 KiB/s |  31.0 KiB |  00m00s
+[15/22] libmarkdown-0:2.2.7-15.fc45.x86 100% |   1.0 MiB/s |  49.1 KiB |  00m00s
+[16/22] libspectre-0:0.2.12-12.fc45.x86 100% | 882.7 KiB/s |  45.0 KiB |  00m00s
+[17/22] compat-lua-libs-0:5.1.5-32.fc45 100% |   3.2 MiB/s | 167.3 KiB |  00m00s
+[18/22] libXpresent-0:1.0.0-29.fc45.x86 100% | 363.4 KiB/s |  17.1 KiB |  00m00s
+[19/22] mujs-0:1.3.7-3.fc45.x86_64      100% |   6.2 MiB/s | 336.4 KiB |  00m00s
+[20/22] uchardet-0:0.0.8-11.fc45.x86_64 100% |   1.9 MiB/s | 106.7 KiB |  00m00s
+[21/22] vapoursynth-libs-0:79-3.fc45.x8 100% |  22.4 MiB/s |   1.7 MiB |  00m00s
+[22/22] kf6-threadweaver-0:6.33.0-1.fc4 100% |   1.2 MiB/s |  86.6 KiB |  00m00s
+--------------------------------------------------------------------------------
+[22/22] Total                           100% |  25.8 MiB/s |  25.7 MiB |  00m01s
+Complete!
+22 packages

@@ -2,9 +2,11 @@
 
 Part of the [record of the graphics path](README.md), which says how this was read and checked. Nothing here was measured on a graphics card unless a line says so.
 
+**The base that was read.** This was read on 2026-12-28 against Bazzite 45.20261221 with Mesa 26.3.2, which was the base of `dev` then. Since [E-1105](../fixes/base-45.20261228/README.md) `dev` stands on Bazzite 45.20261228. Among the packages read for the record of the graphics path, the new base differs only in Mesa (26.3.3, twelve packages for x86_64 and i686) and `cardwire` (0.12.5); kernel 7.3.9-ogc1.1, KWin 6.8.4-3, Xwayland 26.0.99.903, gamescope 3.17.2 and `linux-firmware` 20261124 are the same. Where a line below says "the base", it means the base that was read; [docs/graphics-stack.md](../../docs/graphics-stack.md) has the state after the move.
+
 ## Summary of the first reading
 
-Between a game and the driver, TGOS ships six kinds of Vulkan layer, and only Mesa's device select layer is loaded by default; no environment file in the base or in TGOS switches any other on, so the installed layers do not explain the stutter. The clearest missing repair is in Mesa 26.3.2: RADV's own VK_AMD_anti_lag can run away and hold a game far below its speed for tens of seconds, repaired in 26.3.3, which Terra has packaged since 2026-12-24. The clearest default worth questioning is Bazzite's Steam wrapper, which sets Steam's shader worker count to nproc minus 2 (at most 16); the worker program limits itself by disk load only, not by processor or memory pressure. The project's measuring harness has a gap that matters for this investigation: MangoHud logs the time between present calls on the processor, not when a picture reached the screen, so uneven display by KWin stays invisible. KWin's own log (KWIN_LOG_PERFORMANCE_DATA=1) has the screen times, tearing and variable refresh per picture; bench/uiperf.py already reads it, gameperf.py does not. MangoHud's logging also draws an overlay and writes to disk on the presenting thread for each frame; the cost on a real PC is not measured. gamescope is Valve's 3.17.2 with changes for handheld panels, and Valve's two later releases contain nothing for pacing, HDR, VRR or tearing in nested mode. Nested gamescope cannot tear in either desktop backend. Bazzite's repository changed nothing for graphics between 45.20261221 and 45.20261228, and its recipes offer no scheduler or performance switch. Nothing here was measured on a PC with a graphics card.
+Between a game and the driver, TGOS ships six kinds of Vulkan layer, and only Mesa's device select layer is loaded by default; no environment file in the base or in TGOS switches any other on, so the installed layers do not explain the reported stutter. The clearest missing repair is in Mesa 26.3.2, which the base that was read ships: RADV's own VK_AMD_anti_lag can run away and hold a game far below its speed for tens of seconds, repaired in 26.3.3, which Terra has packaged since 2026-12-24 and which `dev`'s base has since E-1105. The clearest default worth questioning is Bazzite's Steam wrapper, which sets Steam's shader worker count to nproc minus 2 (at most 16); the worker program limits itself by disk load only, not by processor or memory pressure. The project's measuring harness has a gap that matters for this investigation: MangoHud logs the time between present calls on the processor, not when a picture reached the screen, so uneven display by KWin stays invisible. KWin's own log (KWIN_LOG_PERFORMANCE_DATA=1) has the screen times, tearing and variable refresh per picture; bench/uiperf.py already reads it, gameperf.py does not. MangoHud's logging also draws an overlay and writes to disk on the presenting thread for each frame; the cost on a real PC is not measured. gamescope is Valve's 3.17.2 with changes for handheld panels, and Valve's two later releases contain nothing for pacing, HDR, VRR or tearing in nested mode. Nested gamescope cannot tear in either desktop backend. Bazzite's repository changed nothing for graphics between 45.20261221 and 45.20261228, and its recipes offer no scheduler or performance switch. Nothing here was measured on a PC with a graphics card.
 
 ## Summary of the second reading
 
@@ -12,7 +14,7 @@ We opened the cited sources for all eleven findings. Six are confirmed (01, 04, 
 
 The corrections that change what should be done:
 - LAYER-08: the low latency layer v0.2.0 in the base is reported, in GE-Proton's patch texts, to hang the RX 9070 XT. The first reader proposed to measure it on a PC with a Radeon; that must not happen on the development PC.
-- LAYER-02: MangoHud's log has no absolute time, `flips()` does not return vrr or tearing, and KWin's log has no column for direct scanout. The recorder `bench/screenpace.py` (commit 3a80d4f6, not on `dev`) already fills most of this gap.
+- LAYER-02: MangoHud's log has no absolute time, `flips()` does not return vrr or tearing, and KWin's log has no column for direct scanout. A frame recorder (`bench/screenpace.py`, not in `dev` yet) already fills most of this gap.
 - LAYER-07: `amdgpu_refresh_rate_track` counts refresh cycles, not pictures, so it cannot show stutter at a fixed refresh rate. `drm_vblank_event_delivered` is the right event.
 - LAYER-11: Bazzite does offer switches named for performance (watchdog, PCIe power saving).
 - LAYER-03: the source is right, but Steam can pause the workers, so whether they run beside a game is open.
@@ -21,14 +23,14 @@ LAYER-01 is right, but Mesa 26.3.3 leaves a second fault of the same Anti-Lag co
 
 Nothing in this layer explains stutter in nearly every game. Anti-Lag concerns only games that switch it on, and the image's optional layers are off.
 
-Not reached: GitHub's issue pages (the API refused; the hang reports are known only from GE-Proton's texts), the closed Steam client, and any run on a graphics card. The first reader's small write timing was not repeated.
+Not reached: GitHub's issue pages (they could not be opened when this was read; the hang reports are known only from GE-Proton's texts), the closed Steam client, and any run on a graphics card. The first reader's small write timing was not repeated.
 
 ## Findings
 
 ### LAYER-01: RADV's own Anti-Lag can run away and drop the frame rate for tens of seconds; repaired in Mesa 26.3.3
 
 - **Kind:** a repair that upstream has and the base lacks. **Proposed:** comes with a newer base. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** Mesa 26.3.2-1.fc45 from Terra (packages.tsv). RADV implements VK_AMD_anti_lag itself in this version (src/amd/vulkan/radv_anti_lag.c), without the repair.
+- **What TGOS ships:** The base that was read ships Mesa 26.3.2-1.fc45 from Terra (the package list of the base, read from its package database). RADV implements VK_AMD_anti_lag itself in this version (src/amd/vulkan/radv_anti_lag.c), without the repair. `dev`'s base has 26.3.3-1.fc45 since E-1105 ([the packages that differ](../fixes/base-45.20261228/packages.tsv)).
 - **Sources:**
   - READ: mesa commit 4fee582ed15 (2026-11-23, main), picked for 26.3.3 as 095f9492aad: the anti-lag sleep is counted as GPU frame time, 'the delay then runs away until the 100 ms cap, and the frame rate drops far below what the GPU can do'
   - READ: docs/relnotes/26.3.3.rst: 'radv: anti-lag runaway underpacing after a sudden GPU load change (60 -> 20 FPS for 20-50 s, GPU mostly idle)'
@@ -37,10 +39,10 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
 - **Upstream:** 095f9492aad in mesa-26.3.3 (tagged 2026-12-21). Terra's spec has 26.3.3 since e56d916c10 (2026-12-24).
 - **Applies to:** AMD cards with RADV, only in programs that enable VK_AMD_anti_lag and switch Anti-Lag on. Applies to the development PC (RX 9070 XT) in such games, not in nearly every game.
 - **Expected effect:** Removes long phases of low frame rate in games with Anti-Lag on. High confidence for the defect, but it cannot explain stutter in games without Anti-Lag.
-- **Proposed step:** Take Mesa 26.3.3 with the next base, or as a package update if the base is held. Until then, the test for the maintainer is to switch Anti-Lag off in the game's menu.
+- **Proposed step:** Take Mesa 26.3.3 with the next base, or as a package update if the base is held; `dev` has it since E-1105, with Bazzite 45.20261228. On an image that still has 26.3.2, the test for the maintainer is to switch Anti-Lag off in the game's menu.
 - **Measurement:** PC with a Radeon: a game with Anti-Lag on, the same scene with a sudden change of load, 5 runs each on 26.3.2 and 26.3.3 with bench/gameperf.py. Needs a restart into the other image; the groups run in two sessions.
 - **Security:** none
-- **Correction by the second reader:** The main-branch commit 4fee582ed15 is not an ancestor of mesa-26.3.3 either, so only the cherry-pick 095f9492aad may be used to test a build. 26.3.3 does not repair every fault of this pacer: the queue delay min_delay still has no upper limit there (see the missed list).
+- **Correction by the second reader:** The main-branch commit 4fee582ed15 is not an ancestor of mesa-26.3.3 either, so only the cherry-pick 095f9492aad may be used to test a build. 26.3.3 does not repair every fault of this pacer: the queue delay min_delay still has no upper limit there (see [what the second reader found in addition](#what-the-second-reader-found-in-addition)).
 - **The second reader on the step:** Sound and without effect on security. The cheap first check is to switch Anti-Lag off in the game's menu. For the comparison, the scene must contain the sudden change of load, or both groups will look the same. A newer Mesa brings 313 commits, so a difference between the images is not proof for this one commit.
 - **What the second reader opened:**
   - mesa clone: 095f9492aad and 4fee582ed15 both resolve. 095f9492aad is an ancestor of mesa-26.3.3 and not of mesa-26.3.2. The full diff of src/vulkan/runtime/vk_frame_pacer.c changes the frame time from the first-to-last span to the time any queue is busy.
@@ -66,14 +68,14 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
 - **Measurement:** Reader and window cutting: unit tests in this container with made-up logs. With a game: a PC with a graphics card, one new login with the variable set, then the usual 5 runs. No root needed.
 - **Security:** none; needs neither debugfs nor tracing, so it works in Protected Gaming Mode
 - **Correction by the second reader:** The gap is real, but the proposed repair is described wrongly in three places. (1) MangoHud's log holds no absolute monotonic time, only nanoseconds since the log started, so KWin's file cannot simply be cut to the game's window; the harness has to record a monotonic start itself or estimate it. (2) flips() cannot be reused as it is for the share of pictures with vrr and tearing. (3) KWin's file has no column for direct scanout, and it does not say whether a flip carried a new picture of the game. It therefore shows the effect of KWIN_DRM_USE_COLOR_PIPELINE=1 only indirectly, through render times and intervals.
-- **The second reader on the step:** Do not build a second recorder: bench/screenpace.py is being written for this purpose, and a second one would be double work. What is worth keeping is a small addition: KWin's log as the source that needs no root and that has the vrr and tearing flags. For tearing pictures its timestamps are not the flip's own time (see the missed list). No security impact.
+- **The second reader on the step:** Do not build a second recorder: the frame recorder is being written for this purpose, and a second one would be double work. What is worth keeping is a small addition: KWin's log as the source that needs no root and that has the vrr and tearing flags. For tearing pictures its timestamps are not the flip's own time (see [what the second reader found in addition](#what-the-second-reader-found-in-addition)). No security impact.
 - **What the second reader opened:**
   - MangoHud v0.8.4 src/vulkan.cpp (overlay_QueuePresentKHR, before_present) and src/overlay.cpp (update_hud_info): the frame time is taken before the present is passed on.
   - MangoHud v0.8.4 src/logging.cpp try_log(): elapsed = now - m_log_start. writeFileHeaders() writes no start time, and the file name holds local time in whole seconds.
   - kwin v6.8.4 src/core/renderloop.cpp lines 26 and 164-176: the CSV columns are as claimed.
   - bench/uiperf.py flips(): returns only pageflip times, merged over all screens; it does not return vrr or tearing.
   - kwin v6.8.4 src/compositor.cpp line 1026: a query of the total compositing time is added to each frame, so render start and end are filled also when nothing was composited.
-  - tgos commit 3a80d4f6 (on a branch, not on `dev`): bench/screenpace.py already records drm_vblank_event_delivered and the jobs of KWin on the card.
+  - the frame recorder, read on a branch of TGOS that is not in `dev`: it already records drm_vblank_event_delivered and the jobs of KWin on the card.
   - grep: KWIN_LOG_PERFORMANCE_DATA is not in gameperf.py or its document.
 
 ### LAYER-03: Steam gets up to 16 shader workers, and the worker program does not yield to a busy processor or to scarce memory
@@ -86,15 +88,16 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - READ: ValveSoftware/Fossilize 556da9f, cli/fossilize_replay_linux.hpp: --num-threads is the number of worker processes; manage_thrashing_behavior() looks at dirty pages and /proc/pressure/io only; grep finds no nice, setpriority or scheduler class in cli/
   - READ: the base's app.slice and session.slice both have CPUWeight=100
   - READ (titles in a web search only): Fossilize issue 312 'Overwatch 2 shader pre-cache: Fossilize processing reaches 22-23 GB RAM and triggers kernel OOM on AMD RADV'; steam-for-linux issue 13735 'single fossilize_replay worker reaches ~9 GB'
-  - READ: https://forum.zorin.com/t/speeding-up-steam-shader-processing/50008: a user saw 4 workers without the setting on 8 virtual processors; the line applies to foreground and background work
+  - READ: https://forum.zorin.com/t/speeding-up-steam-shader-processing/50008: a poster in Zorin's forum reports 4 workers without the setting on 8 virtual processors, and that the line applies to foreground and background work
   - INFERRED: Steam's workers run in Steam's own unit and compete with the game's scope at equal weight
 - **Upstream:** Nothing newer found: bazzite-steam has no later change to this in 45.20261228.
-- **Applies to:** All vendors. Applies to the development PC (32 GB RAM; its processor count was not read here). Only when background processing of Vulkan shaders is on in Steam, or before a game starts.
+- **Applies to:** All vendors. Applies to the development PC (its processor count was not read here). Only when background processing of Vulkan shaders is on in Steam, or before a game starts.
 - **Expected effect:** If workers run while a game runs, fewer of them or a low weight would remove processor and memory contention. Whether Steam pauses them during a game is not known, so the effect may be zero.
-- **Proposed step:** First look on the PC whether fossilize_replay runs while a game runs (ps and the Downloads switch in Steam). If it does, let TGOS's changed copy of bazzite-steam write a smaller number, or also limit it by memory (for example one worker for each 2 to 3 GB). The line is written only once, so existing accounts need their old line replaced.
+- **Proposed step:** First look on the development PC whether fossilize_replay runs while a game runs (ps and the Downloads switch in Steam). If it does, let TGOS's changed copy of bazzite-steam write a smaller number, or also limit it by memory (for example one worker for each 2 to 3 GB). The line is written only once, so existing accounts need their old line replaced.
 - **Measurement:** PC with a graphics card: one game with a filled cache while Steam processes another game's shaders, 5 runs each with N as today and with a small N, bench/gameperf.py; no restart of the PC, only of Steam. Memory use of the workers can be read at the same time.
 - **Security:** none
-- **Correction by the second reader:** The script and the source of the worker are right. The title goes further than the evidence: Steam can pause or limit the workers through the control channel, and whether it does so while a game runs is in the closed client. The finding is therefore a default worth a look, not a shown cause. We did not open the two issues (GitHub's API refused) or the forum page, so memory use of 9 to 23 GB stays a reported title. On a first start the folder ~/.steam/steam may not exist yet, so the line may only be written at a later start (INFERRED).
+- **Correction by the second reader:** The script and the source of the worker are right. The title goes further than the evidence: Steam can pause or limit the workers through the control channel, and whether it does so while a game runs is in the closed client. The finding is therefore a default worth a look, not a shown cause. We did not open the two issues (GitHub's issue pages could not be opened when this was read) or the forum page, so memory use of 9 to 23 GB stays a reported title. On a first start the folder ~/.steam/steam may not exist yet, so the line may only be written at a later start (INFERRED).
+- **Added on 2026-12-29:** "grep finds no nice, setpriority or scheduler class in cli/" is true and too narrow, as the second reading of the same matter from Xwayland's side found (XWL-03 in [xwayland.md](xwayland.md)). READ: Fossilize 556da9f `fossilize_external_replayer_linux.hpp` lines 769 to 797: the library that starts the replayer calls `nice(19)` and sets idle disk priority unless its rate limiter is disabled, and sets `SCHED_BATCH` always; its comment gives "less impact on games" as a reason. So if Steam starts the workers through this library with its defaults, which was not shown, they do yield to a busy processor, and the title of this finding goes too far there. What stays is memory, shared caches and heat.
 - **The second reader on the step:** Looking first is right, and rule 5 allows it (read only, no restart). A lower CPUWeight for Steam's unit is less intrusive than fewer workers, because it costs nothing while no game runs; but the game's scope must be checked to lie outside that unit. Rewriting the line in existing accounts must not overwrite a number that the person chose. The load test starts heavy work beside a game, so on the development PC it needs the maintainer's agreement and the 8 GB limit of rule 5.
 - **What the second reader opened:**
   - base usr/bin/bazzite-steam: threads = nproc - 2, clamped to 1..16, appended only if the setting is not in steam_dev.cfg. steam.desktop and the autostart file in etc/skel call this script.
@@ -111,16 +114,16 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - READ: MangoHud v0.8.4 src/logging.cpp: with log_interval=0 try_log() runs inside the present hook, adds to a growing vector, writes 16 values through an ofstream and calls flush() for each row
   - READ: src/vulkan.cpp: with the overlay on, each present gets an extra submission on the graphics queue that waits for the game's semaphore; the swapchain gets COLOR_ATTACHMENT usage
   - READ: src/fps_limiter.h: without fps_limit the limiter does nothing
-  - MEASURED in this container (4 shared cores, a small C++ loop of 200000 such rows with flush, two runs): median 3.2 us, 99.9th percentile 0.31 and 0.74 ms, maximum 11 and 16 ms. Other jobs shared the machine, so the tail is not the PC's
+  - MEASURED in this container; reported, not recorded, because the program and its output were not kept (4 shared cores, a small C++ loop of 200000 such rows with flush, two runs): median 3.2 us, 99.9th percentile 0.31 and 0.74 ms, maximum 11 and 16 ms. Other jobs shared the machine, so the tail is not that of a real PC
   - READ: DEVELOPMENT and docs/performance.md F6: no log is written with no_display
 - **Upstream:** 567d7aa (2026-10-28, first in v0.8.5-rc1) starts autostart_log with no_display, so a run could log without drawing. c73f510 and af61207 (also v0.8.5-rc1) give the overlay a queue of its own. 0.8.5 is not released: rc2 is of 2026-12-22.
 - **Applies to:** Every measurement with the harness, all vendors, the development PC too. Not normal play: MangoHud is not loaded unless asked for.
-- **Expected effect:** The median cost is negligible at 240 fps (4.17 ms per frame). A rare slow write could look like a hitch of the game. Both groups of a comparison carry it, so comparisons stay fair.
+- **Expected effect:** By the timing above (reported, not recorded), the median cost is negligible at 240 fps (4.17 ms per frame). A rare slow write could look like a hitch of the game. Both groups of a comparison carry it, so comparisons stay fair.
 - **Proposed step:** Put the log folder on a tmpfs (below XDG_RUNTIME_DIR) during a run and copy it out afterward; it holds about 100 bytes per frame. When 0.8.5 is in the base, use no_display. State in the document that frametime is the interval between present calls.
 - **Measurement:** A/A comparison on a PC with a graphics card: KWin's log (LAYER-02) with and without MangoHud, 5 runs each, plus tmpfs against the disk. In this container only that logging still works with a software renderer.
 - **Security:** none
 - **Correction by the second reader:** We did not repeat the timing in the container. 0.8.5 removes the drawing with no_display, but not the write per frame.
-- **The second reader on the step:** Sound. bench/tgosbench/capture.py passes output_folder, so a folder on a tmpfs is a small change. It must count toward the memory limit, which is small at about 100 bytes per frame. The A/A test with and without MangoHud needs a frame source outside MangoHud, for which screenpace.py is suited.
+- **The second reader on the step:** Sound. bench/tgosbench/capture.py passes output_folder, so a folder on a tmpfs is a small change. It must count toward the memory limit, which is small at about 100 bytes per frame. The A/A test with and without MangoHud needs a frame source outside MangoHud, for which the frame recorder is suited.
 - **What the second reader opened:**
   - MangoHud v0.8.4 src/logging.cpp: writeToFile() writes 16 values and calls flush(); start_logging() starts a log thread only when log_interval is not 0.
   - src/overlay.cpp: with log_interval 0, logger->try_log() runs inside update_hud_info_with_frametime, thus before the present.
@@ -140,7 +143,7 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - INFERRED: device select orders the graphics cards when a program starts and has no part in a frame
 - **Upstream:** nothing newer found
 - **Applies to:** All PCs, including the development PC, unless the player sets a variable in the launch options.
-- **Expected effect:** None; it rules these layers out as a cause of the stutter.
+- **Expected effect:** None; it rules these layers out as a cause of the reported stutter.
 - **Proposed step:** None. A person's own ~/.config/environment.d or launch options can still switch one on, so a report about stutter should list these variables.
 - **Measurement:** On any PC: VK_LOADER_DEBUG=layer with vkcube lists the loaded layers.
 - **Security:** none
@@ -167,7 +170,7 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
 - **Measurement:** PC with a graphics card: the overlay switch in the game's properties as the variable, 5 runs each, bench/gameperf.py with --setting overlay=on or off and KWin's log. No restart.
 - **Security:** none
 - **Correction by the second reader:** The finding says plainly that the overlay was not read, and we could not read it either. That it is in nearly every Steam game is general knowledge without a source here.
-- **The second reader on the step:** The on/off comparison is cheap and safe. With MangoHud alone it can only show a change in the present intervals, so it should be judged with the recorder of screen times as well.
+- **The second reader on the step:** The on/off comparison is cheap and safe. With MangoHud alone it can only show a change in the present intervals, so it should be judged with the frame recorder's screen times as well.
 - **What the second reader opened:**
   - The listing of usr/lib/steam/bootstraplinux_ubuntu12_32.tar.xz has no name with overlay, vulkan, foss or layer.
   - readelf on usr/lib64/extest/libextest.so shows four exported functions, all XTestFake...
@@ -191,7 +194,7 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
 - **Measurement:** On a PC with a Radeon: record both sources for 60 seconds of one game and compare the intervals. Needs root, no restart. The tracepoint for AMD cannot fire in the container.
 - **Security:** none; uses tracefs as root, which Protected Gaming Mode already allows, and no debugfs
 - **Correction by the second reader:** The two tracepoints do not measure the same thing. amdgpu_refresh_rate_track gives the length of each refresh cycle, whether or not a new picture was shown. At a fixed refresh rate it stays constant while a game drops pictures, so it cannot show stutter there; with variable refresh it also counts repeated refreshes. Only drm_vblank_event_delivered stands for a delivered picture. The proposed comparison of 'both sources' would fail with a fixed rate if the AMD tracepoint were used.
-- **The second reader on the step:** Safe: root and tracefs only, no debugfs. Name drm_vblank_event_delivered as the source and the AMD tracepoint only as a check of what variable refresh does. The recorder in commit 3a80d4f6 already uses the right event, so the document should point to it.
+- **The second reader on the step:** Safe: root and tracefs only, no debugfs. Name drm_vblank_event_delivered as the source and the AMD tracepoint only as a check of what variable refresh does. The frame recorder already uses the right event, so the document should point to it.
 - **What the second reader opened:**
   - linux v7.3.9-ogc1 drivers/gpu/drm/drm_vblank.c line 1073: trace_drm_vblank_event_delivered is in send_vblank_event.
   - amdgpu_dm_irq.c dm_vupdate_high_irq lines 2089-2130: amdgpu_refresh_rate_track is written at each vupdate, before the check whether a flip is pending.
@@ -240,7 +243,7 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
 - **Proposed step:** None for the desktop; take newer versions with the base.
 - **Measurement:** PC with a graphics card: the same game directly and through gamescope --adaptive-sync, judged with KWin's log. The harness has never been tried with gamescope as the command.
 - **Security:** none
-- **Correction by the second reader:** A detail: the move of the server to its own thread (f4e3e13) is on master only and in neither 3.17.3 nor 3.17.4. We did not open the presentation feedback function. Mesa 26.3.3 also repairs a race that was seen in Proton games under gamescope (see the missed list), so an update of Mesa does matter for gamescope users.
+- **Correction by the second reader:** A detail: the move of the server to its own thread (f4e3e13) is on master only and in neither 3.17.3 nor 3.17.4. We did not open the presentation feedback function. Mesa 26.3.3 also repairs a race that was seen in Proton games under gamescope (see [what the second reader found in addition](#what-the-second-reader-found-in-addition)), so an update of Mesa does matter for gamescope users.
 - **The second reader on the step:** No action is right. The optional measurement is allowed, but gamescope as the harness's command is untested, as the finding says.
 - **What the second reader opened:**
   - gamescope-ogc: 6fc7970 is an ancestor of 3.17.2-ogc1. The diff touches DRMBackend.cpp, backend.h, gamescope_shared.h, main.cpp, main.hpp, wlserver.cpp, wlserver.hpp, a protocol file and a display script; not WaylandBackend.cpp or steamcompmgr.cpp.
@@ -270,11 +273,11 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
 - **Correction by the second reader:** One addition for the design: tearing is off by default in gamescope (cv_tearing_enabled is false in steamcompmgr.cpp line 480), and variable refresh has priority over tearing.
 - **The second reader on the step:** Sound; the capability stays as it is. The collective had no 3.17.4-ogc tag when we fetched, so 'at least 3.17.4' means waiting for the collective or giving up its panel changes. For screen times use drm_vblank_event_delivered.
 - **What the second reader opened:**
-  - Base package database, tag 5010, read with our own script: terra-gamescope gamescope cap_sys_nice=eip, kwin kwin_wayland cap_sys_nice=ep.
+  - Base package database, tag 5010, read with a script of our own (the script was not kept): terra-gamescope gamescope cap_sys_nice=eip, kwin kwin_wayland cap_sys_nice=ep.
   - terra-gamescope.spec: %caps(cap_sys_nice=eip) %{_bindir}/gamescope.
   - image/build/root-programs.py lines 69-70 name both. grep finds no setcap in image/ or packaging/.
   - gamescope 3.17.2-ogc1 src/Utils/Process.cpp lines 562 and 631; src/steamcompmgr.cpp lines 11550-11595 (no tearing with an overlay or after compositing; no tearing while variable refresh is active).
-  - usr/bin/scopebuddy lines 842-860; packages.tsv has no gamescope-session package.
+  - usr/bin/scopebuddy lines 842-860; the package list of the base (read from its package database) has no gamescope-session package.
 
 ### LAYER-11: Bazzite offers no scheduler or performance switch, and changed nothing for graphics since our base
 
@@ -284,9 +287,9 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - READ: grep for scx and lavd in usr/share/ublue-os/just and usr/share/yafti: no hit
   - READ: git diff 45.20261221 45.20261228 in ublue-os/bazzite: only the digests of a GitHub action and of the brew image
   - READ: bazzite commits of December 2026 before our base: FSR 4 recipes (cd3e9857, 2423855f), no pacing work
-- **Upstream:** 45.20261228 is out with the same recipe files. Packages such as Mesa may be newer in it; its package list was not read.
+- **Upstream:** 45.20261228 is out with the same recipe files. Packages such as Mesa may be newer in it; its package list was not read for this finding. E-1105 read it afterward: Mesa is 26.3.3 in it, and `dev` stands on that base since.
 - **Applies to:** All PCs, including the development PC.
-- **Expected effect:** None from Bazzite's own files. A gain can come only from newer packages, first Mesa 26.3.3.
+- **Expected effect:** None from Bazzite's own files. A gain can come only from newer packages, first Mesa 26.3.3, which `dev`'s base has since E-1105.
 - **Proposed step:** None. When the base is raised, compare the package lists for Mesa, kernel and KWin.
 - **Measurement:** none needed; the lab's comparison of package lists shows it
 - **Security:** none
@@ -309,7 +312,7 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - READ: low_latency_layer clone: the only commit after v0.2.0 is 3138b14, which does not touch this
   - READ: proton-ge file proton, lines 2727-2729: GE-Proton brings its own patched copy, switched on by the same variable LOW_LATENCY_LAYER
   - NOT READ: the two issues themselves
-- **Why it matters:** A player who copies LOW_LATENCY_LAYER=1 from a guide gets the faulty layer with Valve's Proton or a native game. A GPU hang is far worse than uneven frames, and it is the development PC's card. TGOS already investigates graphics hangs (D-290 to D-292).
+- **Why it matters:** A player who copies LOW_LATENCY_LAYER=1 from a guide gets the base's unpatched layer, the one reported to hang, with Valve's Proton or a native game. A GPU hang is far worse than uneven frames, and it is the development PC's card. TGOS already investigates graphics hangs (D-290 to D-292).
 - **Proposed step:** Keep it off and do not test it on the development PC. Name the variable in the notes on graphics hangs, so that a report is asked for it. Ask in the base for the two patches, or leave the package out: RADV has Anti-Lag itself. Whether it can be left out is a decision for the maintainer.
 
 ### RADV's Anti-Lag pacer can sleep for about ten seconds after a game's window was hidden, and Mesa 26.3.3 has no limit for this
@@ -318,6 +321,7 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - READ: mesa-26.3.3 src/vulkan/runtime/vk_frame_pacer.c: frame_time is capped at 100 ms, min_delay is only MAX2(0, min_delay)
   - READ: mesa-26.3.2 src/amd/vulkan/radv_anti_lag.c: half of min_delay goes into the wait; the file is unchanged in 26.3.3 and no later commit to either file is on main
   - READ: proton-ge commit 825677ef (2026-12-13), win32u-restart-anti-lag-when-host-presents-resume.patch: sleeps of 9.3 to 11.4 s after 30 s off screen in all 39 runs with RADV of Mesa 26.3.2; the author's measurement, not ours
+  - Added on 2026-12-29, READ the same commit's message: "Measured with test programs on vkd3d-proton, RADV and labwc." The frames of a window that is not shown are released there by a patch of GE-Proton's own and do not reach the driver. Whether Valve's Proton, or Alt+Tab on KWin, leads to the same long gap between two presents was not shown
   - INFERRED: the trigger was shown with GE-Proton, whose own patches release pictures of hidden windows instead of presenting them; whether Valve's Proton does the same was not checked
 - **Why it matters:** After Alt+Tab or a switch of the desktop a game with Anti-Lag can stand still for seconds. LAYER-01 reads as if 26.3.3 settles Anti-Lag; this second fault stays.
 - **Proposed step:** Name it beside LAYER-01. Test on a PC with a Radeon: a game with Anti-Lag on, 30 s on another desktop, then back, with Valve's Proton and with a GE-Proton that has 825677ef. MangoHud's log shows the stop as one very long frame. No restart needed.
@@ -329,17 +333,17 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - READ: drivers/gpu/drm/drm_vblank.c drm_crtc_send_vblank_event: the time is that of the last counted vblank (drm_vblank_count_and_time)
   - READ: kwin v6.8.4 src/backends/drm/drm_gpu.cpp pageFlipHandler and src/core/renderloop.cpp: KWin writes this time into its log
   - INFERRED: the time stamp of the trace line itself is close to the moment at which the flip was handed over
-- **Why it matters:** The maintainer sees stutter with Adaptive Sync on and off, and KWin allows tearing by default for full-screen games that ask for it. In such runs KWin's log shows intervals rounded to refreshes, or two pictures with the same time, which looks like stutter that is not there or hides real stutter.
-- **Proposed step:** The recorder should use the time of the trace line, not the event's time, and mark tearing runs. Results from KWin's log should be left out for pictures with tearing=1. This is a point for bench/screenpace.py, not a second tool.
+- **Why it matters:** The maintainer reports stutter on the development PC with Adaptive Sync on and off (reported, not recorded), and KWin allows tearing by default for full-screen games that ask for it. In such runs KWin's log shows intervals rounded to refreshes, or two pictures with the same time, which looks like stutter that is not there or hides real stutter.
+- **Proposed step:** The frame recorder should use the time of the trace line, not the event's time, and mark tearing runs. Results from KWin's log should be left out for pictures with tearing=1. This is a point for the frame recorder, not a second tool.
 
 ### Mesa 26.3.2 has a race in the Wayland presentation feedback that made Proton games under gamescope stop drawing
 
 - **Sources:**
-  - READ: mesa 95edc94a06a 'loader/wayland: lock the outstanding presentation feedback list', in mesa-26.3.3 and not in 26.3.2; seen as corrupted buffer lists in several Proton/DXVK games under gamescope on Steam Deck
+  - READ: mesa 95edc94a06a 'loader/wayland: lock the outstanding presentation feedback list', in mesa-26.3.3 and not in 26.3.2; by its message seen as corrupted buffer lists in several Proton/DXVK games under gamescope on Steam Deck
   - READ: mesa-26.3.2 src/vulkan/wsi/wsi_common_wayland.c line 3461 uses this list in the present path
   - INFERRED: the code is Mesa's common Wayland path, so games with Proton's own Wayland driver on KWin use it too; the commit names only gamescope
-- **Why it matters:** The game stops drawing while sound and input go on. It concerns gamescope users today, and the console mode later.
-- **Proposed step:** One more reason for Mesa 26.3.3. Tell the console mode's design that it should not start on 26.3.2. The Mesa reader's notes name this commit too.
+- **Why it matters:** The game stops drawing while sound and input go on. It concerns gamescope users on an image with Mesa 26.3.2, which the base that was read ships, and the console mode later.
+- **Proposed step:** One more reason for Mesa 26.3.3, which `dev`'s base has since E-1105. Tell the console mode's design that it should not start on 26.3.2. MESA-06 in [mesa.md](mesa.md) names this commit too.
 
 ### Bazzite's recipes for the watchdog and for PCIe power saving change kernel parameters of the protected start
 
@@ -348,15 +352,15 @@ Not reached: GitHub's issue pages (the API refused; the hang reports are known o
   - READ: base usr/share/ublue-os/just/81-bazzite-fixes.just lines 786-847: pcie_aspm=off and pcie_aspm.policy=performance through rpm-ostree kargs
   - READ: docs/protected-gaming-mode.md line 215: parameters added with rpm-ostree kargs land on the protected entry too
 - **Why it matters:** These are the tweaks a player with stutter is likely to try, and the first reader reported that no such switch exists. The recipes give no numbers for their effect on frames.
-- **Proposed step:** No recommendation without a measurement. When a report about stutter comes in, ask for the kernel parameters. Whether these words change the verdict of the protected start was not checked and belongs to the reader of the kernel layer.
+- **Proposed step:** No recommendation without a measurement. When a report about stutter comes in, ask for the kernel parameters. Whether these words change the verdict of the protected start was not checked, here or in [kernel.md](kernel.md).
 
 ## Not covered by the first reading
 
 - The Steam client is closed and was not started: the default of background shader processing, whether it stops workers while a game runs, and the cost of its overlay and of Steam Input are unknown.
-- GitHub's API refused these repositories, so the issues named in LAYER-03 are known by title only, from a web search.
-- No frame time was measured on a graphics card; the only measurement is a small file writing test in the container.
+- GitHub's issue pages could not be opened when this was read, so the issues named in LAYER-03 are known by title only, from a web search.
+- No frame time was measured on a graphics card; the only measurement is a small file writing test in the container, and it is reported, not recorded (LAYER-04).
 - The sources of vkBasalt and obs-vkcapture were not read, because both are off by default; only their JSON files were.
 - How vkd3d-proton and dxvk-nvapi pass Anti-Lag and Reflex to the driver was not read in their sources, only in the layer's README.
-- Which package versions the image 45.20261228 holds was not read; only Bazzite's repository was compared.
+- Which package versions the image 45.20261228 holds was not read for this record; only Bazzite's repository was compared. E-1105 read them afterward (see the paragraph on the base at the top).
 - The file capabilities come from the package database, because the unpacked files kept no xattrs.
 - No design document for the console mode was found in the TGOS repository beyond a mention in docs/interface-performance.md, so LAYER-10 is written without knowing its plan.

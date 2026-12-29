@@ -1,5 +1,5 @@
 # The two Bazzite images that TGOS is built on, pinned by digest, and the check that Universal Blue made them. The digests stand only here: lab/image-build.sh, lab/release-build.sh and
-# the scripts of the workflow on GitHub source this file, and image/Containerfile has no base of its own. (Bazzite 45.20261228, kernel 7.3.9-ogc1.1.)
+# the scripts of the workflow on GitHub source this file, and image/Containerfile has no base of its own. (Bazzite 45.20261228, kernel 7.3.9-ogc1.1: evidence/fixes/base-45.20261228.)
 DESKTOP_BASE=ghcr.io/ublue-os/bazzite@sha256:be42c89009e806158c96b377d6d21169c10e8a18fcda2df491ce805ecafc4418
 NVIDIA_BASE="${NVIDIA_BASE:-ghcr.io/ublue-os/bazzite-nvidia-open@sha256:22d8a4bc6d149ea6711afb3ff70bb9cbaf3a6b72c884d729040f15e11d455d27}"
 

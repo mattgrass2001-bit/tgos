@@ -358,10 +358,16 @@ def add(args) -> int:
         return 1
     for b in found:
         initrd = [f["sha256"] for f in b["initrd"]]
-        same = [e for e in data["entries"] if e.get("image") == args.image and e.get("kernel_version") == b["kernel_version"]
-                and e.get("vmlinuz_sha256") == b["vmlinuz_sha256"]
-                and e.get("vmlinuz_authenticode_sha256") == b["vmlinuz_authenticode_sha256"]
-                and [f.get("sha256") for f in e.get("initrd", [])] == initrd]
+        kernel = [e for e in data["entries"] if e.get("image") == args.image and e.get("kernel_version") == b["kernel_version"]
+                  and e.get("vmlinuz_sha256") == b["vmlinuz_sha256"]
+                  and e.get("vmlinuz_authenticode_sha256") == b["vmlinuz_authenticode_sha256"]]
+        same = [e for e in kernel if [f.get("sha256") for f in e.get("initrd", [])] == initrd]
+        if args.only_a_new_kernel and kernel and not any(e.get("withdrawn") for e in kernel):
+            # D-571: the build needs the kernel in the list and names its own initramfs (D-115, own_initramfs_entries). The base's own
+            # initramfs is no file of TGOS since 0.1.9, and an entry for it would let K-10 match a start of the plain base.
+            print(f"{args.image} {b['kernel_version']}: the list holds this kernel already "
+                  f"(for {', '.join(sorted({r for e in kernel for r in e.get('releases', [])}))}); nothing added for the base's own initramfs")
+            continue
         if same:
             e = same[0]
             if b["records_state"]:
@@ -429,6 +435,9 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--release", required=True, help="the TGOS version, for example 0.1.9")
             p.add_argument("--base", required=True, help="the Bazzite base the image is built on, pinned by digest")
             p.add_argument("--published", default="", help="a published TGOS image with these files, pinned by digest")
+            p.add_argument("--only-a-new-kernel", action="store_true",
+                           help="for a new base (tools/new-base.py): add nothing when the list holds this kernel for the image already, "
+                                "because the build names its own initramfs (D-571)")
     sub.add_parser("verify")
     args = ap.parse_args(argv)
     try:

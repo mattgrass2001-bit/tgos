@@ -1,0 +1,39 @@
+date 23:46:51; plasma look: org.tgos.dark.desktop, style tgos
+loaded: as 28 "outputlocator" "colorpicker" "zoom" "screenedge" "login" "sessionquit" "logout" "slidingpopups" "slidingnotifications" "windowaperture" "slide" "dimscreen" "fadingpopups" "frozenapp" "scale" "squash" "maximize" "fullscreen" "dialogparent" "windowview" "tileseditor" "overview" "highlightwindow" "blendchanges" "startupfeedback" "systembell" "screentransform" "kscreen"
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1012,1920,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+1 desktop at rest: 65 s, kwin cpu 00 ms, plasmashell cpu 80 ms, plasmashell wakeups about 133; active effects at the end: as 0
+-- after the start menu was opened and closed five times:
+as 0
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1012,1920,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+-- a still full-screen window is open
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1012,1920,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+as 0
+held back: b true
+2 still full-screen window in front, nothing else: 65 s, kwin cpu 10 ms, plasmashell cpu 70 ms, plasmashell wakeups about 88; active effects at the end: as 0
+Failed to show notification: Timeout was reached
+-- ordinary notice while the window is full screen:
+none
+2b after the ordinary notice: 3 s, kwin cpu 00 ms, plasmashell cpu 00 ms, plasmashell wakeups about 0; active effects at the end: as 0
+Cannot find 'org.kde.osdService.volumeChanged' in object /org/kde/osdService at org.kde.plasmashell
+-- volume message:
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1012,1920,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+as 0
+gone about 2 s after it came
+as 0
+as 0
+as 0
+as 0
+as 0
+Failed to show notification: Timeout was reached
+-- urgent notice over it
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1012,1920,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+3 urgent notice stands over the still window: 20 s, kwin cpu 00 ms, plasmashell cpu 00 ms, plasmashell wakeups about 0; active effects at the end: as 0
+-- 20 s later:

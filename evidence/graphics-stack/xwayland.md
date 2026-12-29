@@ -2,6 +2,8 @@
 
 Part of the [record of the graphics path](README.md), which says how this was read and checked. Nothing here was measured on a graphics card unless a line says so.
 
+**The base.** This was read on 2026-12-28 against Bazzite 45.20261221 with Mesa 26.3.2, which was the base of `dev` then. `dev` has moved to Bazzite 45.20261228 since ([E-1105](../fixes/base-45.20261228/README.md)). Of the packages read here, only Mesa (26.3.3, twelve packages for x86_64 and i686) and cardwire (0.12.5) differ in the newer base; kernel 7.3.9-ogc1.1, KWin 6.8.4-3, Xwayland 26.0.99.903, gamescope 3.17.2 and `linux-firmware` 20261124 are the same. What this record cites from Mesa at tag `mesa-26.3.2` holds at `mesa-26.3.3` too: `wsi_common_x11.c` and `wsi_common_wayland.c` are the same files there, and the cited lines of `radv_physical_device.c` are unchanged. [docs/graphics-stack.md](../../docs/graphics-stack.md) is the summary for the present base.
+
 ## Summary of the first reading
 
 A Proton game on TGOS draws through Wine's X11 driver, Mesa's X11 presentation code and Xwayland into KWin. Its pacing follows KWin's frame callbacks, not a real presentation time. At scale 1.75 on 3840x2160 the arithmetic gives the game the full 3840x2160 and a full-screen target rectangle, so scaling alone does not prevent direct scanout. KDE bug 530267 does not hit this setting, but it is still open upstream. The refresh rate is right too: at 240 Hz an X11 program sees 239.98 Hz, so KI-221 does not apply to the development PC.
@@ -20,20 +22,20 @@ Main corrections:
 - **XWL-05:** Both KWin repairs described as missing are already in 6.8.4, as b145d8b508 and 269b4f42b3. Leaving the setting alone is still right.
 - **XWL-06 and XWL-09:** They describe DXVK 3.2.1. Valve's stable Proton 11.0-3 ships a much older DXVK and VKD3D-Proton, so test runs must record the Proton version.
 
-For the stutter itself, nothing in this layer is a shown cause. XWL-02 is a real defect, but it matters only while recording, sharing or mirroring, and KDE lists it as fixed in 6.8.5. The most useful new lead is Xwayland's copy path, which can pace a game by a 17 ms timer when its picture cannot be flipped. Whether any game on the development PC takes that path is unknown.
+For stutter itself, nothing in this layer is a shown cause. XWL-02 is a real defect, but it matters only while recording, sharing or mirroring, and KDE lists it as fixed in 6.8.5. The most useful new lead is Xwayland's copy path, which can pace a game by a 17 ms timer when its picture cannot be flipped. Whether any game on the development PC takes that path is unknown.
 
-Nothing was measured on the development PC. We ran only patch dry runs, package-list queries, arithmetic and the base's own mode-timing library. We could not confirm how Steam starts its shader work, whether Proton's Wine passes the present timing extension on, or the contents of the newer Bazzite release (GitHub's release query returned nothing usable). For some minutes the machine could start no new process, and git calls failed during that time; the failed calls were repeated afterward.
+Nothing was measured on the development PC. We ran only patch dry runs, package-list queries, arithmetic and the base's own mode-timing library. We could not confirm how Steam starts its shader work, whether Proton's Wine passes the present timing extension on, or the contents of the newer Bazzite release (GitHub's release query returned nothing usable). Since then Bazzite 45.20261228 was compared with the base that was read here ([E-1105](../fixes/base-45.20261228/README.md)). For some minutes of this reading the machine it ran on could start no new process, and git calls failed during that time; the failed calls were repeated afterward.
 
 ## Findings
 
 ### XWL-01: The base is stuck on a withdrawn Xwayland release candidate with seven published security flaws
 
 - **Kind:** a repair that upstream has and the base lacks. **Proposed:** comes with a newer base. **Certainty of the first reader:** high. **Second reading: right in part.**
-- **What TGOS ships:** terra-xorg-x11-server-Xwayland 26.0.99.903-1.fc45, built 2026-10-08 (packages.tsv; the binary the base's /usr/bin/Xwayland carries the same build id). It is xserver tag xwayland-26.0.99.903, commit c9d663063, release candidate 3 of 26.1.0.
+- **What TGOS ships:** terra-xorg-x11-server-Xwayland 26.0.99.903-1.fc45, built 2026-10-08 (the package list of the base, read from its package database; the binary `/usr/bin/Xwayland` of the base carries the same build id). It is xserver tag xwayland-26.0.99.903, commit c9d663063, release candidate 3 of 26.1.0. The base 45.20261228, which `dev` has since E-1105, carries the same package.
 - **Sources:**
   - READ terra origin/f45: 6e7900181f added it on 2026-10-08 10:55 UTC with 26.0.99.903; 72e3a039b8 set 24.1.13 at 13:50 UTC the same day; 4b5e900a0b set 24.1.15 on 2026-11-23
   - READ package list of repos.fyralabs.com/terra45-extras (2026-12-28): offers both 24.1.15-1.fc45 and 26.0.99.903-1.fc45 with epoch 0
-  - READ the clone of bazzite/build_files/bazzite/05-valve-patches.sh: 'dnf5 swap --repo terra-extras xorg-x11-server-Xwayland terra-xorg-x11-server-Xwayland' without a version, then a versionlock
+  - READ Bazzite's repository, build_files/bazzite/05-valve-patches.sh: 'dnf5 swap --repo terra-extras xorg-x11-server-Xwayland terra-xorg-x11-server-Xwayland' without a version, then a versionlock
   - INFERRED: dnf takes the higher number, so the withdrawn candidate wins on every build
   - READ https://lists.x.org/archives/xorg-announce/2026-November/003761.html and 003762.html: CVE-2026-109092, -109093, -109094, -109095, -109096, -109903 and -109904 are fixed in 24.1.15 and 26.0.99.904
   - READ Bodhi: Fedora 45 stable has xorg-x11-server-Xwayland-24.1.15-1.fc45 as a security update since 2026-11-10
@@ -41,21 +43,21 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **Upstream:** Final release 26.1.0 on 2026-12-16 (582cdc638). Security fixes first in 24.1.15 and 26.0.99.904 (2026-11-10). hw/xwayland/xwayland-present.c is unchanged between 26.0.99.903 and 26.1.0.
 - **Applies to:** Every TGOS PC, including the development PC.
 - **Expected effect:** No gain in frame times expected (the present code is the same). It closes known flaws and one crash that would end Steam and the game.
-- **Proposed step:** Record a known issue. Then, in order of preference: (1) the maintainer reports to Terra and Bazzite that the old 26.0.99.903 package must leave terra45-extras, or be replaced by 26.1.0; (2) until then TGOS puts Fedora's signed 24.1.15, or a build of 26.1.0, into the image and adds a build check that refuses an Xwayland older than the fixes. Option 2 with Fedora's package loses Terra's three patches (two for Steam's window, one for the mouse warp). Terra's current patch 2 does not apply to 26.1.0 (git apply --check run here).
-- **Measurement:** Cloud container or VM: read the version, start Xwayland under a compositor without a screen, run the project's X11 tests. On a PC: gameperf.py A/A-style comparison with 'no difference found' as the wanted result; needs a restart into the new image.
+- **Proposed step:** Record a known issue. Then, in order of preference: (1) the maintainer reports to Terra and Bazzite that the old 26.0.99.903 package must leave terra45-extras, or be replaced by 26.1.0; (2) until then TGOS puts Fedora's signed 24.1.15, or a build of 26.1.0, into the image and adds a build check that refuses an Xwayland older than the fixes. Option 2 with Fedora's package loses Terra's three patches (two for Steam's window, one for the mouse warp). Terra's current patch 2 does not apply to 26.1.0 (`git apply --check`, run for this reading; its output was not kept, so this is reported, not recorded).
+- **Measurement:** Cloud container or VM: read the version, start Xwayland under a compositor without a screen, run the project's X11 tests. On a PC: `bench/gameperf.py` A/A-style comparison with 'no difference found' as the wanted result; needs a restart into the new image.
 - **Security:** Improves security. No protected parameter is touched.
 - **Correction by the second reader:** The core is right: the base has a replaced release candidate without the November fixes. Three corrections. (1) The advisory describes two of the seven flaws, CVE-2026-109904 and CVE-2026-109094, as size overflows on 32-bit servers, so 'seven open flaws on TGOS' overstates it; five are not limited in that way. (2) Fedora's update became stable on 2026-11-12, not 2026-11-10. (3) The finding misses the simplest repair: Terra's own 24.1.15-1.fc45, with Terra's patches, is in the same repository the base already uses. 26.1.0 is in neither of the two Terra repositories read here, so 'replace it by 26.1.0' means a new build with a changed patch 2.
 - **The second reader on the step:** Sound in direction, but change the order. First choice for TGOS: Terra's signed 24.1.15-1.fc45, named by exact version, which keeps the three patches. The image build has no network by design, so the package must be fetched beforehand with a checksum, as packaging/apps/fetch.sh does, and the base's versionlock must be handled. In parallel the maintainer can ask Bazzite to name the version or Terra to remove the old package (rule 6: only the maintainer files it). The version differs from the candidate in about 20 files of hw/xwayland, so test input, clipboard and Steam's window, not only frame times. An A/A-style run that finds no difference is the right check. No invariant is weakened.
 - **What the second reader opened:**
-  - the base's /usr/bin/Xwayland: the build id says 'terra-xorg-x11-server-Xwayland 26.0.99.903-1.fc45'; packages.tsv agrees
-  - the clone of xserver: tag xwayland-26.0.99.903 is c9d663063; xwayland-present.c has no change up to xwayland-26.1.0 (582cdc638, 2026-12-16); b5c319a6e and c108b128c came after .903, and the message of b5c319a6e carries a use-after-free trace that ends in a crash of Xwayland
-  - the clone of terra: 6e7900181f, 72e3a039b8 and 4b5e900a0b exist with the dates given; the f45 spec at 24.1.15 still lists all three patches
-  - Package list of terra45-extras (downloaded here): 24.1.15-1.fc45 and 26.0.99.903-1.fc45, both epoch 0
-  - Package list of terrarawhide-extras (downloaded here): 24.1.15 and 26.0.99.903, no 26.1.0, although the rawhide spec says 26.1.0
-  - the clone of bazzite/build_files/bazzite/05-valve-patches.sh: swap without a version, then a versionlock
+  - the base's /usr/bin/Xwayland: the build id says 'terra-xorg-x11-server-Xwayland 26.0.99.903-1.fc45'; the package list of the base agrees
+  - xserver's repository: tag xwayland-26.0.99.903 is c9d663063; xwayland-present.c has no change up to xwayland-26.1.0 (582cdc638, 2026-12-16); b5c319a6e and c108b128c came after .903, and the message of b5c319a6e carries a use-after-free trace that ends in a crash of Xwayland
+  - Terra's package sources: 6e7900181f, 72e3a039b8 and 4b5e900a0b exist with the dates given; the f45 spec at 24.1.15 still lists all three patches
+  - Package list of terra45-extras (downloaded for this reading): 24.1.15-1.fc45 and 26.0.99.903-1.fc45, both epoch 0
+  - Package list of terrarawhide-extras (downloaded for this reading): 24.1.15 and 26.0.99.903, no 26.1.0, although the rawhide spec says 26.1.0
+  - Bazzite's repository, build_files/bazzite/05-valve-patches.sh: swap without a version, then a versionlock
   - https://lists.x.org/archives/xorg-announce/2026-November/003759.html, 003761.html, 003762.html: the seven CVE numbers are right
   - Bodhi: xorg-x11-server-Xwayland-24.1.15-1.fc45, security, submitted 2026-11-10, stable 2026-11-12
-  - RAN patch --dry-run: Terra's present f45 patch 2 applies to 24.1.15 and not to 26.1.0
+  - RAN patch --dry-run: Terra's present f45 patch 2 applies to 24.1.15 and not to 26.1.0 (the output was not kept: reported, not recorded)
 
 ### XWL-02: Xwayland paces games only by frame callbacks, and KWin 6.8.4 sends them twice when a second view shows the window
 
@@ -70,16 +72,16 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **Upstream:** 5745d8f3f6 on origin/Plasma/6.8 after v6.8.4; not in any tag that was read.
 - **Applies to:** All vendors, X11 games with vsync on while a second view of the window exists. On the development PC only while a screen recording, sharing or mirroring runs.
 - **Expected effect:** More even frames in that situation; nothing without a second view. Medium certainty.
-- **Proposed step:** Take 5745d8f3f6 with the other KWin repairs already named, or the first base with a KWin release that has it. This finding adds the reason why Proton games in particular depend on it.
+- **Proposed step:** Take 5745d8f3f6 with the other KWin repairs that are on the 6.8 branch after 6.8.4 (KWIN-02 and KWIN-03 in [kwin.md](kwin.md)), or the first base with a KWin release that has it. This finding adds the reason why Proton games in particular depend on it.
 - **Measurement:** Container: KWin on its virtual output with Xwayland and a FIFO test program, count Complete events per refresh with and without a screencast. PC: gameperf.py with vsync on and a recording running; needs a restart of the session.
 - **Security:** none
 - **Correction by the second reader:** Nothing wrong. To add: KDE's bug entry names 6.8.5 as the fixed version, so the repair arrives with the next KWin point release. Fedora's 6.8.4-3 already has 610e4f3b, which keeps a screencast from being chosen as the primary view; 5745d8f3f6 builds on that choice. The effect on X11 games is concluded from the code, not observed. It does not explain stutter without a recording, sharing or mirroring.
 - **The second reader on the step:** Sound. Waiting for a base with KWin 6.8.5 is cheaper than carrying a patch. The container test (count Complete events per refresh with and without a screencast) can show the effect. gameperf.py alone can mislead here, because doubled callbacks look like a higher frame rate; count presents per refresh. No security effect.
 - **What the second reader opened:**
-  - the clone of kwin v6.8.4 src/scene/surfaceitem_wayland.cpp:283-306: frameRendered() runs for every view, feedback and clearFifoBarrier() only for the primary view, with the TODO
+  - kwin v6.8.4 src/scene/surfaceitem_wayland.cpp:283-306: frameRendered() runs for every view, feedback and clearFifoBarrier() only for the primary view, with the TODO
   - git show 5745d8f3f6: changes exactly this; in no tag, on origin/Plasma/6.8 only
   - KDE bug 498628 (REST): 'Framerate Doubling in Bursts when mirroring screens', RESOLVED FIXED, fixed in 6.8.5
-  - the clone of fedora-kwin/kwin.spec: only one patch, 610e4f3b; the git log shows -4 changes package metadata only
+  - Fedora's package source of KWin, kwin.spec: only one patch, 610e4f3b; its git log shows that 6.8.4-4 changes package metadata only
   - xserver xwayland-26.0.99.903 xwayland-present.c:573-583: the frame callback raises the counter
   - mesa-26.3.2 wsi_common_x11.c, x11_manage_present_queue(): in FIFO mode it waits for Complete before the next present
 
@@ -91,20 +93,20 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
   - READ the base's /usr/bin/bazzite-steam, section 'Multithreading precaching'
   - READ the base's /usr/share/applications/steam.desktop: starts bazzite-steam
   - READ ValveSoftware/Fossilize 556da9f cli/fossilize_replay_linux.hpp:737-772: holds back on disk pressure and written pages; a search of cli/ found no call that sets processor priority
-  - READ: no mention in the repository docs or image
-  - NOT SHOWN: whether Steam pauses this work while a game runs (Steam is closed; no source found)
+  - READ: no mention in the repository's `docs/` or `image/`
+  - NOT SHOWN: whether Steam pauses this work while a game runs (Steam's client is closed source; no source was found)
 - **Upstream:** The wrapper is Bazzite's; nothing newer found that changes this.
 - **Applies to:** All PCs that start Steam from the menu. On the development PC only if background processing of shaders is on in Steam and runs during a game.
 - **Expected effect:** If such work overlaps with a game it can take processor time and cause stutter; if Steam pauses it, nothing. Unknown.
-- **Proposed step:** First check on the PC whether fossilize_replay processes run while a game runs. Only if they do, limit the threads or give that work a low processor weight in the image.
+- **Proposed step:** First check on the development PC whether fossilize_replay processes run while a game runs. Only if they do, limit the threads or give that work a low processor weight in the image.
 - **Measurement:** PC: list fossilize_replay processes and their processor use during a game (read only), then gameperf.py with the setting at the present value and at 4; needs a restart of Steam.
 - **Security:** none
-- **Correction by the second reader:** The evidence 'no call that sets processor priority' is misleading. The search covered cli/ only. The library file that starts the replayer sets nice 19, SCHED_BATCH and idle disk priority, and its comment gives less impact on games as a reason. So if Steam starts the replayer through this library with its defaults, which was not shown because Steam is closed, the work already runs at the lowest normal priority. The remaining risk is shared caches, memory bandwidth, heat and power limits, which is much smaller than the finding suggests.
-- **The second reader on the step:** 'Give that work a low processor weight' is probably already done and should be dropped. The first step is right and enough: on the PC, read only, see whether fossilize_replay runs during a game and with which nice value and policy (ps -eo pid,ni,cls,psr,pcpu,comm). Change the thread count only if it runs then and a gameperf.py comparison shows a difference.
+- **Correction by the second reader:** The evidence 'no call that sets processor priority' is misleading. The search covered cli/ only. The library file that starts the replayer sets nice 19, SCHED_BATCH and idle disk priority, and its comment gives less impact on games as a reason. So if Steam starts the replayer through this library with its defaults, which was not shown because Steam's client is closed source, the work already runs at the lowest normal priority. The remaining risk is shared caches, memory bandwidth, heat and power limits, which is much smaller than the finding suggests.
+- **The second reader on the step:** 'Give that work a low processor weight' is probably already done and should be dropped. The first step is right and enough: on the development PC, read only, see whether fossilize_replay runs during a game and with which nice value and policy (ps -eo pid,ni,cls,psr,pcpu,comm). Change the thread count only if it runs then and a gameperf.py comparison shows a difference.
 - **What the second reader opened:**
   - the base's /usr/bin/bazzite-steam: writes unShaderBackgroundProcessingThreads with nproc-2, clamped to 1..16, only when the line is missing
   - the base's /usr/share/applications/steam.desktop starts bazzite-steam
-  - the clone of Fossilize at 556da9f, fossilize_external_replayer_linux.hpp:768-800: 'Replayer should have idle priority', then nice(19), SCHED_BATCH and idle disk priority, unless disable_rate_limiter is set
+  - ValveSoftware/Fossilize at 556da9f, fossilize_external_replayer_linux.hpp:768-800: 'Replayer should have idle priority', then nice(19), SCHED_BATCH and idle disk priority, unless disable_rate_limiter is set
   - Same file, create_low_priority_autogroup(): the replayer gets its own session and scheduling group
   - cli/fossilize_replay_linux.hpp: accepts RUNNING_TARGET, so the caller can change the number of running processes
 
@@ -122,15 +124,15 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **Upstream:** GE-Proton11-20 of 2026-12-25 has it. Nothing found in Valve's script.
 - **Applies to:** All vendors, games run with GE-Proton. On the development PC (HDR on) an HDR game picture without gamescope is possible only this way.
 - **Expected effect:** Could avoid Xwayland's extra step and its callback-only timing. Whether it helps frame times is not known; it can also bring input and overlay problems.
-- **Proposed step:** Do not set it for all games. Offer it as a test on the PC for one game with GE-Proton, and document it as a per-game option if it wins.
+- **Proposed step:** Do not set it for all games. Offer it as a test on the development PC for one game with GE-Proton, and document it as a per-game option if it wins.
 - **Measurement:** PC: gameperf.py --variant with PROTON_ENABLE_WAYLAND=1 against unset, same game, GE-Proton, monitor connected; no restart needed.
 - **Security:** none
 - **Correction by the second reader:** Nothing wrong in what was checked. Two details from GE-Proton's script matter for the test: setting PROTON_ENABLE_HDR to 0 switches HDR off (DXVK_NO_HDR=1), and with Wayland on it also loads its own layers for the Steam overlay and for HDR colors. A comparison therefore measures the driver plus these layers. Whether it helps frame times is open, as the finding says.
-- **The second reader on the step:** Sound: one game, GE-Proton, same version in both runs, nothing set globally. Compare SDR with SDR first, because switching the driver also turns HDR on for games that support it, and that changes KWin's path. Screen-side timing should come from the frame recorder of the other line of work, not only from MangoHud.
+- **The second reader on the step:** Sound: one game, GE-Proton, same version in both runs, nothing set globally. Compare SDR with SDR first, because switching the driver also turns HDR on for games that support it, and that changes KWin's path. Screen-side timing should come from a frame recorder (`bench/screenpace.py`, not in `dev` yet), not only from MangoHud.
 - **What the second reader opened:**
   - ValveSoftware/wine 957ac7cf and 99e19772 programs/explorer/desktop.c:43 (raw file): default_driver is 'mac,x11,wayland'
-  - the clone of proton, tags proton-11.0-3 and experimental-11.0-20261221, file proton: no Wayland driver switch and no HDR switch
-  - the clone of proton-ge, tag GE-Proton11-20, file proton:2654-2684, 2938-2950, 2982-3062: the switches exist as described; HDR is detected without a flag
+  - ValveSoftware/Proton, tags proton-11.0-3 and experimental-11.0-20261221, file proton: no Wayland driver switch and no HDR switch
+  - GE-Proton's repository, tag GE-Proton11-20, file proton:2654-2684, 2938-2950, 2982-3062: the switches exist as described; HDR is detected without a flag
   - mesa-26.3.2 wsi_common_x11.c:1072 and 1098: only VK_COLOR_SPACE_SRGB_NONLINEAR_KHR; 919-955: relative timing and the 'dequeued' stage only on Xwayland
   - the base's /usr/lib/python3.15/site-packages/lutris/runners/wine.py: sets the two variables only when chosen
 
@@ -174,7 +176,7 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **Measurement:** PC: record the kernel's page-flip events next to the MangoHud log of the same run.
 - **Security:** none
 - **Correction by the second reader:** The protocol list is right. The DXVK part is incomplete: v3.2.1 also asks Mesa for timed presents, and on Xwayland Mesa answers with relative timing based on the frame callback. That applies to Proton Experimental and GE-Proton11-20 (both pin dxvk 104cf5c7). Stable Proton 11.0-3 has an older DXVK without it. 'It explains why MangoHud numbers can look even while the screen is not' is a plausible conclusion, not something the sources show.
-- **The second reader on the step:** The documentation change is sound. It should point to the frame recorder that already exists in its own pull request, not propose another recording method. Such a recorder should capture, per game frame, the commit from Xwayland, KWin's page flip and whether the frame was scanned out directly.
+- **The second reader on the step:** The documentation change is sound. It should point to the frame recorder, not propose another recording method. Such a recorder should capture, per game frame, the commit from Xwayland, KWin's page flip and whether the frame was scanned out directly.
 - **What the second reader opened:**
   - kwin v6.8.4 src/wayland_server.cpp:323-500 and 826-860: the protocols are offered as listed, syncobj when the device supports it
   - mesa-26.3.2 wsi_common_wayland.c:1507-1551: binds the protocols listed; no content-type
@@ -188,23 +190,23 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **What TGOS ships:** KWin 6.8.4 with XwaylandClientsScale at its default of true. No override exists in the base's /etc/xdg or in TGOS.
 - **Sources:**
   - READ kwin v6.8.4 src/workspace.cpp:668-680 updateXwaylandScale(), src/utils/xcbutils.cpp:536-543 toXNative(), src/x11window.cpp:3777 fullscreenMonitorsArea()
-  - RAN the working folder's xwayland/calc.py: 2194x1234 logical becomes 3839.5x2159.5, which rounds up to 3840x2160; 170 % gives 3840x2161 and 180 % gives 3839x2160
+  - RAN [`calc.py`](xwayland/calc.py) (arithmetic only; its output was not kept, and the script prints it again): 2194x1234 logical becomes 3839.5x2159.5, which rounds up to 3840x2160; 170 % gives 3840x2161 and 180 % gives 3839x2160
   - READ kwin v6.8.4 src/scene/workspacescene.cpp (mapToDevice, isCandidate) and src/compositor.cpp (mapItemToOutputDeviceCoordinates)
   - INFERRED: the picture maps to the full 3840x2160 rectangle, so the scale does not stop direct scanout. Color handling with HDR on is another matter and was not judged here
   - READ https://bugs.kde.org/rest/bug/530267: CONFIRMED, no fix named; no matching commit on Plasma/6.8 or master
 - **Upstream:** Bug 530267 is open on 2026-12-28.
 - **Applies to:** The development PC is not hit. Other PCs are, for example 1440p at 150 % (KI-190).
 - **Expected effect:** None on the development PC. A single monitor at position 0,0 was assumed.
-- **Proposed step:** Nothing for this PC. KI-190 and its drafted fix stay as they are.
+- **Proposed step:** Nothing for the development PC. KI-190 and its drafted fix stay as they are.
 - **Measurement:** PC, read only: xdotool or xwininfo on a full-screen game shows 3840x2160.
 - **Security:** none
-- **Correction by the second reader:** Nothing wrong for this PC. To add: Bazzite's Deck images do set XwaylandClientsScale=false. There an X11 program sees the smaller logical size and KWin enlarges the picture. TGOS is not built on them, but nobody should copy that file. The geometry result does not show that direct scanout happens; size is only one condition.
+- **Correction by the second reader:** Nothing wrong for the development PC. To add: Bazzite's Deck images do set XwaylandClientsScale=false. There an X11 program sees the smaller logical size and KWin enlarges the picture. TGOS is not built on them, but nobody should copy that file. The geometry result does not show that direct scanout happens; size is only one condition.
 - **The second reader on the step:** No action is right. The read-only check with xwininfo is good and costs nothing.
 - **What the second reader opened:**
   - kwin v6.8.4 src/workspace.cpp:668-680, src/utils/xcbutils.cpp:536-543, src/x11window.cpp setFullScreen() and fullscreenMonitorsArea(), src/wayland/xdgoutput_v1.cpp:189-199: rounding as described; the screen size told to Xwayland uses the same rounding
-  - RAN the working folder's xwayland/calc.py: 2194x1234 logical, 3839.5x2159.5, rounded to 3840x2160
-  - the base's /etc/xdg/kdeglobals and kde-settings: no XwaylandClientsScale; none in image
-  - the clone of bazzite/spec_files/steamdeck-kde-presets: kdeglobals.patch sets XwaylandClientsScale=false, but only the Deck package applies it; the desktop package, which is in this base, does not
+  - RAN `calc.py`: 2194x1234 logical, 3839.5x2159.5, rounded to 3840x2160
+  - the base's /etc/xdg/kdeglobals and kde-settings: no XwaylandClientsScale; none in the repository's `image/`
+  - Bazzite's repository, spec_files/steamdeck-kde-presets: kdeglobals.patch sets XwaylandClientsScale=false, but only the Deck package applies it; the desktop package, which is in this base, does not
   - KDE bug 530267 (REST): CONFIRMED, no fixed version
   - docs/known-issues.md KI-190: already names 175 % as a scale that fits
 
@@ -214,7 +216,7 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **What TGOS ships:** Xwayland 26.0.99.903, hw/xwayland/xwayland-cvt.c with a 32-bit pixel clock in Hz.
 - **Sources:**
   - READ xserver xwayland-26.0.99.903 hw/xwayland/xwayland-cvt.c
-  - RAN the working folder's xwayland/calc.py (own copy of the CVT formula): 3840x2160 at 240 Hz needs 3253.25 MHz, the field holds 4294.97 MHz, and programs compute 239.977 Hz
+  - RAN `calc.py` (its own copy of the CVT formula): 3840x2160 at 240 Hz needs 3253.25 MHz, the field holds 4294.97 MHz, and programs compute 239.977 Hz
   - The same formula gives 68 Hz for 4K at 360 Hz and 2.2 Hz for 5120x2160 at 240 Hz, as in docs/upstream/xwayland-refresh-rate.md
 - **Upstream:** Not repaired: the listed changes to hw/xwayland up to main (2026-12-23) do not touch xwayland-cvt.c.
 - **Applies to:** Not the development PC. Faster or wider monitors on any vendor (KI-221).
@@ -226,7 +228,7 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **The second reader on the step:** No action is right. If TGOS takes Terra's finished 24.1.15 package for XWL-01, the KI-221 patch cannot be added there; that needs a build of its own.
 - **What the second reader opened:**
   - xserver xwayland-26.0.99.903 hw/xwayland/xwayland-cvt.c and xwayland-output.c:385-460
-  - RAN the working folder's xwayland-check/cvt.py with the base's own libxcvt.so.0: 3840x2160 at 240 Hz gives 5440 x 2492 at 3253.25 MHz, seen as 239.977 Hz; 4K at 360 Hz is seen as 68.089 Hz; 5120x2160 at 240 Hz as 2.203 Hz
+  - RAN a short script that calls libxcvt_gen_mode_info() of the base's own libxcvt.so.0 (the script was not kept, and neither was its output: reported, not recorded): 3840x2160 at 240 Hz gives 5440 x 2492 at 3253.25 MHz, seen as 239.977 Hz; 4K at 360 Hz is seen as 68.089 Hz; 5120x2160 at 240 Hz as 2.203 Hz
   - git log xwayland-26.0.99.903..origin/main for xwayland-cvt.c and xwayland-output.c: no repair of the overflow
   - docs/known-issues.md KI-221: already says '3840x2160 at 240 Hz is fine'
 
@@ -235,7 +237,7 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **Kind:** already right. **Proposed:** nothing to do. **Certainty of the first reader:** high. **Second reading: right in part.**
 - **What TGOS ships:** The base sets no DXVK_, VKD3D_, PROTON_, RADV_ or MESA_ variable for games in /etc/environment, profile.d, environment.d or plasma-workspace/env.
 - **Sources:**
-  - READ dxvk v3.2.1 src/util/config/config.cpp, getUserConfig(): reads DXVK_CONFIG_FILE or dxvk.conf in the working folder, plus DXVK_CONFIG; there is no system-wide file
+  - READ dxvk v3.2.1 src/util/config/config.cpp, getUserConfig(): reads DXVK_CONFIG_FILE or dxvk.conf in the program's working directory, plus DXVK_CONFIG; there is no system-wide file
   - READ dxvk v3.2.1 pickPresentMode(): vsync off gives IMMEDIATE, then MAILBOX; vsync on gives FIFO; dxvk.tearFree changes that
   - READ dxvk v3.2.1 dxvk.conf: dxgi.maxFrameLatency 0 means the game's own value
   - READ vkd3d-proton v3.2 libs/vkd3d/swapchain.c: 3 frames by default; its comment says 2 made graphics cards clock down and was 'too risky' as a default; VKD3D_SWAPCHAIN_LATENCY_FRAMES overrides it
@@ -303,7 +305,7 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
   - READ dxvk.conf: DXVK's own limiter should not be used if MangoHud or gamescope can limit
   - NOT SHOWN: whether Wine in Proton Experimental passes the timing extension on to DXVK
 - **Why it matters:** Frame limits below the refresh rate are common on a 240 Hz monitor. With newer Proton builds the limit may then be kept by a sleeping thread in Mesa, not by the display. A quarter of a refresh at 240 Hz is about 1 ms, so the error there is small but not zero.
-- **Proposed step:** Write down the limiter in every test run. On the PC compare with gameperf.py: no limit, a DXVK limit and a MangoHud limit at the same rate, vsync on, same Proton version. No restart is needed.
+- **Proposed step:** Write down the limiter in every test run. On the development PC compare with gameperf.py: no limit, a DXVK limit and a MangoHud limit at the same rate, vsync on, same Proton version. No restart is needed.
 
 ### Stable Proton and Proton Experimental have very different frame pacing code
 
@@ -321,14 +323,14 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
   - READ kwin v6.8.4 src/xwayland/xwaylandlauncher.cpp:185-231: starts Xwayland as an ordinary child process; the search there found no scheduling call
   - INFERRED: when a game uses all processor threads, Xwayland can be delayed, and every X11 game's present and Complete event passes through it
 - **Why it matters:** With vsync on, a late Xwayland delays the event that lets the game send its next picture. That could cause single late frames under full processor load. Not shown on any PC.
-- **Proposed step:** Measure first: record scheduling delays of the Xwayland process during a game with a high processor load (perf sched or the kernel's sched trace events), and compare them with the late frames. Hand this to the scheduling reader. Only if they match, consider a higher weight for it.
+- **Proposed step:** Measure first: record scheduling delays of the Xwayland process during a game with a high processor load (perf sched or the kernel's sched trace events), and compare them with the late frames. Only if they match, consider a higher weight for it. Scheduling is read in [scheduling.md](scheduling.md), which has no finding on Xwayland's priority.
 
 ## Not covered by the first reading
 
-- No game, KWin, Xwayland or Proton was run, and nothing was read from the development PC. Only arithmetic, git apply --check and package-list queries ran here.
-- Whether Steam pauses background shader work during a game: the client is closed, GitHub's issue search was refused, and one web search gave only page titles.
-- Whether a full-screen SDR game is scanned out directly with HDR on: left to the work on the stutter of the development PC. Only the geometry was checked.
-- The issue and merge request pages of xserver and Mesa (the site shuts out AI readers).
+- No game, KWin, Xwayland or Proton was run, and nothing was read from the development PC. Only arithmetic, `git apply --check` and package-list queries were run.
+- Whether Steam pauses background shader work during a game: Steam's client is closed source, GitHub's issue search was refused, and one web search gave only page titles.
+- Whether a full-screen SDR game is scanned out directly with HDR on: not read here; see KWIN-04 in [kwin.md](kwin.md). Only the geometry was checked.
+- The issue and merge request pages of xserver and Mesa on gitlab.freedesktop.org: not opened ([why](../../docs/upstream/README.md#what-each-project-says-about-ai)).
 - Terra's exact build log for the base's Xwayland; the patches were read from Terra's history of the same day.
 - Whether Valve's Proton builds contain a working Wine Wayland driver that a registry setting could select.
 - GE-Proton's own Wine patches for its Wayland driver, beyond its README and launch script.

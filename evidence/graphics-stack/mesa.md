@@ -2,11 +2,13 @@
 
 Part of the [record of the graphics path](README.md), which says how this was read and checked. Nothing here was measured on a graphics card unless a line says so.
 
+The reading was done on 2026-12-28 against Bazzite 45.20261221 with Mesa 26.3.2, which was the base of `dev` on that day. `dev` has since moved to Bazzite 45.20261228 ([E-1105](../fixes/base-45.20261228/README.md)). Among the packages read for this record, the new base differs only in Mesa (26.3.3, twelve packages for x86_64 and i686) and in `cardwire` (0.12.5); kernel 7.3.9-ogc1.1, KWin 6.8.4-3, Xwayland 26.0.99.903, gamescope 3.17.2 and `linux-firmware` 20261124 are the same. "The base" in a finding's title or kind means the base that was read. [docs/graphics-stack.md](../../docs/graphics-stack.md) has the state of `dev`.
+
 ## Summary of the first reading
 
-The base ships Mesa 26.3.2 from Terra. It is built almost like Fedora's package, with LTO off on purpose, plus one Terra revert and three patches from the Open Gaming Collective (OGC). The driconf files and the environment change no pacing globally, and RADV's graphics pipeline library is on by default.
+The base that was read ships Mesa 26.3.2 from Terra. It is built almost like Fedora's package, with LTO off on purpose, plus one Terra revert and three patches from the Open Gaming Collective (OGC). The driconf files and the environment change no pacing globally, and RADV's graphics pipeline library is on by default.
 
-The clearest repair we lack is in 26.3.3, which Terra already offers for Fedora 45. RADV's new Anti-Lag could run away after a sudden load change; the release notes give 60 to 20 FPS for 20 to 50 s with the card mostly idle. It affects only games that switch Anti-Lag 2 on.
+The clearest repair that this base lacks is in 26.3.3, which Terra offered for Fedora 45 on the day of the reading and which `dev`'s base has since E-1105. RADV's new Anti-Lag could run away after a sudden load change; the release notes give 60 to 20 FPS for 20 to 50 s with the card mostly idle. It affects only games that switch Anti-Lag 2 on.
 
 The clearest mismatch is an OGC patch that makes RADV advertise memory priorities, while our kernel lacks the operation behind it. The vkd3d-proton in Proton Experimental and GE-Proton therefore gives up suballocation of small image heaps and gets nothing back. How much that costs was not measured.
 
@@ -14,7 +16,7 @@ TGOS's `MESA_SHADER_CACHE_MAX_SIZE=10G` is read by Mesa. Steam's client library,
 
 RADV's full HiZ workaround is the default on the RX 9070 XT and can lower the frame rate. It guards against a hardware fault, so it should stay.
 
-With vsync on Xwayland, Mesa queues the next picture only after the completion of the last one, so late frame callbacks from KWin become late frames. Neither 26.3.3 nor the stable branch after it changes Wayland or X11 present modes, HDR or the shader cache. Nothing in this layer explains stutter in nearly every game.
+With vsync on Xwayland, Mesa queues the next picture only after the completion of the last one, so late frame callbacks from KWin become late frames. Neither 26.3.3 nor the stable branch after it changes Wayland or X11 present modes, HDR or the shader cache. Nothing in this layer explains stutter in nearly every game, which is what was reported from the development PC (reported, not recorded).
 
 ## Summary of the second reading
 
@@ -28,14 +30,14 @@ MESA-12 missed `usr/bin/bazzite-steam`, which sets an NVIDIA frame rate hint, St
 
 MESA-01 holds, with a condition: the game must submit work before the Anti-Lag sleep. The Steam cache finding (MESA-03) was reproduced from Valve's client. KI-222 is still open on Mesa main, now also confirmed in the code.
 
-A comparison between images needs a warm shader cache, because a new Mesa starts with an empty one. That Bazzite 45.20261228 contains Mesa 26.3.3 was not confirmed from the image in this reading (it was for E-1105).
+A comparison between images needs a warm shader cache, because a new Mesa starts with an empty one. That Bazzite 45.20261228 contains Mesa 26.3.3 was not confirmed from the image in this reading; [E-1105](../fixes/base-45.20261228/README.md) read it from that base's package database.
 
 ## Findings
 
 ### MESA-01: RADV's Anti-Lag in 26.3.2 can run away and hold a game far below its possible frame rate; repaired in 26.3.3
 
 - **Kind:** a repair that upstream has and the base lacks. **Proposed:** comes with a newer base. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** mesa-vulkan-drivers 26.3.2-1.fc45 (Terra), from the base's package list. RADV offers VK_AMD_anti_lag itself since 26.3.0.
+- **What TGOS ships:** In the base that was read, mesa-vulkan-drivers 26.3.2-1.fc45 (Terra), from the package list of the base (read from its package database); `dev`'s base has 26.3.3-1.fc45 since E-1105. RADV offers VK_AMD_anti_lag itself since 26.3.0.
 - **Sources:**
   - READ: Mesa commit 095f9492aad (in 26.3.3; main 4fee582ed15): the sleep itself was counted as frame time, so 'the delay then runs away until the 100 ms cap, and the frame rate drops far below what the GPU can do'
   - READ: docs/relnotes/26.3.3.rst at tag mesa-26.3.3: 'radv: anti-lag runaway underpacing after a sudden GPU load change (60 -> 20 FPS for 20-50 s, GPU mostly idle)'
@@ -45,30 +47,30 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Upstream:** Repaired by 095f9492aad, first in mesa-26.3.3 (2026-12-21). Nothing newer for the frame pacer on staging/26.3 (70d87369, 2026-12-26).
 - **Applies to:** AMD cards with RADV, in games that switch Anti-Lag 2 on. Applies to the development PC in such games only. Not Intel or NVIDIA.
 - **Expected effect:** Removes long phases of a low frame rate after load changes in games with Anti-Lag 2 on. Sure for the fault upstream describes. It cannot explain stutter in games without Anti-Lag.
-- **Proposed step:** Take the next Bazzite base that carries Mesa 26.3.3 or later. Until then, a player who sees the drop can switch Anti-Lag off in the game. Record the fault in docs/known-issues.md.
+- **Proposed step:** Take the next Bazzite base that carries Mesa 26.3.3 or later; `dev` did so with E-1105 (Bazzite 45.20261228). On a version that still has 26.3.2, a player who sees the drop can switch Anti-Lag off in the game. Record the fault in docs/known-issues.md.
 - **Measurement:** PC with a Radeon: a D3D12 game with Anti-Lag 2 on and a scene with a sudden load change, 5 runs each on the old and the new image with bench/gameperf.py. This needs a restart into the new image. As a check without a restart, the same game with Anti-Lag off against on.
 - **Security:** none; a new base goes through the normal signature check and release run
-- **Correction by the second reader:** Two limits are missing. The commit names a condition: the program must submit work before the Anti-Lag sleep of the next frame, for example from a render thread that lags one frame behind. So not every game with Anti-Lag on is hit. The extension is also open to native Vulkan games, not only D3D12 games. That Bazzite 45.20261228 brings Mesa 26.3.3 was not confirmed from the image in this reading (it was for E-1105).
+- **Correction by the second reader:** Two limits are missing. The commit names a condition: the program must submit work before the Anti-Lag sleep of the next frame, for example from a render thread that lags one frame behind. So not every game with Anti-Lag on is hit. The extension is also open to native Vulkan games, not only D3D12 games. That Bazzite 45.20261228 brings Mesa 26.3.3 was not confirmed from the image in this reading; [E-1105](../fixes/base-45.20261228/README.md) read it from that base's package database.
 - **The second reader on the step:** Sound and harmless for the security design. The comparison of the old and new image must first warm up the shader cache on the new one: Mesa's cache key holds the build, so a new Mesa starts with an empty cache and the first runs would show compile stutter. Comparing Anti-Lag off and on in one image is the cleaner first test.
 - **What the second reader opened:**
   - Mesa 095f9492aad: commit exists, is in mesa-26.3.3 and not in 26.3.2; full diff read. It replaces the span from first to last submission with the time any queue is busy
   - docs/relnotes/26.3.3.rst at mesa-26.3.3: the quoted line about 60 to 20 FPS is there
   - src/amd/vulkan/radv_physical_device.c:949 and radv_anti_lag.c at mesa-26.3.2
   - vkd3d-proton f5210c14 device_vkd3d_ext.c, UpdateAntiLagState: returns without doing anything if NV_low_latency2 is enabled
-  - Terra e56d916c10 (2026-12-24, bump: mesa); the tag 45.20261228 exists in the bazzite clone
+  - Terra e56d916c10 (2026-12-24, bump: mesa); the tag 45.20261228 exists in Bazzite's repository
 
 ### MESA-02: RADV advertises memory priorities that our kernel does not have, so D3D12 games lose suballocation for nothing
 
 - **Kind:** a fault in a configuration. **Proposed:** measure before any change. **Certainty of the first reader:** medium. **Second reading: right in part.**
-- **What TGOS ships:** Mesa 26.3.2 with OGC's vram-overcommit.patch (VK_EXT_pageable_device_local_memory on RADV) together with kernel 7.3.9-ogc1.1, which lacks the kernel side.
+- **What TGOS ships:** In the base that was read, Mesa 26.3.2 with OGC's vram-overcommit.patch (VK_EXT_pageable_device_local_memory on RADV) together with kernel 7.3.9-ogc1.1, which lacks the kernel side. `dev`'s base has Mesa 26.3.3 and the same kernel since E-1105; OGC's patches for 26.3.3 are identical (see Upstream).
 - **Sources:**
   - READ: Terra mesa.spec at 1e49ce6cee, lines 122-125: Patch30 limiter.patch, Patch31 radv-defaults.patch, Patch32 vram-overcommit.patch from OGC's tag 26.3.2
-  - READ: vram-overcommit.patch: 'relies on a feature that is only present in custom-built kernels'; it always sets EXT_pageable_device_local_memory and uses AMDGPU_GEM_OP_SET_PRIORITY = 3
+  - READ: OGC's vram-overcommit.patch (tag 26.3.2): 'relies on a feature that is only present in custom-built kernels'; it always sets EXT_pageable_device_local_memory and uses AMDGPU_GEM_OP_SET_PRIORITY = 3
   - READ: kernel tag v7.3.9-ogc1 include/uapi/drm/amdgpu_drm.h:808-810 stops at operation 2, and amdgpu_gem_op_ioctl returns -EINVAL for any other operation after it has locked the buffer
   - READ: OGC's branch features/vram-overcommit (based on 7.2.1) has operation 3; ogc-7.3.y and the tag v7.3.9-ogc2 do not
   - READ: vkd3d-proton 7f5c6aa6 (2026-07-09), libs/vkd3d/vkd3d_private.h: 'Dedicated allocations is only valuable if we can use memory priorities. Otherwise we prefer suballocation for perf.' With pageable memory advertised, image heaps below 8 MiB are not suballocated
   - READ: Proton's experimental_11.0 and GE-Proton master pin vkd3d-proton f5210c14, which has this. proton-11.0-3 pins b5cecb26, which does not
-  - READ: the OGC patches are in the base's build: usr/share/drirc.d/00-radv-defaults.conf:168 holds radv-defaults.patch's line, and libgallium-26.3.2.so holds the text GAMESCOPE_LIMITER_FILE of limiter.patch
+  - READ: the OGC patches are in the build of the base that was read: usr/share/drirc.d/00-radv-defaults.conf:168 holds the line of OGC's radv-defaults.patch, and libgallium-26.3.2.so holds the text GAMESCOPE_LIMITER_FILE of OGC's limiter.patch
   - INFERRED: more and smaller allocations and a failing kernel call per allocation, with no protection of important memory on a full card
 - **Upstream:** The Mesa patch is not on Mesa main (only the Vulkan header names the extension). The OGC patches for 26.3.3 are identical, so a newer Mesa does not change this. The kernel part has not been carried over to OGC's 7.3 branch.
 - **Applies to:** AMD cards, D3D12 games that create many small image heaps, with Proton Experimental or GE-Proton. Applies to the development PC in that case. Not Proton 11.0-3, not D3D11 beyond one failing call per memory chunk, not Intel or NVIDIA.
@@ -80,7 +82,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **The second reader on the step:** Measuring first is right, and the launch option exists in f5210c14. It is not enough: VKD3D_CONFIG=allow_image_heap_suballocation does nothing in Proton 11.0-3, and it leaves the refused calls in place for memory that is still allocated on its own. A full test needs a RADV that does not advertise the extension, for example a Mesa build without Patch32 used for one game. Advertising the extension only when the kernel accepts operation 3 is the smallest proper repair. No security effect.
 - **What the second reader opened:**
   - Terra mesa.spec at 1e49ce6cee: Patch30 to Patch32, applied by %autosetup -p1
-  - OGC vram-overcommit.patch read in full: the extension and the feature are always advertised; every local buffer gets one operation 3 at creation
+  - OGC's vram-overcommit.patch (the same file at OGC's tags 26.3.2 and 26.3.3) read in full: the extension and the feature are always advertised; every local buffer gets one operation 3 at creation
   - Kernel v7.3.9-ogc1 include/uapi/drm/amdgpu_drm.h stops at operation 2; amdgpu_gem_op_ioctl locks the buffer first, then returns -EINVAL in the default branch. No SET_PRIORITY in v7.3.9-ogc2 or ogc-7.3.y; the OGC branch features/vram-overcommit has it (amdgpu_gem.c:1164)
   - vkd3d-proton 7f5c6aa6 diff; vkd3d_private.h: the threshold for image heaps is 8 MiB; RADV has zeroInitializeDeviceMemory = true, so the condition is met
   - Pins: experimental_11.0 and GE-Proton f5210c14, proton-11.0-3 b5cecb26; 7f5c6aa6 is not an ancestor of b5cecb26
@@ -90,13 +92,13 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 ### MESA-03: The 10 GiB shader cache setting does not reach games that Steam starts
 
 - **Kind:** a fault in a configuration. **Proposed:** write it down. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** image/files/usr/lib/environment.d/60-tgos-shader-cache.conf sets MESA_SHADER_CACHE_MAX_SIZE=10G. Mesa 26.3.2 reads it, and '10G' becomes 10 GiB.
+- **What TGOS ships:** image/files/usr/lib/environment.d/60-tgos-shader-cache.conf sets MESA_SHADER_CACHE_MAX_SIZE=10G. Mesa 26.3.2, the version of the base that was read, reads it, and '10G' becomes 10 GiB.
 - **Sources:**
   - READ: src/util/disk_cache.c at mesa-26.3.2, disk_cache_create: MESA_SHADER_CACHE_MAX_SIZE is parsed as a number plus K, M or G; the default is 1 GiB
   - READ: ubuntu12_32/steamclient.so from Valve's public client 1792618285 (disassembled at 0x1bf5380): it sets MESA_SHADER_CACHE_MAX_SIZE=5G, MESA_GLSL_CACHE_MAX_SIZE=5G, MESA_DISK_CACHE_SINGLE_FILE=1, MESA_SHADER_CACHE_DIR, MESA_GLSL_CACHE_DIR and MESA_DISK_CACHE_READ_ONLY_FOZ_DBS, with no check for an existing value in that function
   - READ: docs/envvars.rst at mesa-26.3.2: the single-file cache 'does not support cache size limits via MESA_SHADER_CACHE_MAX_SIZE'
   - READ: the same library also sets __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1 for NVIDIA
-  - READ: docs/linux-annoyances.md item 3 says 'Whether Steam overrides the Mesa value for the games it starts was not found'
+  - READ: docs/linux-annoyances.md item 3 said at `dev` `11779820`, the state that was read: 'Whether Steam overrides the Mesa value for the games it starts was not found' (the item has been corrected since, with this finding)
   - INFERRED: for Steam games neither the 5G nor our 10G limits the Mesa cache
 - **Upstream:** nothing newer found; the code is the same on Mesa main apart from a random number function and one initialization
 - **Applies to:** All PCs with AMD or Intel graphics. On the development PC the setting has no effect for Steam games; it works for Lutris, Heroic, umu and native programs outside Steam.
@@ -141,16 +143,16 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Sources:**
   - READ: x11_manage_present_queue in wsi_common_x11.c at mesa-26.3.2: 'In FIFO mode, we need to make sure we observe a COMPLETE before queueing up another present'
   - READ: the same file, x11_surface_get_capabilities2: on Xwayland 'COMPLETE is tied to fence callback' and there is no reliable refresh rate
-  - READ: KWin 5745d8f3 was named as a candidate (frame callbacks only from one view), which 6.8.4 lacks
+  - Not read here: KWin 5745d8f3 (frame callbacks only from one view), which 6.8.4 lacks; see KWIN-03 in [kwin.md](kwin.md) and XWL-02 in [xwayland.md](xwayland.md)
   - INFERRED: a late or doubled frame callback in KWin directly delays or misplaces the next frame of a game with vsync. Without vsync (IMMEDIATE) the thread does not wait for it
 - **Upstream:** Main has no change to this waiting. New there are only an opt-in second connection for Present events (c5b7cb79d2c, off by default) and helper clean-ups. The repairs 255c4b00bf2 (stale IdleNotify) and ad2e0b52863 (image count) are already in 26.3.2.
 - **Applies to:** All vendors that use Mesa, X11 games with vsync on. Applies to the development PC for games with vsync.
-- **Expected effect:** No change in Mesa. It tells the KWin work where a late frame callback becomes visible: in vsync games.
-- **Proposed step:** No change to Mesa. Pass this to the KWin line: 5745d8f3 matters most for X11 games with vsync on, so test it there.
+- **Expected effect:** No change in Mesa. It shows where a late frame callback from KWin becomes visible: in vsync games.
+- **Proposed step:** No change to Mesa. For KWIN-03 in [kwin.md](kwin.md): 5745d8f3 matters most for X11 games with vsync on, so test it there.
 - **Measurement:** PC with a graphics card: the same game with vsync on and off, before and after the KWin repair, with bench/gameperf.py; needs a restart of KWin (a new login).
 - **Security:** none
-- **Correction by the second reader:** The mechanism is right, but the finding stops at Mesa's own thread. DXVK and vkd3d-proton also wait with present_wait in FIFO modes and release the game's frame latency signal only then. With vsync a late frame callback therefore delays the start of the game's next frame too, not only the presentation. Without vsync neither waits for it; vkd3d-proton's comment says so for uncapped modes. Because stutter is reported in nearly every game, whether vsync was on in those games is the deciding question.
-- **The second reader on the step:** Sound: no change in Mesa. The comparison with vsync on and off is good and needs no restart for its first half. It should note the present mode that the game really uses, not only the menu setting. A frame recorder should capture the time of the frame callback next to the time of the flip.
+- **Correction by the second reader:** The mechanism is right, but the finding stops at Mesa's own thread. DXVK and vkd3d-proton also wait with present_wait in FIFO modes and release the game's frame latency signal only then. With vsync a late frame callback therefore delays the start of the game's next frame too, not only the presentation. Without vsync neither waits for it; vkd3d-proton's comment says so for uncapped modes. Because stutter is reported from the development PC in nearly every game (reported, not recorded), whether vsync was on in those games is the deciding question.
+- **The second reader on the step:** Sound: no change in Mesa. The comparison with vsync on and off is good and needs no restart for its first half. It should note the present mode that the game really uses, not only the menu setting. A frame recorder (`bench/screenpace.py`, not in `dev` yet) should capture the time of the frame callback next to the time of the flip.
 - **What the second reader opened:**
   - x11_manage_present_queue in src/vulkan/wsi/wsi_common_x11.c at mesa-26.3.2: it waits until the image's present count is 0 in FIFO and FIFO_RELAXED
   - Xwayland 26.0.99.903 hw/xwayland/xwayland-present.c: a synchronous flip completes through xwl_present_frame_callback; an asynchronous one through wl_display_sync
@@ -160,14 +162,14 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 ### MESA-06: A race in Mesa's Wayland presentation feedback can corrupt memory and freeze a game's picture; repaired in 26.3.3
 
 - **Kind:** a repair that upstream has and the base lacks. **Proposed:** comes with a newer base. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** Mesa 26.3.2, src/loader/loader_wayland_helper.c without the lock
+- **What TGOS ships:** In the base that was read, Mesa 26.3.2, src/loader/loader_wayland_helper.c without the lock. 26.3.3, which `dev`'s base has since E-1105, has the lock (95edc94a06a)
 - **Sources:**
   - READ: Mesa commit 95edc94a06a (in 26.3.3; main 0fe1e132c0e): two threads change the same list; 'seen as RADV BO list corruption in several Proton/DXVK games running under gamescope on Steam Deck, causing the kernel to reject submissions and the game to stop rendering while still accepting input and producing audio'
   - READ: wsi_common_wayland.c at mesa-26.3.2 asks for presentation feedback when a present id is used or when vsync is on with commit timing
 - **Upstream:** First in mesa-26.3.3
 - **Applies to:** Vulkan programs on Mesa's Wayland path: gamescope, native Wayland games and Proton with PROTON_ENABLE_WAYLAND=1 (as used for HDR). Applies to the development PC for HDR games that run through Wayland, not for games through Xwayland.
 - **Expected effect:** Prevents a rare freeze or crash. It does not make frames more even.
-- **Proposed step:** Comes with the same base update as MESA-01.
+- **Proposed step:** Comes with the same base update as MESA-01, which `dev` has since E-1105.
 - **Measurement:** Not measurable as a frame time. The race is rare; count reports of a frozen picture with running sound before and after.
 - **Security:** none
 - **Correction by the second reader:** The finding leaves out two of the four conditions (tracing and present timing requests). KWin 6.8.4 offers no commit timing by default, so on the desktop the race needs a program that uses present ids or present timing, as DXVK and vkd3d-proton do with vsync.
@@ -179,7 +181,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 ### MESA-07: Mesa main gives radeonsi 16 instead of 2 submission contexts, which concerns KWin and Xwayland
 
 - **Kind:** a repair that upstream has and the base lacks. **Proposed:** measure before any change. **Certainty of the first reader:** low. **Second reading: confirmed.**
-- **What TGOS ships:** radeonsi in libgallium-26.3.2.so with two contexts per command stream. KWin's OpenGL compositing and Xwayland's glamor use this driver on AMD cards.
+- **What TGOS ships:** radeonsi in libgallium-26.3.2.so of the base that was read, with two contexts per command stream. KWin's OpenGL compositing and Xwayland's glamor use this driver on AMD cards.
 - **Sources:**
   - READ: Mesa main 223f3e5a1f7 (2026-12-15, by an AMD developer): 'Enlarge the number of CS contexts from 2 to 16 and give each context its own submit fence, so the next IB can be filled while an older submit is still in the queue'
   - READ: preparation 472577e7400; related b1d6003ce16 (fence dependencies without an ioctl) and 2f477392bc2, both of 2026-12-21
@@ -210,7 +212,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Applies to:** AMD and Intel with Mesa, games started by Steam, while new shaders are compiled. Applies to the development PC in the first minutes of a game or after a Mesa or game update.
 - **Expected effect:** Unknown and probably small, since the lock is held only for one entry. It could lengthen stutter from shader compiling, not steady stutter.
 - **Proposed step:** No change now. Look at it only if stutter is found to come from shader compiling.
-- **Measurement:** In this container or a VM: a small program with several threads that read and write this cache under full processor load, measuring the longest read. On a PC: the stall test of bench/gameperf.py (cold against warm cache) for a game the harness starts, with MESA_DISK_CACHE_SINGLE_FILE=1 and 0.
+- **Measurement:** In a container or a VM: a small program with several threads that read and write this cache under full processor load, measuring the longest read. On a PC: the stall test of bench/gameperf.py (cold against warm cache) for a game the harness starts, with MESA_DISK_CACHE_SINGLE_FILE=1 and 0.
 - **Security:** none
 - **Correction by the second reader:** An addition: a lookup that finds nothing calls update_foz_index under the same lock and reads the index file again. So the lock is also held for file reads at every miss, which is the usual case when a game meets new shaders. The lock is a plain futex lock without priority inheritance by the code read, so the inferred wait is possible.
 - **The second reader on the step:** Sound. The test in the container is a good idea because it needs no graphics card. It should include misses, not only reads and writes. Turning the single file off for a game also drops Steam's delivered shader files, so a comparison of 1 and 0 changes two things at once.
@@ -221,7 +223,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 ### MESA-09: The default cache for programs outside Steam handles 10 GiB without a slow path in normal use
 
 - **Kind:** already right. **Proposed:** nothing to do. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** Mesa 26.3.2 uses the multi-file cache by default (MESA_DISK_CACHE_MULTI_FILE is true, MESA_DISK_CACHE_DATABASE is false)
+- **What TGOS ships:** Mesa 26.3.2, the version of the base that was read, uses the multi-file cache by default (MESA_DISK_CACHE_MULTI_FILE is true, MESA_DISK_CACHE_DATABASE is false)
 - **Sources:**
   - READ: src/util/disk_cache.c at mesa-26.3.2, disk_cache_create: order single file, database, multi file with default true
   - READ: src/util/disk_cache_os.c: one file per entry in 256 folders, so a lookup opens one path. When full, each write removes the oldest tenth of one random folder, at most eight times
@@ -243,11 +245,11 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 ### MESA-10: RADV's fast linking of pipelines is on by default; no switch is needed
 
 - **Kind:** already right. **Proposed:** write it down. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** RADV 26.3.2 with ACO, graphicsPipelineLibrary and fast linking
+- **What TGOS ships:** RADV 26.3.2, the version of the base that was read, with ACO, graphicsPipelineLibrary and fast linking
 - **Sources:**
   - READ: src/amd/vulkan/radv_physical_device.c:871, 1389 and 2232 at mesa-26.3.2: the extension is offered unless LLVM or RADV_DEBUG=nogpl is used, and graphicsPipelineLibraryFastLinking is true
   - READ: src/amd/vulkan/radv_instance.c at mesa-26.3.2: RADV_PERFTEST has no value 'gpl' anymore
-  - READ: docs/game-performance-measurement.md section 3.2 uses RADV_PERFTEST=gpl as its example variant
+  - READ: docs/game-performance-measurement.md section 3.2 used RADV_PERFTEST=gpl as its example variant at `dev` `11779820`, the state that was read (the example has been replaced since, with this finding)
 - **Upstream:** nothing newer found that changes this
 - **Applies to:** AMD cards, the development PC included
 - **Expected effect:** none
@@ -259,12 +261,12 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **What the second reader opened:**
   - radv_physical_device.c at mesa-26.3.2: extension on unless LLVM or nogpl; graphicsPipelineLibraryFastLinking = true
   - radv_instance.c: the RADV_PERFTEST list has no gpl
-  - docs/game-performance-measurement.md:135 and 156 use RADV_PERFTEST=gpl
+  - docs/game-performance-measurement.md:135 and 156 at `dev` `11779820` used RADV_PERFTEST=gpl
 
 ### MESA-11: No driconf option in the base changes pacing for all programs
 
 - **Kind:** already right. **Proposed:** nothing to do. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** the base's /usr/share/drirc.d/*.conf; there is no etc/drirc
+- **What TGOS ships:** the /usr/share/drirc.d/*.conf of the base that was read; there is no etc/drirc
 - **Sources:**
   - READ: vk_x11_override_min_image_count, vk_x11_strict_image_count, vk_x11_ensure_min_image_count, vk_x11_ignore_suboptimal and vk_wsi_force_swapchain_to_current_extent appear only inside entries for single titles or engines (for example Rainbow Six Siege 2 images, Hades 3)
   - READ: 00-radv-defaults.conf:168 gives one Forza title (OGC's patch names it FH5) 4 images, for a power-state problem under gamescope
@@ -274,7 +276,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Upstream:** 26.3.3 changes only an Intel file (00-anv-defaults.conf). Main adds entries for browsers and BeamNG.drive.
 - **Applies to:** All Mesa drivers, the development PC included
 - **Expected effect:** none
-- **Proposed step:** No change. If TGOS ever ships driconf options, they must go to /usr/share/drirc.d while the base has 26.3.2.
+- **Proposed step:** No change. If TGOS ever ships driconf options, they must go to /usr/share/drirc.d while the base has 26.3.2. `dev`'s base has 26.3.3 since E-1105, which reads /etc/drirc.d as well (d5f2d52baf1, see Sources).
 - **Measurement:** none needed
 - **Security:** none
 - **The second reader on the step:** Sound, no action.
@@ -299,7 +301,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Proposed step:** Set none of RADV_PERFTEST=sam, nggc, rtwave64 or nogttspill, MESA_VK_WSI_PRESENT_MODE, mesa_glthread or MESA_VK_ENABLE_SUBMIT_THREAD globally.
 - **Measurement:** Any later proposal needs its own comparison with bench/gameperf.py.
 - **Security:** none
-- **Correction by the second reader:** The statement about Mesa variables is right. The search missed usr/bin/bazzite-steam, which changes graphics behavior in other ways: on NVIDIA images it sets __GL_CONSTANT_FRAME_RATE_HINT=3 for Steam and all its games; with more than one non-NVIDIA graphics device it starts Steam with -system-composer; and it writes unShaderBackgroundProcessingThreads (processors minus 2, at most 16) into Steam's settings. The background layer's notes have these too. The second case can apply to the development PC, whose processor graphics is enabled.
+- **Correction by the second reader:** The statement about Mesa variables is right. The search missed usr/bin/bazzite-steam, which changes graphics behavior in other ways: on NVIDIA images it sets __GL_CONSTANT_FRAME_RATE_HINT=3 for Steam and all its games; with more than one non-NVIDIA graphics device it starts Steam with -system-composer; and it writes unShaderBackgroundProcessingThreads (processors minus 2, at most 16) into Steam's settings. XWL-03 and XWL-10 in [xwayland.md](xwayland.md) have these too. The second case can apply to the development PC, whose processor graphics is enabled.
 - **The second reader on the step:** Sound: no global Mesa variable without a comparison.
 - **What the second reader opened:**
   - usr/lib/environment.d, etc/environment, usr/bin, usr/libexec and usr/share/ublue-os of the base searched for MESA_, RADV_, VKD3D_, DXVK_, vblank_mode and mesa_glthread
@@ -314,7 +316,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Sources:**
   - READ: wsi_wl_surface_get_present_modes: MAILBOX and FIFO always, IMMEDIATE when the compositor has tearing control; KWin 6.8.4 offers it (src/wayland_server.cpp:470)
   - READ: vsync uses wp_fifo_v1 barriers, with frame callbacks only as a fallback; 3 images with fifo, 4 without
-  - READ: KWin 6.8.4 offers commit timing only with KWIN_WAYLAND_SUPPORT_COMMIT_TIMING_V1=1 (wayland_server.cpp, just after the fifo manager), so Mesa sets no target times today
+  - READ: KWin 6.8.4 offers commit timing only with KWIN_WAYLAND_SUPPORT_COMMIT_TIMING_V1=1 (wayland_server.cpp, just after the fifo manager), so by default Mesa sets no target times
   - READ: HDR color spaces come from the compositor's color management protocol, and Mesa drops illegal HDR metadata instead of failing
   - INFERRED: if KWin turned commit timing on, Mesa would aim vsync frames at fixed refresh steps also with Adaptive Sync, because KWin sends the base refresh rate to version 2 clients
 - **Upstream:** Main adds present-timing version 3 data (52a69ad2ecc) and Windows HDR descriptions (651a12d357c). Nothing that repairs pacing here.
@@ -333,10 +335,10 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 ### MESA-14: Terra's build is sound: LTO off on purpose, no risky layer active
 
 - **Kind:** already right. **Proposed:** nothing to do. **Certainty of the first reader:** high. **Second reading: confirmed.**
-- **What TGOS ships:** mesa 26.3.2-1.fc45 from Terra: all Vulkan drivers and only Mesa's device-select layer
+- **What TGOS ships:** mesa 26.3.2-1.fc45 from Terra in the base that was read (26.3.3-1.fc45 in `dev`'s base since E-1105): all Vulkan drivers and only Mesa's device-select layer
 - **Sources:**
-  - READ: Terra mesa.spec: LTO is off because a report says it 'breaks some games' (Red Hat bug 1862771); Fedora's f45 spec has the same line
-  - READ: comparing the build options with Fedora's f45 spec: Terra adds -Dvideo-codecs=all and -Damdgpu-virtio=true and leaves out -Ddisplay-info
+  - READ: Terra mesa.spec: LTO is off because a report says it 'breaks some games' (Red Hat bug 1862771); Fedora's mesa.spec (branch f45, Mesa 26.3.3) has the same line
+  - READ: comparing the build options with Fedora's mesa.spec (branch f45, Mesa 26.3.3): Terra adds -Dvideo-codecs=all and -Damdgpu-virtio=true and leaves out -Ddisplay-info
   - READ: usr/share/vulkan/implicit_layer.d: MangoHud, gamescope WSI, low latency, OBS and vkBasalt each need an enable variable; only VK_LAYER_MESA_device_select is always loaded
   - READ: limiter.patch acts only when GAMESCOPE_LIMITER_FILE is set
 - **Upstream:** Terra has 26.3.3 with the same options and patches (e56d916c10)
@@ -348,7 +350,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Correction by the second reader:** 'Sound' holds for the build options, not for the patches: vram-overcommit.patch is the subject of MESA-02. The title should say so.
 - **The second reader on the step:** Sound, no action on the build options.
 - **What the second reader opened:**
-  - Terra mesa.spec at 1e49ce6cee against the reader's copy of Fedora's f45 spec: the Meson options differ in exactly the three named points
+  - Terra mesa.spec at 1e49ce6cee against Fedora's mesa.spec (branch f45, Mesa 26.3.3): the Meson options differ in exactly the three named points
   - LTO is switched off in both
   - usr/share/vulkan/implicit_layer.d in the base: every layer except device_select needs an enable variable
   - limiter.patch read; its text is in libgallium-26.3.2.so
@@ -356,14 +358,14 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 ### MESA-15: The known faults on a full card, KI-222 and KI-82, are not repaired by 26.3.3 or main
 
 - **Kind:** a repair that upstream has and the base lacks. **Proposed:** a report for another project (draft only). **Certainty of the first reader:** medium. **Second reading: confirmed.**
-- **What TGOS ships:** Mesa 26.3.2 with both faults (docs/known-issues.md KI-222, KI-82; docs/upstream/radv-cache-out-of-memory.md, mesa-enomem-retry.md)
+- **What TGOS ships:** Mesa 26.3.2 in the base that was read, with both faults (docs/known-issues.md KI-222, KI-82; docs/upstream/radv-cache-out-of-memory.md, mesa-enomem-retry.md). 26.3.3, which `dev`'s base has since E-1105, does not repair them (see the title and Upstream)
 - **Sources:**
   - READ: no commit on origin/main of 2026-12-28 since the branch point names #17329 or #16098
   - READ: src/gallium/winsys/amdgpu/drm/amdgpu_cs.cpp on main (line 1377) still tries again after -ENOMEM only while aws->allocated_oa is set, the same condition as in 26.3.2 (line 1470)
   - READ: RADV itself does try again for up to one second (radv_amdgpu_cs.c:1860-1873 at mesa-26.3.2)
 - **Upstream:** No repair found by issue number, on main or staging/26.3. For KI-222 only the commit messages were searched, not the code. 888b4f6fb0a on main corrects imported video memory being counted twice in the budget; it is not nominated for 26.3.
 - **Applies to:** AMD cards when the card's memory is full. Applies to the development PC, where KI-82 was seen twice.
-- **Expected effect:** The base update of MESA-01 will not help with the full-card faults. The drafts stay needed.
+- **Expected effect:** The base update of MESA-01 (on `dev` since E-1105) does not help with the full-card faults. The drafts stay needed.
 - **Proposed step:** Keep the two drafts in docs/upstream and note the check of 2026-12-28. Only the maintainer files them.
 - **Measurement:** As before: bench/vramfull.py on a PC with a Radeon card.
 - **Security:** none
@@ -396,7 +398,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
   - READ: Mesa 26.3.2 and Xwayland 26.0.99.903: this completion is the frame callback of KWin for synchronous flips
   - READ: radv_physical_device.c:755-756 at mesa-26.3.2 offers present_wait and present_wait2
 - **Why it matters:** A late or uneven frame callback from KWin changes when the game samples its input and starts its simulation, so one late callback can disturb more than one frame. It ties the KWin repair 5745d8f3 to nearly all vsync games.
-- **Proposed step:** Give this to the KWin line and to the frame recorder: record the frame callback time for each frame. Compare the same game with vsync on and off with bench/gameperf.py (5 runs each, no restart).
+- **Proposed step:** For KWIN-03 in [kwin.md](kwin.md) and for the frame recorder: record the frame callback time for each frame. Compare the same game with vsync on and off with bench/gameperf.py (5 runs each, no restart).
 
 ### A new Mesa starts with an empty shader cache, which can spoil every comparison of images
 
@@ -404,7 +406,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
   - READ: radv_physical_device.c:332 at mesa-26.3.2: the cache key holds the identifier of the driver build
   - READ: docs/upstream/radv-cache-out-of-memory.md: another build of Mesa does not read the old entries (tested there)
   - READ: docs/envvars.rst: the single-file cache that Steam selects has no size limit, so old entries stay
-- **Why it matters:** After the update to 26.3.3 the first sessions of each game compile again and stutter more. A before and after comparison without a warm-up would blame the new image. Players will also see it after each base update with a new Mesa.
+- **Why it matters:** After the update to 26.3.3, which `dev`'s base has since E-1105, the first sessions of each game compile again and stutter more. A before and after comparison without a warm-up would blame the new image. Players will also see it after each base update with a new Mesa.
 - **Proposed step:** Add a warm-up rule to every measurement across images: play the same scene until the stall test shows no new compiling, then record. Mention the effect in the notes of the release that brings the new Mesa.
 
 ### Main moves RADV's command and upload buffers in system memory to cached memory; not nominated for 26.3
@@ -413,8 +415,8 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
   - READ: Mesa main ac9b247de16 (2026-10-23): 'This affects APUs and dGPUs where IBs are allocated in GTT (no SAM/ReBAR, limited PCIe bandwidth, or visible VRAM pressure)'; it says only that this 'should be beneficial'
   - READ: Mesa main 438e1550aa8, the same for upload buffers
   - READ: .pick_status.json on staging/26.3: both not nominated
-- **Why it matters:** It concerns PCs without resizable BAR, handhelds and processors with built-in Radeon graphics, and the development PC only when the card's memory is under pressure. The first reader listed the commits in the notes but did not report them.
-- **Proposed step:** No patch of our own; wait for the next feature release. Check on the PC that resizable BAR is active (the kernel log or vulkaninfo shows it), because its absence would put these buffers on the slower path.
+- **Why it matters:** It concerns PCs without resizable BAR, handhelds and processors with built-in Radeon graphics, and the development PC only when the card's memory is under pressure. The first reading saw both commits on main but made no finding of them.
+- **Proposed step:** No patch of our own; wait for the next feature release. Check on the development PC that resizable BAR is active (the kernel log or vulkaninfo shows it), because its absence would put these buffers on the slower path.
 
 ### A repair for a GPU hang on RDNA 3 and RDNA 4 is on the stable branch but not in 26.3.3
 
@@ -429,17 +431,17 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **Sources:**
   - READ: Mesa main 5f81e7dfc6f (2026-12-22): EXECUTE_INDIRECT_V2 is the default on GFX12 and needs PFP firmware 3030 or later; older firmware keeps the compute path
   - READ: .pick_status.json on staging/26.3: not nominated
-- **Why it matters:** It removes a compute pass and a barrier for device generated commands, which vkd3d-proton can use for ExecuteIndirect. The commit gives no number, and it is a week old. It matters for the average rate more than for evenness (INFERRED).
+- **Why it matters:** It removes a compute pass and a barrier for device generated commands, which vkd3d-proton can use for ExecuteIndirect. The commit gives no number, and it was a week old when it was read. It matters for the average rate more than for evenness (INFERRED).
 - **Proposed step:** Do not carry it. When the next feature release arrives, check the PFP firmware version of the base's linux-firmware and measure one game that uses ExecuteIndirect heavily, old against new Mesa with a warm cache.
 
 ## Not covered by the first reading
 
-- No game, no graphics card and no frame time was measured. The container has no GPU, and Mesa 26.3 has removed RADV's stand-in device, so the extension list of the shipped RADV could not be printed. That the OGC patches are in the build rests on the spec file and on traces of two of the three patches in the unpacked base.
-- The Steam client that was read is the one Valve's public download server offers today. The version on the development PC was not checked, and whether Steam leaves these variables out when shader pre-caching is switched off was not traced.
-- The issue pages on gitlab.freedesktop.org were not read (robots.txt); only commit messages and release notes were.
+- No game, no graphics card and no frame time was measured. The container in which this was read has no GPU, and Mesa 26.3 has removed RADV's stand-in device, so the extension list of the shipped RADV could not be printed. That the OGC patches are in the build rests on Terra's spec file and on traces of two of the three patches in the unpacked base that was read.
+- The Steam client that was read is the one Valve's public download server offered on 2026-12-28. The version on the development PC was not checked, and whether Steam leaves these variables out when shader pre-caching is switched off was not traced.
+- The issue pages on gitlab.freedesktop.org were not read ([why](../../docs/upstream/README.md#what-each-project-says-about-ai)); only commit messages and release notes were.
 - ANV, iris and NVK were read only through commit titles and the release notes of 26.3.3. That release repairs several ANV hangs and corruptions that matter for Intel PCs (Counter-Strike 2, ARC Raiders, Crimson Desert, Dune: Awakening), but their code was not looked at.
 - The 572 RADV commits on main since the branch point were filtered by words in their titles; about 45 commits were read in full. A pacing repair with an unclear title could have been missed. Changes in the shader compiler (ACO, NIR) were not judged for speed.
 - NVIDIA's own driver is not part of Mesa and was not covered.
-- Whether a newer Bazzite release already carries Mesa 26.3.3 was not established: the query for its releases failed. Only Terra's package index was read.
+- Whether a newer Bazzite release already carried Mesa 26.3.3 was not established in the first reading: Bazzite's list of releases could not be read then, and only Terra's package index was. The second reading did not confirm it from the image either. [E-1105](../fixes/base-45.20261228/README.md) has since read the package database of Bazzite 45.20261228: it carries Mesa 26.3.3.
 - Whether Steam's container uses the base's Mesa for games was assumed, not read.
 - How often real games create image heaps below 8 MiB (MESA-02) is not known.

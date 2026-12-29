@@ -66,7 +66,7 @@ requirements; it is **not** "EAC-approved" — Epic's service makes its own deci
 ## 2. Base distribution (decision D-002)
 
 TGOS is a **bootc-derived image built `FROM ghcr.io/ublue-os/bazzite`**, pinned by digest
-`sha256:be42c890…` (Bazzite 45.20261228, on `dev` since 2026-12-29, [D-570](decisions.md#d-570); 0.1.10 uses `sha256:f4657136…`, 45.20261221; 0.1.8 and 0.1.9 use `sha256:c2644983…`, 45.20261207, and 0.1.7 `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
+`sha256:be42c890…` (Bazzite 45.20261228 on `dev`, [D-570](decisions.md#d-570); 0.1.10 uses `sha256:f4657136…`, 45.20261221; 0.1.8 and 0.1.9 use `sha256:c2644983…`, 45.20261207, and 0.1.7 `sha256:b0c3d992…`, 45.20261125), keeping the Universal-Blue-signed kernel and out-of-tree modules
 and the Fedora shim/GRUB **byte-for-byte**. Rationale and alternatives are in
 [research/R8](../research/R8-distro-evaluation.md); the short version:
 

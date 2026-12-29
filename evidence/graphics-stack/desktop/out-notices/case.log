@@ -1,0 +1,44 @@
+1 desktop at rest: 30 s, kwin cpu 00 ms, plasmashell cpu 20 ms, plasmashell wakeups about 43; active effects at the end: as 0
+-- still full-screen window
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1012,1920,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+held back: b true
+2 still full-screen window in front, nothing else: 30 s, kwin cpu 00 ms, plasmashell cpu 50 ms, plasmashell wakeups about 81; active effects at the end: as 0
+-- ordinary notice:
+no window above the game
+method void org.kde.osdService.mediaPlayerVolumeChanged(int percent, QString playerName, QString playerIconName)
+method void org.kde.osdService.microphoneVolumeChanged(int percent)
+method void org.kde.osdService.volumeChanged(int percent)
+method void org.kde.osdService.volumeChanged(int percent, int maximumPercent)
+-- volume message:
+org.kde.plasmashell|plasmashell|layer=8|geo=798,657,323,56|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+as 0
+-- 4 s later:
+no window above the game
+as 0
+as 0
+as 1 "slidingnotifications"
+as 1 "slidingnotifications"
+as 1 "slidingnotifications"
+as 0
+-- urgent notice over it
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,8,356,83|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+3 urgent notice stands over the still window: 15 s, kwin cpu 00 ms, plasmashell cpu 20 ms, plasmashell wakeups about 20; active effects at the end: as 0
+-- 15 s later:
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,8,356,83|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+4 a small window that draws 30 pictures/s, seen: 10 s, kwin cpu 650 ms, plasmashell cpu 100 ms, plasmashell wakeups about 192; active effects at the end: as 0
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=2|geo=800,394,320,240|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1012,1920,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.kde.plasmashell|plasmashell|layer=7|geo=1556,8,356,83|URGENT NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+5 the same small window, completely covered by a still full-screen window: 10 s, kwin cpu 280 ms, plasmashell cpu 20 ms, plasmashell wakeups about 20; active effects at the end: as 0
+6 only the still full-screen window again: 5 s, kwin cpu 00 ms, plasmashell cpu 10 ms, plasmashell wakeups about 8; active effects at the end: as 0
+pictures in KWin's list: 1020
+pictures: 1 desktop at rest: 0 in 30.1 s at []
+pictures: 2 still full-screen window in front, nothing else: 1 in 30.0 s at [16.29]
+pictures: 3 urgent notice stands over the still window: 0 in 15.1 s at []
+pictures: 4 a small window that draws 30 pictures/s, seen: 311 in 10.1 s at [0.02, 0.06, 0.09, 0.12, 0.16, 0.21, 0.24, 0.27, 0.29, 0.32, 0.36, 0.39]
+pictures: 5 the same small window, completely covered by a still full-screen window: 298 in 10.1 s at [0.01, 0.03, 0.04, 0.08, 0.11, 0.14, 0.18, 0.21, 0.24, 0.28, 0.31, 0.34]
+pictures: 6 only the still full-screen window again: 0 in 5.0 s at []

@@ -106,7 +106,7 @@ def test_the_whole_step(checkout, capsys, tmp_path):
     assert nb.main([VERSION, "--records", str(tmp_path / "records"), "--keep", str(tmp_path / "kernel")]) == 0
     desktop, nvidia = (f"ghcr.io/{REPOS[v]}@sha256:{d * 64}" for v, d in (("desktop", "c"), ("nvidia", "d")))
     assert checkout[:4] == [[f"tools/{tool}", "add", "--image", name, "--release", VERSION, *more] for name, ref in (("tgos", desktop), ("tgos-nvidia", nvidia))
-                            for tool, more in (("bootfiles.py", ["--base", ref, "--registry", ref]), ("kernelmodules.py", [ref]))]
+                            for tool, more in (("bootfiles.py", ["--base", ref, "--registry", ref, "--only-a-new-kernel"]), ("kernelmodules.py", [ref]))]
     assert [c[1] for c in checkout[4:8]] == ["fetch", "unpack", "early", "initcalls"] and checkout[4][2:] == ["kernel", desktop]
     assert checkout[6][3:] == [f"fixtures/early-words-{NEW}.tsv", NEW, "the base ghcr.io/ublue-os/bazzite@sha256:cccccccccccc"] and checkout[7][3] == f"fixtures/initcalls-{NEW}.tsv"
     assert checkout[8] == ["tools/kernel-fixes.py", "--records", "records"] and len(checkout) == 9

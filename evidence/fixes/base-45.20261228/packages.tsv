@@ -1,22 +1,28 @@
-package	45.20261221	45.20261228	vendor
-bazzite-updater	1.5.1-1.fc45	1.5.2-1.fc45	Terra
-bpfrag	0.19.1-1.fc45	0.20.0-1.fc45	Terra
-cardwire	0.12.4-1.fc45	0.12.5-1.fc45	Terra
-cardwire-gui	0.12.4-1.fc45	0.12.5-1.fc45	Terra
-cockpit-podman	134-1.fc45	135-1.fc45	Fedora Project
-kernel-tools	7.3.9-300.fc45	7.3.11-300.fc45	Fedora Project
-kernel-tools-libs	7.3.9-300.fc45	7.3.11-300.fc45	Fedora Project
-mesa-dri-drivers	26.3.2-1.fc45	26.3.3-1.fc45	Terra
-mesa-filesystem	26.3.2-1.fc45	26.3.3-1.fc45	Terra
-mesa-libEGL	26.3.2-1.fc45	26.3.3-1.fc45	Terra
-mesa-libGL	26.3.2-1.fc45	26.3.3-1.fc45	Terra
-mesa-libgbm	26.3.2-1.fc45	26.3.3-1.fc45	Terra
-mesa-vulkan-drivers	26.3.2-1.fc45	26.3.3-1.fc45	Terra
-python3-configobj	5.0.9-11.fc45	5.0.9-12.fc45	Fedora Project
-selinux-policy	45.33-1.fc45	45.34-1.fc45	Fedora Project
-selinux-policy-targeted	45.33-1.fc45	45.34-1.fc45	Fedora Project
-sos	4.12.1-1.fc45	4.12.2-1.fc45	Fedora Project
-stress-ng	0.22.02-1.fc45	0.22.03-1.fc45	Fedora Project
-tesseract-common	5.5.5-1.fc45	5.5.6-1.fc45	Fedora Project
-tesseract-devel	5.5.5-1.fc45	5.5.6-1.fc45	Fedora Project
-tesseract-libs	5.5.5-1.fc45	5.5.6-1.fc45	Fedora Project
+package	architecture	45.20261221	45.20261228	vendor
+bazzite-updater	x86_64	1.5.1-1.fc45	1.5.2-1.fc45	Terra
+bpfrag	x86_64	0.19.1-1.fc45	0.20.0-1.fc45	Terra
+cardwire	x86_64	0.12.4-1.fc45	0.12.5-1.fc45	Terra
+cardwire-gui	x86_64	0.12.4-1.fc45	0.12.5-1.fc45	Terra
+cockpit-podman	noarch	134-1.fc45	135-1.fc45	Fedora Project
+kernel-tools	x86_64	7.3.9-300.fc45	7.3.11-300.fc45	Fedora Project
+kernel-tools-libs	x86_64	7.3.9-300.fc45	7.3.11-300.fc45	Fedora Project
+mesa-dri-drivers	i686	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-dri-drivers	x86_64	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-filesystem	i686	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-filesystem	x86_64	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-libEGL	i686	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-libEGL	x86_64	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-libGL	i686	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-libGL	x86_64	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-libgbm	i686	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-libgbm	x86_64	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-vulkan-drivers	i686	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+mesa-vulkan-drivers	x86_64	26.3.2-1.fc45	26.3.3-1.fc45	Terra
+python3-configobj	noarch	5.0.9-11.fc45	5.0.9-12.fc45	Fedora Project
+selinux-policy	noarch	45.33-1.fc45	45.34-1.fc45	Fedora Project
+selinux-policy-targeted	noarch	45.33-1.fc45	45.34-1.fc45	Fedora Project
+sos	noarch	4.12.1-1.fc45	4.12.2-1.fc45	Fedora Project
+stress-ng	x86_64	0.22.02-1.fc45	0.22.03-1.fc45	Fedora Project
+tesseract-common	noarch	5.5.5-1.fc45	5.5.6-1.fc45	Fedora Project
+tesseract-devel	x86_64	5.5.5-1.fc45	5.5.6-1.fc45	Fedora Project
+tesseract-libs	x86_64	5.5.5-1.fc45	5.5.6-1.fc45	Fedora Project
