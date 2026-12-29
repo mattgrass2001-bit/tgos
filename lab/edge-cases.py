@@ -12878,11 +12878,11 @@ def the_console_mode_with_a_controller(v: Edge):
     wait(10)
     couch.press("hold", 3)
     v.picture("console-07-what-is-open")
-    v.r.check(couch.at() == "Hades" and "Dolphin" in couch.names(), f"holding the center button shows what is open, on the window from before: {couch.at()!r} of {couch.names()[-6:]}")
+    v.r.check(couch.at() == "Hades" and "Files" in couch.names(), f"holding the center button shows what is open, on the window from before: {couch.at()!r} of {couch.names()[-6:]}")
     couch.press("A", 3)
     v.r.check(the_games_life(v)[1], "A leads back to the game")
     couch.press("hold", 3)
-    v.r.check(couch.at() == "Dolphin", f"and the same again to the other program: {couch.at()!r}")
+    v.r.check(couch.at() == "Files", f"and the same again to the other program: {couch.at()!r}")
     couch.press("A", 3)
     v.r.check(not the_games_life(v)[1], "it is in front of the game")
     couch.press("center", 3)
@@ -12893,7 +12893,7 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(not v.answer(THE_LAB_GAME), "the game was asked to close, and it did")
     v.r.check(v.answer("systemctl --user is-active app-lab-files || true") == "active", "a program of the desktop that was opened meanwhile stays open")
     couch.press("hold", 3)
-    if couch.to("Dolphin", "l"):
+    if couch.to("Files", "l"):
         couch.press("X", 4)
     v.picture("console-07-closed-from-there")
     v.r.check(v.answer("systemctl --user is-active app-lab-files || true") != "active", "X closes it there")
@@ -13206,7 +13206,7 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
     wait(2)
     size = v.answer(now)
     has = v.answer("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@' | sort -u").split()
-    small_one = next((x for x in ("1280x720", "1600x900", "1440x900", "1680x1050", "1280x1024") if x + "@" in has), "none")          # the made-up screen of a VM does not have every size
+    small_one = min((x[:-1] for x in has if int(x[:-1].split("x")[1]) >= 720), key=lambda x: [int(n) for n in x.split("x")], default="none")         # the last one that the page offers. The made-up screen of a VM does not have every size
     for kept in (False, True):
         couch.press("r", 1.5)
         if not (couch.choose("Resolution", "u", 2) and couch.choose(small_one.replace("x", " × "), "d", 5)):
