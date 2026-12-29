@@ -62,7 +62,7 @@ The base has no C++ compiler and the image build has no network. So the work has
    `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
 2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
    the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
-   build folder. Equal inputs give equal bytes.
+   build folder. A library in the place of one of the base has the base's name inside and gives programs everything that the base's gives. Equal inputs give equal bytes.
 3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
 
 **A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
@@ -79,11 +79,12 @@ To try it without an image build, the unpacked base (`tools/unpack-base.py`) und
 
 ## The compiled parts
 
-A style for Qt's widgets and a frame for windows can only be compiled programs. Each is a folder in `build/`:
+A style for Qt's widgets, a frame for windows and the list of drives in Files can only be compiled programs. Each is a folder in `build/`:
 
 | Part | What it makes | From |
 |---|---|---|
 | `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
+| `build/places` | the list of places and drives in Files and in the windows for opening and saving, `libKF6KIOFileWidgets.so.6.33.0`, in the place of the base's file | KDE's KIO 6.33.0 (LGPL-2.0-or-later and others) and our `patches/0001-drives.patch` |
 
 The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
 
@@ -91,7 +92,7 @@ The base has no C++ compiler and the image build has no network. So the work has
    `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
 2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
    the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
-   build folder. Equal inputs give equal bytes.
+   build folder. A library in the place of one of the base has the base's name inside and gives programs everything that the base's gives. Equal inputs give equal bytes.
 3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
 
 **A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
