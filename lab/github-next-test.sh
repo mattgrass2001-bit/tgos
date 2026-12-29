@@ -62,6 +62,7 @@ d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.ima
   [[ " $FIRST $* " == *" $BUILD "* ]] || break
   sleep 10
 done
+[[ -n "$BUILD" && " $FIRST $* " != *" $BUILD "* ]] || { echo "+++ FAILED: no new build came in time (the address has ${BUILD:-nothing})"; exit 1; }
 step "the next build: $BUILD $DIGEST $VERSION"
 quiet
 load "$DIGEST"
