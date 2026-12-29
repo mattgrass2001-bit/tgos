@@ -8366,7 +8366,8 @@ does (2026-12-22)**
 - **Context:** a program that crashes on Linux just disappears. KDE's own crash window (DrKonqi) is not in the image, and it speaks to developers. TGOS explained only games of Steam and of Epic's launcher, which it knows by their logs.
 - **Decision:**
   1. **systemd's list of crashes is the source,** not a list of programs. The watcher of [D-256](#d-256) listens to it, and nothing about a program has to be known beforehand. It asks for a fixed list of fields, and never for the command line, the environment or the open files, which the record has too.
-  2. **A person is told of what they saw go:** a program with a unit of the desktop's own and an entry in the app menu, a program that a launcher started, and three programs of the desktop itself (taskbar, KWin, Xwayland). The name is the one of the app menu.
+  2. **A person is told of what they saw go:** a program with a unit of the desktop's own and an entry in the app menu, a program that a launcher started, and three programs of the desktop itself (taskbar, KWin, Xwayland). The name is the one of the app menu. TGOS's menu names
+     the system's programs after what they do, and "Files crashed" would sound like lost files, so there the program's own name stands behind it: "Files (Dolphin) crashed" (E-839). TGOS's own dashboard has one name.
      Services, terminals, containers and a part of a program that goes on are silent. Whether a program goes on is asked of its own unit. Only a program on Chrome's base from Flathub has a unit for each page, so only there another unit that ran before the crash counts too.
   3. **No crash is made of what is none:** a signal that another program sent (systemd's end of a program that doesn't close, KWin's of one that doesn't respond), a unit that systemd was stopping, KDE's "Terminate", a program that loses its screen because KWin was asked to stop at a logout, and a crash after the program had finished its work, which the recorded calls show. The last one is saved without a notice.
   4. **One notice for one event.** What crashes within seconds is one notice; the desktop's own part leads, because it takes others with it. A crash that belongs to a game is in the game's report. Epic's launcher can write a game's end long after the crash, so that line is awaited for two minutes, and a report that was saved before it is replaced. A program closed for lack of memory stays KDE's ([D-282](#d-282)).
@@ -8382,7 +8383,7 @@ does (2026-12-22)**
   3. To read the crashed program's memory dump for a better cause. It holds passwords and messages, it can be several GB, and its libraries' names are in the record already.
   4. The end of a program with an error code. systemd writes one down for each, and most mean nothing: many programs end with 1 when they are closed.
 - **Consequences:** [D-385](#d-385) said that nobody can tell a crash from one while closing. For a program whose calls systemd could write down one can now, and the same holds for games. A Windows program whose crash Wine catches leaves no record, and gets no notice ([KI-450](known-issues.md)).
-- **Evidence:** E-810 to E-812, E-814, E-816, [record](../evidence/any-program-crash/README.md), `tests/test_why_program.py`.
+- **Evidence:** E-810 to E-812, E-814, E-816, E-839, [record](../evidence/any-program-crash/README.md), `tests/test_why_program.py`.
 
 ### D-406
 
