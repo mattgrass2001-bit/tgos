@@ -320,11 +320,11 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   modulus has ROCA's fingerprint (CVE-2017-15361) is a problem, because its private key can be computed. Since E-237
   (since 0.1.9, [D-119](decisions.md#d-119)): a certificate on the path (the EK certificate, a stored intermediate, one the TPM sends,
   or a pinned non-strict one) that the trust set's revocation list (`data/tpm-roots/revoked.json`) names is a problem; a
-  strict anchor that it names is not used; and a list that exists but cannot be read is a problem for every EK
+  anchor that it names is not used, whichever of the two was read first; and a list that exists but cannot be read is a problem for every EK
   certificate. Since version 0.9 ([D-465](decisions.md#d-465)): an EK certificate that is not strict DER may have one of three known
   defects (names in another order, "critical: no" in writing, times without seconds). Its content is read from a copy in DER's
   form, which passes every rule above, and its signature is verified over the original bytes, never over the copy; any other
-  defect is a problem. Two names that differ only in the order inside a SET are the same name.
+  defect is a problem. Two names that differ only in the order inside a SET, or in their text types, are the same name.
 - **Details:** certificates from the TPM (`ek_chain`, read from the NV indices `0x01C00100` to `0x01C001FF`; at most 16,
   each at most 16 KiB) are untrusted path material and never read leniently. Intel PTT needs them: its issuing
   authorities are stored only in the TPM (E-015). The verifier refuses a session without an EK certificate. If the TPM

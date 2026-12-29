@@ -15,6 +15,7 @@ import os
 import re
 import threading
 import warnings
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -376,13 +377,12 @@ class Revocations:
             self.by_serial.setdefault(serial, []).extend(items)
         self.crls += len(crls)
 
-    def revoked(self, serial: int | None, signed_by, issuer_der: bytes, issuer_text: str | None = None) -> str:
+    def revoked(self, serial: int | None, signed_by, issuer_der: bytes) -> str:
         """Why a certificate is revoked, or "": an entry with its serial number whose issuer key verifies its signature
-        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer (_same_name, or
-        the same RFC 4514 text). Two CAs can share one key under different names, each with its own serial
+        (`signed_by(key)`) and, when the entry has an issuer name, whose name is the certificate's issuer. Two CAs can share one key under different names, each with its own serial
         numbers and CRL (review RV37-1)."""
         for key, name, e in self.by_serial.get(serial, ()) if serial is not None else ():
-            if name is not None and not _same_name(issuer_der, name[0]) and (issuer_text is None or issuer_text != name[1]):
+            if name is not None and not _same_name(issuer_der, name[0]):
                 continue
             if signed_by(key):
                 return (f"was revoked by its issuer {e['issuer']} on {e['date']} (reason: {e['reason']}; CRL {e['crl']}; "
@@ -536,7 +536,7 @@ NAME_MAX_BYTES = 1024                       # the longest name in data/tpm-roots
 
 @functools.lru_cache(maxsize=256)
 def _name_read(name: bytes) -> tuple[frozenset, ...] | None:
-    """A DER name as its parts in their order, each a set of (attribute, value). A text is its characters, whatever text type holds
+    """A DER name as its parts in their order, each a set of (attribute, value) and how often it stands there. A text is its characters, whatever text type holds
     them; anything else stays its tag and its bytes. None: not readable, or longer than any maker's. A PC sends the name, and the
     walk compares it with that of every anchor, so what was read is kept."""
     def value(tag: int, content: bytes):
@@ -547,7 +547,7 @@ def _name_read(name: bytes) -> tuple[frozenset, ...] | None:
     try:
         parts = [[_elements(_one(_tlv(*m), 0x30, "a member of a name")) for m in _elements(_one(_tlv(*rdn), 0x31, "a part of a name"))]
                  for rdn in _elements(_one(name, 0x30, "a name"))]
-        return tuple(frozenset((attribute, value(*held)) for attribute, held in members) for members in parts)
+        return tuple(frozenset(Counter((attribute, value(*held)) for attribute, held in members).items()) for members in parts)
     except ValueError:                                  # UnicodeDecodeError is one too, and so is a member of another number of elements
         return None
 
@@ -693,11 +693,10 @@ class TrustStore:
         if self.revocations is None:
             return ""
         if original is not None:
-            return self.revocations.revoked(original.serial, original.signed_by, original.issuer_der, cert.issuer.rfc4514_string())
+            return self.revocations.revoked(original.serial, original.signed_by, original.issuer_der)
         if isinstance(cert, LenientIntermediate):
             return self.revocations.revoked(cert.serial, cert.signed_by, cert.issuer_der)
-        return self.revocations.revoked(cert.serial_number, lambda key: _signed_by(cert, key), cert.issuer.public_bytes(),
-                                        cert.issuer.rfc4514_string())
+        return self.revocations.revoked(cert.serial_number, lambda key: _signed_by(cert, key), cert.issuer.public_bytes())
 
     def add_file(self, path: Path, klass: str, label: str | None = None, as_intermediate: bool = False) -> None:
         data = Path(path).read_bytes()

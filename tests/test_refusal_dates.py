@@ -397,7 +397,7 @@ def test_the_tool_stops_on_a_refusals_fields_outside_a_refusal(tmp_path):
             e.pop("refusal", None)
             (e if where == "entry" else e["lacks_fixes"][0]).update({k: published[k] for k in moved})
             problems = rv.verify_grub_allowlist(write_list(path, d))
-            assert any(GRUB_83 in p and "'from' belongs into 'refusal'" in p for p in problems), (moved, where, problems)
+            assert any(GRUB_83 in p and "'from' belongs in 'refusal'" in p for p in problems), (moved, where, problems)
             assert any("'stable_since' belongs" in p for p in problems) == ("stable_since" in moved)
 
 

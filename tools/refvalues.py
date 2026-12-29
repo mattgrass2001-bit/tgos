@@ -770,7 +770,7 @@ def verify_grub_allowlist(path: Path, roots: list[Path] | None = None) -> list[s
             problems.append(f"{e.get('authenticode_sha256')}: core image objects {objects} missing or include a marker "
                             f"that switches off PCR 8 measurement or shim verification")
         problems += [f"{e.get('authenticode_sha256')}: {p}" for p in lacks_fixes_problems(e, doc.get("entries", []))]
-        problems += [f"{e.get('authenticode_sha256')}: the key {k!r} belongs into 'refusal'"             # known, but nothing reads it there
+        problems += [f"{e.get('authenticode_sha256')}: the key {k!r} belongs in 'refusal'"             # known, but nothing reads it there
                      for x in (e, *(e.get("lacks_fixes") or [])) if isinstance(x, dict) for k in ("from", "stable_since") if k in x]
     for root in roots or []:
         for e in doc.get("entries", []):

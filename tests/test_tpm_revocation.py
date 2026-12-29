@@ -380,7 +380,7 @@ def test_the_verifiers_start_names_a_root_that_a_list_read_later_revokes(world, 
     monkeypatch.setattr(service, "serve", lambda v, *a: seen.append(v))
     assert cli.main(["verifier", "--trust-physical-dir", str(own), "--trust-physical-dir", str(root / "physical"), "--state", str(tmp_path / "s")]) == 0
     assert "trust anchor NOT used: own/ica.crt was revoked by its issuer" in capsys.readouterr().out
-    assert "own/ica.crt" not in [a.label for a in seen[0].store.anchors]
+    assert "own/ica.crt" not in [a.label for a in seen[0].trust.anchors]
 
 
 @pytest.mark.parametrize("twice", ["revoked", "serial"])
