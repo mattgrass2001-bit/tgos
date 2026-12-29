@@ -22,10 +22,12 @@ AGENT_XML = '<node><interface name="org.bluez.Agent1"><method name="Release"/><m
     f'<method name="{name}">' + "".join(f'<arg type="{t}" direction="in"/>' for t in takes) + (f'<arg type="{gives}" direction="out"/>' if gives else "") + "</method>" for name, takes, gives in (
         ("RequestPinCode", "o", "s"), ("DisplayPinCode", "os", ""), ("RequestPasskey", "o", "u"), ("DisplayPasskey", "ouq", ""), ("RequestConfirmation", "ou", ""), ("RequestAuthorization", "o", ""),
         ("AuthorizeService", "os", ""))) + "</interface></node>"
+START_IT = "sudo systemctl enable --now bluetooth"
 # (icon, title, text, main button, other button)
 PAGES = {
     "none": ("network-bluetooth-inactive-symbolic", "No Bluetooth on this PC", "Plug in a Bluetooth adapter to add a device.", ("Close", "close"), None),
     "off": ("network-bluetooth-inactive-symbolic", "Bluetooth is off", "Turn it on to add a device.", ("Turn On", "on"), ("Cancel", "close")),
+    "stopped": ("network-bluetooth-inactive-symbolic", "Bluetooth isn't running", "The service bluetooth.service is switched off. This command starts it:", ("Close", "close"), None),
     "blocked": ("network-bluetooth-inactive-symbolic", "Bluetooth didn't turn on", "A switch or a key on this PC may keep it off.", ("Try Again", "on"), ("Cancel", "close")),
 }
 
@@ -38,18 +40,38 @@ def what_it_is(kind: str) -> str:
     return KINDS.get(kind) or OTHERS.get(kind) or ""
 
 
-def adapter_of(things: dict) -> str:
-    """The Bluetooth of this PC, before one that is off the one that is on."""
-    found = sorted((not x[ADAPTER].get("Powered"), path) for path, x in things.items() if ADAPTER in x)
-    return found[0][1] if found else ""
+def adapters(things: dict, on: bool = True) -> list[str]:
+    """The Bluetooth adapters of this PC that are on, or all. Many mainboards have one, and a stick adds a second."""
+    return sorted(path for path, x in things.items() if ADAPTER in x and (x[ADAPTER].get("Powered") or not on))
 
 
-def near(things: dict, adapter: str, known: list[str]) -> list[str]:
+def who(path: str) -> str:
+    """The device, whichever adapter hears it: BlueZ has one entry for each of them, and the address is the end of it."""
+    return path.rsplit("/", 1)[-1]
+
+
+def is_ready(device: dict) -> bool:
+    return bool(device.get("Connected") and device.get("Paired"))
+
+
+def near(things: dict, known: dict[str, bool]) -> list[str]:
     """What can be added, in the order of the list: what belongs to a PC first, then the rest, each as it came (KNOWN), so that no line moves away from under the pointer without need. Something without a name
-    is not in it: nobody would know what it is. What is paired already is there only while it is heard: it was perhaps paired with another PC since then."""
-    there = [p for p, x in things.items() if (d := x.get(DEVICE)) and d.get("Adapter") == adapter and d.get("Name") and not d.get("Connected") and not d.get("Blocked") and ("RSSI" in d or not d.get("Paired"))]
-    known += [p for p in there if p not in known]
-    return sorted(there, key=lambda p: (things[p][DEVICE].get("Icon", "") not in KINDS, known.index(p)))
+    is not in it: nobody would know what it is. What is paired already is there only while it is heard: it was perhaps paired with another PC since then. What is connected already keeps its line, and
+    stands at the end if it was before the window came. A device that two adapters hear has one line, for the adapter that it is paired with or that hears it best."""
+    on, best = adapters(things), {}
+    for path, x in things.items():
+        if not (d := x.get(DEVICE)) or d.get("Adapter") not in on or not d.get("Name") or d.get("Blocked"):
+            continue
+        if is_ready(d) or not d.get("Connected") and ("RSSI" in d or not d.get("Paired")):
+            rank = is_ready(d), bool(d.get("Paired")), d.get("RSSI", -999)
+            if who(path) not in best or rank > best[who(path)][0]:
+                best[who(path)] = rank, path
+    named = {things[path][DEVICE]["Name"] for _, path in best.values()}
+    there = [path for _, path in best.values() if (name := things[path][DEVICE]["Name"])[:3] != "LE_" or name[3:] not in named]        # headphones of some makers answer a second time, for the maker's app: without sound
+    for path in there:
+        known.setdefault(who(path), is_ready(things[path][DEVICE]))
+    order = {name: n for n, name in enumerate(known)}
+    return sorted(there, key=lambda p: (known[who(p)], things[p][DEVICE].get("Icon", "") not in KINDS, order[who(p)]))
 
 
 def pin_for(kind: str, second: bool) -> tuple[str, str]:
@@ -63,6 +85,11 @@ def why(error: str, name: str) -> str:
     if error.endswith((".AuthenticationFailed", ".AuthenticationRejected", ".AuthenticationCanceled")):
         return f"The code didn't match, or {name} turned it down."
     return "It didn't answer. Keep it close, put it in pairing mode again, then try once more."
+
+
+def missing(folder: str = "/sys/class/bluetooth") -> str:
+    """The page for a PC where nobody answers as BlueZ: without an adapter, or with one and without the service."""
+    return "stopped" if any(Path(folder).glob("hci*")) else "none"
 
 
 def let_the_radio_on(file: str = "/dev/rfkill") -> None:
@@ -103,9 +130,10 @@ def main() -> int:
         def __init__(self):
             super().__init__(application_id=APP, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
             self.window = self.bus = self.chosen = self.question = None
-            self.things, self.known, self.rows, self.adapter, self.searching = {}, [], {}, "", False
-            self.name, self.second, self.again, self.turn, self.shown = "", False, 0, 0, ""
-            for word, does in (("close", lambda: self.window.close()), ("on", self.turn_on), ("look", self.look), ("yes", lambda: self.answer(True)), ("no", self.give_up), ("send", self.send_pin)):
+            self.things, self.known, self.rows, self.adapter, self.searching = {}, {}, {}, "", set()
+            self.name, self.last, self.second, self.again, self.turn, self.shown, self.refused = "", "", False, 0, 0, "", 0
+            for word, does in (("close", lambda: self.window.close()), ("on", self.turn_on), ("look", self.look), ("yes", lambda: self.answer(True)), ("no", self.give_up), ("send", self.send_pin),
+                               ("connect", self.once_more), ("anew", lambda: self.once_more(True))):
                 action = Gio.SimpleAction.new(word, None)
                 action.connect("activate", lambda *_, does=does: does())
                 self.add_action(action)
@@ -154,8 +182,10 @@ def main() -> int:
             self.call("/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", None, known)
 
         def gone(self):
-            self.things, self.searching, self.chosen = {}, False, None
-            self.say("none")
+            self.stop_waiting()
+            self.things, self.chosen = {}, None
+            self.searching.clear()
+            self.say(missing())
 
         def came_or_went(self, _bus, _from, _path, _interface, signal, values):
             path, what = values.unpack()
@@ -165,7 +195,9 @@ def main() -> int:
                 for interface in what:
                     self.things.get(path, {}).pop(interface, None)
             if ADAPTER in what:
-                return self.look()
+                return self.adapters_changed()
+            if signal == "InterfacesRemoved" and path == self.chosen and not self.again:           # switched off, or its adapter was pulled out
+                return self.failed("timeout")
             if signal == "InterfacesAdded" and path == self.chosen and self.again:         # forgotten a moment ago, and there again: now it pairs as a new one
                 self.stop_waiting()
                 self.pair()
@@ -178,23 +210,41 @@ def main() -> int:
             there.update(now)
             for key in lost:
                 there.pop(key, None)
-            if interface == ADAPTER and "Powered" in now and self.shown in ("list", "off", "blocked"):
-                self.look()
+            if interface == ADAPTER and "Powered" in now:
+                self.adapters_changed()
             self.fill()
 
+        def adapters_changed(self):
+            """One came, went, or was turned on or off. That doesn't end a pairing on another one, and the last word about a device stays."""
+            self.searching &= set(adapters(self.things))
+            if self.shown in ("list", *PAGES) and not self.chosen:
+                self.look()
+
         def search(self, on: bool):
-            if on != self.searching and self.adapter:
-                self.searching = on
-                self.call(self.adapter, ADAPTER, "StartDiscovery" if on else "StopDiscovery")
+            """All adapters listen: the one of a mainboard without its antenna hears nothing, the stick beside it does."""
+            wanted, there = set(adapters(self.things)) if on else set(), set(adapters(self.things))
+            for adapter in sorted((self.searching - wanted) & there):
+                self.call(adapter, ADAPTER, "StopDiscovery")
+            for adapter in sorted(wanted - self.searching):
+                self.call(adapter, ADAPTER, "StartDiscovery", None, lambda _, error, adapter=adapter: self.listens(adapter, error))
+            self.searching = wanted
+
+        def listens(self, adapter: str, error: str):
+            """BlueZ can refuse a search, as long as it ends another one. Then it is asked again: after 2 seconds, 4, 8, and every 30 at last."""
+            if not error:
+                self.refused = 0
+                return
+            self.searching.discard(adapter)
+            self.refused += 1
+            GLib.timeout_add_seconds(min(2 ** self.refused, 30), lambda: self.shown == "list" and not self.chosen and self.search(True) and False)
 
         def look(self):
             """The list, and the PC listens for what is near."""
             self.chosen, self.second = None, False
-            self.adapter = adapter_of(self.things)
+            self.adapter = next(iter(adapters(self.things) or adapters(self.things, False)), "")
             if not self.adapter:
                 return self.say("none")
             if not self.things[self.adapter][ADAPTER].get("Powered"):
-                self.searching = False
                 return self.say("off")
             self.show("list")
             self.fill()
@@ -214,20 +264,34 @@ def main() -> int:
         def choose(self, path):
             if self.chosen:
                 return
-            self.chosen, self.name, self.turn = path, self.things[path][DEVICE]["Name"], self.turn + 1
+            device = self.things[path][DEVICE]
+            self.chosen = self.last = path
+            self.name, self.adapter, self.heard, self.turn = device["Name"], device["Adapter"], "RSSI" in device, self.turn + 1
             self.fill()
-            if self.things[path][DEVICE].get("Paired"):
+            if device.get("Paired"):
                 def connected(_said, error):
                     if not error or self.things.get(path, {}).get(DEVICE, {}).get("Connected"):       # BlueZ was quicker than we were
                         self.done(True)
                     elif error == "key missing":
                         self.forget_first()
                     else:                                                 # out of reach, or busy: what it was paired with stays
-                        self.failed(error)
+                        self.did_not_connect()
                 self.call(path, DEVICE, "Connect", None, self.while_chosen(connected))
             else:
                 self.search(False)
                 self.pair()
+
+        def once_more(self, anew: bool = False):
+            """The same device again, from the page that says what became of it. ANEW: it is forgotten first."""
+            self.look()
+            if self.shown != "list" or DEVICE not in self.things.get(self.last, {}):
+                return                                                    # it is gone, or Bluetooth is: the page says so
+            if not anew:
+                return self.choose(self.last)
+            self.chosen, self.turn = self.last, self.turn + 1
+            self.adapter = self.things[self.last][DEVICE]["Adapter"]
+            self.fill()
+            self.forget_first()
 
         def while_chosen(self, then):
             """An answer counts only as long as nobody has given up. Somebody may have chosen the same device again since."""
@@ -235,7 +299,8 @@ def main() -> int:
             return lambda *said: then(*said) if turn == self.turn and self.chosen else None
 
         def forget_first(self):
-            """It was paired with this PC, and doesn't answer to that anymore: it was paired with another one since. BlueZ forgets it, and finds it again as a new one."""
+            """It was paired with this PC, and doesn't answer to that anymore: it was paired with another one since. BlueZ forgets it, and finds it again as a new one. BlueZ knows that only of older devices
+            (KEY MISSING). For a newer one, such as the Xbox controller, it says no more than for one that is busy: there a person decides (did_not_connect)."""
             self.again = GLib.timeout_add_seconds(20, self.never_came)
             self.call(self.adapter, ADAPTER, "RemoveDevice", V("(o)", (self.chosen,)))
 
@@ -319,7 +384,16 @@ def main() -> int:
             self.search(False)
             icon = sign(self.things.get(self.chosen, {}).get(DEVICE, {}).get("Icon", ""))
             self.chosen = None
-            self.put("done", small.page(icon, f"{self.name} is {'connected' if connected else 'paired'}", "From now on it connects by itself.", ("Done", "close"), ("Add Another", "look"))[0])
+            if connected:
+                return self.put("done", small.page(icon, f"{self.name} is connected", "From now on it connects by itself.", ("Done", "close"), ("Add Another", "look"))[0])
+            self.put("done", small.page(icon, f"{self.name} is paired, but not connected", "Turn it off and on, or disconnect it from your phone. Then choose Connect.", ("Connect", "connect"), ("Done", "close"))[0])
+
+        def did_not_connect(self):
+            """It is paired, and what it was paired with stays, unless somebody chooses to pair it again. That is offered only for one that was heard a moment ago: the others would be lost."""
+            self.stop_waiting()
+            self.chosen = None
+            text, other = ("It may be busy. If you've used it with another PC or phone since, pair it again.", ("Pair Again", "anew")) if self.heard else ("Turn it on and keep it close, then try once more.", ("Cancel", "close"))
+            self.put("failed", small.page("dialog-warning-symbolic", f"{self.name} didn't connect", text, ("Try Again", "connect"), other)[0])
 
         def failed(self, error: str):
             self.stop_waiting()
@@ -349,7 +423,7 @@ def main() -> int:
                 button.grab_focus()
 
         def say(self, name: str):
-            self.put(name, small.page(*PAGES[name])[0])
+            self.put(name, small.page(*PAGES[name], Gtk.Label(label=START_IT, selectable=True, wrap=True, css_classes=["monospace"]) if name == "stopped" else None)[0])
 
         def code_page(self, code: str, title: str, text: str, main=None, dim: int | None = None):
             digits = Gtk.Box(halign=Gtk.Align.CENTER)
@@ -385,40 +459,50 @@ def main() -> int:
             wait.append(Adw.Spinner(width_request=16, height_request=16))
             wait.append(Gtk.Label(label="Looking for devices…"))
             self.waits = wait
-            for part in self.list, wait:
+            self.cancel = Gtk.Button(label="Cancel", action_name="app.no", halign=Gtk.Align.CENTER, visible=False)
+            for part in self.list, wait, self.cancel:
                 top.append(part)
             return Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True, child=top)
 
         def fill(self):
             """One line for each device. Lines are kept as long as their device is there: the pointer or the keyboard may be on one."""
-            wanted = near(self.things, self.adapter, self.known)
-            if self.chosen and self.chosen in self.rows and self.chosen not in wanted:
-                wanted.insert(min(self.rows[self.chosen].get_index(), len(wanted)), self.chosen)
-            for path in [p for p in self.rows if p not in wanted]:
-                self.list.remove(self.rows.pop(path))
-            for n, path in enumerate(wanted):
+            wanted, chosen = {who(path): path for path in near(self.things, self.known)}, self.chosen and who(self.chosen)
+            if chosen in wanted:
+                wanted[chosen] = self.chosen
+            elif chosen and (chosen in self.rows or self.chosen in self.things):
+                before = list(wanted.items())
+                before.insert(min(self.rows[chosen].get_index(), len(before)) if chosen in self.rows else 0, (chosen, self.chosen))
+                wanted = dict(before)
+            for name in [name for name in self.rows if name not in wanted]:
+                self.list.remove(self.rows.pop(name))
+            for n, (name, path) in enumerate(wanted.items()):
                 device = self.things.get(path, {}).get(DEVICE, {})
-                if path not in self.rows:
-                    row = self.rows[path] = Adw.ActionRow(use_markup=False, title_lines=1, activatable=True)
+                if name not in self.rows:
+                    row = self.rows[name] = Adw.ActionRow(use_markup=False, title_lines=1, activatable=True)
                     row.add_css_class("comes")
                     row.icon, row.busy = Gtk.Image(pixel_size=22), Adw.Spinner(width_request=16, height_request=16, visible=False)
+                    row.ready = Gtk.Label(label="Connected", visible=False)
                     row.add_prefix(row.icon)
                     row.add_suffix(row.busy)
-                    row.connect("activated", lambda _, path=path: self.choose(path))
+                    row.add_suffix(row.ready)
+                    row.connect("activated", lambda row: self.choose(row.path))
                     self.list.insert(row, n)
-                elif self.rows[path].get_index() != n:
-                    self.list.remove(self.rows[path])
-                    self.list.insert(self.rows[path], n)
-                row = self.rows[path]
+                elif self.rows[name].get_index() != n:
+                    self.list.remove(self.rows[name])
+                    self.list.insert(self.rows[name], n)
+                row = self.rows[name]
+                row.path = path
                 if device:
                     row.set_title(device.get("Name", ""))
                     row.set_subtitle(what_it_is(device.get("Icon", "")))
                     row.icon.set_from_icon_name(sign(device.get("Icon", "")))
                 row.busy.set_visible(path == self.chosen)
+                row.ready.set_visible(ready := path != self.chosen and is_ready(device))
                 row.set_sensitive(self.chosen in (None, path))
-                row.set_activatable(self.chosen is None)
+                row.set_activatable(self.chosen is None and not ready)
             self.list.set_visible(bool(wanted))
             self.waits.set_visible(self.chosen is None)
+            self.cancel.set_visible(self.chosen is not None)
 
     return Adding().run([])
 

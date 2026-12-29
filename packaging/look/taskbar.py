@@ -18,6 +18,9 @@ DOMAIN = "plasma_applet_org.kde.plasma.taskmanager"
 
 CHANGES = {
     "Task.qml": [
+        # see `misses` in main.qml
+        ("    Keys.onReturnPressed: event => TaskManagerApplet", "    Keys.onReturnPressed: event => tasksRoot.misses(model) || TaskManagerApplet"),
+        ("            TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers,", "            tasksRoot.misses(model) || TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers,"),
         # the picture answers to the press, and doesn't turn pale under the pointer
         ("""            anchors.fill: parent
 
@@ -66,6 +69,17 @@ CHANGES = {
         ("                easing.type: Easing.OutQuad\n                duration: Kirigami.Units.longDuration\n", "                easing.type: Easing.OutCubic\n                duration: Kirigami.Units.longDuration\n"),
     ],
     "ToolTipDelegate.qml": [
+        # as high as the highest of the windows, which is the one that plays and has the buttons for it, and that need not be the first. One that was closed waits with a height of 0
+        ("groupToolTipListView.currentItem?.implicitHeight ?? toolTipDelegate", "Array.from(groupToolTipListView.contentItem.children).reduce((most, window) => Math.max(most, window.height), 0) || toolTipDelegate"),
+        # asked again whenever a player comes or goes, and not only for another program
+        ("    readonly property Mpris.PlayerContainer playerData: mpris2Source.playerForLauncherUrl(launcherUrl, pidParent)\n", """    property int players: 0
+    Connections {
+        target: mpris2Source
+        function onRowsInserted() { ++toolTipDelegate.players }
+        function onRowsRemoved() { ++toolTipDelegate.players }
+    }
+    readonly property Mpris.PlayerContainer playerData: players >= 0 ? mpris2Source.playerForLauncherUrl(launcherUrl, pidParent) : null
+"""),
         ("Kirigami.Units.gridUnit * 16\n", "256\n"),
         ("spacing: Plasmoid.configuration.showToolTips ? Kirigami.Units.gridUnit : 0\n", "spacing: 0\n"),
         ("(toolTipDelegate.tooltipInstanceMaximumWidth + Kirigami.Units.gridUnit) - Kirigami.Units.gridUnit\n", "toolTipDelegate.tooltipInstanceMaximumWidth\n"),
@@ -97,6 +111,23 @@ CHANGES = {
         ("            PlasmaComponents3.BusyIndicator {}\n", "            PlasmaComponents3.BusyIndicator { running: !Standing.covered(Screen) }\n"),
         ("PlasmoidItem {\n    id: tasks\n", 'PlasmoidItem {\n    id: tasks\n    readonly property var words: Words.of(Qt.locale().name, (domain, context, text) => context ? i18ndc(domain, context, text) : i18nd(domain, text))\n'),
         ("import org.kde.plasma.workspace.dbus as DBus\n", 'import org.kde.plasma.workspace.dbus as DBus\nimport org.tgos.look\nimport "words.js" as Words\n'),
+        # the program of a pinned button was taken off the PC: all that is left of its name is that of its file, and a press did nothing and said nothing
+        ("    signal requestLayout\n", """    signal requestLayout
+
+    function misses(model: var): bool {
+        const file = String(model.LauncherUrlWithoutIcon).replace(/^applications:/, "");
+        if (!model.IsLauncher || !file.endsWith(".desktop") || model.AppName !== file) {
+            return false;
+        }
+        DBus.SessionBus.asyncCall({
+            service: "org.kde.plasmashell", path: "/org/kde/osdService", iface: "org.kde.osdService", member: "showText",
+            arguments: [new DBus.string("dialog-information"), new DBus.string(i18nd("kio6", "Could not find the program '%1'", file.slice(0, -8).split(".").pop()))]
+        });
+        return true;
+    }
+"""),
+        # Meta and the number of the button. KDE's own function for a press is inside its module, so whoever calls it asks first
+        ("        const task = taskRepeater.itemAt(index) as Task;\n        if (task) {\n", "        const task = taskRepeater.itemAt(index) as Task;\n        if (task && !misses(task.model)) {\n"),
     ],
     # the sign for sound has a ground of its own: it stands over the corner of a picture of any color
     "AudioStream.qml": [

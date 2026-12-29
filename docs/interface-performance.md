@@ -53,7 +53,7 @@ after 20 s the bar gives up on the program and closes the gap, once, in a quarte
 calls it active for as long as the screen isn't locked, and it doesn't keep a game from the shortest way to the screen (read in KWin 6.8.4).
 
 Measured on 2026-12-29 in a container (Plasma 6.8.4, no graphics card, 60 pictures a second; UNIT): 953 pictures in 30 s before the repair (KI-724), 15 after it. With a mark that turns without an end it was 1799 before
-and 0 after. When the window lies on another screen, or another window is in front of it, the marks go on.
+and 0 after ([both runs and how they were arranged](../evidence/the-look/full-screen-game/README.md)). When the window lies on another screen, or another window is in front of it, the marks go on.
 
 ## The steps
 

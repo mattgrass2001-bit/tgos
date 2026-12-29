@@ -45,7 +45,7 @@ def scheme(id_, c):
             + group("Colors:Tooltip", c, "tooltip", "tooltip2")
             + group("Colors:View", c, "view", "view2")
             + group("Colors:Window", c, "window", "window2")
-            + f"[General]\nColorScheme={id_}\nName={c['name']}\nshadeSortColumn=true\n\n[KDE]\ncontrast=3\n\n"
+            + f"[General]\nColorScheme={id_}\nName={c['name']}\nshadeSortColumn=true\n\n[KDE]\ncontrast=3\nframeContrast=0.1\n\n"
             f"[WM]\nactiveBackground={rgb(c['view'])}\nactiveBlend={rgb(c['text'])}\nactiveForeground={rgb(c['text'])}\n"
             f"inactiveBackground={rgb(c['window'])}\ninactiveBlend={rgb(c['mute'])}\ninactiveForeground={rgb(c['mute'])}\n")
 

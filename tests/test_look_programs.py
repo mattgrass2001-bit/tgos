@@ -97,6 +97,13 @@ def test_what_the_look_sets_for_a_program_stands_where_a_person_can_change_it(se
         assert not [key for key in wanted if re.search(rf"(?m)^{re.escape(key)}=", defaults)]
 
 
+def test_thin_lines_stay_as_thin_when_the_colors_are_chosen_in_the_settings():
+    """KDE writes its own 0.2 into the account when a color scheme says nothing of it."""
+    wanted = re.search(r'"frameContrast": "([\d.]+)"', (LOOK / "install.sh").read_text())[1]
+    for name in "TGOSLight", "TGOSDark":
+        assert re.search(r"(?m)^\[KDE\]\n(?:\w+=.*\n)*?frameContrast=(.*)$", (SHARE / f"color-schemes/{name}.colors").read_text())[1] == wanted == str(number("Line")).rstrip("0")
+
+
 def test_the_red_of_a_button_that_deletes_is_the_one_of_the_colors():
     red = re.search(r"Button_Deletes = 0xff(\w{6});", ours(PATCH))[1]
     assert red == colors.LIGHT["bad"] and contrast(red, "ffffff") >= 4.5
@@ -115,6 +122,99 @@ def test_only_the_color_scheme_gives_a_color():
 def test_cancel_is_at_the_left_and_the_button_that_matters_at_the_far_right():
     assert re.search(r"case SH_DialogButtonLayout:\s*(?://[^\n]*\s*)*return QDialogButtonBox::GnomeLayout;", ours(PATCH))
     assert "buttonLayout: T.DialogButtonBox.GnomeLayout" in ours(BASE)
+
+
+def number(name):
+    return float(re.search(rf"\b{name} = ([\d.]+);", ours(PATCH))[1])
+
+
+def mixed(ground, color, share):
+    """COLOR laid over GROUND with this share of it."""
+    return "".join(f"{round(int(ground[i:i + 2], 16) * (1 - share) + int(color[i:i + 2], 16) * share):02x}" for i in (0, 2, 4))
+
+
+@pytest.mark.parametrize("scheme", SCHEMES.values(), ids=SCHEMES)
+def test_a_chosen_row_can_be_seen_while_something_else_has_the_keyboard(scheme):
+    """The color scheme's own color for that is a pale one, and the style took a share of it again: 1.09 to 1 in light, 1.05 in dark."""
+    ground, text, accent = scheme["view"], scheme["text"], scheme["select"]
+    with_it, without = mixed(ground, accent, number("Row")), mixed(ground, mixed(accent, text, number("RowGray")), number("RowBehind"))
+    assert contrast(without, ground) >= 1.25 and contrast(with_it, without) >= 1.02 and contrast(text, without) >= 7
+    assert re.search(r"accent = palette\.color\(enabled \? QPalette::Active : QPalette::Disabled, QPalette::Highlight\)", ours(PATCH))
+
+
+def test_a_new_name_for_a_file_can_be_read_while_it_is_typed():
+    """The words of a chosen row keep the color of all words, because its ground is pale. A field in such a list took that over for its selection, whose ground is strong."""
+    assert all(contrast(scheme["select"], scheme["link_sel"]) >= 4.5 for scheme in SCHEMES.values())
+    assert min(contrast(scheme["select"], scheme["text"]) for scheme in SCHEMES.values()) < 4.5
+    field = re.search(r"void fieldInList\(QWidget \*field\)\n\{.*?\n\}", ours(PATCH), re.S)[0]
+    assert '"QAbstractItemView"' in field and '"KItemListContainer"' in field and set(re.findall(r"QPalette::(\w*Text\w*|Highlight)\b", field)) == {"HighlightedText"}
+    assert re.search(r"qobject_cast<QLineEdit \*>\(widget\)[^\n]*\{\n\s*Adapt::fieldInList\(widget\);", ours(PATCH))
+
+
+def test_the_chosen_day_of_a_calendar_can_be_read():
+    """Its ground is the pale one of a chosen row, and KDE's grid of days writes in the color for words on a strong one."""
+    colors_of = re.search(r"void colors\(\)\n\{.*?\n\}", ours(PATCH), re.S)[0]
+    assert re.search(r'name : \{"QAbstractItemView", "KItemListContainer", "KDateTable"\}', colors_of) and "HighlightedText" in colors_of
+
+
+def test_a_main_button_that_cannot_be_pressed_is_gray():
+    """Its word is gray then, and on the pale accent it had 1.4 to 1."""
+    assert re.search(r'const bool defaultButton = stateProperties\.value\("defaultButton"\) && !flat && enabled;', ours(PATCH))
+
+
+def test_the_settings_of_files_fit_on_a_low_screen():
+    """1280 by 720 points are Full HD at 150 percent. The bar and the title leave 628 for the first page of Files' settings, which needs 683 with 18 distances of 8."""
+    assert 683 - 18 * (number("Layout_DefaultSpacing") - number("Layout_LowScreenSpacing")) <= 628 and 720 < number("Layout_LowScreen") <= 800
+    assert re.search(r"case PM_LayoutVerticalSpacing:\n-[^\n]*\n\+ *return Adapt::isLow\(widget\) \? Metrics::Layout_LowScreenSpacing : Metrics::Layout_DefaultSpacing;", PATCH)
+
+
+def test_a_window_carries_no_name_that_is_not_in_the_start_menu():
+    """A browser asks for a file through a helper, whose window was called "Open File — Portal"."""
+    assert re.search(r"if \(name != before && listed\) \{", ours(PATCH))
+
+
+def test_the_gray_choice_of_the_window_for_saving_goes_wherever_it_stands():
+    """ "Automatically select filename extension" is of use only for some programs. The window hands the box to its layout, so it is no child of the window itself."""
+    assert not re.search(r"findChildren<QCheckBox \*>\(QString\(\), Qt::FindDirectChildrenOnly\)", ours(PATCH))
+    assert re.search(r"qobject_cast<QCheckBox \*>\(form->itemAt\(\w\)->widget\(\)\)\) \{\n\s*new GoneWhileUnusable", ours(PATCH))
+
+
+def test_enter_answers_a_question_as_with_kdes_own_style():
+    """Cancel stands first, and Qt gives the keyboard to the first button when the program names none: Enter said No."""
+    first = re.search(r"void firstButton\(QDialogButtonBox \*box\)\n\{.*?\n\}", ours(PATCH), re.S)[0]
+    assert re.search(r"if \(window->focusWidget\(\)\) \{\n\s*return;", first), "what a program chose by itself stays"
+    assert re.search(r"no\(button\) && static_cast<QPushButton \*>\(button\)->isDefault\(\)\) \{\n\s*return;", first), "a program that names No means it"
+    assert "no(first) ? mainButton(box) : nullptr" in first and "Adapt::firstButton(dialogButtonBox);" in ours(PATCH)
+
+
+def test_a_long_list_of_a_choice_shows_that_it_goes_on():
+    """Opened with the keyboard it had no mark until it moved."""
+    opened = re.search(r"void Marks::opened\(QScrollBar \*bar\)\n\{.*?\n\}", ours(PATCH), re.S)[0]
+    assert "Qt::Popup" in opened and "bar->maximum() > bar->minimum()" in opened and "want(bar, true);" in opened and ".wait->start();" in opened
+
+
+def test_a_drive_is_full_when_nobody_can_write_to_it_any_more():
+    """ext4 keeps 5 percent for the administrator. They are not free for anybody who looks at the bar."""
+    said = re.search(r"const qreal used = known \? (.*?) : -1\.0;", ours((STYLE / "patches/0002-drives.patch").read_text()))[1]
+    said = said.replace("qMax", "max").replace("qreal(", "float(")
+
+    def used(total, free, available):
+        return eval(re.sub(r"info\.bytes(\w+)\(\)", r"\1", said), {"max": max, "float": float, "Total": total, "Free": free, "Available": available})  # noqa: S307
+    assert used(1000, 50, 0) == 1 and used(1000, 1000, 950) == 0 and used(1000, 400, 400) == pytest.approx(0.6) and 0.9 < used(1000, 100, 50) < 1
+    assert used(0, 0, 0) == 1, "nothing is divided by nothing"
+
+
+def test_a_question_of_a_newer_program_has_the_shape_of_the_others():
+    """Kirigami's dialogs, for example the question of System Updater before a restart: 16 around, corners of 12, the shadow of a window, the button that matters blue and at the far right."""
+    files = {name: ours(part) for name, part in re.findall(r"(?s)diff --git a/org/kde/kirigami/dialogs/(\w+)\.qml(.*?)(?=\ndiff --git|\Z)", BASE)}
+    dialog = files["Dialog"]
+    for line in ("T.Popup.Item ? 12 : 0", "size: 48", "yOffset: 8", "padding: !bufferMode ? 16 : 0", "highlighted: modelData === root.__mainAction", "[...actions.filter(action => action !== __mainAction), __mainAction]"):
+        assert line in dialog, line
+    assert "contentPadding: 16" in files["PromptDialog"] and "horizontalPadding: 16" in files["DialogHeader"]
+    updater = ours((STYLE / "qml/programs/bazzite-updater.patch").read_text())
+    assert re.findall(r"id: (\w+)\s+readonly property bool matters: true", updater) == ["confirmReboot"] and updater.count("property bool matters: true") == 2
+    # Enter must not restart the PC: the button is only drawn as the one that matters
+    assert not re.search(r"defaultButton|DialogButtonBox\.buttonRole", dialog)
 
 
 def test_both_looks_ask_for_the_style_that_is_built():

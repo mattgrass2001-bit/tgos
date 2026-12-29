@@ -205,7 +205,12 @@ PlasmoidItem {
     Notifications.Settings {
         id: quiet
         property double now: Date.now()
-        readonly property bool on: { const until = notificationsInhibitedUntil.getTime(); return !isNaN(until) && until > now }
+        // also while a program holds the notices back, as the bell in the clock shows it
+        readonly property bool on: { const until = notificationsInhibitedUntil.getTime(); return Notifications.Server.inhibited || !isNaN(until) && until > now }
+        readonly property string who: notificationInhibitionApplications.map((name, i) => {
+            const why = notificationInhibitionReasons[i] ?? "", kdes = "plasma_applet_org.kde.plasma.notifications";
+            return why ? i18ndc(kdes, "Do not disturb until app has finished (reason)", "While %1 is active (%2)", name, why) : i18ndc(kdes, "Do not disturb until app has finished", "While %1 is active", name);
+        }).join(" · ")
         readonly property Timer clock: Timer { interval: 20000; repeat: true; triggeredOnStart: true; running: !isNaN(quiet.notificationsInhibitedUntil.getTime()); onTriggered: quiet.now = Date.now() }
         function set(on: bool): void {
             now = Date.now();
@@ -216,6 +221,7 @@ PlasmoidItem {
             } else {
                 notificationsInhibitedUntil = undefined;
                 revokeApplicationInhibitions();
+                Notifications.Server.inhibited = false;             // or what else holds them back, such as mirrored screens, would leave the switch on
             }
             save();
         }

@@ -58,7 +58,7 @@ To get the plain desktop back, or to return to the TGOS look:
 2. Click **Breeze Dark** for the plain desktop, or **TGOS dark** or **TGOS light**.
 3. Check **Desktop and window layout** and press **Apply**. This sets up the bar from scratch, so pin your icons again afterward.
 
-If only the bar is gone, right-click the desktop and choose **Enter Edit Mode**. At the top, choose **Add Panel**, then **TGOS Bar**.
+If only the bar is gone, right-click the desktop and choose **Enter Edit Mode**. At the top, choose **Add Panel**, then **TGOS Bar**. Put it back before you sign out: without a bar, no notifications come after the next sign-in.
 
 ## "The PC does not reach the desktop after an update"
 

@@ -1,11 +1,12 @@
 #!/usr/bin/python3
-"""Says what the look relies on and the image does not have: python3 check.py before|after|pages ROOT [compiled]   (only Python's own library)
+"""Says what the look relies on and the image does not have: python3 check.py before|after|pages|desktop ROOT [compiled]   (only Python's own library)
 And what the finished initramfs lacks of the start's picture: python3 check.py initramfs ROOT INITRAMFS   (reads it with ROOT/usr/lib/tgos/src)
 
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
 A folder without Plasma, as in the unit tests, has nothing to be asked for. With "compiled" the compiled parts have to be there too, wherever it is."""
 import collections
+import contextlib
 import gettext
 import hashlib
 import importlib.machinery
@@ -475,6 +476,54 @@ def started(root: Path, stands: str, wait: float) -> list[str]:
         return gone
 
 
+PANELS = ("org.kde.desktopcontainment", "org.kde.kscreen", *(f"org.kde.plasma.{part}" for part in ("icontasks", "kickoff", "systemtray", "digitalclock", "volume", "notifications",
+                                                                                                    "mediacontroller", "devicenotifier", "kimpanel")))
+DRAWN = "qt.scenegraph.softwarecontext.abstractrenderer"      # Qt's own word in the log once a window has drawn something: what is in it has been read by then
+
+
+def desktop(root: Path, wait: float = 90) -> list[str]:
+    """Loads the bar's buttons, the start menu and the panels once each, with KDE's program that shows one of them in a window, without a screen. The files name parts of KDE, and one name
+    too many leaves the bar with a sign for an error in the place of all program buttons (KI-475). A part with a mistake goes along: nobody would notice that the check has gone blind.
+    The clipboard is left out. KDE's program for it ends without a screen, so the panel gets an empty one here. What opens only under a pointer is read, but not drawn."""
+    names = [name for name in PANELS if (root / PACKAGES / name).is_dir()]
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
+        for name, page in ("org.kde.plasma.clipboard", "PlasmoidItem {}"), ("org.tgos.mistake", "PlasmoidItem { nothing: 1 }"):
+            stands = Path(home, "share/plasma/plasmoids", name)
+            (stands / "contents/ui").mkdir(parents=True)
+            (stands / "contents/ui/main.qml").write_text(f"import org.kde.plasma.plasmoid\n{page}\n")
+            (stands / "metadata.json").write_text(json.dumps({"KPackageStructure": "Plasma/Applet", "X-Plasma-API-Minimum-Version": "6.0", "KPlugin": {"Id": name, "Name": name}}))
+        bus = Path(home, "bus")               # one that starts nothing: KDE's services would outlive the check
+        bus.write_text(f'<busconfig><type>session</type><listen>unix:dir={home}</listen><policy context="default"><allow send_destination="*"/><allow receive_sender="*"/><allow own="*"/></policy></busconfig>')
+        runs = {}
+        for name in (*names, "org.tgos.mistake"):
+            own = Path(home, name)
+            own.mkdir()
+            env = {"PATH": "/usr/bin:/usr/sbin", "HOME": str(own), "XDG_RUNTIME_DIR": str(own), "XDG_DATA_HOME": f"{home}/share", "LANG": "C.UTF-8", "XDG_CURRENT_DESKTOP": "KDE",
+                   "QT_QPA_PLATFORM": "offscreen", "QT_QUICK_BACKEND": "software", "QT_FORCE_STDERR_LOGGING": "1", "QT_LOGGING_RULES": f"{DRAWN}.debug=true", "QT_MESSAGE_PATTERN": "%{category}: %{message}"}
+            runs[name] = subprocess.Popen([root / "usr/bin/dbus-run-session", f"--config-file={bus}", "--", root / "usr/bin/plasmawindowed", name], stdout=subprocess.DEVNULL,
+                                          stderr=(own / "log").open("wb"), env=env, start_new_session=True)
+        said = {name: Path(home, name, "log") for name in runs}
+        end = time.monotonic() + wait
+        while time.monotonic() < end and any(run.poll() is None and DRAWN not in said[name].read_text(errors="replace") for name, run in runs.items()):
+            time.sleep(0.2)
+        time.sleep(3)                         # what is wrong with a part that comes later shows a moment later
+        gone = []
+        for name, run in runs.items():
+            ended = run.poll()
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(run.pid, 9)
+            run.wait()
+            lines = said[name].read_text(errors="replace").splitlines()
+            wrong = [line for line in lines if re.search(r"error when loading applet|(plasmoids|org/tgos)/\S+\.(qml|js):\d+", line) and "PlasmaWindowedCorona" not in line]   # that it isn't the desktop
+            drawn = any(DRAWN in line for line in lines)
+            if name == "org.tgos.mistake":
+                gone += [] if wrong else ["a base in which a part of the bar with a mistake says so: " + " | ".join(lines[-5:])]
+            elif wrong or ended is not None or not drawn:
+                gone.append(f"a base in which {name} can be loaded: " + " | ".join([f"it ended with {ended}"] * (ended is not None) + [f"it drew nothing in {wait:.0f} s"] * (not drawn)
+                                                                                 + [line[:300] for line in wrong or [line for line in lines if DRAWN not in line][-5:]]))
+        return gone
+
+
 def right_click(root: Path) -> list[str]:
     """What the menus of a right click need: KDE's names for its own entries, and the programs in the menu of the start button."""
     gone = []
@@ -570,7 +619,7 @@ if __name__ == "__main__":
             sys.exit("The initramfs lacks what the picture of the start needs:\n  " + "\n  ".join(gone))
         print("The initramfs has the picture of the start, its letters, and the way back to a question as text")
         sys.exit()
-    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (start, after, right_click, portal_after), "pages": (pages,)}[when]
+    asked = {"before": (before, portal_before, store_before, first_sign_in), "after": (start, after, right_click, portal_after), "pages": (pages,), "desktop": (desktop,)}[when]
     gone = [line for ask in asked for line in ask(root)] if (root / "usr/bin/startplasma-wayland").is_file() else []
     if "compiled" in sys.argv[3:]:
         gone += not_compiled(root)

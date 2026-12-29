@@ -22,10 +22,11 @@ def page(icon: str, title: str, text: str, main=None, other=None, extra: Gtk.Wid
     if extra:
         extra.set_margin_top(10)
         box.append(extra)
-    row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=16)
+    # with large letters or a long name the two stand one above the other, the main one on top, and a word that is too long for the window goes on in a second line
+    row = Adw.WrapBox(child_spacing=6, line_spacing=6, align=0.5, wrap_policy=Adw.WrapPolicy.NATURAL, wrap_reverse=True, margin_top=16)
     for button in other, main:
         if button:
-            b = Gtk.Button(label=button[0], action_name=f"app.{button[1]}", can_shrink=True)       # a long word ends in "…" and doesn't widen the window
+            b = Gtk.Button(child=Gtk.Label(label=button[0], wrap=True, justify=Gtk.Justification.CENTER, wrap_mode=Pango.WrapMode.WORD_CHAR), action_name=f"app.{button[1]}")
             if button is main:
                 b.add_css_class("suggested-action")
             row.append(b)

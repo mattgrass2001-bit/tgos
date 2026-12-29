@@ -1,0 +1,8 @@
+rest pictures in 5 s: 298
+rest effects: blur
+ring pictures in 4 s: 233
+game effects: blur
+behind the game pictures in 10 s: 0
+behind the game, later pictures in 30 s: 0
+a second start behind the game pictures in 10 s: 0
+after pictures in 5 s: 299

@@ -209,6 +209,7 @@ FocusScope {
                         Layout.maximumHeight: 58
                         iconName: board.status.quiet.on ? "notifications-disabled-symbolic" : "notifications-symbolic"
                         text: board.words.quiet ?? i18nd("plasma_applet_org.kde.plasma.notifications", "Do not disturb")
+                        about: board.status.quiet.who
                         switches: true
                         on: board.status.quiet.on
                         onClicked: board.status.quiet.set(!on)

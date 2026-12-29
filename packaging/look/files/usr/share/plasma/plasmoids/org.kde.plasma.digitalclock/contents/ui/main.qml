@@ -43,10 +43,14 @@ PlasmoidItem {
     function time(date: date, seconds: bool): string { return Qt.locale().toString(date, form(seconds)) }
     // another place, and its time with the day when it is not the same one there
     function city(zone: var): string { return Zones.TimeZonesI18n.i18nCity(String(zone.timeZone)) || zone.timeZoneCode }
+    // Reckoned from how far that place is ahead. What KDE gives is a time of this PC's own calendar: in the night in which the clocks here skip an hour, that hour comes out as the next one
     function there(zone: var): string {
-        const then = zone.dateTime;
-        return time(then, false) + (then.getDate() !== here.dateTime.getDate() ? " " + Qt.locale(Qt.locale().uiLanguages[0]).dayName(then.getDay(), Locale.ShortFormat) : "");
+        const [, sign, hours, minutes] = /([+-])(\d+):(\d+)/.exec(zone.timeZoneOffset) ?? ["", "+", "0", "0"];
+        const then = new Date(moment(here.dateTime) + (sign === "-" ? -1 : 1) * (Number(hours) * 60 + Number(minutes)) * 60000);
+        const clock = new Date(2000, 0, 1, then.getUTCHours(), then.getUTCMinutes());               // a day without such an hour
+        return time(clock, false) + (then.getUTCDate() !== here.dateTime.getDate() ? " " + Qt.locale(Qt.locale().uiLanguages[0]).dayName(then.getUTCDay(), Locale.ShortFormat) : "");
     }
+    function moment(tick: date): double { return Date.now() }        // asked with the clock's own time, so that it's asked again at every tick
     function day(date: date): string {
         return chosen.dateFormat === "custom" ? Qt.locale().toString(date, chosen.customDateFormat) : chosen.dateFormat === "isoDate" ? Qt.formatDate(date, Qt.ISODate)
              : date.toLocaleDateString(Qt.locale(), chosen.dateFormat === "longDate" ? Locale.LongFormat : Locale.ShortFormat);

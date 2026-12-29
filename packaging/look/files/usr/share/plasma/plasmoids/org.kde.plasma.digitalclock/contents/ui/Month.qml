@@ -89,6 +89,7 @@ FocusScope {
             Title { id: title; anchors.centerIn: parent; text: name.text; scale: name.down ? 0.92 : 1; Behavior on scale { NumberAnimation { duration: name.down ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } } }
         }
         implicitWidth: title.implicitWidth + 20
+        implicitHeight: 36                   // always one line. A button's own height is that of its words in the width of the month before
         enabled: board.level < 2
         opacity: 1
         onClicked: board.level += 1

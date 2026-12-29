@@ -50,13 +50,13 @@ def test_the_texts_of_kde_are_found_under_the_second_name(tmp_path):
 
 
 def test_notices_come_at_the_top_and_a_persons_choice_wins(tmp_path):
-    """Plasma would put them beside the clock, over the taskbar's panels. The place is a default in /etc/xdg: the settings page still changes it."""
+    """Plasma would put them beside the clock, over the taskbar's panels. The place is a default in /etc/xdg: the settings page still changes it. The base leaves the notices of unknown programs out of the list."""
     file = tmp_path / "etc/xdg/plasmanotifyrc"
     file.parent.mkdir(parents=True)
     file.write_text("[Applications][@other]\nShowInHistory=false\n")
     subprocess.run(["bash", LOOK / "install.sh", tmp_path], check=True, capture_output=True)
     said = file.read_text()
-    assert "[Notifications]\nPopupPosition=TopRight\n" in said and "ShowInHistory=false\n" in said
+    assert "[Notifications]\nPopupPosition=TopRight\n" in said and "[Applications][@other]\nShowInHistory=true\n" in said
 
 
 def test_a_module_that_has_a_file_of_ours_takes_it(tmp_path):
