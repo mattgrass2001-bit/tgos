@@ -13,7 +13,7 @@
 | What a program sees of the screens with both versions, and which pictures are copied | both packages under the base's KWin 6.8.4 with made-up screens, drawn by the processor ([screens.txt](screens.txt), [flips.txt](flips.txt)) | UNIT |
 | Keys that a program sends | both packages under KWin and in the base's gamescope 3.17.2 ([keys.txt](keys.txt)) | UNIT |
 | How a game's picture gets to the screen on a graphics card | the source of both versions, of KWin 6.8.4, Mesa 26.3.2 and Proton 9 to 11, and the names and code in both programs | THEORETICAL |
-| The desktop, X11 programs, OpenGL, Vulkan and Steam on a whole virtual PC | the lab case is written, and tried against the base's KWin in a container; the run in a VM is still to come ([below](#on-a-whole-virtual-pc-e-1121)) | - |
+| The desktop, X11 programs, OpenGL, Vulkan and Steam on a whole virtual PC | the published developer build dev-g9a53e15 in a VM without a graphics card, 15 of 15 checks ([below](#on-a-whole-virtual-pc-e-1121)) | VIRTUAL |
 
 ## The flaws
 
@@ -82,10 +82,32 @@ X.Org has repaired four more faults since 24.1.15 was made, without a CVE number
 
 ## On a whole virtual PC (E-1121)
 
-Not run yet. The case `x11-programs-and-steam-on-the-desktop` (`lab/edge-cases.py`) runs on one VM with this exchange and on one with the developer build of the same day, which has the base's version.
+2026-12-29. The case `x11-programs-and-steam-on-the-desktop` (`lab/edge-cases.py`) signs in to the desktop of a VM and uses real programs. The VM has no graphics card, so the processor draws, and Xwayland does not offer DRI3.
+
+| What the case looks at | 24.1.15, the published build dev-g9a53e15 | 26.0.99.903, the build before the exchange, dev-g6a26392 |
+|---|---|---|
+| The Xwayland that runs is the package's, byte for byte | yes | yes |
+| It has the repairs of November 2026 | yes | **no**: the case reports it, as it should |
+| An X11 window opens and takes what the keyboard types (automated input) | yes | the window opens; the typing was not shown (see below) |
+| OpenGL (`glxgears`) in a window and over the whole screen | seen on the screen | seen on the screen |
+| Vulkan (`vkcube`) in a window, with and without waiting for the screen | seen on the screen | seen on the screen |
+| Steam starts, asks for an account and still runs a minute later | yes | yes |
+| Xwayland is the same process at the end, and neither it nor KWin crashed | yes | yes |
+| Result | [15 of 15](vm/third-run-24.1.15.txt), [pictures](vm/third-run.jpg) at half size | [13 of 15](vm/first-run-26.0.99.903.txt) |
+
+Both told the programs the same 18 resolutions with the same refresh rates, in another order.
+
+It took three runs, because the case itself had two mistakes. Neither came from Xwayland, and each is repaired with a test that fails on the old case:
+
+- **First run**, 24.1.15 laid over dev-g6a26392 ([14 of 15](vm/first-run-24.1.15.txt)), and the base's version beside it: the typed word did not arrive. The welcome of a new account had opened over the window and took it, with both versions ([pictures](vm/first-run-the-welcome.jpg), 24.1.15 on the left). The case now marks the welcome as seen.
+- **Second run**, the same build ([14 of 15](vm/second-run-24.1.15.txt)): the word arrived, and nothing was seen of Vulkan in a window, which the first run had shown. The case let `vkcube` draw 1,200 frames. Drawn by the processor they last about one second with either version
+  ([measured](vm/cube.txt)), and the case looks for the first time after one second. The cube now turns for a fixed time.
+
+The numbers of frames in the outputs compare nothing: each VM ran on another machine.
 
 ## What was not shown
 
 - No graphics card was there. That explicit sync, tearing and pictures without a copy work with 24.1.15 on a Radeon or a GeForce follows from the source, which is the same as in 26.0.99.903; no game ran with it **[UNTESTED]** on a PC.
 - The NVIDIA edition gets the same package by the same step. It was built, not started.
+- No game ran in the VM, and nobody signed in to Steam there.
 - No flaw was used in an attack. That 26.0.99.903 has them is read from X.Org's list of repaired versions and from its source.
