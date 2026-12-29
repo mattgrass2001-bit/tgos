@@ -330,6 +330,7 @@ class Player:
     def __init__(self, folder: Path):
         self.folder, self.mounts, self.drives = folder, ["36 1 0:30 / / rw - btrfs /dev/nvme0n1p2 rw"], []
         (folder / "bin").mkdir()
+        self.program = CHECK
 
     def drive(self, name, fstype="ext4", label=None, partlabel=None, **more):
         self.drives.append({"name": f"/dev/{name}", "type": "part", "fstype": fstype, "size": "1.8T", "hotplug": False, "mountpoints": [None], "label": label, "partlabel": partlabel, "uuid": f"uuid-{name}"} | more)
@@ -343,6 +344,17 @@ class Player:
         at = str(self.folder / place).replace(" ", "\\040")
         self.mounts.append(f"40 36 8:17 / {at} rw - {fstype} {source} rw")
 
+    def empty_place(self, place, memory=False):
+        """The folder in which a drive is mounted otherwise. What is below this test's folder counts as a place for drives, as /run/media does."""
+        (self.folder / place).mkdir(parents=True)
+        if memory:
+            self.mounts.append(f"39 36 0:25 / {self.folder} rw - tmpfs tmpfs rw")
+        text = CHECK.read_text()
+        assert text.count('DRIVE_FOLDERS = ("/mnt/", ') == 1
+        self.program = self.folder / "check"
+        self.program.write_text(text.replace('DRIVE_FOLDERS = ("/mnt/", ', f'DRIVE_FOLDERS = ("{self.folder}/", ').replace('A_DRIVE = re.compile(r"', f'A_DRIVE = re.compile(r"{self.folder}/mnt/[^/]+|'))
+        return self.folder / place
+
     def check(self, *libraries, answers=True, numbers=()):
         (self.folder / "bin/lsblk").write_text(f"#!/bin/sh\ncat {self.folder}/lsblk.json\n" if answers else "#!/bin/sh\nexit 1\n")
         (self.folder / "bin/lsblk").chmod(0o755)
@@ -350,7 +362,7 @@ class Player:
         numbers = dict(enumerate(numbers))
         (self.folder / "l.vdf").write_text('"libraryfolders" {' + "".join(f' "{n}" {{ "path" "{x}" "contentid" "{numbers.get(n, "0")}" }}' for n, x in enumerate(libraries)) + " }")
         (self.folder / "mi").write_text("\n".join(self.mounts))
-        done = subprocess.run([sys.executable, "-I", str(CHECK), "--vdf", str(self.folder / "l.vdf"), "--mountinfo", str(self.folder / "mi"), "--home", str(self.folder)], capture_output=True, text=True,
+        done = subprocess.run([sys.executable, "-I", str(self.program), "--vdf", str(self.folder / "l.vdf"), "--mountinfo", str(self.folder / "mi"), "--home", str(self.folder)], capture_output=True, text=True,
                               env={"PATH": f"{self.folder}/bin:{os.environ['PATH']}"}, timeout=60)
         assert done.returncode in (0, 1) and not done.stderr, done.stderr
         return done.stdout
@@ -362,7 +374,9 @@ def player(tmp_path):
 
 
 GONE = "/run/media/player/Games/SteamLibrary"
-ADVICE = "If it is on another drive, mount that drive (open it in the file manager, or give it a place in /etc/fstab with the option nofail"
+ADVICE = ("If it is on another drive, open that drive in the file manager and run this again. To have it opened at every login, a USB drive too, switch it on in System Settings, "
+          "under Disks & Cameras > Device Auto-Mount. A line in /etc/fstab with the option nofail mounts it at every start. By itself, TGOS mounts a built-in SSD or hard disk at the start "
+          "if it has a name and a partition with ext4 or btrfs.")
 TODAY = f"The folder is not there. {ADVICE}"
 OTHERWISE = "If your games are on another drive, open that drive in the file manager and run this again."
 
@@ -372,7 +386,38 @@ def test_a_library_whose_drive_has_another_place_is_named_with_the_new_one(playe
     player.mount("system/Windows", "SteamLibrary", number="456")                  # nearly every library has this name
     player.drive("sdc1")
     said = player.check(GONE, numbers=["123"])
-    assert f"""The folder is not there. This library is now at "{player.folder}/system/My Bob's Games/SteamLibrary". Add that path in Steam's Storage settings.\n""" in said and "sdc1" not in said and "456" not in said, said
+    assert f"""The folder is not there. This library is now at "{player.folder}/system/My Bob's Games/SteamLibrary". Add that path in Steam's Storage settings.\n""" in said and "sdc1" not in said and "system/Windows" not in said, said
+
+
+EMPTY = {True: "This folder is in the PC's memory, not on a drive: its drive is not mounted, and a game that is installed here is gone after a restart.",
+         False: "This folder is on the system's own drive (/), not on a drive of its own, although it is in a place for mounted drives. If it should be another drive, that drive is not mounted, and games "
+                "installed now would fill the system drive. If it is just a folder on this drive, this does not apply."}
+
+
+@pytest.mark.parametrize("memory", [True, False])
+def test_the_empty_place_of_a_drive_is_a_library_that_is_not_there(player, memory):
+    """The drive is open somewhere else, and its old folder is still there. The check said that the drive is not mounted; without that folder it named the new place."""
+    here = player.empty_place("mnt/games", memory)
+    assert f"PROBLEM: {EMPTY[memory]} {ADVICE}\n" in player.check(here, numbers=["123"])
+    player.mount("media/Other", "", number="456")
+    assert f"PROBLEM: {EMPTY[memory]} {ADVICE}\n" in player.check(here, numbers=["123"])
+    player.mount("media/Games", "", number="123", source="/dev/sdc1")
+    there = f"{player.folder}/media/Games"
+    said = player.check(here, numbers=["123"])
+    assert f'PROBLEM: Its drive is not mounted in this place. This library is now at "{there}". Add that path in Steam\'s Storage settings.\n' in said and EMPTY[memory] not in said, said
+    said = player.check(here, there, numbers=["123", "123"])
+    assert f'NOTE: This is an old line in Steam\'s list. The library is now at "{there}", and Steam has that path too. There is nothing to do.' in said and EMPTY[memory] not in said
+    said = player.check(here)
+    assert f'{EMPTY[memory]} Libraries that may be this one are at "{there}" and "{player.folder}/media/Other".' in said
+
+
+@pytest.mark.parametrize("memory", [True, False])
+def test_a_drive_of_a_hibernated_linux_is_not_to_be_opened_because_its_place_is_empty(player, memory):
+    here = player.empty_place("mnt/games", memory)
+    player.drive("sda1", label="Games")
+    player.drive("sda2", fstype="swsuspend")
+    said = player.check(here, numbers=["123"])
+    assert f"{EMPTY[memory]} Another Linux on this PC was hibernated" in said and "Don't open the drive in the file manager before that." in said and OTHERWISE in said and ADVICE not in said
 
 
 def test_a_folder_with_another_number_is_another_library(player):
@@ -533,6 +578,18 @@ def test_a_drive_that_a_hibernated_linux_may_use_is_named_with_the_way_out(playe
     assert "may still be using /dev/sda1 (Games, 1.8T) and /dev/sdb1 (btrfs, 1.8T) and /dev/mmcblk0p2 (xfs, 1.8T) and /dev/mapper/vg-home (ext4, 1.8T)." in said, said
     assert "Start the other Linux, shut it down, and start TGOS again. Don't open the drive in the file manager before that." in said
     assert f"choose the partition {player.drives[1]['name']}," in said and OTHERWISE in said and ADVICE not in said and "This PC has" not in said, said
+
+
+def test_the_drive_of_a_hibernated_linux_is_not_to_be_opened_for_another_library_either(player):
+    """Two drives called Games, and the one with the library belongs to the Linux that is asleep: "Open the other drive in the file manager" was the way to damage it."""
+    player.mount("a", "SteamLibrary", number="222")
+    player.drive("sdb1", label="Games")
+    here = player.folder / "a/SteamLibrary"
+    assert "Two drives may have the same name. Open the other drive in the file manager and run this again." in player.check(here, numbers=["111"])
+    player.drive("sdb2", fstype="swsuspend")
+    said = player.check(here, numbers=["111"])
+    assert "Another library is in this place now, not the one that Steam's list means. Another Linux on this PC was hibernated" in said and "may still be using /dev/sdb1 (Games, 1.8T)." in said, said
+    assert "Don't open the drive in the file manager before that." in said and "Open the other drive" not in said
 
 
 def test_a_hint_does_not_hide_the_hibernated_linux(player):
