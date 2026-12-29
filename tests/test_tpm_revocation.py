@@ -656,7 +656,7 @@ def test_each_damaged_index_is_named(world, tmp_path):
         for part in ("physical", "intermediates"):
             st.add_dir(folder / part, "physical", as_intermediate=part == "intermediates")
     assert [r.split(": ")[0] for r in st.remarks] == [str(root / "index.json"), str(other / "index.json")]
-    assert all("so no intermediate CA that is not strict DER is used" in r for r in st.remarks), "a stored root that is not strict DER needs no index"
+    assert all("so it pins no intermediate CA. One that is not strict DER is used only where another index pins it" in r for r in st.remarks), "a stored root that is not strict DER needs no index"
 
 
 def test_a_list_named_in_two_ways_is_read_once(world, monkeypatch):

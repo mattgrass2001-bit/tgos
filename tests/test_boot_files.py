@@ -921,7 +921,7 @@ def test_a_verifier_that_does_not_know_a_newer_shim_says_that_its_list_may_be_ol
     assert whygame.failed_name(checked, "K-1") == simple._finding("K-1", checked, {}).title == whygame.LOADER_UNKNOWN
     at_home = local(log, vec=V018, wk=wk_copy)[0]["K-1"]
     fix = at_home.remediation
-    assert at_home.status == FAIL and fix.startswith("The EFI partition keeps a newer shim after a return to an older version") and "Boot the distribution-signed kernel" in fix, fix
+    assert at_home.status == FAIL and fix.startswith("After a return to an older version the EFI partition can hold a newer shim") and "If this PC did not go back" in fix and "Boot the distribution-signed kernel" in fix, fix
     said, known = simple.advice(fix)
     assert known and said.startswith("This can happen after you go back to an older version. Start the newest installed version again"), said
     checked = whygame.Checks([], ["K-1"], [], {"K-1": fix}, "")

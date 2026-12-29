@@ -85,7 +85,7 @@ M = [
  ("a remark about the index is made for each folder", EK, '[r for r in _index_remarks(index) if r not in self.remarks]', '_index_remarks(index)'),
  ("the verifier does not say what is wrong with the index", CL, '    for item in store.remarks:', '    for item in ():'),
  ("the verifier cuts what to do about it", CL, 'print(f"[verifier] {item}", flush=True)', 'print(f"[verifier] {item[:200]}", flush=True)'),
- ("the start says of a damaged index that no root that is not strict DER is used", EK, "so no intermediate CA that is not strict DER is used", "so no certificate that is not strict DER is used"),
+ ("the start says of a damaged index that no root that is not strict DER is used", EK, "so it pins no intermediate CA. One that is not strict DER is used only where another index pins it", "so no certificate that is not strict DER is used"),
  ("of two damaged indexes one is named", EK, '        return [f"{index}: not a readable list of', '        return [f"{index.name}: not a readable list of'),
  ("the working folder has to be there for a folder named in full", EK, '(path if path.is_absolute() else Path.cwd() / path).parts[1:]', '(Path.cwd() / path).parts[1:]'),
  ("the verifier does not say what is wrong with a folder of roots", CL, '            print(f"[verifier] in {d}: {item[:300]}", flush=True)', "            pass"),

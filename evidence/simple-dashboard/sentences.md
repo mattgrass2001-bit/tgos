@@ -156,8 +156,8 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **shim_newer**
 
-- Engine: The EFI partition keeps a newer shim after a return to an older version, and the older version's list (data/reference/shim-allowlist.json) does not name it: boot the newest deployment, or update TGOS. If this stays after that:
-- Simple: This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. If this comes back after that:
+- Engine: After a return to an older version the EFI partition can hold a newer shim that the older version's list (data/reference/shim-allowlist.json) does not name: boot the newest deployment, or update TGOS. If this PC did not go back, `sudo bootupctl status` shows which build is there, and `sudo bootupctl update` copies the running version's shim and GRUB to it. If this stays after that:
+- Simple: This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. If you didn't go back: in Terminal, `sudo bootupctl update` puts this version's boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart. If this comes back after that:
 
 **no_record**
 

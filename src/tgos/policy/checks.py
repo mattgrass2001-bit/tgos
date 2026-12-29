@@ -297,8 +297,9 @@ REMEDIATION = {
                        "If its list names the GRUB of the release that the PC runs, the PC is the reason:",
     "shim_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) and start the "
                        "verifier again first. If its list names the shim of the release that the PC runs, the PC is the reason:",
-    "shim_newer": "The EFI partition keeps a newer shim after a return to an older version, and the older version's list (data/reference/shim-allowlist.json) does not "
-                  "name it: boot the newest deployment, or update TGOS. If this stays after that:",
+    "shim_newer": "After a return to an older version the EFI partition can hold a newer shim that the older version's list (data/reference/shim-allowlist.json) "
+                  "does not name: boot the newest deployment, or update TGOS. If this PC did not go back, `sudo bootupctl status` shows which build is there, and "
+                  "`sudo bootupctl update` copies the running version's shim and GRUB to it. If this stays after that:",
     # D-331: IO-1 and K-5 without a record of the start
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
                  "writes this state into the TPM's record. If this stays, report it to TGOS.",

@@ -291,7 +291,7 @@ def _index_remarks(index: Path) -> list[str]:
     from ..policy.bootfiles import withdrawal_keys              # here, because the policy package imports this module
 
     if not load_pinned_index(index):
-        return [f"{index}: not a readable list of the trust set, so no intermediate CA that is not strict DER is used"]
+        return [f"{index}: not a readable list of the trust set, so it pins no intermediate CA. One that is not strict DER is used only where another index pins it"]
     doc = json.loads(index.read_text(encoding="utf-8"))
     places = [(str(e.get("file")) if isinstance(e, dict) else "an entry", e) for e in doc.pop("files")] + [("the list itself", doc)]
     return [f"{index}: nothing reads the key {odd[0]!r:.60} of {name:.120}, so it withdraws nothing. A root that signed itself is withdrawn by removing every "

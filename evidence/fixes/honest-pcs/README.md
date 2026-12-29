@@ -68,7 +68,7 @@ The three published lists have no such entry, before and after.
 [D-467](../../../docs/decisions.md#d-467), [KI-546](../../../docs/known-issues.md). `tests/test_maker_certificate_service.py` runs a PC with 0.1.8's start against a verifier whose list ends at 0.1.7, and against one that knows 0.1.8's kernel only with another initrd. Both say `not_met`, as before. The text said "it was exchanged or built on
 this PC"; now it names the newest release in the list and both explanations, and the advice begins with the verifier. The signed check carries `newest_release`, `cause` and `unreadable`.
 Two more such starts: a release with a GRUB that the verifier does not know, where K-10 compares nothing and points to MB-2 and K-1, and a kernel that was only signed again. In the first, MB-2 and K-1 spoke of a PC that had gone back to an older version; now their advice begins with the verifier's list of GRUB builds too, and the dashboard says that the service does not know this boot program. So does K-1's for a shim that the verifier's list does not name. On the PC itself K-1 says of a shim that its version's list does not name
-that this happens after a return to an older version, as it already did for GRUB.
+that this can happen after a return to an older version, as it already did for GRUB, and what to do when the PC did not go back.
 
 ## 5. The chip maker's service (E-913)
 
