@@ -258,7 +258,7 @@ def record(plan: dict, process, runs: int, only: str) -> dict:
         for line in step.get("after", []):
             do(process, line)
             time.sleep(1)
-        print(f"{step['step']}: done", file=sys.stderr, flush=True)
+        print(f"{step['step']}: done at {time.strftime('%H:%M:%S')}", file=sys.stderr, flush=True)
     return kept
 
 

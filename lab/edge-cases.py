@@ -8718,6 +8718,7 @@ def answers_at_once(v: Edge, part: str) -> None:
     said = v.answer(f"python3 -I {SHORT}/uiperf.py run {SHORT}/{part}.json --frames ~ --runs 15 --out {SHORT}/speed.json 2>&1", 1500)
     v.picture("speed-2-after")
     v.r.say(said)
+    v.r.say("programs that started since the sign-in, whose windows may move beside a step:\n" + v.answer("journalctl --user -b --no-pager -o short --no-hostname | grep -E 'Started (app-|run-)|Started .*\\.desktop| - .*Firefox|System Monitor' | cut -c1-160 | tail -n 40"))
     found = json.loads(v.answer(f"cat {SHORT}/speed.json") or '{"steps": []}')
     v.r.check(len(found["steps"]) == len(json.loads((REPO / f"bench/ui/{part}.json").read_text())["steps"]), "every step was measured")
     for step in found["steps"]:
