@@ -1,0 +1,23 @@
+# Commit 96d01a390e71f30b8042db691208a7d132fa8779, registry.fedoraproject.org/fedora:45 with the packages of lab/host-container/Containerfile and the files of lab/host-container/test-files.sh, as root, without systemd;
+# the whole suite in four parts at the same time, pytest -rfEs; the ends of the four logs
+== part 0
+SKIPPED [1] tests/test_kernel_layer.py:82: userfaultfd is not for this account here
+5521 passed, 1 skipped in 740.46s (0:12:20)
+== part 1
+SKIPPED [1] tests/test_desktop_cache.py:156: no loop device or no btrfs in this kernel
+SKIPPED [1] tests/test_hands_on.py:107: no German messages on this machine (glibc-langpack-de)
+SKIPPED [1] tests/test_everyday_tweaks.py:452: root can search any folder
+SKIPPED [1] tests/test_round4c.py:448: 7.3.5-ogc3.1.fc45.x86_64 is not in the lab, or this user cannot read it
+SKIPPED [1] tests/test_round4c.py:448: 7.3.6-ogc4.1.fc45.x86_64 is not in the lab, or this user cannot read it
+SKIPPED [1] tests/test_round4c.py:448: 7.3.9-ogc1.1.fc45.x86_64 is not in the lab, or this user cannot read it
+8187 passed, 6 skipped, 1 warning in 984.27s (0:16:24)
+== part 2
+SKIPPED [1] tests/test_look_windows.py:203: needs the packages for building KDE programs
+SKIPPED [1] tests/test_image_runtime.py:282: binfmt_misc not mounted on this host
+SKIPPED [1] tests/test_image_runtime.py:363: this process has no CAP_SYS_RAWIO in its bounding set
+4539 passed, 3 skipped in 409.08s (0:06:49)
+== part 3
+SKIPPED [1] tests/test_greenboot_motd.py:71: no loop device or no btrfs in this kernel
+SKIPPED [1] bench/tests/test_wlframes_tearing.py:433: the protocol files are not on this machine
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+4432 passed, 3 skipped in 570.04s (0:09:30)
