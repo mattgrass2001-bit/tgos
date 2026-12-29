@@ -5,9 +5,9 @@ Why. Plasma puts a PC on AC power to sleep after 15 minutes without a key, a mou
 player waits (a login queue, a long cutscene, an autopilot) loses its connection, unless the program itself asks Plasma to wait. Many games and browsers do; Steam's downloads and other games do not.
 
 How. Once a minute this program looks whether the PC is at work: a game that Steam started is open, or in the last ten minutes the network, the disks or the processors had more to do than on a PC that
-is only switched on. While that is so, it asks Plasma not to go to sleep by itself, as a video player does. Plasma shows that in its battery menu, under the name TGOS, and one click there turns it
-off for good. The screen still locks and goes dark as set. "Sleep" in the menu, the power button and the lid of a laptop work as always. When a game has ended Plasma counts its 15 minutes anew; after
-other work it takes up to 25, because the last ten minutes still count.
+is only switched on. While that is so, it asks Plasma not to go to sleep by itself, as a video player does. The status panel shows that on its page Power Mode (Battery on a laptop), under the
+name TGOS, and one click there turns it off for good. The screen still locks and goes dark as set. "Sleep" in the menu, the power button and the lid of a laptop work as always. When a game has ended Plasma counts its 15 minutes anew; after
+other work it takes up to 25, because the last ten minutes still count, and up to an hour if a little work goes on.
 
 On battery it holds nothing: a laptop that is left alone has to save its battery.
 
@@ -32,8 +32,10 @@ NETWORK = 30_000_000     # bytes, in both directions
 DISKS = 600_000_000      # bytes, read and written
 PROCESSORS = 300         # seconds of one processor core: half of one all the time
 MINUTES = 5              # of these ten minutes at least so many have to have their part (a twentieth of it all). A mail with large pictures every quarter of an hour is no work, and would keep the PC awake for good
-STAYS, STILL = 0.75, 2   # and so much of it, in so many minutes, is enough to stay awake: work that comes and goes must not change Plasma's list all the time
+STAYS, STILL = 0.75, 2   # and so much of it, in so many minutes, is enough to stay awake: work that comes and goes must not change Plasma's list all the time.
+LONGER = 1800            # But only for so many seconds after there was enough of it last: else a little in the background would keep the PC awake for good once somebody has used it
 NO_LIMIT = 2**31 - 1     # milliseconds; Gio's word for a call that waits as long as it takes
+OPEN = "a game is open"
 WHO, WHY = "TGOS", "A game is open or this PC is still working"                              # Plasma remembers a click on "never again" by these two; no comma or colon, which it separates them by
 NAME, PATH = "org.freedesktop.PowerManagement.Inhibit", "/org/freedesktop/PowerManagement/Inhibit"
 
@@ -79,17 +81,20 @@ class Work:
 
     def __init__(self) -> None:
         self.looks: list[tuple[float, dict[str, float]]] = []
-        self.why = ""
+        self.why, self.enough = "", 0.0                                                        # and when there was last enough work to begin with
 
     def look(self) -> str:
         """What keeps the PC at work, in words for the journal; empty if nothing does."""
         now = time.monotonic()                                                                 # it stands still while the PC sleeps
         self.looks = [x for x in self.looks if now - x[0] <= OVER + EVERY / 2] + [(now, {**network(), **disks(), **processors()})]
-        if a_game_is_open():
-            self.looks, self.why = self.looks[-1:], "a game is open"                           # what the game did is no work anymore when it has ended
+        if (game := a_game_is_open()) or self.why == OPEN:                                     # what the game did is no work anymore when it has ended, nor what it did after the last look
+            self.looks, self.why = self.looks[-1:], OPEN if game else ""
             return self.why
-        part, minutes = (STAYS, STILL) if self.why else (1, MINUTES)
-        self.why = next((words for kind, bound, words in self.KINDS if self.has(kind, bound * part, minutes)), "")
+        if why := next((words for kind, bound, words in self.KINDS if self.has(kind, bound, MINUTES)), ""):
+            self.enough = now
+        elif self.why and now - self.enough <= LONGER:
+            why = next((words for kind, bound, words in self.KINDS if self.has(kind, bound * STAYS, STILL)), "")
+        self.why = why
         return self.why
 
     def has(self, kind: str, bound: float, minutes: int) -> bool:

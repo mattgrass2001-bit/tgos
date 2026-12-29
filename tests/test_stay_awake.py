@@ -158,7 +158,21 @@ def test_work_that_goes_up_and_down_around_the_bound_changes_little(pc):
     rng = random.Random(7)
     for _ in range(144):
         pc.passes(10, cpu=0.55 + rng.uniform(-0.1, 0.1))
-    assert pc.plasma.changes <= 2
+    assert pc.plasma.changes <= 8                                                  # in 24 hours
+
+
+@pytest.mark.parametrize("load, minutes", ((0.2, 10), (0.36, 10), (0.4, 40), (0.49, 40)))
+def test_a_little_in_the_background_does_not_keep_a_pc_awake_that_somebody_has_used(pc, load, minutes):
+    """A browser with some pages, a chat and a moving wallpaper. Three quarters of a bound are enough to stay awake, and once that lasted for good."""
+    pc.passes(30, cpu=1.5, net=MB)
+    held = pc.passes(600, cpu=load, net=5_000)
+    assert held[0] and held.index(False) <= minutes and not any(held[held.index(False):]) and pc.plasma.changes == 2
+
+
+def test_work_that_is_enough_only_now_and_then_changes_the_list_seldom(pc):
+    for _ in range(36):
+        pc.passes(10, cpu=1.0); pc.passes(10, cpu=0.4)
+    assert pc.plasma.changes == 1
 
 
 def test_the_bound_is_half_of_a_core_and_a_look_that_comes_late_changes_nothing(pc):
@@ -412,3 +426,18 @@ def test_the_unit_and_the_build():
     text = (REPO / "image/build/build.sh").read_text()
     assert "ln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service" in text
     assert re.search(r"for f in ([^;]*tgos-stay-awake[^;]*); do\n\s+python3 -I -c 'import ast", text)
+
+
+@pytest.mark.parametrize("load", (0.0, 0.3, 0.45, 0.49))
+@pytest.mark.parametrize("last", (0.0, 20.0, 59.0))
+def test_what_a_game_did_in_its_last_minute_is_no_work(pc, load, last):
+    """It ends between two looks, and eight busy cores are 480 seconds of one in that minute."""
+    pc.game(); pc.passes(60, cpu=8.0); pc.has["cpu"] += 8 * last; pc.game(populated=0)
+    assert pc.passes(200, cpu=load) == [False] * 200
+
+
+def test_the_help_page_names_the_panel_that_the_image_has():
+    """TGOS's own look takes KDE's battery part out of the image."""
+    page = (REPO / "docs/when-something-goes-wrong.md").read_text(); part = page.split('## "The PC doesn\'t go to sleep by itself"')[1].split("\n## ")[0]
+    assert "battery" in re.search(r"^for \w+ in ([^;\n]*battery[^;\n]*);", (REPO / "packaging/look/install.sh").read_text(), re.M)[1]
+    assert "**Power Mode**" in part and "battery symbol" not in part and "small arrow" not in part

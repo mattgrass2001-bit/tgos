@@ -19,7 +19,7 @@ In the source of PowerDevil 6.8.4, KIdleTime and kde-cli-tools:
 | What does a change of the list do? | It counts the idle times of the screen and the sleep anew. So the program makes one entry and leaves it alone, and the PC sleeps 15 minutes after the program lets go, not at once. The screen doesn't light up |
 | On AC power or on battery? | What UPower says (`OnBattery`), for Plasma and for the program: the battery of a mouse is none, and a UPS is one |
 | What if the program ends, or Plasma's? | The entry goes when its program leaves the bus. After a restart of Plasma's program the list is empty; the program notices the new owner of the name and makes the entry again |
-| Can the person say no? | Yes: Plasma's battery menu lists the entry under the name TGOS and can block it for good |
+| Can the person say no? | Yes: Plasma keeps the entries under the name of their program and can block one for good. KDE's battery menu shows them, and in TGOS's own look the status panel, on its page Power Mode (Battery on a laptop) |
 
 ## With the base's own programs in a container
 
@@ -50,7 +50,7 @@ the game open. With it the PC stayed awake for the 8 minutes that the case waits
 
 ## Tests
 
-`tests/test_stay_awake.py` (127): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
+`tests/test_stay_awake.py` (145): each kind of work alone and each just below its bound; a download that pauses; short jobs now and then, which are no work; numbers that go up and down around a bound; the swap; a device that comes in between; the battery; the restart of
 Plasma's program at each moment; an answer that is late; no answer; the unit and its link. 68 of them fail with the first version. The lab's case `a-pc-at-work-stays-awake` does the same with a whole PC: without the program it sleeps with a game open, with it the PC stays awake, and after the game it
 sleeps.
 
@@ -65,15 +65,18 @@ first kind of work and not the present one, and the help page points there; thre
 
 A third look found no fault in the program, but in its tests: of 19 faults that were planted in the program and its unit they missed 12, for example a look every ten minutes, a wrong name on the bus, and work of the kernel or bytes sent that didn't count. They notice them now.
 
+A third review found two faults in the program, both repaired. A load of 0.4 of a processor core kept the PC awake for good once more than half of a core had been busy, as while somebody uses the PC: three quarters of a bound were enough to stay awake, without an end. Now they are for half an hour after the whole bound was reached last. And what a game had done in its last minute counted as work, so that the PC could sleep ten minutes late. It also found help texts for a part of KDE that TGOS's own look replaces, and limits that were not written down. The runs in a virtual PC above are from before these repairs.
+
 ## Limits
 
 - On battery nothing is held: a laptop that is left alone saves its battery, and a download stops there after 10 minutes.
 - After a download or a copy the PC sleeps later than after a game: 4 to 10 minutes in which the work still counts, and then Plasma's 15.
 - If the program is ended while Plasma's program hasn't read its call yet, the entry stays until Plasma's program starts anew. Both must stand still at that moment.
-- The bounds (30 MB in the network, 600 MB on the disks, 300 seconds of one processor core, each in ten minutes) are reasoned, not measured on PCs. A PC with a busy program in the background stays awake for as long as that works.
+- The bounds (30 MB in the network, 600 MB on the disks, 300 seconds of one processor core, each in ten minutes) are reasoned, not measured on PCs. A PC with a program in the background that keeps half of a core busy stays awake for as long as that works.
 - A game that is left open keeps the PC awake for good. A paused game can't be told from a login queue from outside.
 - Games of Heroic, Lutris and others count by their work (network and processors), not by their name. Heroic and Lutris ask Plasma themselves.
 - The screen still locks and goes dark after its own times.
 - A job of five minutes and more out of every 20 keeps the PC awake for good.
 - A copy slower than about 1 MB/s doesn't count as work of the disks.
+- Music from a player that doesn't ask Plasma by itself, and a long job that only the graphics card does, don't count as work.
 - No real PC has slept or stayed awake with it.
