@@ -27,7 +27,7 @@ T.AbstractButton {
     onToggled: checked = Qt.binding(() => on)
     focusPolicy: Qt.TabFocus
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : 0.65          // its words have the paler color already (see Push.qml)
     Accessible.role: switches || chooses ? Accessible.CheckBox : Accessible.Button
     Accessible.name: text
     Accessible.description: [value, about].filter(t => t).join(", ")

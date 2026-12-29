@@ -87,18 +87,18 @@ PlasmoidItem {
         take(allGames);
     }
 
-    // the game that was started last: for a while its card says so, and a second press does not send the start to the launcher again
+    // the game that was started last: for a moment its card says so, and a second press does not send the start to the launcher again. Not for longer: the game may have ended at once
     property string starting: ""
-    Timer { id: underway; interval: 20000; onTriggered: root.starting = "" }
+    Timer { id: underway; interval: 5000; onTriggered: root.starting = "" }
     function openGame(game: var): void {
+        if (game.open === starting) {
+            return;
+        }
         // a launcher can need ten seconds before it shows anything, so the screen says at once what is coming
         DBus.SessionBus.asyncCall({
             service: "org.kde.plasmashell", path: "/org/kde/osdService", iface: "org.kde.osdService", member: "showText",
             arguments: [new DBus.string("applications-games"), new DBus.string(words.starting.replace("%1", () => game.through || game.name))]
         });
-        if (game.open === starting) {
-            return;
-        }
         starting = game.open;
         underway.restart();
         if (game.open.startsWith("app:")) {

@@ -6,6 +6,8 @@ desktop starts, because Plasma's own update scripts cannot do it: a part that th
 Only a bar in the shape that KDE gave it becomes the floating bar. Whatever a person arranged stays: another number of panels, another edge, height, length or
 place, a spacer, another global theme, a lock. Such a bar gets one part more, the status panel beside its tray, because the tray's own signs for the network,
 the sound and the battery are not in this version. The files as they were are kept beside the new ones.
+Each step has a number: an account whose mark (tgos/look-3) is as high has had it, so a later version can add a step and raise the mark without repeating what a person has changed since.
+Only KDE's parts that would be an empty square are looked for each time, and tgos-look.sh starts this again when a bar has one.
 """
 import os
 import re
@@ -23,6 +25,12 @@ OLD_PICTURES = re.compile(r"(file://)?/usr/share/(wallpapers/convergence|backgro
 NEW_PICTURE = "/usr/share/wallpapers/TGOS/"
 DATES = (r"en_US", "ddd MMM d"), (r"ja", "M月d日(ddd)"), (r"zh", "M月d日 ddd"), (r"ko", "M월 d일 (ddd)"), (r"hu", "MMM d., ddd"), (r"", "ddd d MMM")
 LOOK = "[KDE]", "LookAndFeelPackage"
+# What Bazzite's look named. KDE writes these names down as a person's own choice as soon as somebody tries another one and comes back, and they would stay beside TGOS's bar
+FRAME = "[org.kde.kdecoration2]"
+OLD_LOOK = {"kdeglobals": (("[KDE]", "widgetStyle", "Breeze"), ("[Icons]", "Theme", "breeze-dark")),
+            "kwinrc": ((FRAME, "library", "org.kde.breeze"), (FRAME, "theme", "Breeze")), "plasmarc": (("[Theme]", "name", "Vapor"),)}
+OLD_COLORS = ("[General]", "ColorScheme", "Vapor"), ("[General]", "ColorSchemeHash", None), ("[KDE]", "contrast", None), ("[KDE]", "frameContrast", None)
+OLD_LOGO = "distributor-logo-steamdeck"                                      # Bazzite's, on the start button
 
 
 class Settings:
@@ -62,6 +70,15 @@ class Settings:
         while end and not lines[end - 1].strip():
             end -= 1
         lines.insert(end, f"{key}={value}")
+
+    def take(self, head, key, value=None) -> bool:
+        """Takes a line out, with a value only when it is this one."""
+        if not self.get(head, key) or value not in (None, self.get(head, key)):
+            return False
+        for name, lines in self.groups:
+            if name == head:
+                lines[:] = [line for line in lines if line.partition("=")[0].strip() != key]
+        return True
 
     def drop(self, head):
         """Takes a group out, with every group below it."""
@@ -208,6 +225,24 @@ def picture(desktop: Settings) -> bool:
     return changed
 
 
+def logo(desktop: Settings) -> bool:
+    """Bazzite wrote its own logo into the start button of every account. TGOS's icons have the shield under that name, other icon sets have not."""
+    heads = [head for head, _ in desktop.groups if re.fullmatch(r"\[Containments\]\[\d+\]\[Applets\]\[\d+\]", head) and desktop.get(head, "plugin") == "org.kde.plasma.kickoff"]
+    return any([desktop.take(head + "[Configuration][General]", "icon", OLD_LOGO) for head in heads])
+
+
+def without_the_old_look(name: str, settings: Settings) -> bool:
+    """Takes out what the account's own file repeats of Bazzite's look. Any other name was chosen and stays, and so do colors with an accent color of the person's own."""
+    changed = any([settings.take(*line) for line in OLD_LOOK[name]])
+    if name == "kdeglobals" and settings.get(*OLD_COLORS[0][:2]) == OLD_COLORS[0][2] and not settings.get("[General]", "AccentColor"):
+        for line in OLD_COLORS:
+            settings.take(*line)
+        for head in "[Colors:", "[ColorEffects:", "[WM]":
+            settings.drop(head)
+        changed = True
+    return changed
+
+
 def day(config: Path) -> str:
     """How a date is written in the language that the person chose, or else in the system's."""
     file = config / "plasma-localerc"
@@ -258,10 +293,10 @@ def written(file: Path, text: str) -> None:
 def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     """What it did, in one line for the journal."""
     # a file that is a link to another place, as in a folder of settings that somebody keeps elsewhere, stays one
-    files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals", "kwinrc")]
-    # the last one is there for Alt+Tab alone: one that nobody can read, as after a command with root's rights, must not cost the bar
-    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() and (f != files[3] or os.access(f, os.R_OK)) else "" for f in files]
-    shell, desktop, mine, windows = map(Settings, before)
+    files = [Path(os.path.realpath(config / name)) for name in ("plasmashellrc", "plasma-org.kde.plasma.desktop-appletsrc", "kdeglobals", "kwinrc", "plasmarc")]
+    # the last two are not needed for the bar: one that nobody can read, as after a command with root's rights, must not cost it
+    before = [f.read_bytes().decode(errors="surrogateescape") if f.is_file() and (f not in files[3:] or os.access(f, os.R_OK)) else "" for f in files]
+    shell, desktop, mine, windows, plasma = map(Settings, before)
     if locked(files[:2], before[:2]) or twice(shell) or twice(desktop):
         return "left alone: the arrangement is locked or was written by hand"
     usual = system / "kdeglobals"
@@ -269,16 +304,22 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     size = (mine.get("[General]", "font").split(",") + [""])[1]
     letters = float(size) if re.fullmatch(r"\d{1,3}(\.\d+)?", size) and float(size) > 0 else 10
     ours = look.startswith("org.tgos.")
+    had = max((int(f.name[5:]) for f in (config / "tgos").glob("look-*") if re.fullmatch(r"look-\d+", f.name)), default=0)     # the steps that this account has had
+    first, second, third = had < 1, had < 2, had < 3
     gone = without_the_gone(desktop)
-    bar = ours and floating_bar(desktop, shell, day(config), letters)
-    new_picture = ours and picture(desktop)
-    menu = ours and short_menu(desktop)
-    status = not bar and status_panels(desktop)
-    pair = not (locked(files[2:3], before[2:3]) or twice(mine)) and automatic(mine)
-    light = not (locked(files[3:], before[3:]) or twice(windows)) and shown_by_the_windows(windows)
+    bar = first and ours and floating_bar(desktop, shell, day(config), letters)
+    new_picture = first and ours and picture(desktop)
+    status = first and not bar and status_panels(desktop)
+    menu = second and ours and short_menu(desktop)
+    shield = third and logo(desktop)
+    may = [not (locked([f], [text]) or twice(s)) for f, text, s in zip(files[2:], before[2:], (mine, windows, plasma))]
+    pair = second and may[0] and automatic(mine)
+    light = second and may[1] and shown_by_the_windows(windows)
+    names = [third and allowed and ours and without_the_old_look(name, s) for allowed, name, s in zip(may, OLD_LOOK, (mine, windows, plasma))]
     ready = []
     try:
-        for file, old, now, changed in zip(files, before, (shell, desktop, mine, windows), (bar, bar or new_picture or status or gone or menu, pair, light)):
+        for file, old, now, changed in zip(files, before, (shell, desktop, mine, windows, plasma),
+                                           (bar, bar or new_picture or status or gone or menu or shield, pair or names[0], light or names[1], names[2])):
             if changed:
                 fresh, kept = (file.with_name(file.name + end) for end in (".new", ".before-tgos-look"))
                 ready.append((fresh, file))
@@ -296,7 +337,8 @@ def main(config: Path, system: Path = Path("/etc/xdg")) -> str:
     # the kept copies first; the arrangement last, because a second try after a cut finds its work in it
     for fresh, file in sorted(ready, key=lambda x: (not x[1].name.endswith(".before-tgos-look"), files.index(x[1]) if x[1] in files else 0)):
         os.replace(fresh, file)
-    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("without KDE's own parts for what the status panel shows", gone), ("the new picture", new_picture), ("the desktop's short menu", menu), ("Breeze for light and dark", pair), ("Alt+Tab without a list", light)) if done) or "nothing to change"
+    return ", ".join(word for word, done in (("the floating bar", bar), ("the status panel beside the tray", status), ("without KDE's own parts for what the status panel shows", gone), ("the new picture", new_picture), ("the desktop's short menu", menu), ("Breeze for light and dark", pair), ("Alt+Tab without a list", light),
+                                    ("without Bazzite's logo on the start button", shield), ("without the names of Bazzite's look", any(names))) if done) or "nothing to change"
 
 
 if __name__ == "__main__":

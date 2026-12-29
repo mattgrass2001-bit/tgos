@@ -110,7 +110,14 @@ PlasmaCore.Window {
             if (variants) { begin(false); hit() } else if (tones) { tones = false; search.forceActiveFocus() } else if (search.text !== "") { search.text = "" } else { window.leave() }
         }
         onAskedChanged: { copied = ""; begin(false); Qt.callLater(hit) }
-        function hit(): void { if (asked !== "" && grid.count > 0) { grid.currentIndex = 0 } }
+        // The catalog's order counts words that only describe an emoji as much as its name. The mark goes to the best one: that is its name, its name begins with it, has it as a word, has it in it
+        function hit(): void {
+            if (asked === "" || grid.count === 0) { return }
+            const word = asked.toLowerCase(), names = Array.from({ length: grid.count }, (_, i) => String(chosen.data(chosen.index(i, 0), Qt.ToolTipRole) ?? "").toLowerCase());
+            const best = [name => name === word, name => name.startsWith(word + " "), name => ` ${name} `.includes(` ${word} `), name => name.includes(word)].map(fits => names.findIndex(fits)).find(i => i >= 0);
+            grid.currentIndex = best ?? 0;
+            grid.positionViewAtIndex(grid.currentIndex, GridView.Contain);
+        }
         Keys.onEscapePressed: back()
         Instantiator {
             model: 6

@@ -74,7 +74,7 @@
                  icon.name: root.rebootNeeded ? "system-shutdown-update-symbolic" : "system-shutdown-symbolic"
  
                  enabled: !AppState.commandRunning
-@@ -371,24 +370,24 @@
+@@ -371,24 +370,25 @@
  
      AppDialog {
          id: rebootDialog
@@ -101,13 +101,14 @@
 +            },
 +            Kirigami.Action {
 +                id: confirmReboot
++                readonly property bool matters: true // the one in the accent color (Kirigami's Dialog.qml)
 +                text: Own.QmlUtils.plain(i18n("Reboot")) + Labels.spacer + Labels.primary
 +
 +                onTriggered: rebootDialog.accept()
              }
          ]
  
-@@ -404,25 +403,25 @@
+@@ -404,25 +404,25 @@
              id: rebootTimer
              interval: 5000
              repeat: false
@@ -138,7 +139,7 @@
          }
  
          QQC2.CheckBox {
-@@ -432,7 +431,7 @@
+@@ -432,7 +432,7 @@
              visible: !AppState.commandRunning
              enabled: visible
  
@@ -147,7 +148,7 @@
  
              checked: !UserSettings.showRebootReminder
  
-@@ -456,16 +455,16 @@
+@@ -456,16 +456,17 @@
  
          customFooterActions: [
              Kirigami.Action {
@@ -158,6 +159,7 @@
 +            Kirigami.Action {
                  id: confirmExit
 -                text: i18nc("dialog to exit the application", "Exit") + Labels.spacer + Labels.primary
++                readonly property bool matters: true // the one in the accent color (Kirigami's Dialog.qml)
 +                text: Own.QmlUtils.plain(i18nc("dialog to exit the application", "Exit")) + Labels.spacer + Labels.primary
                  enabled: exitDialog.acceptEnabled
  

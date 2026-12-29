@@ -120,8 +120,10 @@ FocusScope {
         say(result);
     }
     readonly property bool fits: moved || (found.currentItem?.name ?? "").toLowerCase().includes(search.text.trim().toLowerCase())
+    // one that was found by a word of its description never fits, and one slow part of the search can hold the rest up for most of a minute
+    Timer { id: enough; interval: 750; onTriggered: menu.openFound() }
     function openFound(): void {
-        if (entered !== "" && entered === search.text && (fits || !searching)) {
+        if (entered !== "" && entered === search.text && (fits || !searching || !enough.running && found.count > 0)) {
             entered = "";
             found.keep();
             if (found.count > 0) { open(found.model, moved ? Math.max(0, found.currentIndex) : 0) }
@@ -132,6 +134,7 @@ FocusScope {
 
     function openChosen(): void {
         if (page === "found") {
+            if (entered !== search.text) { enough.restart() }
             entered = search.text;
             openFound();
         } else if (page === "all" && list.currentIndex >= 0) {
@@ -509,7 +512,7 @@ FocusScope {
                     menu.moved = row >= 0;
                     currentIndex = count > 0 ? Math.max(0, row) : -1;
                 }
-                onCountChanged: keep()
+                onCountChanged: { keep(); Qt.callLater(menu.openFound) }
                 onCurrentIndexChanged: Qt.callLater(keep)
                 Connections {
                     target: found.model

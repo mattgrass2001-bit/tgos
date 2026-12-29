@@ -25,7 +25,9 @@ FocusScope {
     property double now: Date.now()      // for "5 min ago"
 
     property bool answering: false       // somebody writes a reply
-    readonly property bool touched: over.hovered || (menu?.open ?? false) || (preview.item?.busy ?? false)
+    property real slid: 0                // how far it went down, or up, below the pointer since that was moved last
+    readonly property bool under: over.hovered && over.point.position.y + slid >= 0 && over.point.position.y + slid < height
+    readonly property bool touched: under || (menu?.open ?? false) || (preview.item?.busy ?? false)
     readonly property bool unsent: answering && (doing.item?.unsent ?? false)
     signal opened                        // pressed, and there is something to open
     signal wantsKeyboard
@@ -112,7 +114,13 @@ FocusScope {
         return parts.join(" · ");
     }
 
-    HoverHandler { id: over }
+    HoverHandler {
+        id: over
+        property real wasX: -1
+        property real wasY: -1
+        // Qt also says so with each new picture, while the pointer rests
+        onPointChanged: if (point.position.x !== wasX || point.position.y !== wasY) { wasX = point.position.x; wasY = point.position.y; card.slid = 0 }
+    }
     // from the keyboard, in the list
     readonly property bool chosen: listed && Window.activeFocusItem === card
     Keys.enabled: listed
@@ -139,7 +147,7 @@ FocusScope {
     Press {
         anchors { fill: parent; margins: -card.bleed }
         radius: card.listed ? 8 : 16
-        hovered: card.openable && card.ready && over.hovered
+        hovered: card.openable && card.ready && card.under
         pressed: card.openable && card.ready && (ground.pressedButtons | inside.pressedButtons) & Qt.LeftButton
         chosen: card.chosen
     }
@@ -313,7 +321,7 @@ FocusScope {
         focusPolicy: Qt.NoFocus              // from the keyboard it is the key Delete: one stop for each notice
         text: away ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Opposite of minimize", "Restore") : i18nd("plasma_applet_org.kde.plasma.notifications", "Close")
         visible: card.note.closable === true || card.note.dismissable === true
-        opacity: over.hovered || visualFocus || down ? 1 : 0
+        opacity: card.under || visualFocus || down ? 1 : 0
         onClicked: if (card.note.closable) { card.close() } else { card.note.dismissed = !away }
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
     }

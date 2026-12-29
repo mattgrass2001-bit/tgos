@@ -1,0 +1,9 @@
+{
+ "format": "tgos-uiperf-alone/1",
+ "seconds": 30,
+ "ring_in_sight": 120,
+ "behind_the_game": 15,
+ "at_most": 20,
+ "effects": [],
+ "ok": true
+}
