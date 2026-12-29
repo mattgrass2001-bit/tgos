@@ -276,7 +276,7 @@ def test_the_build_runs_it_after_the_checks_that_read_the_bases_own_files():
 def test_the_notes_can_be_read_after_a_build(name):
     """They stand in the middle of a log that nobody keeps on GitHub, and the build goes on."""
     pattern, = re.findall(r"'(\^\([^']*root-programs[^']*)'", (REPO / name).read_text())
-    for line in ("own-name: NOTE: Bazzite's name is left in /usr/bin/x:1", "own-name: 109 texts changed", "quiet-start: NOTE: x", "root-programs: x"):
+    for line in ("own-name: NOTE: Bazzite's name is left in /usr/bin/x:1", "own-name: 109 texts changed", "quiet-start: NOTE: x", "root-programs: x", "packaging/xwayland: NOTE the base has", "xwayland-check: x"):
         assert re.match(pattern, line), line
 
 

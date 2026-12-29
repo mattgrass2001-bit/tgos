@@ -2536,6 +2536,21 @@ def what_a_program_can_make_the_kernel_load(v: Edge):
 SCREEN = "WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 LIBGL_ALWAYS_SOFTWARE=1"      # cage, the image's own small compositor, without a screen
 
 
+def steam_asks_for_an_account(v: Edge, windows) -> None:
+    """Steam as far as it goes without an account, as the service lab-steam. WINDOWS names the windows on the X server that it uses."""
+    shown: list[str] = []
+    for _ in range(60):                                    # it fetches its own newest version first
+        wait(10)
+        shown = windows()
+        if any(re.search("[Ss]ign in|[Ll]og ?in", w) for w in shown):
+            break
+    helpers = int(v.out("pgrep -c steamwebhelper") or 0)
+    if not v.r.check(any(re.search("[Ss]ign in|[Ll]og ?in", w) for w in shown) and helpers > 2, f"Steam asks for an account: windows {sorted(set(shown))}, {helpers} processes of its browser"):
+        v.r.say(v.out("journalctl --user -u lab-steam --no-pager -o cat | tail -60; tail -n 25 ~/.local/share/Steam/logs/{bootstrap_log,webhelper,console-linux,stderr}*.txt"))
+    wait(60)
+    v.r.check(v.ssh("systemctl --user is-active -q lab-steam && pgrep -x steam")[0] == 0, "and it still runs a minute later")
+
+
 @case("12.8 KI-261", 40)
 def steam_and_a_windows_program_start(v: Edge):
     """What closed modules, a closed io_uring and long addresses (D-221, D-222) do to the programs that this PC is for. Steam starts as far as it goes without an account. Two Windows
@@ -2549,17 +2564,7 @@ def steam_and_a_windows_program_start(v: Edge):
 
     v.out("sudo loginctl enable-linger $USER")                 # or the person's services end ten seconds after each command
     v.out(f"systemd-run --user --unit=lab-steam env {SCREEN} cage -- /usr/bin/steam")
-    shown: list[str] = []
-    for _ in range(60):                                    # it fetches its own newest version first
-        wait(10)
-        shown = windows()
-        if any(re.search("[Ss]ign in|[Ll]og ?in", w) for w in shown):
-            break
-    helpers = int(v.out("pgrep -c steamwebhelper") or 0)
-    if not v.r.check(any(re.search("[Ss]ign in|[Ll]og ?in", w) for w in shown) and helpers > 2, f"Steam asks for an account: windows {sorted(set(shown))}, {helpers} processes of its browser"):
-        v.r.say(v.out("journalctl --user -u lab-steam --no-pager -o cat | tail -60; tail -n 25 ~/.local/share/Steam/logs/{bootstrap_log,webhelper,console-linux,stderr}*.txt"))
-    wait(60)
-    v.r.check(v.ssh("systemctl --user is-active -q lab-steam && pgrep -x steam")[0] == 0, "and it still runs a minute later")
+    steam_asks_for_an_account(v, windows)
     v.out("systemctl --user stop lab-steam")
 
     prefix = "$HOME/lab-prefix"
@@ -2585,6 +2590,81 @@ def steam_and_a_windows_program_start(v: Edge):
     v.r.check(not here, f"and none of the closed modules was loaded{': ' + ', '.join(sorted(here)) if here else ''}")
     v.r.say("--- programs that the kernel ended:\n" + (v.out("sudo journalctl -k -b --no-pager -o cat | grep -E 'segfault|general protection|traps:' | tail -10; coredumpctl --no-pager list 2>/dev/null | tail -10") or "none"))
     v.verdict()
+
+
+def new_points(before: tuple[int, int, bytes], now: tuple[int, int, bytes]) -> int:
+    """In how many points two pictures of the screen differ."""
+    if before[:2] != now[:2]:
+        raise Failed(f"the screen had {before[0]}x{before[1]} points and has {now[0]}x{now[1]} now")
+    return sum(a != b for a, b in zip(*(zip(x[2][::3], x[2][1::3], x[2][2::3]) for x in (before, now))))
+
+
+@case("KI-735", 40)
+def x11_programs_and_steam_on_the_desktop(v: Edge):
+    """Steam, nearly every game under Proton and every other X11 program draw through Xwayland. TGOS exchanges the base's, a test version with known flaws, for a repaired one (D-585). On a person's desktop: the server that
+    runs is the one of the package, a window opens and takes what the keyboard types, OpenGL and Vulkan are to be seen in a window and over the whole screen, Steam starts as far as it goes without an account, and Xwayland
+    neither ends nor crashes meanwhile. The VM has no graphics card, so Xwayland offers no DRI3 here, and this shows nothing of explicit sync, adaptive sync, tearing or HDR. Needs the internet."""
+    desk = lambda command: v.answer(program_of("tgos", command))
+    windows = lambda: re.findall('"([^"]+)"', desk("xwininfo -root -tree | grep -v 'has no name'"))
+    servers = lambda: v.answer("pgrep -u tgos -x Xwayland | xargs")
+
+    opens_by_itself(v, "tgos")
+    v.out(f"{WELCOMED}; mkdir -p ~/.config; printf '[Daemon]\\nAutolock=false\\n' >~/.config/kscreenlockerrc")        # Steam can take longer than the lock waits; the welcome would take what is typed
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
+
+    package, version, release = v.answer("rpm -qf --qf '%{NAME} %{VERSION} %{RELEASE}' /usr/bin/Xwayland").split()
+    said = desk("xdpyinfo")
+    number = re.search(r"vendor release number: +(\d+)", said)
+    first, second, third = [*map(int, re.findall(r"\d+", re.split("[~^+]", version)[0])), 0, 0][:3]
+    v.r.check(bool(number) and int(number[1]) == 10000000 + first * 100000 + second * 1000 + third, f"the X server that runs is {version}, of {package} {version}-{release}: it calls itself {number and number[1]}")
+    v.r.check(v.answer("[ \"$(sudo sha256sum /proc/$(pgrep -u tgos -x Xwayland | head -1)/exe | cut -d' ' -f1)\" = \"$(rpm -qf --dump /usr/bin/Xwayland | awk '$1 == \"/usr/bin/Xwayland\" {print $4}')\" ] && echo the same") == "the same",
+              "and its program is the package's, byte for byte")
+    v.r.check(run("bash", "-c", '. "$1"; repaired "$2"', "_", REPO / "packaging/xwayland/repaired.sh", version).returncode == 0, "which has the repairs of the last advisory")
+    lacks = [x for x in ("Composite", "GLX", "MIT-SHM", "Present", "RANDR", "RENDER", "SYNC", "XFIXES", "XInputExtension", "XTEST", "XWAYLAND") if x not in said.split()]
+    v.r.check(not lacks, f"and has what programs ask for{': not ' + ', '.join(lacks) if lacks else ''}")
+    before = servers()
+    v.r.say(f"its process: {before}; DRI3, which needs a graphics card: {'offered' if 'DRI3' in said.split() else 'not offered'}\n{desk('xrandr --query | head -30')}")
+
+    v.out(program_of("tgos", "QT_QPA_PLATFORM=xcb kdialog --title lab-x11 --inputbox lab >~/lab-typed", "--unit=lab-x11"))
+    for _ in range(30):
+        wait(2)
+        if "lab-x11" in windows():
+            break
+    v.r.check("lab-x11" in windows(), "a program that knows X11 only opens a window")
+    wait(5)
+    v.lab("vm-display.py", v.name, "type", "harbor", "wait", "2")
+    v.picture("x11-programs-1-a-window")
+    v.lab("vm-display.py", v.name, "key", "ret")
+    wait(5)
+    v.r.check((typed := v.answer("cat ~/lab-typed")) == "harbor", f"which takes what the keyboard types: {typed!r}")
+
+    whole = v.screen()
+    for n, (what, command, good, size) in enumerate((("OpenGL in a window", "timeout 27 glxgears", r"[1-9]\d* frames in 5", 300 * 300), ("OpenGL over the whole screen", "timeout 27 glxgears -fullscreen", r"[1-9]\d* frames in 5", whole[0] * whole[1]),
+                                                     ("Vulkan in a window", "timeout 120 vkcube --wsi xcb --c 1200", r"^ended 0$", 500 * 500),
+                                                     ("Vulkan without waiting for the screen", "timeout 120 vkcube --wsi xcb --present_mode 0 --c 3000", r"^ended 0$", 500 * 500)), 2):
+        wait(3)                                                 # the window before it is gone
+        bare, seen = v.screen(), 0
+        v.out(program_of("tgos", f"({command}; echo ended $?) >~/lab-draws 2>&1", "--collect --unit=lab-draws"))
+        for _ in range(20):
+            wait(1)
+            if (seen := new_points(bare, v.screen())) >= size // 2:
+                break
+        v.picture(f"x11-programs-{n}-{what.lower().replace(' ', '-')}")
+        said = desk("for i in $(seq 150); do systemctl --user -q is-active lab-draws || break; sleep 1; done; tail -n 4 ~/lab-draws")
+        v.r.check(seen >= size // 2 and bool(re.search(good, said, re.M)), f"{what}: {seen} points of the screen are new, its window has {size}; {' / '.join(said.splitlines())[-300:]}")
+
+    v.out(program_of("tgos", "/usr/bin/steam", "--unit=lab-steam", 1800))
+    steam_asks_for_an_account(v, windows)
+    v.lab("vm-display.py", v.name, "key", "shift")               # the screen may have gone dark
+    wait(3)
+    v.picture("x11-programs-6-steam")
+    v.out("systemctl --user stop lab-steam")
+
+    v.r.check(bool(before) and servers() == before, f"Xwayland is the process that it was at the start: {servers()}")
+    crashed = v.answer("coredumpctl list --no-pager --no-legend 2>&1 | grep -E 'Xwayland|kwin_wayland'; journalctl --user -b --no-pager -o cat -t kwin_wayland_wrapper -t kwin_wayland | grep -A2 'Fatal server error'; true")
+    v.r.check(not crashed, f"and nothing of it has crashed since the start{': ' + crashed if crashed else ''}")
+    v.r.say("--- what KWin and Xwayland wrote:\n" + v.out("journalctl --user -b --no-pager -o cat -t kwin_wayland_wrapper -t kwin_wayland | grep -iE 'xwayland|\\(EE\\)|\\(WW\\)' | sort | uniq -c | sort -rn | head -20"))
 
 
 # Rules of the firewall as people's programs set them: Docker and Podman (address translation), VPN programs (marks, locks for one program), Android in Waydroid, libvirt, ufw, fail2ban.
@@ -3444,9 +3524,9 @@ def opens_by_itself(v: Edge, who: str) -> None:
     v.out(f"sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser={who}\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
 
 
-def program_of(who: str, command: str, options: str = "--pipe --wait") -> str:
-    """The words for COMMAND as a program of WHO's own systemd. Of the person at the screen polkit takes it for one of their desktop's programs, which it does not do with the lab's connection."""
-    return (f"sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) systemd-run --user -q {options} timeout 600 "
+def program_of(who: str, command: str, options: str = "--pipe --wait", seconds: int = 600) -> str:
+    """The words for COMMAND as a program of WHO's own systemd, which ends it after SECONDS. Of the person at the screen polkit takes it for one of their desktop's programs, which it does not do with the lab's connection."""
+    return (f"sudo -u {who} env XDG_RUNTIME_DIR=/run/user/$(id -u {who}) systemd-run --user -q {options} timeout {seconds} "
             f"bash -c 'echo {base64.b64encode(command.encode()).decode()} | base64 -d | bash' 2>&1")
 
 

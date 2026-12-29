@@ -25,12 +25,5 @@ if (( ${#new[@]} + ${#other[@]} )); then
   # rpm writes the time of the installation into its list; the newest package's own time instead of the clock's
   SOURCE_DATE_EPOCH=$(rpm -qp --qf '%{BUILDTIME}\n' "${files[@]}" | sort -n | tail -1); export SOURCE_DATE_EPOCH
   rpm --upgrade --oldpackage --replacepkgs "${files[@]}"
-  # the list's index still has a random number of this installation. Whoever opens the list next writes the index anew, without one; with it no two builds would be the same image
-  rpm --query rpm >/dev/null
-  [[ ! -e /usr/share/rpm/rpmdb.sqlite-shm || -z $(od -An -v -tx1 -j32 -N8 /usr/share/rpm/rpmdb.sqlite-shm | tr -d ' 0\n') ]] || stop "rpm's list would be another one with each build"
-  # rpm-ostree reads what belongs to the system, and not to a person's own packages, in a second list. In the base both are one file
-  for f in /usr/share/rpm/rpmdb.sqlite*; do
-    [[ ! -e /usr/lib/sysimage/rpm-ostree-base-db ]] || ln -f "$f" "/usr/lib/sysimage/rpm-ostree-base-db/${f##*/}"
-  done
 fi
 echo "packaging/apps: ${#files[@]} packages of Fedora: ${#new[@]} new, ${#other[@]} exchanged"

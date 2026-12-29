@@ -70,6 +70,12 @@ source, and the README or record next to it names that source.
   build of the image changes more files of KDE Plasma's task manager, which
   are not in this repository, and writes a dated line into each; they keep
   KDE's licenses (packaging/look/taskbar.py).
+- packaging/xwayland/terra-xorg-x11-server-Xwayland-24.1.15-1.fc45.x86_64.rpm:
+  X.Org's Xwayland 24.1.15 as the packager Terra built and signed it, unchanged
+  (https://github.com/terrapkg/packages, branch f45; X.Org's source is
+  xwayland-24.1.15.tar.xz on https://www.x.org/releases/individual/xserver/).
+  MIT license and similar ones (packaging/xwayland/LICENSE.xwayland).
+  RPM-GPG-KEY-terra45-extras next to it is Terra's public key.
 - docs/upstream/patches/: drafts of patches for other projects. A patch for
   the Linux kernel is under the kernel's license, GPL-2.0-only, and so is the
   kernel test change evidence/upstream-iommu-2026-12-15/test-only-sleep.diff.
