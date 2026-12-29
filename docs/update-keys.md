@@ -59,7 +59,11 @@ When a stick comes back without what was written, the program says that, too. Th
 At its end `make` also puts `update-keys.json` on each stick. It is the sign that the run got to its end, and `check` looks for it.
 
 `make` runs once. When the project has new keys already, it stops. When only GitHub has a key for developer builds, it asks first. It sees that with `gh`; without it, it names the page where you can look. It also reads the newest developer build, and stops when that has a key of its own.
-**Make keys again only while no version and no developer build with the first set is out.** PCs trust the keys of a build that they run. A second set would replace `TGOS_DEV_SIGNING_KEY`, the last key that signs for them, and they would refuse every later build. While none is out, a new set harms nobody: take `release/update-keys.json` out of `dev`, with everything that `tools/new-update-keys.py` wrote. Delete what the first run left: `update-keys.json` on the PC, the folder on the stick, the file in the cloud drive. Tear up its papers. Wait five minutes, and start again.
+**Make keys again only while no version and no developer build with the first set is out.** PCs trust the keys of a build that they run. A second set would replace `TGOS_DEV_SIGNING_KEY`, the last key that signs for them, and they would refuse every later build. While none is out, a new set harms nobody. **Delete nothing before the program has looked:**
+
+1. Take `release/update-keys.json` out of `dev`, with everything that `tools/new-update-keys.py` wrote, and wait five minutes. Rename `update-keys.json` on the PC, if it is still there.
+2. Start `make`. When GitHub has a developer key, it looks at the newest developer build and stops when PCs have the first set already. Then keep every copy and every paper. When GitHub has none, nobody looks: read on the page of the packages that no developer build came out since the first set went into `dev`.
+3. When it asks for the stick, delete the folder of the first set there. After it has said "Done", delete the file of the first set in the cloud drive, and tear up its papers.
 
 ### With one USB stick
 
