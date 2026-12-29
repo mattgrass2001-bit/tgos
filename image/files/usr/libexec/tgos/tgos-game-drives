@@ -3,7 +3,9 @@
 
 It reads Steam's list of library folders (`libraryfolders.vdf`) and the kernel's table of mounts (`/proc/self/mountinfo`), and says for every library whether
 the folder is there, which file system it is on, whether the drive was mounted read-only or with `noexec`, whether the person can write there (in the folder and in the ones
-that Steam keeps in it), whether the Windows folders of the games are the person's own, and how much space is free. A drive that does not answer is named after 10 seconds, and the other libraries are still checked. It changes nothing, starts nothing and asks for nothing. It says what is wrong and what to do; it does not do it.
+that Steam keeps in it), whether the Windows folders of the games are the person's own, and how much space is free. Of a folder that is not there it asks `lsblk` which built-in drives are not mounted,
+and looks for the library on the drives that are. A drive that does not answer is named after 15 seconds, and the other libraries are still checked. It changes nothing, starts nothing else and asks for
+nothing. It says what is wrong and what to do; it does not do it.
 
     tgos-game-drives [--vdf FILE]... [--mountinfo FILE] [--home DIR]
 
@@ -13,6 +15,7 @@ one problem, 2 the check could not be made (no list of libraries found, unreadab
 import contextlib
 import errno
 import fcntl
+import functools
 import json
 import os
 import pwd
@@ -21,6 +24,7 @@ import select
 import shutil
 import signal
 import stat
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -29,18 +33,26 @@ from typing import NamedTuple
 GIB = 1 << 30
 LOW_SPACE = 10 * GIB
 ANSWER_SECONDS = 10.0       # a disk that sleeps needs a few seconds; a read from a server that is off can wait for minutes, and nothing in this program could stop it
+STUCK_SECONDS = 5.0         # with the 10 before it: no disk needs longer to wake up
 
 NTFS = {"ntfs", "ntfs3", "ntfs-3g", "fuse.ntfs-3g"}
 FAT = {"vfat", "msdos", "exfat", "fuse.exfat", "exfat-fuse"}
 # Where a drive is mounted by a person or by the desktop. If a library there is on the system's own file systems, nothing was mounted in that place.
 DRIVE_FOLDERS = ("/mnt/", "/var/mnt/", "/media/", "/run/media/")
 SYSTEM_MOUNTS = {"/", "/var"}
+DEVICES = "/sys/class/block"
+IN_MEMORY = {"tmpfs", "ramfs"}          # /run, where the desktop and the start mount drives
+# What the system says of a path when nothing is wrong with the drive
+NO_ERROR_OF_THE_DRIVE = {errno.ENOENT, errno.ENOTDIR, errno.EACCES, errno.EPERM, errno.ELOOP, errno.ENAMETOOLONG, errno.EINVAL}
 STEAMS_OWN = ("steamapps", "steamapps/common", "steamapps/downloading", "steamapps/compatdata")          # where Steam writes in a library
 NO_OWNERS = NTFS | FAT | {"fuseblk", "cifs", "smb3"}          # whose a file is comes from the mount options, and chown does not help
 NOBODY = 65534              # stands for an account that cannot be shown, on a server for example
 LAST_PERSON = 60000         # Linux gives people no higher number; what a container of another account makes can have one
 MOST_FOLDERS = 20           # as many games as one command names
 GET_FLAGS, LOCKED = 0x80086601, 0x10          # the kernel's FS_IOC_GETFLAGS and FS_IMMUTABLE_FL (linux/fs.h): `chattr +i`
+OTHERS_SECONDS = 5.0        # for a library that is not in its place, on all the other drives together
+NOT_SEEN = "Another drive didn't answer in time, so the library was not looked for on the other drives. Run this check again when that drive answers or is unplugged."
+NOT_KNOWN = "The list of this PC's drives didn't come in time, so TGOS doesn't know if another Linux on this PC was hibernated and still uses one of them. Run this check again before you open a drive."
 LOOK_SECONDS = 5.0          # for the Windows folders of one library: a hard disk with hundreds of games needs longer, and it is not silent for that
 # No library, also where Steam's list names one of them: the system's folders with all that is in them, and folders that are everybody's.
 SYSTEMS_OWN = ("/bin", "/boot", "/dev", "/etc", "/lib", "/lib64", "/ostree", "/proc", "/root", "/run/systemd", "/run/user", "/sbin", "/sys", "/sysroot", "/usr", "/var/cache", "/var/lib", "/var/log",
@@ -51,6 +63,10 @@ SERVERS = {"nfs", "nfs4", "9p", "afs", "ceph", "virtiofs"}
 ON_DISKS = {"fuse.mergerfs", "fuse.bindfs"}          # FUSE programs that hand a chown on to the disks below them
 A_LIBRARY_OF_YOUR_OWN = "Steam's Storage settings can add a folder of your own as a library."
 FLATPAK = "/.var/app/com.valvesoftware.Steam/"
+# What the base's ublue-os-media-automount.py mounts at the start, if it has a name: built-in ext4 and btrfs partitions of these disks (image/build/built-in-drives.py stops the build when it changes).
+AT_THE_START = re.compile(r"/dev/(sd[a-z]+[0-9]*|nvme[0-9]+n[0-9]+(p[0-9]+)?)")
+# A folder that is a drive's own, and not one on it
+A_DRIVE = re.compile(r"/run/media/[^/]+/[^/]+|/(var/)?(mnt|media)/[^/]+")
 
 TOKEN = re.compile(r'"((?:[^"\\]|\\.)*)"|([{}])|//[^\n]*|([^\s"{}]+)')
 
@@ -147,6 +163,33 @@ def read_only(m: Mount) -> bool:
     return bool((m.options | m.super_options) & {"ro", "emergency_ro"})
 
 
+def write_protected(m: Mount) -> bool:
+    """Does the device itself take no changes, as a card does whose lock switch is on?"""
+    try:
+        with open(os.path.join(DEVICES, os.path.basename(os.path.realpath(m.source)), "ro"), encoding="ascii") as f:
+            return f.read().strip() == "1"
+    except (OSError, ValueError):
+        return False
+
+
+def stopped(m: Mount) -> bool:
+    """Did Linux stop every change on it because of an error? Whoever mounts a drive read-only makes the mount and the file system so. After an error the file system alone is, and so is
+    Btrfs on a device that is write-protected (seen on Linux 6.18). A driver for NTFS does the same with a drive that Windows left unfinished, which is no error."""
+    return "emergency_ro" in m.super_options or m.fstype in FAT | {"btrfs", "ext4", "f2fs"} and "ro" in m.super_options and "rw" in m.options and not write_protected(m)
+
+
+def error_in(library: str) -> tuple[str, int] | None:
+    """The first folder of a library that the drive answers for with an error (a disk that was unplugged, a FUSE program that has ended, a server that forgot the folder), and the error's number."""
+    for path in (library, *(os.path.join(library, d) for d in STEAMS_OWN)):
+        try:
+            with os.scandir(path) as found:
+                next(found, None)
+        except OSError as e:
+            if e.errno not in NO_ERROR_OF_THE_DRIVE:
+                return path, e.errno or errno.EIO
+    return None
+
+
 # --- the check -----------------------------------------------------------------------------------------------------------------------------
 
 class Finding(NamedTuple):
@@ -161,6 +204,154 @@ def show(text: str) -> str:
 
 def gib(n: int) -> str:
     return f"{n / GIB:.0f} GiB"
+
+
+# --- a folder that is not there --------------------------------------------------------------------------------------------------------------
+
+@functools.cache
+def disks() -> list[dict] | None:
+    """The PC's disks and partitions as `lsblk` tells them to everybody: from udev's list, without reading a disk. None when it gives no answer in time."""
+    try:
+        said = subprocess.run(["lsblk", "--json", "--list", "--paths", "--output=NAME,TYPE,FSTYPE,SIZE,HOTPLUG,MOUNTPOINTS,LABEL,PARTLABEL,UUID"], capture_output=True, encoding="utf-8", errors="replace", timeout=1.5).stdout
+        return json.loads(said)["blockdevices"]
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return None
+
+
+def on_the_board(name: str) -> bool:
+    """Whether NAME lies on built-in eMMC storage. The kernel calls that mmcblk like an SD card, and says MMC of the one and SD of the other."""
+    try:
+        return name.startswith("/dev/mmcblk") and Path("/sys/class/block", re.sub("p[0-9]+$", "", name[5:]), "device/type").read_text().strip() == "MMC"
+    except OSError:
+        return False
+
+
+def number(entry: object) -> str:
+    """The number that Steam gives a library (`contentid`). It stands in Steam's list and in the library's own folder. "" when there is none."""
+    n = entry.get("contentid") if isinstance(entry, dict) else None
+    return n if isinstance(n, str) and n.strip("0") else ""
+
+
+def numbers(doc: dict) -> dict[str, str]:
+    """The folders of Steam's list, each with its number."""
+    folders = next((v for k, v in doc.items() if k.lower() == "libraryfolders" and isinstance(v, dict)), {})
+    return dict.fromkeys(libraries(doc), "") | {v["path"]: number(v) for v in folders.values() if isinstance(v, dict) and isinstance(v.get("path"), str)}
+
+
+def number_in(library: str) -> str:
+    try:
+        with open(os.path.join(library, "libraryfolder.vdf"), encoding="utf-8-sig", errors="replace") as f:
+            doc = parse_vdf(f.read(1 << 16))
+    except (OSError, ValueError, RecursionError):
+        return ""
+    return next((number(v) for k, v in doc.items() if k.lower() == "libraryfolder"), "")
+
+
+def folder_id(path: str) -> tuple | None:
+    """The same for one folder that is mounted in two places."""
+    try:
+        return (s := os.stat(path)).st_dev, s.st_ino
+    except OSError:
+        return None
+
+
+def moved(raw: str, mounts: list[Mount], ids: dict[str, str], in_place=str) -> tuple[list[str], list[str], list[str], list[str]]:
+    """Where the library RAW may be now: folders on the mounted drives with the same end of the path in which Steam has been (`steamapps`). Most libraries are called SteamLibrary, so the path alone proves nothing.
+    First those that are it for certain, because they have the number that Steam's list (IDS) has for RAW; then those without a number to compare; which of the certain ones are in the list too; and which are at a path of the list, whatever library Steam expects there.
+    A folder with another number is another library, and so is one without a number that is in the list. Drives from Windows are left out: no library should be added there.
+    IN_PLACE says where a path of the list is, for Steam's Flatpak."""
+    parts = raw.strip("/").split("/")
+    ends = ([""] if A_DRIVE.fullmatch(raw.rstrip("/")) else []) + ["/".join(parts[n:]) for n in range(len(parts))]
+    points = sorted({m.point for m in mounts if m.source.startswith("/dev/") and m.point not in SYSTEM_MOUNTS and m.fstype not in NTFS | FAT | {"fuseblk"}})
+    found, seen = [], set()
+    for end in ends:
+        for place in (os.path.join(point, end).rstrip("/") for point in points):
+            if os.path.isdir(os.path.join(place, "steamapps")) and (me := folder_id(place)) not in seen:
+                seen.add(me)
+                found.append((end, place, me, number_in(place)))
+    if not found:
+        return [], [], [], []
+    wanted = ids.get(raw, "")
+    there = {in_place(x): n for x, n in ids.items() if may_be_on_a_disk(x, mounts)}
+    listed = {folder_id(x) for x, n in there.items() if not n or number_in(x) in ("", n)}           # a path at which Steam expects another library is no place for this one
+    certain = [place for _end, place, _me, n in found if n and n == wanted]
+    perhaps = [(end, place) for end, place, me, n in found if not (n and wanted) and me not in listed]
+    at_a_path = {folder_id(x) for x in there}
+    return certain, [place for end, place in perhaps if end == perhaps[0][0]], [x for x in certain if folder_id(x) in listed], [x for x in certain if folder_id(x) in at_a_path]
+
+
+def may_be_on_a_disk(path: str, mounts: list[Mount]) -> bool:
+    """Whether a folder of Steam's list can be one on a drive of this PC. One on a server can't, and to look at it takes forever when the server is off. Only the system's own links at the top are followed, such as /mnt."""
+    top = f"/{path.strip('/').partition('/')[0]}"
+    m = mount_of(os.path.realpath(top) + path[len(top):], mounts)
+    return m is None or m.source.startswith("/dev/") or m.point in SYSTEM_MOUNTS
+
+
+def elsewhere(raw: str, mounts: list[Mount], ids: dict[str, str], end: float, in_place) -> tuple | None:
+    """moved(), in a process of its own, because another drive that is silent says nothing about this library. None when it isn't ready in time; NOT_SEEN then says so."""
+    return in_time(lambda: moved(raw, mounts, ids, in_place), min(OTHERS_SECONDS, end - time.monotonic()))
+
+
+def unmounted() -> list[dict]:
+    known = disks() or []
+    mounted = {d["uuid"] for d in known if any(d["mountpoints"])}                  # of a btrfs over several disks only one is shown as mounted
+    return [d for d in known if d["fstype"] in ("ext4", "btrfs", "xfs", "f2fs") and not any(d["mountpoints"]) and not (d["fstype"] == "btrfs" and d["uuid"] in mounted)]
+
+
+def show_them(drives: list[dict], word: str = ", ") -> str:
+    return word.join(f"{d['name']} ({d['label'] or d['partlabel'] or d['fstype']}, {d['size']})" for d in drives)
+
+
+def another_linux() -> str:
+    """What to say when a hibernated Linux may still use a drive that TGOS did not mount: whoever opens that drive harms its files. When nobody knows it, no drive is offered to be opened either."""
+    if disks() is None:
+        return NOT_KNOWN
+    asleep = [d["name"] for d in disks() if d["fstype"] == "swsuspend"]
+    in_use = [d for d in unmounted() if not d["hotplug"] or d["name"].startswith("/dev/mmcblk")]                # lsblk says of every such device that it can be unplugged, also of built-in storage
+    if not (asleep and in_use):
+        return ""
+    return (f"Another Linux on this PC was hibernated instead of shut down, and it may still be using {show_them(in_use, ' and ')}. TGOS doesn't mount this at the start, because "
+            "files on it could be damaged. Start the other Linux, shut it down, and start TGOS again. Don't open the drive in the file manager before that. If that Linux is no longer on this PC, "
+            f"open the app Disks, choose the partition {' and '.join(asleep)}, where it kept its memory, delete it with the minus button, and restart.")
+
+
+def not_there(raw: str, mounts: list[Mount], ids: dict[str, str], end: float = float("inf"), in_place=str, instead: str = "") -> Finding:
+    """What to say about a library that is not in its place. INSTEAD: what is there, when that is only the empty folder in which a drive is mounted otherwise."""
+    found = elsewhere(raw, mounts, ids, end, in_place)
+    certain, perhaps, listed, _at_a_path = found or ([], [], [], [])
+    quoted = lambda places: " and ".join(f'"{x}"' for x in places)
+    if listed:
+        return Finding("note", f"This is an old line in Steam's list. The library is now at {quoted(listed)}, and Steam has that path too. There is nothing to do.")
+    if certain:
+        return Finding("problem", f"{'Its drive is not mounted in this place' if instead else 'The folder is not there'}. This library is now at {quoted(certain)}. " + ("Add that path in Steam's Storage settings." if len(certain) == 1 else
+                       "These are copies of one library: add the path of the one that you use in Steam's Storage settings."))
+    closed, sleeper = unmounted(), another_linux()
+    built_in = [d for d in closed if AT_THE_START.fullmatch(d["name"]) and d["fstype"] in ("ext4", "btrfs") and not d["hotplug"]]
+    nameless = [d for d in built_in if d["type"] == "part" and not (d["label"] or d["partlabel"])]
+    whole = [d for d in built_in if d["type"] == "disk"]
+    storage = [d for d in closed if d["fstype"] in ("ext4", "btrfs") and on_the_board(d["name"])]
+    said = [instead or "The folder is not there."]
+    if found is None:
+        said.append(NOT_SEEN)
+    if sleeper:
+        said.append(sleeper)
+    if perhaps:
+        said.append(f"A library that may be this one is at {quoted(perhaps)}. Look whether your games are in it. If they are, add that path in Steam's Storage settings." if len(perhaps) == 1 else
+                    f"Libraries that may be this one are at {quoted(perhaps)}. Look whether your games are in one of them. If they are, add its path in Steam's Storage settings.")
+    if sleeper:
+        if sleeper != NOT_KNOWN:
+            said.append("If your games are on another drive, open that drive in the file manager and run this again.")
+        return Finding("problem", " ".join(said))
+    said.append("If it is on another drive, open that drive in the file manager and run this again. To have it opened at every login, a USB drive too, switch it on in System Settings, "
+                "under Disks & Cameras > Device Auto-Mount. A line in /etc/fstab with the option nofail mounts it at every start. By itself, TGOS mounts a built-in SSD or hard disk at the start if it has a name and a partition with ext4 or btrfs.")
+    if nameless:
+        said.append(f"This PC has a built-in drive without a name: {show_them(nameless)}. If your games are on it, open the app Disks, choose the drive and its partition, click the gear and then Edit Filesystem. "
+                    "Type a name of one word, such as Games, and restart. Then add the library again in Steam's Storage settings: the drive is then in /run/media/system, for example /run/media/system/Games.")
+    if whole:
+        said.append(f"This PC has a built-in drive without a partition: {show_them(whole)}. To have it at every start, give it a place in /etc/fstab.")
+    if storage:
+        said.append(f"TGOS doesn't mount a drive on built-in eMMC storage by itself: {show_them(storage)}. If your games are on it, open it in the file manager after each start, or give it a place in /etc/fstab.")
+    return Finding("problem", " ".join(said))
 
 
 def account(uid: int) -> str:
@@ -236,12 +427,19 @@ def locked(path: str) -> bool:
         os.close(fd)
 
 
+def read_only_copy(path: str) -> bool:
+    """Is this folder in a part of a Btrfs drive that takes no changes from anybody, as a snapshot and what `btrfs receive` made? The table of mounts doesn't show it; the kernel's answer does, also to one who may not write there."""
+    import ctypes                                                 # only here: most runs don't need it
+    libc = ctypes.CDLL(None, use_errno=True)
+    return libc.access(os.fsencode(path), os.W_OK) != 0 and ctypes.get_errno() == errno.EROFS
+
+
 def to_another_drive(step: str, st: os.stat_result, me: int, mounts: list[Mount]) -> bool:
     """Is this a link that leads to another drive, and that nobody here has to have made? The drive can have brought it along from another PC."""
     if not stat.S_ISLNK(st.st_mode) or st.st_uid == me:
         return False
     m = mount_of(step, mounts)
-    brought = st.st_uid != 0 or m is not None and m.point not in SYSTEM_MOUNTS and step.startswith(DRIVE_FOLDERS)
+    brought = st.st_uid != 0 or m is not None and m.point not in SYSTEM_MOUNTS | {"/run"} and step.startswith(DRIVE_FOLDERS)          # the base makes a link in /run/media for a card
     return brought and mount_of(os.path.realpath(step), mounts) != m
 
 
@@ -264,6 +462,8 @@ def no_command(path: str, raw: str, home: str, me: int, mounts: list[Mount]) -> 
         return f"{path} is on a drive where no command changes whose it is."
     if locked(real):
         return f"{path} is locked against every change (`chattr +i`)."
+    if read_only_copy(real):
+        return f"{path} is in a copy that takes no changes, as a Btrfs snapshot is and what `btrfs receive` made."
     inside = path[len(raw):].strip("/").split("/")
     link = next((x for i in range(len(inside), 0, -1) if os.path.islink(x := os.path.join(raw, *inside[:i]))), "")
     if link and not real.startswith((f"{library.rstrip('/')}/", f"{home.rstrip('/')}/", *DRIVE_FOLDERS)):
@@ -318,6 +518,8 @@ def not_writable(raw: str, home: str, mounts: list[Mount], me: int, end: float =
     reasons = {p: no_command(p, raw, home, me, mounts) for p in bad}
     if reasons[bad[0]]:
         return Finding("problem", f"{cannot} {reasons[bad[0]]} {A_LIBRARY_OF_YOUR_OWN}")
+    if owner == me and os.stat(bad[0]).st_mode & stat.S_IRWXU == stat.S_IRWXU:
+        return Finding("problem", f"{cannot} It is yours, but the system lets nobody change it. {A_LIBRARY_OF_YOUR_OWN}")
     if owner == me:
         return Finding("problem", f"{cannot} It is yours, but write-protected. This changes that: `chmod u+rwx {shlex_quote(os.path.realpath(bad[0]))}`")
     left = f"It belongs to account number {owner}, which this PC does not have: the drive was used in another one." if owner else "It belongs to root, as on a drive that was just formatted."
@@ -325,7 +527,7 @@ def not_writable(raw: str, home: str, mounts: list[Mount], me: int, end: float =
     apps = os.path.realpath(os.path.join(raw, "steamapps"))
     whole = os.path.basename(apps) == "steamapps" or os.path.isdir(os.path.join(apps, "common"))
     single, uids = [], set()
-    for p in (p for p in bad if not reasons[p]):
+    for p in (p for p in bad if not reasons[p] and (p == raw or not reasons.get(os.path.join(raw, "steamapps")))):          # what is in a steamapps that can't be repaired helps nobody
         if p != raw and whole and os.path.realpath(p) in (apps, os.path.join(apps, os.path.basename(p))):
             uids.add(owners[p])
         else:
@@ -404,6 +606,10 @@ def _games(found: list[tuple[str, int]]) -> str:
     return f"{len(names)} games (their numbers in Steam's store: {', '.join(names[:5])}{' and more' if len(names) > 5 else ''})"
 
 
+def on_the_drive(m: Mount | None) -> str:
+    return f"{m.source} mounted at {m.point}, file system {m.fstype}" if m else "no mount found for it"
+
+
 def closed_to_me(path: str) -> bool:
     try:
         os.stat(path)
@@ -414,25 +620,39 @@ def closed_to_me(path: str) -> bool:
     return False
 
 
-def check(raw: str, home: str, mounts: list[Mount], end: float = float("inf")) -> tuple[str, list[Finding]]:
-    """What there is to say about one library folder: a line describing its drive, and the findings. At `end` it stops looking at single games."""
+def check(raw: str, home: str, mounts: list[Mount], end: float = float("inf"), ids: dict[str, str] | None = None, in_place=str) -> tuple[str, list[Finding]]:
+    """What there is to say about one library folder: a line describing its drive, and the findings. At `end` it stops looking at single games. IDS: the folders of Steam's list with their numbers, and IN_PLACE as in moved()."""
     out: list[Finding] = []
     real, closed = os.path.realpath(raw), False
     in_home = raw == home or raw.startswith(home.rstrip("/") + "/")
     # A folder on the system's own file systems where a drive should be mounted: the drive is not mounted, and games would go to the system drive.
     m = mount_of(real, mounts)
     look = "no mount found for it"
+    broken = error_in(raw)
+    where = mount_of(os.path.realpath(broken[0]), mounts) if broken else m
+    if broken and where is not None and where.fstype == "autofs":          # it mounts when it is first used, and is not plugged in: "No such device"
+        broken, where = None, m
+    if broken and not (where is not None and stopped(where)) or where is not None and "shutdown" in where.super_options:
+        return on_the_drive(where), [Finding("problem", f"This drive answers with an error{f' ({os.strerror(broken[1])})' if broken else ''}: Steam cannot play, install or update games here. "
+                                                        "If it is on a server, see that the server is on. If it is a disk, see that it is plugged in, and restart the PC. If this comes back, the drive may be failing.")]
     if os.path.exists(raw) and not os.path.isdir(raw):
         out.append(Finding("problem", "Steam's list names a file, not a folder, as a library."))
     elif closed_to_me(raw):
         out.append(Finding("problem", "You may not open this folder, or one that it is in. It is another account's, or the drive was mounted for another one."))
     elif not os.path.isdir(raw):
-        out.append(Finding("problem", "The folder is not there. If it is on another drive, open that drive in the file manager and run this again. To have it opened at every login, a USB drive too, "
-                                      "switch it on in System Settings, under Disks & Cameras > Device Auto-Mount. A line in /etc/fstab with the option nofail mounts it at every start."))
+        out.append(not_there(raw, mounts, ids or {}, end, in_place))
     else:
+        here, wanted = number_in(raw), (ids or {}).get(raw, "")
+        if another := bool(here and wanted and here != wanted):
+            found = elsewhere(raw, mounts, ids, end, in_place)
+            certain, _perhaps, _listed, listed = found or ([], [], [], [])
+            at = " and ".join(f'"{x}"' for x in listed or certain)
+            out.append(Finding("note" if listed else "problem", "Another library is in this place now, not the one that Steam's list means. " + (
+                f"That one is at {at}, and Steam has that path too." if listed else f"That one is at {at}: add that path in Steam's Storage settings." if certain else NOT_SEEN if found is None else
+                another_linux() or "Two drives may have the same name. Open the other drive in the file manager and run this again.")))
         if m is not None:
-            ro, stopped = read_only(m), "emergency_ro" in m.super_options
-            look = f"{m.source} mounted at {m.point}, file system {m.fstype}, {'READ-ONLY' if ro else 'read-write'}{', noexec' if 'noexec' in m.options else ''}"
+            ro = read_only(m)
+            look = f"{on_the_drive(m)}, {'READ-ONLY' if ro else 'read-write'}{', noexec' if 'noexec' in m.options else ''}"
             # What Bazzite's FAQ says about such a drive: unsupported, compatibility problems or data loss, the same for FAT32 and exFAT, and Btrfs or ext4 for games
             faq = ("Playing games from a Windows library is not supported and can cause compatibility problems or data loss, and the same applies to FAT32 and exFAT. "
                    "For games, use a drive with Btrfs or ext4.")
@@ -453,21 +673,33 @@ def check(raw: str, home: str, mounts: list[Mount], end: float = float("inf")) -
                 out.append(Finding("problem", f"This drive is {m.fstype}, which has no Unix permissions and no symbolic links. {faq}"))
             elif m.fstype == "autofs":
                 out.append(Finding("note", "This folder is on a drive that mounts when it is first used (`autofs`), and it was not mounted when the table was read, so its file system is not known. Run this again."))
-            if stopped:
+            if stopped(m):
                 out.append(Finding("problem", "This drive has an error and takes no changes anymore: Steam cannot install or update games here. Copy what you need from it to another drive, then restart the PC. "
                                               "If this comes back, the drive may be failing."))
             elif ro and not windows_left_it:
-                out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here."))
+                out.append(Finding("problem", "The drive is mounted read-only: Steam cannot install or update games here." + (
+                    " The drive itself refuses every change: a card can have a lock switch on its side." if write_protected(m) else
+                    " TGOS opens a card or a drive read-only when it has errors or its lock switch is on. Copy what matters to you to another drive first. Then the app Disks can repair it, but not if a notice "
+                    "said that a repair can empty files." if m.fstype in FAT | {"ext4", "f2fs"} and m.point.startswith("/run/media/") else "")))
+            if windows_left_it:
+                # A Windows that sleeps on this very disk keeps it read-only by a file, which ntfsfix does not touch: it would empty the journal and change nothing for the person
+                gone = ("copy your games to a drive with Btrfs or ext4: this one stays read-only." if os.path.exists(os.path.join(m.point, "hiberfil.sys")) else
+                        f"close the drive in the file manager and run `sudo ntfsfix {shlex_quote(m.source)}` once: a Windows that is only asleep would lose what it had not saved.")
+                out.append(Finding("note", f"Only if that Windows is gone for good, {gone}"))
             if "noexec" in m.options:
                 out.append(Finding("problem", "The drive is mounted with `noexec`: programs cannot be started from it, so its games will not run. Mount it without that option (it is set by the mount options, "
                                               "for example in /etc/fstab, or by the file manager that mounted it)."))
+            if m.fstype in IN_MEMORY and real.startswith(DRIVE_FOLDERS):
+                # What a start leaves behind that could not mount a drive, a damaged one for example
+                return look, [not_there(raw, mounts, ids or {}, end, in_place, "This folder is in the PC's memory, not on a drive: its drive is not mounted, and a game that is installed here is gone after a restart.")]
             if m.point in SYSTEM_MOUNTS and any(real.startswith(d) for d in DRIVE_FOLDERS):
                 # An empty mount point is what an unmounted drive leaves behind. A folder that Steam has used (it holds steamapps) may also be a plain folder of a PC with one drive.
                 missing = not os.path.isdir(os.path.join(raw, "steamapps"))
-                out.append(Finding("problem" if missing else "note", f"This folder is on the system's own drive ({m.point}), not on a drive of its own, although it is in a place for mounted drives. If it should be another drive, "
-                                          "that drive is not mounted, and games installed now would fill the system drive. If it is just a folder on this drive, "
-                                          + ("this does not apply." if not (closed := missing and not os.access(raw, os.W_OK | os.X_OK)) else f"you cannot write in it. {A_LIBRARY_OF_YOUR_OWN}")))
-        if not (m is not None and ro or closed):          # a read-only drive says enough, and that nobody can write in the empty place of a drive is good
+                text = (f"This folder is on the system's own drive ({m.point}), not on a drive of its own, although it is in a place for mounted drives. If it should be another drive, "
+                        "that drive is not mounted, and games installed now would fill the system drive. If it is just a folder on this drive, "
+                        + ("this does not apply." if not (closed := missing and not os.access(raw, os.W_OK | os.X_OK)) else f"you cannot write in it. {A_LIBRARY_OF_YOUR_OWN}"))
+                out.append(not_there(raw, mounts, ids or {}, end, in_place, text) if missing else Finding("note", text))
+        if not (m is not None and ro or closed or another):          # a read-only drive says enough, that nobody can write in the empty place of a drive is good, and whose another library is, is not for this check to change
             if cannot := not_writable(raw, home, mounts, os.getuid(), end):
                 out.append(cannot)
             else:
@@ -503,6 +735,8 @@ def a_process(work) -> tuple[int, int]:
             null = os.open(os.devnull, os.O_RDWR)                 # if the drive holds this process, it must not hold the terminal or a pipe behind this program too
             for fd in (0, 1, 2):
                 os.dup2(null, fd)
+            os.closerange(3, w)                                   # nor the pipe of the process that started it, which would then never end for the one that reads it
+            os.closerange(w + 1, 1 << 16)
             work(w)
             os._exit(0)
         finally:
@@ -542,10 +776,12 @@ def flatpaks(path: str, vdf: str, home: str) -> str:
 
 def in_its_sandbox(path: str, vdf: str, home: str) -> str:
     """What Steam's Flatpak makes in the home folder lies in its own folder, unless it was given the place: there, if it is not in the home folder itself."""
-    for h in {home, home.removeprefix("/var")} if FLATPAK in vdf else ():
-        if path.startswith(f"{h}/") and os.path.isdir(own := home + FLATPAK + path[len(h) + 1:]) and not os.path.lexists(path):
-            return own
-    return path
+    own = sandbox_path(path, vdf, home)
+    return own if own and os.path.isdir(own) and not os.path.lexists(path) else path
+
+
+def sandbox_path(path: str, vdf: str, home: str) -> str:
+    return next((home + FLATPAK + path[len(h) + 1:] for h in (home, home.removeprefix("/var")) if FLATPAK in vdf and path.startswith(f"{h}/")), "")
 
 
 def shlex_quote(s: str) -> str:
@@ -555,18 +791,27 @@ def shlex_quote(s: str) -> str:
     return "'" + s.replace("'", "'\\''") + "'" if re.search(r"[^\w@%+=:,./-]", s) else s
 
 
-def stops_at(paths: list[str], seconds: float = 2.0) -> str:
-    """The folder that does not answer on the way to these paths, links included, or where the first of them leads if all of them answer by now."""
+def stops_at(paths: list[str], seconds: float = STUCK_SECONDS) -> tuple[str, str]:
+    """(where the first of these paths leads, "" when the walk didn't get that far; the folder that does not answer on the way to them, links included, "" when each of them answers by now). Of
+    `compatdata` the games' Windows folders are looked at too: each of them can be a link to another drive."""
+    def look(w: int, path: str) -> list[str]:
+        with contextlib.suppress(OSError):
+            way_to(path, lambda step: write(w, os.fsencode(step) + b"\0"))
+            return os.listdir(path)
+        return []
+
     def walk(w: int) -> None:
         for path in paths:
-            with contextlib.suppress(OSError):
-                way_to(path, lambda step: write(w, os.fsencode(step) + b"\0"))
-                os.listdir(path)
-        write(w, os.fsencode(os.path.realpath(paths[0])) + b"\0")
+            names = look(w, path)
+            if path == paths[0]:
+                write(w, b"=" + os.fsencode(os.path.realpath(path)) + b"\0")
+            for n in names if os.path.basename(path) == "compatdata" else ():
+                for d in ("", "pfx", "pfx/drive_c") if n.isdecimal() else ():
+                    look(w, os.path.join(path, n, d))
     child, r = a_process(walk)
-    end, data = time.monotonic() + seconds, b""
+    end, data, stuck = time.monotonic() + ANSWER_SECONDS + seconds, b"", False
     try:
-        while (left := end - time.monotonic()) > 0 and select.select([r], [], [], left)[0]:
+        while not (stuck := not select.select([r], [], [], seconds)[0]) and time.monotonic() < end:
             if not (part := os.read(r, 65536)):
                 os.waitpid(child, 0)
                 break
@@ -575,15 +820,18 @@ def stops_at(paths: list[str], seconds: float = 2.0) -> str:
             os.kill(child, signal.SIGKILL)
     finally:
         os.close(r)
-    return os.fsdecode(data.split(b"\0")[-2]) if b"\0" in data else os.path.normpath(paths[0])
+    said = [os.fsdecode(x) for x in data.split(b"\0")[:-1]]
+    return next((x[1:] for x in said if x[0] == "="), ""), next((x for x in reversed(said) if x[0] == "/"), os.path.normpath(paths[0])) if stuck else ""
 
 
-def silent_drive(paths: list[str], mounts: list[Mount]) -> tuple[str, Finding]:
-    """What there is to say about a folder that did not answer, the first of `paths`: a line describing the drive that is silent, and the finding."""
-    m = mount_of(stops_at(paths), mounts)
-    return (f"{m.source} mounted at {m.point}, file system {m.fstype}" if m else "no mount found for it",
-            Finding("problem", f"This drive did not answer within {ANSWER_SECONDS:g} seconds. If it is on a server, see that the server is on and that this PC reaches it. "
-                               "If it is a disk, plug it in again and restart; if that does not help, it may be failing."))
+def no_answer(path: str, leads_to: str, stuck: str, mounts: list[Mount]) -> tuple[str, Finding]:
+    """What there is to say about PATH, which was not looked at in time, with what stops_at() found out: a line describing the drive that is silent, and the finding."""
+    m, own = mount_of(stuck or leads_to or os.path.normpath(path), mounts), mount_of(leads_to, mounts) if leads_to else None
+    if not stuck:
+        return on_the_drive(m), Finding("problem", f"This drive needed longer than {ANSWER_SECONDS:g} seconds. Run this check again.")
+    who = "This drive" if own is None or own == m else f"A link in this library leads to {stuck}. That drive"
+    return on_the_drive(m), Finding("problem", f"{who} did not answer within {ANSWER_SECONDS:g} seconds. If it is on a server, see that the server is on and that this PC reaches it. "
+                                               "If it is a disk, plug it in again and restart; if that does not help, it may be failing.")
 
 
 def default_lists(home: str) -> tuple[list[str], list[str]]:
@@ -643,6 +891,7 @@ def main(argv: list[str]) -> int:
     if load_mounts() is None:
         return 2
     problems = checked = 0
+    damaged = False
     seen: set[str] = set()
 
     def say(path: str, look: str, findings: list[Finding]) -> None:
@@ -661,20 +910,26 @@ def main(argv: list[str]) -> int:
             if text is None:
                 silent.append(vdf)
                 continue
-            libs = libraries(parse_vdf(text))
+            doc = parse_vdf(text)
+            libs, ids = libraries(doc), numbers(doc)
         except (OSError, ValueError, RecursionError) as e:                  # RecursionError: braces nested thousands deep
             print(f"{show(vdf)}: cannot be read as a list of libraries ({e if not isinstance(e, RecursionError) else 'nested too deep'}).", file=sys.stderr)
-            return 2
+            damaged = True                                                  # Steam's Flatpak has a list of its own
+            continue
         print(f"Steam's list: {show(vdf)}: {len(libs)} library folder{'s' if len(libs) != 1 else ''}")
         for lib in dict.fromkeys(flatpaks(p, vdf, home) for p in libs):
             def look_at_it(lib=lib) -> tuple[str, str, str, list] | bool:
                 end = time.monotonic() + ANSWER_SECONDS - 2                 # a disk that was asleep has less time left
                 os.path.isdir(lib)                                          # looking at a folder makes systemd mount a drive that mounts on first use (x-systemd.automount): the table is read after that
                 mounts = load_mounts()
-                lib = in_its_sandbox(lib, vdf, home)
-                return False if mounts is None else (lib, os.path.realpath(lib), *check(lib, home, mounts, end))
+                asked, lib = lib, in_its_sandbox(lib, vdf, home)
+                here = {lib if p == asked else p: n for p, n in ((flatpaks(p, vdf, home), n) for p, n in ids.items())}
+                return False if mounts is None else (lib, os.path.realpath(lib), *check(lib, home, mounts, end, here, lambda x: in_its_sandbox(x, vdf, home)))
             if (found := in_time(look_at_it)) is None:
-                look, finding = silent_drive([lib, *(os.path.join(lib, d) for d in STEAMS_OWN)], load_mounts() or [])
+                leads_to, stuck = stops_at([os.path.join(x, d) for x in filter(None, (lib, sandbox_path(lib, vdf, home))) for d in ("", *STEAMS_OWN)])
+                found = None if stuck else in_time(look_at_it)              # it was only slow, as a disk is that has to wake up
+            if found is None:
+                look, finding = no_answer(lib, leads_to, stuck, load_mounts() or [])
                 key, findings = lib, [finding]
             elif found is False:
                 load_mounts()                                               # says why
@@ -687,13 +942,15 @@ def main(argv: list[str]) -> int:
             say(lib, look, findings)
     for vdf in silent:
         root = vdf.partition("/config/libraryfolders.vdf")[0]
-        look, finding = silent_drive([root, os.path.dirname(vdf), vdf], load_mounts() or [])
+        look, finding = no_answer(root, *stops_at([root, os.path.dirname(vdf), vdf]), load_mounts() or [])
         say(root, look, [finding])
     if not checked:
+        if damaged:
+            return 2
         print("Steam's list has no library folder.", file=sys.stderr)
         return 2
     print(f"\n{problems} problem{'s' if problems != 1 else ''} in {checked} librar{'ies' if checked != 1 else 'y'}. Nothing was changed.")
-    return 1 if problems else 0
+    return 2 if damaged else 1 if problems else 0
 
 
 if __name__ == "__main__":

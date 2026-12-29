@@ -1,0 +1,222 @@
+# VIRTUAL. The case text-mode-next-to-windows of lab/install-cases.py, run with the lab's own scripts and UEFI, on our small system with the real Anaconda 45.30: a disk with Windows' three partitions on 40 GiB and
+# 70 GiB of free space, and only the answers that are marked already. The medium holds no TGOS, so the copy stops with an error after the disk is partitioned and formatted. The rest of the case (the end of the
+# installation and the start of TGOS) was not seen here. The comparison below is the case's own, started by hand after the error.
+# This run was made before the review. A helper of ours turned the lab's IOMMU off, gave the VM 3 GB of memory in place of 6, and put Anaconda's system and TGOS's files on two more drives in place of the stick.
+
+3
+
+Probing storage...
+
+Installation Destination
+
+1) [x] DISK: 110 GiB (vda)
+
+1 disk selected; 110 GiB capacity; 70 GiB free
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Partitioning Options
+
+1) [ ] Replace Existing Linux system(s)
+2) [ ] Use All Space
+3) [x] Use Free Space
+4) [ ] Manually assign mount points
+
+Installation requires partitioning of your hard drive. Select what space to use
+for the install target or manually assign mount points.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+Reverting previous configuration. This may take a moment...
+
+Partition Scheme Options
+
+1) [ ] Standard Partition
+2) [x] Btrfs
+3) [ ] LVM
+4) [ ] LVM Thin Provisioning
+
+Select a partition scheme configuration.
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Saving storage configuration...
+
+Checking storage configuration...
+
+Your /boot/efi partition is less than 500 MiB which is lower than recommended for a normal TGOS install.
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [x] Installation Destination          4) [ ] Network configuration
+       (Warning checking storage                (Unknown)
+       configuration)
+5) [x] Root password                     6) [ ] User creation
+       (Root password is set)                   (No user will be created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]: 6
+
+User creation
+
+1) [ ] Create user
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 1
+
+User creation
+
+1) [x] Create user
+2) Full name
+3) User name
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 2
+
+Enter a new value for 'Full name' aand press ENTER: Lab Person
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: 5
+
+Password:
+Password (confirm):
+
+User creation
+
+1) [x] Create user
+2) Full name
+   Lab Person
+3) User name
+   lperson
+4) [x] Use password
+5) Password
+   Password set.
+6) [x] Administrator
+7) Groups
+   wheel
+
+Please make a selection from the above ['c' to continue, 'q' to quit, 'r' to
+refresh]: c
+
+Installation
+
+1) [x] Language settings                 2) [x] Time settings
+       (English (United States))                (America/New_York timezone)
+3) [x] Installation Destination          4) [ ] Network configuration
+       (Warning checking storage                (Unknown)
+       configuration)
+5) [x] Root password                     6) [x] User creation
+       (Root password is set)                   (Administrator lperson will be
+                                                created)
+
+Please make a selection from the above ['b' to begin installation, 'q' to quit,
+'r' to refresh]:
++++ ok: "Use Free Space" is marked at first
+ b
+
+Secure boot is off
+
+1. After the first start, open a terminal (Konsole) and type: ujust enroll-
+secure-boot-key (it asks for your password).
+2. Restart. A blue screen asks whether the PC may trust TGOS's key. Answer as
+below. (If it does not come, the PC trusts the key already.)
+3. Start TGOS, type in a terminal: systemctl reboot --firmware-setup. Turn
+Secure Boot on there, and save.
+
+     The blue screen says      Your answer
+  1. Perform MOK management    Enroll MOK
+  2. [Enroll MOK]              Continue
+  3. Enroll the key(s)?        Yes
+  4. Password:                 universalblue
+  5. Perform MOK management    Reboot
+
+Use the arrow keys and Enter. On the first three screens the wrong answer is
+marked at first: press the down arrow once, then Enter. The password does not
+appear while you type it. The keys are those of a US keyboard: on a French one,
+press Q for the letter a.
+
+If Windows with BitLocker is on this PC, have its BitLocker recovery key ready
+before you change a firmware setting.
+
+Press ENTER to continue:
+Write this down now, or take a photo.
+Press ENTER to start the installation, or
+
+#### after Enter on TGOS's page
+Setting up the installation environment
+.
+
+Configuring storage
+
+Creating ext4 on /dev/vda4
+
+Creating btrfs on /dev/vda5
+
+Creating btrfs on /dev/vda5
+
+Creating btrfs on /dev/vda5
+
+Creating btrfs on /dev/vda5
+.
+
+Running pre-installation scripts
+.
+
+Running pre-installation tasks
+.
+
+Installing the software
+
+Deployment starting: /run/install/repo/container
+
+Error
+
+The following error occurred while installing the payload. This is a fatal errorand installation will be aborted.
+
+The command 'ostree container image deploy --sysroot=/mnt/sysimage
+--image=/run/install/repo/container --transport=oci --no-signature-verification'exited with the code 1:
+error: Performing deployment: Preparing import: Fetching manifest: failed to
+invoke method OpenImage: open index.json: no such file or directory
+
+#### the disk after it
+Disk disk-now.raw: 230686720 sectors, 110.0 GiB
+Sector size (logical): 512 bytes
+Disk identifier (GUID): 8D1D1B4A-F070-4D76-915E-6D6CAEB10DFA
+Partition table holds up to 128 entries
+Main partition table begins at sector 2 and ends at sector 33
+First usable sector is 34, last usable sector is 230686686
+Partitions will be aligned on 2048-sector boundaries
+Total free space is 4062 sectors (2.0 MiB)
+
+Number  Start (sector)    End (sector)  Size       Code  Name
+   1            2048          206847   100.0 MiB   EF00  EFI System Partition
+   2          206848          239615   16.0 MiB    0C01  
+   3          239616        83886046   39.9 GiB    0700  Basic data partition
+   4        83886080        88080383   2.0 GiB     8300  
+   5        88080384       230684671   68.0 GiB    8300  
+
++++ ok: Windows' three partitions are in the partition table as before
++++ ok: every byte of Windows' reserved partition and of its big one (NTFS) is as before
++++ ok: Windows' own files on the EFI partition are as before

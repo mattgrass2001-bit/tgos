@@ -252,6 +252,7 @@ Set up the firmware (§1) first.
        ([record](../evidence/physical/first-install-2026-12-10.md), E-062, E-063). Windows' partitions and its
        folder `EFI/Microsoft` stay as they are; the firmware's fallback loader `EFI/Boot/bootx64.efi` becomes shim
        ([known-issues.md](known-issues.md), KI-130).
+       It has to be a Windows that starts by UEFI: `msinfo32` in Windows says "BIOS Mode: UEFI". If it says "Legacy", the installer can't use that disk, and TGOS needs one of its own.
        The installer may warn that the `/boot/efi` partition is smaller than 500 MiB: Windows makes it 100 MB. The warning does
        not stop the installation, and TGOS starts from a partition of that size. TGOS's boot files need 14 MB on that partition,
        and as much again while an update replaces them. The installer looks for 30 MB before it changes a file there,
@@ -288,15 +289,22 @@ Set up the firmware (§1) first.
        **Done** opens a window that says that there is not enough
        space ([picture](../evidence/M5/0.1.5/by-hand/11-installation-options.png)). Press **Reclaim space**. The next window shows what is on this disk
        ([picture](../evidence/M5/0.1.5/by-hand/12-delete-all-lists-only-this-disk.png)): press **Delete all**, then **Reclaim space**.
-     - These windows say that about 600 MiB are enough. That is wrong: TGOS needs a disk of 64 GB or more (§1). With too little
-       free space the installer begins all the same and then stops with an error.
+     - These windows say that about 600 MiB are enough. That is wrong: TGOS needs a disk of 64 GB or more (§1). Beside Windows, have at
+       least 45 GB of free space, and more for games. From version 0.9 on the installer checks it: with less than 27.5 GiB for TGOS's large partition it can't begin
+       ("Your / partition size is lower than required 27.5 GiB."), and with less than 40 GiB it warns and can go on. To make room on a
+       disk that may be erased, open **Installation Destination** again, tick **Free up space by removing or shrinking existing partitions** and press **Done**.
+       The installer up to 0.1.10 begins all the same and then stops with an error.
+     - **If the installer shows only text and no windows,** it could not start its graphical pages. From version 0.9 on, "Use Free Space" is marked on
+       its page "Partitioning Options": it leaves Windows as it is. Up to 0.1.10 "Use All Space" is marked, which erases the whole disk. "Use All Space" does so in every version.
      - If you only wanted to look and the page does not let you go, click the marked disk, so that its mark disappears, and press
        **Done**.
    - **User Creation:** enter your name and a password. Choose a long password, a few words in a row for example: it also opens
      the way to change the whole system. Leave "Add administrative privileges" on, because every `sudo`
      command below needs it. Leave "Require a password to use this account" on as well.
      Since 0.1.8 this switch cannot be turned off
-     ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)).
+     ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)). If you open **Advanced**, leave the field for groups as it is. Take a first name as the user name. A few names
+     belong to the system, such as `power` and `video`: from version 0.9 on the installer refuses them ("User name is reserved for system: power").
+     The installer up to 0.1.10 takes them, and then nobody can log in.
    - Leave **Root Account** and **Network & Host Name** alone. A root account is not needed, and its orange sign goes away
      when you have created your user. The TGOS image is inside the ISO, so no network is needed.
    - Press **Begin Installation**. **Nothing is written to a disk before that, and nothing is asked after it:** what you marked
@@ -368,6 +376,10 @@ Set up the firmware (§1) first.
      the previous version because the update failed its checks at the start ("TGOS went back to the previous version"), or if the
      previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). A click
      opens the dashboard's page Updates. The same line in a terminal switches it off, with the file name `org.tgos.UpdateNotice.desktop`.
+   - **A second built-in drive with games:** a drive with ext4 or btrfs and a name opens at each start, in the folder
+     `/run/media/system/NAME`. From version 0.9 on two drives may have the same name: the second one gets a folder with eight more
+     characters, such as `/run/media/system/Games-1a2b3c4d`, and keeps it, also when the first drive is gone later. If Steam does not show a library, `ujust check-game-drives` says why, and where the library is now; add it there once, in
+     Steam's settings under "Storage". A drive on eMMC storage does not open at the start: open it in the file manager each time.
 
 **Custom partitioning [UNTESTED]:** back up your files first. With the installer's normal choice `/home` has no partition of its
 own: it lies on the system's partition, and installing again erases it. Copy your files off before you install again
@@ -442,7 +454,7 @@ Security** from the start menu. The button with the two arrows at the top left c
 - Run one command at a time. What follows a `#` is only an explanation. To paste, use the button **Paste**
   of the window; Ctrl+V does not work there.
 - `sudo` runs a command with administrator rights. It asks for the password you log in with. Each character shows as a star
-  (`ujust password-feedback off` hides them).
+  (`ujust password-feedback off` hides them). A letter such as ö shows two and needs two presses of Backspace; Ctrl+U clears them all.
 - `ujust` runs a ready-made helper of Bazzite or TGOS. Some helpers ask for the same password in a window.
 
 ```sh
@@ -866,8 +878,9 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | The installer of 0.1.7 stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again** (0.1.8 does not need this). The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `cmd /c rmdir /s S:\EFI\fedora` (answer `Y`), and `mountvol S: /D` **[UNTESTED]**. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |
 | The installer of 0.1.8 stops with *another Linux on this PC (…) starts from the same boot partition, and TGOS would replace its boot files* ([picture](../evidence/fixes/real-pc/installer/07-another-linux-is-still-there.png)) | **Give TGOS a disk of its own** (§1), or remove the other Linux first if you do not need it anymore. Nothing of that Linux or of Windows was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. **Exit Installer** restarts the PC. |
 | The installer of 0.1.9 or later stops with *the boot partition (EFI) of this disk has only … MB free* | **Give TGOS a disk of its own** (§1). No file on that partition was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. What may be deleted on a Windows EFI partition depends on the PC, so this guide names nothing. **Exit Installer** restarts the PC. |
+| The installer of 0.9 or later stops with *TGOS was installed, but your account could not be created, so nobody could log in* | **Install once more, with another user name, and leave the field for groups as it is** (§2, "User Creation"). A group of the system was in that field, or the name could not be used. If Windows is on the same disk, TGOS's two new partitions hold its free space now: delete only those two first, as §2 step 4 says under "Installing TGOS again next to Windows". **"Use All Space" and "Delete all" erase Windows** |
 | You copied TGOS's disk to a larger one, and both are in the PC (since 0.1.9 a notice at the login says *Two disks hold the same TGOS*, and from 0.9 on it names both by model and size) | **Shut down and unplug the disk you do not want to use**, best before the first start after copying. Both have the same ids, so the PC takes parts from either one, and files or updates can go to the wrong disk ([KI-231](known-issues.md)). To use the old disk for something else, erase it while it is connected to another system |
-| Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
+| Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. **If it says "No Linux systems found" or that an error occurred while mounting, or if that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -po NAME,SIZE,FSTYPE` lists the disks of the PC with their sizes. The largest line with `btrfs` on TGOS's disk begins with a name such as `/dev/nvme0n1p3`, or `/dev/mapper/luks-...` with an encrypted disk that is open already. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`. If there is no such line, only one with `crypto_LUKS`, the encrypted disk is still closed: first type `cryptsetup open --readonly /dev/nvme0n1p3 files` with that line's name and give the passphrase, then take `/dev/mapper/files` for the mount **[UNTESTED]**. |
 | Nothing boots | **Save your files (row above), then boot the installer USB and reinstall.** Installing erases the disk you choose, with your files: the normal installation has no separate `/home`. Next to Windows on the same disk, delete only TGOS's two partitions (§2 step 4, "Installing TGOS again next to Windows"). Custom partitioning can keep a `/home` that has a partition of its own: see the end of §2. |
 
 **`tgos status` says NOT MET, or the dashboard says "This PC doesn't meet the security requirements"** (up to 0.1.10, and with **Advanced** on, it says

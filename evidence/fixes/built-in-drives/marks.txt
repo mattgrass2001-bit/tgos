@@ -1,0 +1,6 @@
+mounted, a file written, as it lies on the disk now (a sleeping system and a power cut look the same): last mounted on /run/lx/home, needs recovery, clean
+the same, frozen by the kernel while it is mounted: last mounted on /run/lx/home, no mark, clean
+unmounted: last mounted on /run/lx/home, no mark, clean
+mounted at another place, no file opened yet, then the power goes: last mounted on /run/lx/home, needs recovery, clean
+without a journal: mounted, a file written: last mounted on /run/lx/home, no mark, not clean
+without a journal: unmounted: last mounted on /run/lx/home, no mark, clean

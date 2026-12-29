@@ -2,9 +2,10 @@
 Description=Bring a web browser to a new PC
 Documentation=file:///usr/libexec/tgos/web-browser
 ConditionPathExists=%E/tgos/browser-wanted
+PartOf=graphical-session.target
 After=graphical-session.target
 
 [Service]
 ExecStart=/usr/libexec/tgos/web-browser --by-itself
-Nice=10
-IOSchedulingClass=idle
+# What it opens isn't ended with it: Firefox with the link that waited, the Store, Settings. And no Nice= here, which all of them would keep: the download alone steps back
+ExitType=cgroup

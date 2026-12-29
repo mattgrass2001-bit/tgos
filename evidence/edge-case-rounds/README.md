@@ -42,6 +42,8 @@ The numbers count every case, also one that is left out of the files because [SE
 | [round-12-releases-and-help.md](round-12-releases-and-help.md) | How TGOS is built, tested, signed and published, the update keys, the guide and the help page, the change of names | `dev` at ae80e48f and the open branches of 2026-12-24 | 69 | 70 | 66 (51 by a run) | 4 |
 | [round-13-several-things-together.md](round-13-several-things-together.md) | Several parts at the same time: faults that meet, rescues that are needed twice, a PC over a year, changes made by others | `dev` at ae80e48f, `v0.1.10` | 52 | 48 | 46 (41 by a run) | 2 |
 | [round-14-public-reports.md](round-14-public-reports.md) | Problems that players and Linux users report in public, each one tried on TGOS | `dev` at ae80e48f, `v0.1.10` | 60 | 62 | 57 (35 by a run) | 5 |
+| [round-16-finished-look.md](round-16-finished-look.md) | The finished look of the desktop: bar, start menu, status panel, notices, clipboard, media, window frames and motion, Alt+Tab, the style inside programs, and what the look does to accounts over versions | 11779820 | 70 | 69 | 64 (64 by a run) | 2 handled, 3 not TGOS's |
+| [round-17-new-parts.md](round-17-new-parts.md) | The new parts of the developer build of 2026-12-29: menus of a right click and shortcuts, a press on a notice, names and lists of drives, settings that are on by default, the window for Bluetooth devices, and where they meet | 598eb3a37 | 74 | 74 | 73 (70 by a run) | 1 is right as it is |
 
 ## Repairs, attacked
 
@@ -54,7 +56,13 @@ follow it through the other parts and older versions, and plant faults in its li
 | [attack-2-settings-and-updates.md](attack-2-settings-and-updates.md) | The daily update waits while an older version runs for one start, so that settings are kept | pull request 366 at e7ea917a | 27 | 26 (24 by a run) |
 | [attack-3-protected-mode.md](attack-3-protected-mode.md) | A debugfs line in `/etc/fstab` no longer stops a protected start, and a Razer keyboard types at a locked PC | pull request 368 at f4602657 | 17 | 17 (14 by a run) |
 | [attack-4-guide-and-advice.md](attack-4-guide-and-advice.md) | Steps that can cost data name them: removing TGOS, Windows' keys and disks, a forgotten passphrase | pull request 365 at 2c6550c1 | 33 | 33 (20 by a run) |
+| [attack-5-honest-pcs.md](attack-5-honest-pcs.md) | An unchanged PC is no longer refused by the check of its start: lists of start files, kernels and boot loaders, certificates of security chips with small faults | pull request 388 at d5d1202f | 18 | 17 (17 by a run) |
+| [attack-6-cards-drives-installer.md](attack-6-cards-drives-installer.md) | Memory cards that have errors, extra drives, a second person, a Linux that sleeps on the disk, and an installation that cannot work | pull request 374 at 89f9b2d9 | 28 | 25 (24 by a run) |
+| [attack-7-awake-and-memory.md](attack-7-awake-and-memory.md) | A PC stays awake while a game or a download runs, and only apps may be ended when the memory is full | pull request 372 at 4b4bb767 | 28 | 27 (25 by a run) |
+| [attack-8-chip-that-does-not-answer.md](attack-8-chip-that-does-not-answer.md) | A PC whose security chip Linux cannot use says why and starts General mode, and no longer restarts without end | pull request 392 at 67d47172 | 26 | 26 (26 by a run) |
+| [attack-9-reasons-and-refused-sleep.md](attack-9-reasons-and-refused-sleep.md) | Why a game was closed with a full memory, a graphics card that did not come back, a sleep that was refused, and a PC that keeps stopping | 6f053824, after pull request 372 | 22 | 21 (21 by a run) |
+| [attack-10-games-controllers-drives.md](attack-10-games-controllers-drives.md) | Games and their folders, a drive that does not answer, the check of a game drive with the commands it prints, and controllers that keep the screen on | cc068db7 and 08384076 | 21 | 21 (21 by a run) |
+| [attack-11-new-update-keys.md](attack-11-new-update-keys.md) | The new way to make update keys, without the first ones at hand (pull request 426) | 7349b777 | 28 | 28 (27 by a run) |
 
 On 2026-12-24 seven attacks and a fifteenth round were stopped before their second look. Their finds are in
 [stopped-attacks-2026-12-24.md](stopped-attacks-2026-12-24.md), as leads for later: they count for nothing until somebody has checked them.
-| [attack-5-honest-pcs.md](attack-5-honest-pcs.md) | An unchanged PC is no longer refused by the check of its start: lists of start files, kernels and boot loaders, certificates of security chips with small faults | pull request 388 at d5d1202f | 18 | 17 (17 by a run) |

@@ -1,0 +1,35 @@
+# GitHub's run 52431744562, job tests, December 29, 2026, commit 2526f0379659a147df3d47fe818fc2d510048285: what step 1 checks before it builds, from the job's log (the times in front of each line left out)
+=== [03:09:49] the unit tests of step 1
+
+=================== [03:09:49Z] local registry
+2a48560e7bdf0eb4906c57870286f8c8e5bb4c9ab1fdbc150311393b4bead9bf
+{}registry up at http://registry.tgos.lab:5000
+key tgos-lab-updates: public 5f932560c5de69d5…
+key foreign: public c9ec45e7cdc9e66e…
+[lab 03:09:50] TGOS 0.9.0: release build
+[lab 03:09:50] unit tests
+FAILED tests/test_games_not_answering.py::test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error
+FAILED tests/test_together_devices.py::test_a_controller_that_leaves_takes_its_activity_with_it[a call still owed]
+error: unit tests failed (/work/tgos/evidence/M4/0.9.0/unit-tests.txt)
+2 failed, 25038 passed, 9 skipped, 56 warnings in 2722.99s (0:45:22)
+      1 E       assert (3602 + 300) <= 3900.5
+      1 E       AssertionError: assert (['0 /dev/nul...'], False, '') == (['1 /dev/nul...'], False, '')
+      1 E        +  where 3900.5 = <test_together_devices.Desktop object at 0x7f78d4f55480>.locked_at
+      1 E        +    where <test_together_devices.Desktop object at 0x7f78d4f55480> = <test_together_devices.Evening object at 0x7f78d0fcf890>.desktop
+      1 E         Use -v to get more diff
+      1 E         At index 0 diff: ['0 /dev/null /dev/null /dev/null'] != ['1 /dev/null /dev/null /dev/null']
+      1 E
+SKIPPED [1] tests/test_everyday_tweaks.py:452: root can search any folder
+SKIPPED [1] tests/test_hands_on.py:126: no German messages on this machine (glibc-langpack-de)
+SKIPPED [1] tests/test_image_runtime.py:282: binfmt_misc not mounted on this host
+SKIPPED [1] tests/test_look_windows.py:203: needs the packages for building KDE programs
+SKIPPED [1] tests/test_round4c.py:448: 7.3.5-ogc3.1.fc45.x86_64 is not in the lab, or this user cannot read it
+SKIPPED [1] tests/test_round4c.py:448: 7.3.6-ogc4.1.fc45.x86_64 is not in the lab, or this user cannot read it
+SKIPPED [1] tests/test_round4c.py:448: 7.3.9-ogc1.1.fc45.x86_64 is not in the lab, or this user cannot read it
+SKIPPED [1] tests/test_vectors_core.py:129: no GRUB command line in UKI boots
+SKIPPED [1] bench/tests/test_wlframes_tearing.py:433: the protocol files are not on this machine
+2 failed, 25038 passed, 9 skipped, 56 warnings in 2722.99s (0:45:22)
+
+=== [03:55:17] the publishing scripts with the real skopeo
+0e570b6d85ebb2b55d09a9781d3b2281e61db92e0eed494cb45df85a3ad1b474
+RESULT: PASS (88 facts)

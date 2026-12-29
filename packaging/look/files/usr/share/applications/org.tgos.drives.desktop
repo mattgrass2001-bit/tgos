@@ -1,0 +1,33 @@
+[Desktop Entry]
+# The windows of tgos-drives, and the pattern of the icons that it puts on the desktop: it writes the drive in the place of DRIVE (D-591)
+Type=Application
+Name=Drives
+Icon=tgos-drive
+NoDisplay=true
+Exec=/usr/libexec/tgos/tgos-drives open DRIVE %F
+Actions=eject;
+
+[Desktop Action eject]
+Name=Eject
+Name[cs]=Vysunout
+Name[da]=Skub ud
+Name[de]=Auswerfen
+Name[es]=Expulsar
+Name[fi]=Irrota
+Name[fr]=Éjecter
+Name[it]=Espelli
+Name[ja]=取り出す
+Name[ko]=꺼내기
+Name[nb]=Løs ut
+Name[nl]=Uitwerpen
+Name[pl]=Wysuń
+Name[pt]=Ejetar
+Name[pt_BR]=Ejetar
+Name[ru]=Извлечь
+Name[sv]=Mata ut
+Name[tr]=Çıkar
+Name[uk]=Вийняти
+Name[zh_CN]=弹出
+Name[zh_TW]=退出
+Icon=media-eject
+Exec=/usr/libexec/tgos/tgos-drives eject DRIVE

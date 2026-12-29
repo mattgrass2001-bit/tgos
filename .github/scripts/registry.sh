@@ -8,6 +8,7 @@ printf 'docker:\n  %s/%s:\n    use-sigstore-attachments: true\n' "$REGISTRY" "$O
 is_digest() { [[ "$1" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "not a digest: '$1'" >&2; return 1; }; }
 # what skopeo says when it refuses an image for its signatures. "Source image rejected" alone is not enough: skopeo 1.25.1 says "Source image rejected: reading manifest ...: 503 Service Unavailable", too,
 # when the registry does not give it the signatures.
+AGAIN='Start this job again ("Re-run failed jobs")'
 REFUSAL='Source image rejected: [A-Za-z ]*[Ss]ignature'
 # accepts KEYS NAME:TAG [quietly]: load the image as a PC does that has these public keys (a JSON list) and the rule of TGOS. It fails if the signature is missing or another one, and gives skopeo's reason,
 # unless it was asked "quietly". After any other error nobody knows whether such a PC takes the image, and no key is to blame. So the whole job ends here then, wherever this was asked.
@@ -26,6 +27,6 @@ accepts() {
     return 1
   fi
   echo "$said" >&2
-  echo "$REGISTRY/$OWNER/$2 was not checked, because the registry did not answer as it should (the reason is above). This says nothing about any key or secret. Start this job again (\"Re-run failed jobs\")." >&2
+  echo "$REGISTRY/$OWNER/$2 was not checked, because the registry did not answer as it should (the reason is above). This says nothing about any key or secret. $AGAIN." >&2
   exit 1
 }

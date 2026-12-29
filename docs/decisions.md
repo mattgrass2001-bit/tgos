@@ -325,6 +325,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-441](#d-441) | Each built-in drive is mounted for itself, and none that a hibernated Linux may still use | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; VIRTUAL (the finished ISO in text mode) | 2026-12-24 |
+| [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
+| [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
@@ -341,6 +345,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-482](#d-482) | Sober, the unofficial way to play Roblox on Linux, stands in the list's record with its makers' and Roblox's words, and is not named to players | accepted | 2026-12-24 |
 | [D-483](#d-483) | What a player has to know about one game besides its status stands in dated fields of the list; an open part of a closed game makes a group of its own; only Valve's own choice of a Proton version is passed on | accepted; UNIT | 2026-12-24 |
 | [D-484](#d-484) | The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it | accepted; UNIT | 2026-12-29 |
+| [D-485](#d-485) | A unit of the system that failed in a start of the release run fails its stage; two are allowed on the NVIDIA image, because the VM has no card, and one with Secure Boot off | accepted, from version 0.9 on; UNIT, VIRTUAL | 2026-12-24 |
+| [D-486](#d-486) | The release run updates the published NVIDIA edition to the new one and goes back | accepted, from version 0.9 on; VIRTUAL | 2026-12-24 |
+| [D-487](#d-487) | A unit test may be left out only for a reason that stands in a list; any other stops the release build and the check of a pull request | accepted, from version 0.9 on; UNIT | 2026-12-24 |
+| [D-488](#d-488) | A run of the publishing workflow from before moves nothing back; the way back needs the name of the version that is taken back | accepted, adds to [D-028](#d-028) and [D-304](#d-304); UNIT, and the real skopeo against a lab registry | 2026-12-24 |
+| [D-489](#d-489) | A tool of our own searches for personal data and only names what it finds; the unit tests read the whole repository with it | accepted; UNIT | 2026-12-24 |
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
@@ -376,9 +385,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
-| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; UNIT | 2026-12-28 |
-| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT | 2026-12-28 |
-| [D-552](#d-552) | Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-545](#d-545) | Steam's windows are minimized while a full-screen game covers them, by a KWin script that is on by itself | accepted for the developer builds of 0.9; for the release after a measurement on a real card | 2026-12-28 |
+| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; VIRTUAL, and PHYSICAL for one choice that stayed | 2026-12-28 |
+| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; VIRTUAL, and in use on the development PC (PHYSICAL) | 2026-12-28 |
+| [D-552](#d-552) | Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; VIRTUAL for the drivers, UNIT for the port; a third driver taken out on 2026-12-29 | 2026-12-28 |
 | [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
 | [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
 | [D-560](#d-560) | "Pair Device…" opens a window of our own in the place of KDE's wizard | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
@@ -389,8 +399,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; UNIT | 2026-12-29 |
 
 ## Records
 
@@ -2320,7 +2333,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
   an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
 - **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
-  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
+  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program. Since version 0.9 it starts one program, `lsblk`, when a folder is not there ([D-441](#d-441)).
 - **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CONTRIBUTING.md rule 5), and nobody
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
@@ -7375,6 +7388,7 @@ does (2026-12-22)**
 **An SD card is mounted when the PC is unlocked, not before (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-550). VIRTUAL: 17 of 17 checks with a developer build; the published 0.1.9 fails 4 of them; **[UNTESTED]** on a PC.
+- **Changed by** [D-443](#d-443): the card waits for the person of the first account, not for just anybody, and a built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start, before the login. With [D-440](#d-440) the build compares six files.
 - **Context:** Bazzite has root repair and mount every SD card, and every disk with the name `steamgames`, as soon as it is plugged in, so that games on it are ready. It does so also at the login screen and while the screen is locked
   ([KI-318](known-issues.md)). The kernel's file systems are not made for disks that somebody prepared to do harm, and a stranger at a locked PC should not reach them. With an encrypted disk ([D-269](#d-269)) the lock screen is all that protects a PC that
   runs.
@@ -8354,7 +8368,8 @@ does (2026-12-22)**
   6. **Errors from before the first look are told once,** with the sentence that they may be old. That stays so until somebody has seen the notice.
   7. **An ordinary notice, which waits for the end of a game** ([D-386](#d-386)) and then stays until it is closed, because the next login does not repeat it. If the desktop still hides it after six hours, it goes into the desktop's list, is not noted as told, and comes again.
      `tgos-show-notice` now says so with its exit code, and it waits until two looks in a row find the screen free, as the dashboard's notices do.
-  8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
+  8. **A home folder that has gone read-only is told at once, over a game too, with one notice and one order: copy the important files first, then restart.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps, but a disk that refuses new data may not start the PC again. Folders that were being written may not open before the restart: then the restart comes first. If the PC doesn't start, the installer's stick is the way to the files. This is looked for while the ordinary notice waits, too, and that one is taken back then.
+     What btrfs has counted for the same disk brings no second notice before the restart. The errors of another disk are told as ever, so that nothing is copied to it. (Changed on the day of this decision, E-876. The first wording said "Restart the PC now, then copy your important files", and came together with item 3's "Copy your important files to another disk now".)
   9. **The start after it tells it too** (added on 2026-12-24, E-982). Whoever saw no notice, or thought the PC had frozen and switched it off, had up to then a report about a freeze or a power loss with "there's nothing to fix". When `/var` or the home folders take no more writes, root leaves an empty file on `/boot`, which is a
      file system of its own: `/boot/tgos/read-only-<boot id>`, or `home-read-only-<boot id>` where only the home folders' own disk stopped, so that nobody copies the files of the good disk onto the failing one. It looks every four to five minutes (`tgos-disk-watch.timer`), at the beginning of the shutdown, and once more when the programs have ended and saved their last files. A disk can also give no answer at all, and then nothing can end
      a program that waits for it: the look runs in a program of its own, and after 12 seconds nobody waits for that one any longer. An installed TGOS has `/boot` read-only, so the program makes it writable for itself alone, among the mounts of its own unit. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files: to
@@ -9528,17 +9543,114 @@ does (2026-12-22)**
 - **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
   and mounted an EFI partition that was not in use so that every program could write to it ([KI-505](known-issues.md)). For a disk with NTFS `ntfsfix` is wrong in any case: it empties the journal of a sleeping Windows, and marks a sound disk as damaged.
 - **Decision:**
-  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in".
+  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in". ([D-443](#d-443) adds one kind of built-in disk.)
   2. `card-wait.py` takes `ntfsfix` out of the base's script. The driver `lowntfs-3g` looks for a sleeping Windows by itself and mounts read-only then.
   3. The build stops when the base's script does not have exactly that one `ntfsfix`.
 - **Rejected alternatives and why:**
-  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the five files, and a rule cannot be tried as easily as a program.
+  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the base's files, and a rule cannot be tried as easily as a program.
   2. The property `HOTPLUG` of `lsblk`, or `removable` in `/sys`. In a VM both say 0 for a USB disk when the mainboard does not say what its port is for. Games on a USB disk would then stay away on some PCs.
   3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
   4. Not mounting NTFS cards at all. People keep games on them.
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
-  Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
+  Windows without "Eject", until it was in Windows once more. If that Windows is gone for good, one `ntfsfix` by hand ends it when the sleeping Windows is on another disk, and `ujust check-game-drives` says so. When it sleeps on this very disk (`hiberfil.sys` at its top), the disk stays read-only, and the advice is to copy the games. A card that was pulled out while many files were written to it may not open anymore; before, `ntfsfix`
+  repaired that at the next start. A notice says who can repair it. A Steam library on a partition of its own on a built-in eMMC disk is missing after each start until the drive is opened. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-441
+
+**Each built-in drive is mounted for itself, and none that a hibernated Linux may still use (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-871). UNIT with the base's own script, and VIRTUAL in a small VM with the base's kernel, udev, systemd and service, and in the whole image against 0.1.10
+- **Context:** the base mounts every built-in ext4 and btrfs partition with a name at each start, as root, in `/run/media/system`. It mounted the drives of a second Linux that was hibernated, whose memory still held what it had open there. It ended at the first drive that could not be mounted, such as the second
+  of two drives with one name ([KI-506](known-issues.md)). It left out partitions with a number above 9, and mounted the second disk of a system that lies on two disks once more ([KI-507](known-issues.md)).
+- **Decision:**
+  1. `image/build/built-in-drives.py` changes the base's script, and the build stops when that script is another one.
+  2. While a swap on any disk of the PC holds a hibernated Linux, no btrfs is mounted, and no ext4 that was not closed properly. The journal names the drive and the reason, and so does `ujust check-game-drives`. When the list of the PC's drives doesn't come in time, that command says so, and sends nobody to open a drive.
+  3. A drive that is refused does not stop the others. The second drive with a name gets a folder with eight characters of its file system's UUID. `/var/lib/tgos/drive-places.json` keeps who has which, for built-in drives only.
+  4. A btrfs over several disks has one folder, and the file system of the running system has none. A partition may have any number.
+  5. `ujust check-game-drives` looks for a missing library on the mounted drives, by the number that Steam gives each library. It names a drive that needs a name or a partition, and says when another library is at the path of Steam's list.
+  6. A USB disk with the name `steamgames` is left to the script that opens it after the login ([D-443](#d-443)), also when `lsblk` calls it built-in. Steam's list has the place where that one mounts it.
+- **Rejected alternatives and why:**
+  1. A program of our own in the place of the base's. It would repeat the choice of the drives, their options and the unit, and `ujust automounting` switches the base's service.
+  2. To look only at the disk that has the swap. The sleeping Linux can have drives on other disks open.
+  3. To leave out every ext4 while there is such a swap. An image that nobody will ever wake would then keep clean games drives away.
+  4. To take an ext4 that was last mounted at `/` and is not closed for a sign of a hibernation into a swap file. A power loss leaves the same marks.
+  5. To leave out every btrfs that is mounted somewhere already. A person's pool in `/etc/fstab` is mounted a second time today, and Steam's list may have that place.
+  6. To call a folder with the same name the missing library. Nearly every library is called `SteamLibrary`.
+- **Consequences:** a hibernation into a swap file or an encrypted swap is not seen, nor an ext4 that the sleeping Linux has mounted read-only, nor a swap on a disk that the kernel finds only after the service has looked. A btrfs games drive stays away while the PC has an old image in a swap; the check names the partition to delete. A drive that is left alone still opens with one click in the
+  file manager. The second of two drives with one name is at a new place, so its library has to be added to Steam once.
+- **Evidence:** E-871, [record](../evidence/fixes/built-in-drives/README.md), `tests/test_built_in_drives.py`, the VM case `built-in-drives-at-the-start`.
+
+### D-442
+
+**The installer stops before it writes, and says what is wrong in plain words (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-872). VIRTUAL in software emulation, with Fedora's real Anaconda 45.30 on a small medium of our own, and on 2026-12-29 with the finished ISO in text mode.
+- **Context:** three times the installer let a person go on to a damage or a dead end. In text mode "Use All Space" was marked, so whoever pressed only "continue" planned to erase the disk with Windows on it ([KI-508](known-issues.md)). It took 500 MB of free space for enough, made its partitions, and the copy stopped
+  when the disk was full. It accepted a login name that the system uses itself, and the new system had no account ([KI-510](known-issues.md)). And it installed on a PC that started the stick the old BIOS way, where TGOS never meets the requirements ([KI-509](known-issues.md)).
+- **Decision:**
+  1. The installer's defaults have `clearpart --none`. Text mode then marks "Use Free Space". Whoever wants to erase the disk still can, by choosing it.
+  2. Less than 27.5 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. So is a `/boot` below 1 GiB, and one below 700 MiB is an error. All are Anaconda's own rules in a settings file, and they hold for each way to partition. They count the size of the volume, not its free room: a btrfs that is kept and nearly full passes ([KI-510](known-issues.md)).
+     The first number was 28 GiB for some hours. It refused a TGOS with exactly 30 GB for `/` (27.94 GiB), and 27.5 GiB still refuses a disk sold as "32 GB".
+  3. A stick that is started the old BIOS way shows what to do in the place of the entries that install. The installer looks once more by itself before its first page, for a stick with a boot menu of its own. The way for a rescue stays open.
+  4. Each of the 89 names of accounts and groups in the image is a folder in `/` of the installer, because Anaconda refuses such names by itself ("User name is reserved for system: power"). The build stops when the image has a name that the list lacks.
+  5. At its end the installer looks whether an account has a password. If none has, it stops with words that say so, and does not say "complete". A group of the system typed into the field for groups ends that way: the name of the account is fine, and Anaconda goes on without the account.
+- **Rejected alternatives and why:**
+  1. A changed copy of Anaconda's pages. Each new version of Anaconda would have to be compared with it, and a fault there erases disks.
+  2. 40 GiB as an error. It refused installations that work: a TGOS with 30 GB for `/` over itself with its `/home` kept, and a disk sold as "64 GB" with LVM.
+  3. A script that looks at the disks and warns by itself. It would guess what the person is about to choose; the check of the finished plan knows it.
+  4. To install the old way with a warning. The person would find out after the installation, and turning Secure Boot on then stops both systems.
+  5. A list of forbidden names in Anaconda's settings. There is no such setting.
+  6. To stop also when only `root` has a password. Whoever sets one has chosen that page, and the installer allows it (IN-71).
+- **Consequences:** a disk sold as "32 GB" is refused. A PC without UEFI cannot get TGOS from the ISO, and neither can the disk of a Windows that starts the old way: Anaconda needs a GPT there. The words about too little room are Anaconda's own and short, and in the graphical installer they stand behind a bar at the bottom. "Use All Space" still erases the disk without another question.
+- **Evidence:** E-872, [record](../evidence/fixes/installer-stops-in-time/README.md), [login names](../evidence/fixes/login-names/README.md), `tests/test_installer.py`, `tests/test_interactive_iso.py`, the cases `text-mode-next-to-windows`, `too-little-free-space` and `started-the-old-bios-way` of `lab/install-cases.py`.
+
+### D-443
+
+**Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: nine damaged cards in a small VM with the base's own programs: the base writes to eight, this version to none; and the main case in the whole image. The rule beside a hibernated Linux: UNIT.
+- **Context:** the base's script for SD cards ([D-271](#d-271), [D-440](#d-440)) runs as root and asks nobody. Four things in it do harm. For a card with FAT or exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short, and then mounted the card so that
+  it could be written to ([KI-513](known-issues.md)). It set the top folder of a card with another system on it, such as the one of a Raspberry Pi, to `777`, and that stays on the card. It opened every card for the first account of the PC, so a second person at the screen could
+  not read their own ([KI-514](known-issues.md)). And D-271 and D-440 had moved a built-in disk with the name `steamgames` away from the place that Steam's list has.
+- **Decision:**
+  1. `tgos-card-check` looks at a card with FAT or exFAT with `fsck -n`, which writes nothing. With errors that harm a file the card is opened read-only. So is one whose first of two file tables is damaged: the kernel reads only that one, and new files would go over the old ones. The same goes for a look that broke
+     off or was not done after five minutes. On an SD card with ext4 the kernel plays the journal back, in a short mount that no other program sees, and then `fsck.ext4 -n` looks. Where a repair would take a file away the card is read-only too. Otherwise `fsck.ext4 -p` comes in the place of `-y`. It alone is not enough: it stops at a damaged entry of a file, but of one that reads as empty it deletes the name and says that the card is repaired, and what it can't play back of a journal it throws away without a word. A journal that the kernel refuses stays as it is, and the card is opened read-only without it (`noload`). A card with its lock switch on is always opened read-only. When something is left in the journal of a locked card, a notice says that what was saved last may be missing until the switch is off. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. For a first table that is damaged behind its beginning it says not to repair the card: the repair goes by that table and empties the files. It names the desktop's own button "Try to Fix" and leads to the help page. After a look that took too long it says only that, and how to open the card for writing. A card that was pulled out while nothing was written to it is opened as usual.
+  2. The top folder is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it (`tgos-card-folders free`).
+  3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen and nobody else has it open. The other way around there is no such change: a card that was opened for the first account stays that person's until it is taken out.
+  4. A built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start as in every version before. One that comes later waits for the unlocked screen like a USB disk.
+  5. A card with NTFS is not looked at. When a card cannot be opened a notice says so, whatever is on it, and what can repair it. For btrfs it says not to repair it, and the [help page](when-something-goes-wrong.md) says how to read it.
+  6. Beside a hibernated Linux no card and no disk with that name is repaired or mounted by itself, because that Linux may still have it open. An ext4 that was closed properly is. The other built-in drives have the same rule ([D-441](#d-441)).
+  7. For exFAT, too, not every remark is harm: an empty file whose entry has no chain, as some devices write it, holds nothing that a repair could take. Every other error is harm, also a wrong checksum of a name, because Linux then cannot open the file.
+- **Rejected alternatives and why:**
+  1. A question before the repair. The script runs before anybody can answer, and a player cannot weigh it without knowing which files are concerned. The notice comes when the files can be copied.
+  2. Read-only for every card that `fsck.fat -n` finds something on. Its exit code is the same for the mark "was pulled out" and for a damaged file. Many cards have that mark, and all of them would be read-only from then on. So the program goes by the words of dosfstools 4.2.
+     Words that it does not know count as harmless when the look came to its end: nothing is repaired in either case.
+  3. The same for ext4, f2fs and btrfs. An ext4 card that was pulled out needs its journal played back, which a look alone does not do, so the look comes after that. The checks of f2fs and btrfs stay as the base has them.
+  4. A list of the folders by which a system on a card is known. Too many are missed: a `/boot` partition, Debian's `@rootfs`, a separate `/home`.
+  5. `fsck.ext4 -p -E journal_only` for the journal of a card with ext4. It was built in at first. With one damaged block in the journal it plays back what comes before, clears the rest and ends with 0 or 1; with a journal of the kind `fast_commit` it loses what was saved last on a sound card. The kernel stops at the damaged place and leaves everything there, and it knows `fast_commit`.
+  6. A repair by itself where nothing can be lost, such as the second file table over the first. Which of the two is the newer one is a guess.
+  7. Mounting for whoever is at the screen. The base's options for FAT, exFAT and NTFS have the number 1000 in them, and so has its request to udisks; Steam's folders on the card belong to one account in any case.
+- **Consequences:** a damaged card with FAT or exFAT can be read and not written to until somebody repairs it. That includes a card that was pulled out while a file was being written to it, once the file's entry has a length. Before that nothing on the card points to its data, and no look can find it. One whose start is damaged is not opened at all, although `fsck -y` would often have brought it back from the second copy; the
+  notice says that the app Disks can repair it. A card with ext4, btrfs or f2fs that has files on it and a top folder of root's stays read-only for the person there. A top folder that an earlier version has opened stays open.
+- **Evidence:** E-875, [record](../evidence/fixes/damaged-cards/README.md), `tests/test_card_check.py`, `tests/test_card_wait.py`, `tests/test_card_folders.py`, the VM case `cards-with-errors-and-cards-of-others`.
+
+### D-444
+
+**Nothing on TGOS's disk is taken into use because of its type in the partition table (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-874). VIRTUAL: in the whole image the other Linux keeps its session over two starts, and TGOS starts beside its home folders and server data. With 0.1.10 the session is gone after one start, and the start with the two partitions ends in emergency mode.
+- **Context:** `systemd-gpt-auto-generator` looks at the partition table of the disk with the running system at each start. On an unencrypted TGOS it switched on the first swap partition there, and wrote mounts at `/home` and `/srv`
+  for partitions with the types "Linux home" and "Linux server data". TGOS makes no such partitions. They belong to another Linux on the same disk. When that one is hibernated, switching its swap on ends its session: unsaved work is lost. And both places are links in
+  this image, where systemd refuses to mount, so that the start of TGOS ends in emergency mode ([KI-512](known-issues.md)).
+- **Decision:** the build puts a link to `/dev/null` in the place of that program (`image/build/build.sh`, section 7d), after the initramfs is built, and stops when the program is not there. What stands in `/etc/fstab` is used as before: TGOS's own file systems, and a swap or a drive that a person adds.
+- **Rejected alternatives and why:**
+  1. `systemd.swap=no` on the kernel's command line. It also switches off a swap that a person wrote into `/etc/fstab`, and leaves the two mounts.
+  2. `systemd.gpt_auto=no` there. It does the same as the link, but changes the measured command line of every PC.
+  3. A condition for the one swap unit. Its name has the disk's number in it, and the mounts would stay.
+  4. Only a swap without a hibernated session. The swap of another Linux is not TGOS's to use in any case, and an encrypted TGOS never used it.
+- **Consequences:** a swap partition that a player made for TGOS and did not write into `/etc/fstab` is not used anymore. TGOS has its swap in the PC's memory. A hibernated Linux on TGOS's disk keeps the mark in its swap, by which TGOS knows that its drives have to be left alone.
+- **Evidence:** E-874, [record](../evidence/fixes/another-linux-on-the-disk/README.md), `tests/test_nothing_by_partition_type.py`, the VM case `another-linux-on-the-disk-of-tgos`.
 
 ### D-465
 
@@ -9592,7 +9704,7 @@ does (2026-12-22)**
      `shim-allowlist.json` and `grub-allowlist.json` know no withdrawal: a build that is no longer accepted is taken out, or gets a day. A key that looks like one was read past, and the build stayed accepted. Now a verifier does not start with such a list, and the list of another installed version does not
      name the build that such a key stands beside.
   9. The list of revoked TPM certificates ([D-119](#d-119)) follows the same rules: with a key twice it cannot be read, which refuses every EK certificate, and it counts whatever state the index beside it is in. Each such list that covers the folder counts: beside the folder as it is named, beside each name that a link leads to, also a link to one certificate, and in the folders below, whose certificates are read too. It counts for every stored certificate, in whichever order lists and certificates are read.
-     A key that this list does not have makes it unreadable, wherever it stands. A key that looks like a withdrawal in the `index.json` beside it withdraws nothing, and `tgos verifier` says so. A root that signed itself is withdrawn by removing its file, any other CA only by the list, because a TPM can send that CA's certificate itself.
+     A key that this list does not have makes it unreadable, wherever it stands. A key that looks like a withdrawal in the `index.json` beside it withdraws nothing, and `tgos verifier` says so. A root that signed itself is withdrawn by removing every copy of its file, any other CA only by the list, because a TPM can send that CA's certificate itself.
      An entry counts when it has the certificate's serial number and its issuer's key verifies the signature. Where the signature cannot be checked, because the library does not know its algorithm or a system's settings refuse it (SHA-1), the serial number and the issuer's name decide alone; an entry without a name does not count then.
      A verifier does not start with a list of well-known keys (`data/wellknown-keys/index.json`) that has a withdrawal or a refusal in it: a key that is no longer accepted is taken out.
 - **Why a misspelled key counts and an unknown one does not:** a PC that went back to an older version also reads the lists of the newer one, which may have keys that the older does not know. An unknown key alone must not refuse it. A key counts as a misspelling when it, or one of its words, has four fifths in common with `withdrawn`, `revoked` or `refusal` (Python's `difflib`), so a new key must not look like one either: `reusable` does.
@@ -9612,8 +9724,8 @@ does (2026-12-22)**
      accepted, for example because a newer release brought a GRUB that the verifier does not know, no file was compared: K-10 then says that, and points to MB-2 and K-1. While a part of the list cannot be read, neither text accuses anybody: that part may be the one for this start, and the advice begins with it. Where the
      damaged list is a verifier's, the advice says that its keeper has to replace it, because the player cannot.
   3. A kernel that was withdrawn gets its own advice, to install the update, and not the one about changed start files. The dashboard and `tgos why` name the check after its reason: withdrawn, a damaged list, or files that the list does not name.
-     The advice of MB-2 and K-1 begins there with the verifier's list of GRUB builds, as K-10's does with its list. It said first that the PC had gone back to an older version. K-1 does the same with the list of shim builds, when a first program that the list does not name is all that is wrong.
-     The dashboard and `tgos why` call the check after that too, also on a PC that went back to an older version and kept its newer GRUB: the boot program isn't on the list. They said that the kernel wasn't checked with a well-known key, which was not so.
+     The advice of MB-2 and K-1 begins there with the verifier's list of GRUB builds, as K-10's does with its list. It said first that the PC had gone back to an older version. K-1 does the same with the list of shim builds, when a first program that the list does not name is all that is wrong; the verifier reads that list only when it starts.
+     The dashboard and `tgos why` call the check after that too, also on a PC that went back to an older version and kept its newer GRUB or shim: the boot program isn't on the list. They said that the kernel wasn't checked with a well-known key, which was not so.
   4. The signed check carries `newest_release`, `cause` and `unreadable` in its evidence, so that a game server can tell its own old list from a changed PC. `tgos verifier` prints the newest release when it starts.
 - **Rejected:** to pass or to skip K-10 for a release that is newer than the list. The PC's own word would be the only sign that it is newer.
 - **Evidence:** E-912, [record](../evidence/fixes/honest-pcs/README.md).
@@ -9769,6 +9881,83 @@ does (2026-12-22)**
 - **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The note about AMD's fTPM (896 characters) and, by a few words, some notes about Intel's Management Engine and ASRock Rack boards are longer than the 800 characters at
   which the dashboard cut a note, so the limit is now 1000.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+
+### D-485
+
+**A unit of the system that failed in any start of the release run fails its stage (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). UNIT with 0.1.10's own logs, and VIRTUAL: in a rehearsal of the stages on December 24 the healthy version passed, and the same version with a service that fails at each start was refused.
+- **Context:** the release run starts its VMs about thirty times. After each start `systemctl is-system-running` wrote its answer into the log, and nothing judged it. A version in which a service of ours fails at every start passed as long as the start counted as good for the attestation:
+  "degraded" stood in the log and the stage said PASS. Only services that systemd starts again and again were found ([KI-228](known-issues.md)).
+- **Decision:** `vm_state` in `lab/lib.sh` asks after each start for systemd's word and for the names of the failed units, and `lab/release_judge.py` wants "running" with no name, exactly once for each start: after the update, the rollback and the roll-forward, after an update that did not come up,
+  on stock Bazzite and back, in the start with which each later stage begins, five minutes into a protected start, after each restart of the runtime checks, in each of the ten phases of the security suite, on the NVIDIA image, and on the installed system: after its first start, at the end of the installation test, and in both modes in
+  step 5. No answer, "starting", or "degraded" without names is a failure too. Not judged are the first start of the version before, which is not under test, and the start after which the suite puts the VM back.
+- **The exceptions:** the VM has no NVIDIA card, so `nvidia-cdi-refresh.service` and `nvidia-cdi-refresh.path` fail there on the NVIDIA image and nowhere else. In the suite's phase with Secure Boot off the kernel does not trust the key of Bazzite's own modules and refuses them, so `systemd-modules-load.service` fails, as it did
+  in 0.1.2 to 0.1.10. These names are allowed there; any other name fails the stage. The records of these versions say "running" for every other start of the desktop image, also in General mode (`evidence/M5/*/release-run.log`, `evidence/M6/*/phases/`).
+- **Rejected alternatives and why:** (1) A list of our own services to look at: a service of Bazzite's that our change breaks would be missed, and so would a new one of ours that nobody added. (2) To let the health check of a start (greenboot) refuse such a start: a PC would then go back to the older
+  version because of a small service that the person never needed.
+- **Consequences:** when Bazzite ships a service that fails in every VM, the release run stops until somebody has looked at it, and either the cause is repaired or its name joins the exceptions with a reason. A record of the suite from before this decision does not pass the judge anymore, because it lacks the names. Units of the person's own session are not read.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_release_judge.py`, `tests/test_together_releases.py`.
+
+### D-486
+
+**The release run updates the published NVIDIA edition to the new one and goes back (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). VIRTUAL: the stage passed in a rehearsal on December 24, from the published 0.1.10 to a build of this change and back.
+- **Context:** the stage `nvidia` changes a PC with the desktop edition to the new NVIDIA image. Nobody with an NVIDIA card does that when a version comes out: their PC has the NVIDIA edition already. That way was only tried after the release, with GitHub's own images (`lab/github-nvidia-test.sh`), when every PC could load it already.
+  Failed units, services that start again and again, and the rule that updates must be signed were not looked at on the NVIDIA image at all.
+- **Decision:** a new stage `nvidia-update` of `lab/release-test.sh` begins at the snapshot of the version before. The PC gets that version's published NVIDIA image from GitHub's registry, whose digest must be the one in `release/tested-images.json`, then this build's by a signed update, then goes back with `bootc rollback`.
+  Each of the three starts is judged like those of the desktop edition. The stage `nvidia` stays, as the way of somebody who changes editions, and its restarts are read too. A release needs both.
+- **Rejected alternatives and why:** (1) To start from an image of the old version that the lab builds: people have the published one. (2) The security suite on the NVIDIA image too: it takes a quarter of an hour, and both images get the same TGOS files from the same build script. On the NVIDIA image the runtime state and the remote attestation are read after each start.
+- **Consequences:** about 25 minutes more for each release run, and it needs GitHub's registry. The VM has no NVIDIA card, so what the driver does with one is not shown ([criteria for 1.0](release-criteria-1.0.md)).
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_release_judge.py`, `tests/test_together_releases.py`.
+
+### D-487
+
+**A unit test may be left out only for a reason that stands in a list (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). UNIT.
+- **Context:** the release build of 0.1.10 ran the unit tests in the lab's container and said "passed". 25 of its tests had left themselves out, because `node`, `just`, `dash` and `shasum` were not installed there. The check of a pull request searched its log for a few phrases such as "not installed", and did not know the others.
+- **Decision:** `tests/allowed-skips.txt` has the reasons for which a test may be left out, each with the place where it does run. `tools/skips.py` reads the log of the unit tests and names every other one. It stops the release build (`lab/release-build.sh`) and the check of each pull request. A log in which the count of the
+  tests that were left out does not fit the reasons it lists fails too, and so does one with tests that were left out by `xfail` or by a choice on the command line. The lab's container has the four programs now. Since December 29 the check of each pull request runs with Python 3.15 and with bash as `sh`, as the lab's container and TGOS do.
+- **Rejected alternatives and why:** (1) No test may be left out at all: some need the lab's kernel, a device, or a user who is not root, and no single place has everything. (2) A number, "at most 15": one test that goes missing and another that is repaired cancel each other out.
+- **Consequences:** a new test that leaves itself out for a new reason needs a line in the list. The words in the list are compared as text, so a reason that merely contains one of them passes.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_skips.py`.
+
+### D-488
+
+**A run of the publishing workflow from before moves nothing back (2026-12-24)**
+
+- **Status:** accepted (E-970). UNIT, and the real `skopeo` against a registry in the lab. **[UNTESTED]** on GitHub: the next change of `stable` is the first run with it.
+- **Context:** GitHub offers "Re-run" on each run of a workflow for 30 days. Pressed on the run that once made 0.1.8 `stable`, it gave 0.1.8 to every PC again, with a warning in the log and nothing else. The same button on an older run for `dev` published that older build as the newest. When the registry did not answer the
+  question which version `stable` gives, the job took that for "none" and left out every comparison. And when it failed between the two editions, nothing said that they were now different.
+- **Decision:**
+  1. A run that is started again (`GITHUB_RUN_ATTEMPT` above 1) moves `stable` only when the desktop edition, which moves first, already gives its version. So it can finish a move that stopped halfway and do nothing else. When only the NVIDIA edition gives its version, another run stopped halfway since then, and nothing moves.
+  2. A new run moves `stable` to a lower number only when the field `back_from` names the version that `stable` gives now, and the later one when the two editions differ.
+  3. A run on a commit whose `release/tested-images.json` does not know the version that `stable` gives stops: the commit is too old to judge.
+  4. The registry has to say which version `stable` gives, or that there is none. Any other answer stops the run after three tries.
+  5. The two editions are checked before anything moves. After a copy that failed the registry is asked again, and the message says which version each edition gives now: `skopeo` writes the image first and its signature after that, so `stable` can have moved although the copy failed.
+  6. A run for `dev` publishes only when its commit is still the newest one of `dev`.
+- **Rejected alternatives and why:** (1) No way back to a lower number at all: withdrawing a bad version is what that way is for ([D-304](#d-304)). (2) A check box "yes, go back": it would be set once and then again by habit, or by a repeated run, which keeps its fields. The name of the bad version is wrong as soon as `stable` has moved.
+  (3) To ask GitHub's interface whether a newer run exists: that needs a right the job does not have, and says nothing about a run on an old commit.
+- **Consequences:** a push to `dev` during a build means that this build is not published and the newer one is, which was the case before too, because a newer push cancels the older run. A run uses the scripts of its own commit. So the rules hold for runs on a commit that has them, and not for a repeated run of `dev` from before this
+  change, nor for "Run workflow" on `main` or on the tag `v0.1.10` until `main` has the change with the next release ([KI-581](known-issues.md)). A repeated run of `dev` can stop the build of the newest commit, because both have the same place in GitHub's queue; then the message says so.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_update_source.py`, `lab/github-scripts-test.sh`.
+
+### D-489
+
+**A tool of our own searches for personal data and only names what it finds (2026-12-24)**
+
+- **Status:** accepted (E-970). UNIT.
+- **Context:** rule 4 of [CONTRIBUTING.md](../CONTRIBUTING.md) named one search to run before each push. Of 23 made-up lines with personal data, such as Linux tools print them, it found 7: no serial number, no name of a Wi-Fi network, no MAC address with dashes, no name of a PC.
+  It read only the difference between two states, so what one commit adds and the next removes went past it, although both are public with the branch.
+- **Decision:** `tools/personal-data.py` reads what each commit adds, its message, its authors' addresses and the names of its files, or whole files, and names the place, the kind and the text. It changes nothing and decides nothing. Values that are made up, public or from a lab VM stand in `tools/personal-data-known.txt`, one line each, if possible only for a folder.
+  `tests/test_personal_data.py` tries it with made-up lines of each kind, as Linux and Windows tools print them, and reads every file of the repository in each run of the unit tests, except for machine-ids: one of a lab VM looks like the one of a PC.
+- **Rejected alternatives and why:** (1) A program from elsewhere, such as `gitleaks`: those look for passwords and keys, which GitHub's push protection does already, and not for what `lsblk` or `dmidecode` print. (2) To cut the values out by itself: raw evidence is not rewritten, and a wrong cut spoils it. (3) A hook that refuses the push: a hook is
+  not part of a clone, so it would protect one PC and look as if it protected all.
+- **Consequences:** a person still has to run it before the push; the unit tests on GitHub find a leak when it is public already, though before it is on `dev`. In the file of a program, a name that is one plain word without quotes counts as a variable, so a real one written so is missed. It finds no person's name, nothing in a picture, and no serial number without a word that says so ([the list](build-and-test.md#recording-results)).
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_personal_data.py`.
 
 ### D-450
 
@@ -10242,7 +10431,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, with D-415. Shown in a VM (VIRTUAL, E-1033).
 - **Context:** KDE's notices have a title bar, a line for the time and small buttons, their list is behind a bell in the tray, and the calendar is behind the clock. In the look they were the parts that people see most often and that looked least like the rest.
-- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold, and its program says when a card comes and what waits while a game fills the screen. The list stands above the
+- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold (one default is ours since 2026-12-29: a notice whose sender is unknown, such as a script's, is in the list too), and its program says when a card comes and what waits while a game fills the screen. The list stands above the
   calendar in one panel behind the clock. While it is open no cards are on the screen, but for a notice that KDE's settings keep out of the list.
 - **Rejected:** (1) KDE's files with changes, as for the buttons of the bar (D-419): nearly every line would have changed. (2) A service of our own: programs and KDE's settings talk to KDE's one, and a fault in it loses messages. (3) A bell beside the clock: two buttons side by side for what is one
   panel. The bell stands in the clock's button while there is something new.
@@ -10462,15 +10651,32 @@ does (2026-12-22)**
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
 
+### D-545
+
+**Steam's windows are minimized while a full-screen game covers them, by a KWin script that is on by itself (2026-12-28)**
+
+- **Status:** accepted for the developer builds of version 0.9; UNIT. For the release only after a measurement on a real card (below).
+- **Context:** with HDR on, about 10 pictures a second stay too long on the screen ([KI-695](known-issues.md), E-1087). KWin has to draw the game's pictures then, and Steam's window behind the game draws as often as the game. That takes 3 percent of the
+  card and starts extra drawings of KWin's, and so the pictures reach the screen early and late in turn. A minimized Steam draws nothing.
+- **Decision:** the KWin script `org.tgos.steamrests` minimizes Steam's windows when the window with the focus has filled a screen and covered them for a second, and brings them back at their old place as soon as that ends. It is for Steam alone. It
+  leaves alone what somebody minimized, Big Picture, and a window of which a part can be seen. KWin gives the focus after a game as it does without the script: Steam is back before KWin looks for the next window. It is on with HDR off too, where it saves Steam's share of the card. System Settings >
+  Window Management > KWin Scripts turns it off.
+- **The rule about measuring:** [D-054](#d-054) and [D-553](#d-553) ask for a measurement before a gain in smoothness becomes a default. Here a developer build is how it gets measured. It is on there, and stays on in the release only when a real card shows the gain.
+- **Rejected:** (1) KWin with one picture in flight (`KWIN_DRM_DISABLE_TRIPLE_BUFFERING=1`): one line, and as good in the model, but above 150 pictures a second up to 30 percent are never shown. (2) A change of KWin's source so that covered windows no longer start a
+  drawing: worse in the model (34.9 instead of 13.6), because Steam goes on drawing, and a KWin of our own to maintain. (3) A frame limit: it works in the model, but costs frames, has to fit each game, and TGOS has no way to set one for games without Proton. (4) HDR off
+  while a game runs: it gives up what the screen was bought for. (5) To minimize every covered window: a call or a video would go away. (6) To hand the picture on without drawing it: not possible with HDR on an AMD card with this KWin and kernel (E-1086).
+- **Consequences:** Steam's entry in the bar looks minimized during a game. Steam can come back with a wrong zoom after a long game (an open report to Valve), and maximizing it again repairs that. Another covered program that draws all the time still has the old effect.
+- **Evidence:** E-1087, E-1088, [record](../evidence/fixes/game-stutter/README.md), `tests/test_steam_rests.py`.
+
 ### D-550
 
 **FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL with a made-up card, and PHYSICAL for a fixed version that somebody had chosen, which stayed through the update (E-1093). No game was tried.
 - **Context:** Bazzite has a switch for FSR 4 in Windows games (`ujust global-fsr4`, in Setup Portal "Configure FSR 4 Upscaling"). It is off, and nothing tells the owner of a card that it is there. It writes `PROTON_FSR4_UPGRADE` into a file of the account. "Off" deleted that file, so nobody could tell "off" from "never chosen".
 - **Decision:**
   1. A generator of systemd (`20-tgos-upscaling`) sets `PROTON_FSR4_UPGRADE=1` at each sign-in when the PC has a Radeon RX 9000 card. It comes before the account's own files, so whatever somebody wrote there counts.
-  2. Where the default counts, `ujust global-fsr4 disable` writes `0` in the place of deleting the file. On every other PC it goes on deleting it, because `0` would also take away what Proton-CachyOS does by itself there. The recipe's status names what the next sign-in gives, also where this switch has written nothing.
+  2. Where the default counts, or a `0` is written down already (a card in a case of its own can be unplugged), `ujust global-fsr4 disable` writes `0` in the place of deleting the file. On every other PC it goes on deleting it, because `0` would also take away what Proton-CachyOS does by itself there. The recipe's status names what the next sign-in gives, also where this switch has written nothing.
      `image/build/fsr4-default.py` changes these places of the recipe and stops the build when they are different.
   3. Other cards stay as they are. For RX 7000 the same makers ask for a second, separate decision or do it by themselves, and FSR 4 costs those cards more.
 - **Rejected:** (1) A file in `/usr/lib/environment.d`: it would set the variable on every PC. (2) `FSR4_UPGRADE=1` for Valve's Proton: on RX 9000 it makes a game show FSR 4.1.1 and draw with FSR 3 ([KI-700](known-issues.md)). (3) A file in each account: it can't be told from the person's own, and a new version could not change it. (4) To measure first
@@ -10482,29 +10688,33 @@ does (2026-12-22)**
 
 **A terminal shows a star for each character of a password (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL, and in use on the development PC (PHYSICAL, E-1093).
 - **Context:** `sudo` shows nothing while somebody types, which looks as if the keyboard were dead. The guide had to say so twice. Every window that asks for a password shows dots, and so does the question for an encrypted disk. Bazzite has a switch for it, `ujust password-feedback`.
 - **Decision:** the image has the file that this switch writes, `/etc/sudoers.d/enable-pwfeedback`, with the same text, owner and mode (0644). So "off" takes it away, an update does not bring it back, and a PC that had it on has no changed setting. The build checks sudo's rules with `visudo`.
 - **Rejected:** (1) Mode 0440, as sudo's manual advises: a PC that had it on before would count a difference (K-14), and the file holds no secret. (2) A line in `/etc/sudoers`: Bazzite's switch could not take it back.
 - **Consequences:** somebody who looks over a shoulder sees how long the password is, as at the sign-in. The faults of `sudo` with this setting (CVE-2019-18634 and before) are repaired since 1.8.31; the base has 1.9.17.
+  `visudo -c` without a file name asks for mode 0440 and ends with 1 ("bad permissions"), as it does after Bazzite's switch; `sudo` obeys the file all the same.
+  With the stars `sudo` counts bytes: a letter such as ö shows two stars, one Backspace takes back half of it, and Ctrl+W no longer clears the line. Two presses, or Ctrl+U, do. The guide says so. `passwd` and `mokutil` ask for a new password without stars.
 - **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
 
 ### D-552
 
-**Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
+**Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT, and [UNTESTED] with every one of these devices.
-- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Three times that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle), and older Logitech wheels
-  (`hid-logitech` for `hid-logitech-new`, and that one for the G923's driver). Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
+- **Status:** accepted, for version 0.9; VIRTUAL for the two drivers with made-up devices (E-1093), UNIT for the port, and [UNTESTED] with every one of these devices.
+- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Twice that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), and USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle).
+  Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
 - **Decision:**
   1. One rule of udev for each: when such a device is there, `modprobe` loads its driver by name, which a list does not stop. The rules name the devices that no other driver knows.
-  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone. The Logitech rule does nothing when the line against `hid-logitech-new` is gone, that driver is loaded, or a unit or rule
-     of one's own names it. For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
+  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed, and so is `modprobe.blacklist=`. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone.
+     For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
   3. On Gigabyte's B550 and A520 boards the port directly above an NVMe disk loses the right to wake the PC. No other port and no other board changes. Where a file of one's own names `/proc/acpi/wakeup`, the rule leaves the port to that file: the unit in the Arch wiki turns the switch around at each start, and after the rule it would let the port wake the PC again.
+     A script in `/usr/local`, `/opt` or a home folder can't be read yet at most starts, so the unit that starts it counts, when its command speaks of the wake or the sleep. A script with another name is not seen.
   4. The build stops when one of the base's lists changes, because a rule is then superfluous or meets another driver.
-- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) `hid-logitech-new` for the wheels: it has more effects, but it comes from outside the kernel, takes the G923 too, and is refused in Protected
-  Gaming Mode while Secure Boot is off (PG-01). (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs that write there undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
-- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)). It also answers the open part of [KI-26](known-issues.md).
+- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) A third rule, for older Logitech wheels.
+  It was part of this decision for one day. The base's lists name both drivers for these wheels, and we took that for "no driver". But the initramfs loads one of them, `hid-logitech-new`, at each start, because the list against it is in `/etc`, and an initramfs that is built for every PC has no list of `/etc`. The log of the development PC showed it on
+  2026-12-29 (E-1093). That driver knows all 28 numbers of the other one, so the rule never did anything, and it is gone. The build stops when the base changes one of the two files behind this. (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs that write there undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
+- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)).
 - **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
 
 ### D-553
@@ -10639,6 +10849,40 @@ does (2026-12-22)**
 - **Consequences:** two more compiled parts that follow the base ([D-501](#d-501)).
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
 
+### D-590
+
+**Files lists the drives that a person has, each with a plain name, and not the parts of the system (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the list beside Files had "/", the system's own partition under its label, the start partition of TGOS, and "931.5 GiB Internal Drive", and none of them said where a person's files are. A flash
+  drive made for starting a PC (Ventoy, GParted, an installer) was not in the list at all: udisks hides every start partition, and such a drive has nothing else.
+- **Decision:** a udev rule (`85-tgos-drives.rules`, `tgos-drive-names`) tells udisks which partitions belong to the system or to a start and gives each drive the name that is on its box: "2 TB SSD", "1 TB HDD", "32 GB USB". A
+  name that somebody gave a drive stays. A drive that can be taken out and holds nothing but a start partition is listed. In Files and in the windows for opening and saving, the drive that the system is on opens the home folder, and each
+  drive has a second line with its kind and its free space. That part is KDE's library `KIOFileWidgets`, built with a patch in the compile step of the look ([D-501](#d-501)).
+- **Consequences:** the library has to be the base's version. `run.sh` stops the build when it is not, or when a function is gone that the base's library gives to programs. Start, reserved and recovery partitions of Windows stay hidden in Files, and
+  programs for partitions show everything as before. The rule opens no drive and changes nothing on one.
+- **Rejected:** (1) To hide entries in each account's own list of places: a new drive would come with its old name, and an update of KDE writes the list anew. (2) To give drives a label: it would be a change on somebody's drive. (3) To replace KDE's
+  library Solid, which has a fault that keeps the name out of other lists ([KI-742](known-issues.md)): the whole desktop and the sign-in load it.
+- **Evidence:** E-1128, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drive_names.py`, `tests/test_look_build.py`.
+
+### D-591
+
+**A drive that can be taken out has an icon on the desktop for as long as it is plugged in (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the card of KDE that comes with a drive goes after a few seconds. After that, nothing in sight said that a drive is there or how to open it.
+- **Decision:** `tgos-drives watch`, a service of the signed-in person, puts a file for each such drive into the Desktop folder and takes it away with the drive. The icon opens the drive, takes files that are dropped on it, and has
+  "Eject" in its menu. A drive without anything that opens has an icon too, and a press on it says why. Showing an icon mounts nothing. The service ends a minute after the last such drive is gone, and udev starts it with the next one.
+  The drive that TGOS runs from has no icon and is not ejected.
+  - Each icon carries a mark, made from the PC and from the UUID of what is on the drive. A press on it means this drive only: `/dev/sdb` is the next one's name as soon as the first is gone.
+  - The icons stay when the person signs out or the service ends, because Plasma forgets the place of an icon as soon as its file is gone. What was taken out meanwhile goes at the next sign-in.
+  - Copies of an icon and renamed ones go with the drive. An icon that was thrown away stays away until the drive is plugged in again; a folder in `~/.local/state/tgos/drives` for each Desktop folder keeps count of that.
+- **Consequences:** the icons are in the Desktop folder in Files as well. Icons that a power loss left behind go at the next sign-in. Console mode has none. The name of a drive comes from whoever made it: it stands in the file as a name only, and the
+  program replaces a link in the file's place and never writes through it. Whoever switches the service off deletes the icons that are there by hand.
+- **Rejected:** (1) A widget on the desktop: it lies above the icons, and one more part of Plasma runs all the time. (2) A folder link to the place where the drive is mounted: every drive would have to be mounted when it comes, also one that nobody trusts.
+  (3) To take the icons away at each sign-out: they would lose their places, and a program that is killed leaves them anyway.
+- **Evidence:** E-1129, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
+
 ### D-595
 
 **A press on a notice opens what it is about, from a list of ours, and never changes anything (2026-12-29)**
@@ -10650,8 +10894,11 @@ does (2026-12-22)**
   of the base with the page of Settings, of About This PC or of TGOS Security that fits, and the hint `x-tgos-opens` with which TGOS's warnings name a place of that list. At the end comes the program that sent it, at the
   window that was used last. "USB Device Detected" asks what was plugged in. A press is no answer: a notice with buttons stays, and the three buttons that a press does use only open a page.
 - **Rejected:** (1) A command in the hint: any program could then start one with somebody's click. (2) To keep each helper running for as long as its notice is there. (3) To open every file that came: a download can be a program.
-- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base (`packaging/look/check.py`, `nowhere`).
-- **Evidence:** E-1133, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
+- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base, or when the base hides the page
+  (`packaging/look/check.py`, `nowhere`).
+- **Added the same day (E-1136):** what opens comes to the front, also when its window was open already. A warning that stays until somebody closes it, and that leads out of TGOS Security, leaves the screen with the press and stays in the
+  list: its words name the disk, and Disks doesn't. A press on a notice with a half typed reply only goes on with the reply.
+- **Evidence:** E-1133, E-1136, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
 
 ### D-596
 
@@ -10664,3 +10911,18 @@ does (2026-12-22)**
 - **Rejected:** (1) The same for every urgent notice: a failing disk and files that cannot be saved get worse with each minute. (2) To take the notice away and send it again later: it would be lost with its sender. (3) Only to change the window's kind:
   KWin 6.8.4 gives a window its place when it comes and not when its kind changes, so it leaves for 0.4 seconds and comes back.
 - **Evidence:** E-1134, [record](../evidence/notice-clicks/README.md#two-urgent-notices-and-a-game-e-1134), `tests/test_notice_clicks.py`.
+
+### D-597
+
+**A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Plasma shows "USB Device Detected" in the corner as soon as a device is there. About a second later, when the drive can be read, its item in the tray closes that notice and opens its panel. The look had a small card at
+  the bar in place of the panel, so that nobody loses the keyboard (D-516). The thing to press on still moved from one corner of the screen to another, and looked different there.
+- **Decision:** the item in the tray shows nothing by itself. It sends a notice with the name that Files has for the drive, in the place of the system's own, and remembers which drive each notice is about. A press on it opens that drive, on the
+  screen and in the list. A press on "USB Device Detected" opens the drive as soon as it is there, and Files after five seconds when none comes. The notice goes when the drive is pulled out. The panel opens after a press when
+  the drive needs a repair or can't be opened, because it says why. "Show popup when new device is plugged in" turns the notice off, as it did with the card.
+- **Rejected:** (1) To keep the system's notice and only make it open the drive: it doesn't say which drive it is, and an SD card or a disc has none. (2) An action of the notice, as programs offer one: Plasma takes it away when the notice
+  leaves the screen, and in the list a press would do nothing. (3) To open the drive by itself: somebody who plays loses the game's window.
+- **Consequences:** a stick with two partitions has two notices, one for each. While notices are held back, by a game or by Do Not Disturb, the drive is in the list and its sign in the bar.
+- **Evidence:** E-1135, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.

@@ -1,0 +1,10 @@
+rest pictures in 4 s: 240
+game on the other screen pictures in 4 s: 239
+plasmashell||layer=0|geo=2880,0,2880,1620|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-1
+plasmashell||layer=0|geo=0,0,2880,1620|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1552,2880,68|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+Game|Game|layer=5|geo=2880,0,2880,1620|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-1
+game on the screen of the bar pictures in 6 s: 0
+a small window over the game pictures in 4 s: 240
+the game again pictures in 6 s: 0
+the game is gone pictures in 4 s: 240

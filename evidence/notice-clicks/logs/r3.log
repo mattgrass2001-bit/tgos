@@ -1,0 +1,21 @@
+== critical
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.kinfocenter|USB Devices — Info Center|active=true|minimized=false|wants=false
+   cards : 
+== lasting
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.kinfocenter|USB Devices — Info Center|active=true|minimized=false|wants=false
+   cards : 
+== a page
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=true|minimized=false|wants=false
+   cards : 
+== ordinary
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.kinfocenter|USB Devices — Info Center|active=true|minimized=false|wants=false
+   cards : 
+   cards in the list: Couldnt save,Critical one
+== pressed in the list
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.kinfocenter|USB Devices — Info Center|active=true|minimized=false|wants=false
+   cards in the list again: Couldnt save,Critical one

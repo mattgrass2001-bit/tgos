@@ -191,7 +191,8 @@ ContainmentItem {
     Connections {
         target: Plasmoid
         function onActivated() { if (tray.open) { tray.close() } else { tray.show(null) } }                // the tray's own shortcut
-        function onAppletRemoved(applet) { if (tray.open && tray.current && (!tray.current.plasmoid || tray.current.plasmoid === applet)) { tray.close() } }
+        // its item can be gone already, and then only the empty sheet says that something was shown
+        function onAppletRemoved(applet) { if (tray.open && (tray.current ? !tray.current.plasmoid || tray.current.plasmoid === applet : board.sheet !== null)) { tray.close() } }
     }
 
     // a part of Plasma that somebody drags here from the list of widgets

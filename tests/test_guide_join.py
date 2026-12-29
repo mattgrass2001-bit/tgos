@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import os
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -19,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / ".github/scripts/guide-join.py"
 WORKFLOW = ROOT / ".github/workflows/guide-join.yml"
 GUIDE = "docs/install-and-recovery.md"
-NAME = "tgos-45.20261221-tgos.0.1.10-x86_64-installer.iso"
-SHA = "89598fa01c931c01095f297bf7795f9203d9399763c99586aa0402e781a40c5c"
+# The installer that the guide offers now, so that no release has to change this file. Its SHA-256 comes from release/, not from the guide.
+NAME, VERSION = re.search(r"tgos-[\d.]+-tgos\.([\d.]+)-x86_64-installer\.iso", (ROOT / GUIDE).read_text(encoding="utf-8")).group(0, 1)
+SHA = (ROOT / "release" / f"{NAME}.sha256").read_text(encoding="utf-8").split()[0]
 
 
 def load():
@@ -66,13 +68,13 @@ def in_step(old: str, new: str, count: int = 1):
 
 def test_the_real_step_is_consistent(capsys):
     assert gj.main(["check"]) == 0
-    assert f"consistent: {NAME}, 4 parts, release v0.1.10, lines for Windows, Linux, macOS" in capsys.readouterr().out
+    assert f"consistent: {NAME}, 4 parts, release v{VERSION}, lines for Windows, Linux, macOS" in capsys.readouterr().out
 
 
 def test_the_real_step_as_read():
     step, bad = gj.check(ROOT)
     assert bad == []
-    assert (step.repo, step.tag, step.version, step.sha) == ("mattgrass2001-bit/tgos", "v0.1.10", "0.1.10", SHA)
+    assert (step.repo, step.tag, step.version, step.sha) == ("mattgrass2001-bit/tgos", f"v{VERSION}", VERSION, SHA)
     assert step.parts == [f"{NAME}.part{i}" for i in (1, 2, 3, 4)]
     assert step.blocks["windows"][0].startswith("cmd /c copy /b ")
     assert step.blocks["linux"][1].endswith("| sha256sum -c")
@@ -92,7 +94,7 @@ BROKEN = {
     "prose names three parts": (in_step("Download the four parts", "Download the three parts"), '"three parts" but lists 4'),
     "windows must print False": (in_step("must print `True`", "must print `False`"), "must print `False`"),
     "no macOS bullet": (in_step("**On macOS:**", "**On a Mac:**"), 'has 0 bullets "**On macOS:**"'),
-    "release link of another version": (in_step("releases/tag/v0.1.10", "releases/tag/v0.1.9"), "links the release v0.1.9"),
+    "release link of another version": (in_step(f"releases/tag/v{VERSION}", "releases/tag/v0.0.1"), "links the release v0.0.1"),
     "three lines in a block": (
         in_step(f'| sha256sum -c\n     ```', f"| sha256sum -c\n     rm {P1}\n     ```"),
         "block for Linux has 3 lines",
@@ -156,7 +158,7 @@ def release(tmp_path: Path, monkeypatch, iso: bytes = ISO, parts: int = 4, diges
     gb = f"{len(ISO) / 1e9:.2f}"
     root = tree(
         tmp_path,
-        lambda t: t.replace(SHA, sha).replace(f"`{NAME}` (6.91 GB;", f"`{NAME}` ({gb} GB;"),
+        lambda t: re.sub(rf"(`{re.escape(NAME)}` \()[\d.]+(?= GB;)", rf"\g<1>{gb}", t.replace(SHA, sha)),
         sha_file=f"{sha}  {NAME}\n",
     )
     files = tmp_path / "served"
@@ -196,7 +198,7 @@ def test_linux_lines_as_the_guide_says(tmp_path, monkeypatch):
     root, seen = release(tmp_path, monkeypatch)
     ok, report = go("linux", root, tmp_path)
     assert ok, report
-    assert seen == [("mattgrass2001-bit/tgos", "v0.1.10")]
+    assert seen == [("mattgrass2001-bit/tgos", f"v{VERSION}")]
     assert f"as expected: bash" in report and f"last line '{NAME}: OK'" in report
     assert f"parts 1 and 2 swapped: last line '{NAME}: FAILED'" in report
     assert "(equal to GitHub's digest)" in report
@@ -239,7 +241,7 @@ def test_more_or_fewer_parts_than_the_step(tmp_path, monkeypatch):
 def test_sizes_in_the_prose_must_fit(tmp_path, monkeypatch):
     root, _ = release(tmp_path, monkeypatch)
     g = root / GUIDE
-    g.write_text(g.read_text().replace(f"({len(ISO) / 1e9:.2f} GB;", "(6.21 GB;").replace("needs about 14 GB", "needs about 0 GB"))
+    g.write_text(re.sub(r"needs about [\d.]+ GB", "needs about 0 GB", g.read_text().replace(f"({len(ISO) / 1e9:.2f} GB;", "(6.21 GB;")))
     ok, report = go("linux", root, tmp_path)
     assert not ok
     assert "the step says 6.21 GB" in report and "the step says 0 GB" in report

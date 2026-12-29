@@ -1,0 +1,20 @@
+   cards before .2: powerdevil lowbattery,Second
+   cards after .2: 
+== .2
+   framecase|Seed|active=false|minimized=false|wants=false
+   systemsettings|Power Management — System Settings|active=true|minimized=false|wants=false
+   cards before .4: powerdevil lowbattery,Second
+   cards after .4: Second
+== .4
+   framecase|Seed|active=false|minimized=false|wants=false
+   systemsettings|Power Management — System Settings|active=true|minimized=false|wants=false
+   cards before .45: powerdevil lowbattery,Second
+   cards after .45: Second
+== .45
+   framecase|Seed|active=false|minimized=false|wants=false
+   systemsettings|Power Management — System Settings|active=true|minimized=false|wants=false
+   cards after .9: 
+== two presses that are meant
+   framecase|Seed|active=false|minimized=false|wants=false
+   systemsettings|Power Management — System Settings|active=false|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=true|minimized=false|wants=false

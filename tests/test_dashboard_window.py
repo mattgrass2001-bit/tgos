@@ -1536,11 +1536,11 @@ def test_a_command_in_the_steps_of_a_report_is_marked(screen, home):
 
 def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app):
     assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
-    for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does
+    for there in ("https://aka.ms/myrecoverykey", app.simple.MBR2GPT, f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does
         assert app.marked(f"(at {there}).") == f'(at <a href="{there}">{there}</a>).'
     # a saved report can hold any address, also behind a sentence that TGOS knows
     for other in ("https://example.com/x", "https://aka.ms.example.com/x", "https://aka.ms/other", "https://aka.ms/myrecoverykey/../other", "https://aka.ms/myrecoverykey?x", f"{app.simple.GUIDE}/../../x",
-                  f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", app.upd.PROJECT, f"{app.upd.PROJECT}/issues/new?body=x", f"{app.upd.PROJECT}/issues/../../../evil"):
+                  f"{app.simple.MBR2GPT}/../x", f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", app.upd.PROJECT, f"{app.upd.PROJECT}/issues/new?body=x", f"{app.upd.PROJECT}/issues/../../../evil"):
         assert "<a" not in app.marked(f"see {other} now"), other
 
 

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import hashlib
 import itertools
 from pathlib import Path
 
@@ -425,6 +426,21 @@ def rsa_ca():
     return rsa.generate_private_key(65537, 2048)
 
 
+HASH_OIDS = {"md5": "2a864886f70d0205", "sha1": "2b0e03021a", "sha224": "608648016503040204", "sha256": "608648016503040201", "sha384": "608648016503040202"}
+
+
+def rsa_signature(key, data: bytes, hash_name: str) -> bytes:
+    """The signature of PKCS #1 v1.5, calculated here: Fedora's OpenSSL, which TGOS has too, refuses to sign with SHA-1 and an RSA key, and somebody else's need not."""
+    info = A._tlv(0x30, A._tlv(0x30, A._tlv(0x06, bytes.fromhex(HASH_OIDS[hash_name])) + b"\x05\0") + A._tlv(0x04, hashlib.new(hash_name, data, usedforsecurity=False).digest()))
+    numbers, size = key.private_numbers(), key.key_size // 8
+    return pow(int.from_bytes(b"\0\1" + b"\xff" * (size - 3 - len(info)) + b"\0" + info), numbers.d, numbers.public_numbers.n).to_bytes(size)
+
+
+@pytest.mark.parametrize("name", ["sha224", "sha256", "sha384"])
+def test_control_the_signature_calculated_here_is_the_librarys(rsa_ca, name):  # noqa: F811
+    assert rsa_signature(rsa_ca, b"x", name) == rsa_ca.sign(b"x", padding.PKCS1v15(), HASHES[name]())
+
+
 @pytest.mark.parametrize("kind", ["rsa", "ec"])
 def test_which_signatures_count_below_a_ca_does_not_depend_on_the_names_text_type(ek, rsa_ca, kind):  # noqa: F811
     """Whoever writes a certificate picks the text type. So a broken hash, or an algorithm that is not the key's, must not pass with one type and fail with
@@ -446,7 +462,7 @@ def test_which_signatures_count_below_a_ca_does_not_depend_on_the_names_text_typ
             parts = tbs_parts(ekcert.load_certificate(leaf(ek[0], named(("CA", text_type)), A.ca_key())).tbs_certificate_bytes)
             parts[2] = algorithm
             tbs = A._tlv(0x30, b"".join(parts))
-            signature = key.sign(tbs, padding.PKCS1v15(), hash_()) if kind == "rsa" else key.sign(tbs, ec.ECDSA(hash_()))
+            signature = rsa_signature(key, tbs, hash_name) if kind == "rsa" else key.sign(tbs, ec.ECDSA(hash_()))
             answers[text_type] = check(A._tlv(0x30, tbs + algorithm + A._tlv(0x03, b"\0" + signature)), ek, store, [ca]).ok
         assert len(set(answers.values())) == 1, (names_kind, hash_name, answers)
         passed |= {(names_kind, hash_name)} if answers[0x0C] else set()

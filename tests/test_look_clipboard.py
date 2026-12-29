@@ -105,7 +105,7 @@ def test_every_borrowed_text_can_be_looked_up():
 def test_a_changed_entry_is_looked_for_in_kdes_list_and_not_in_what_a_search_left():
     """After a search the entry falls out of the list as soon as it has its new text. Its name was gone then, and Ctrl+V gave the text that was copied before."""
     board, change = (next(f for f in QMLS if f.name == name).read_text() for name in ("Board.qml", "Change.qml"))
-    assert "entry.display =" not in change and "saved(old, text)" in change
+    assert "entry.display =" not in change and "saved(name, text)" in change
     body = board.split("function exchange(")[1].split("\n    }\n")[0]
     assert "history.sourceModel" in body and "found" not in body and body.index("twin !== undefined") < body.index("all.setData("), "KDE refuses a text that it has already"
 

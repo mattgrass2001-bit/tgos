@@ -1,4 +1,4 @@
-// The lines of what is plugged in, for the panel and for the card. KDE takes a stick out of its list as soon as it has no power anymore, which is the very moment to say
+// The lines of what is plugged in. KDE takes a stick out of its list as soon as it has no power anymore, which is the very moment to say
 // that it can be unplugged: its line stays here for a few seconds more, at the same place, and then closes.
 import QtQuick
 import org.kde.kirigami as Kirigami
@@ -6,11 +6,8 @@ import org.kde.kirigami as Kirigami
 Column {
     id: rows
     required property var devices
-    property var only: null              // the ones to show, else all of them
     property bool shown: true
-    readonly property bool empty: parting.length === 0 && (only ? !slots.some(s => s?.wanted) : all.count === 0)
-    readonly property bool busy: slots.some(s => s?.wanted && s.busy)
-    signal opened
+    readonly property bool empty: parting.length === 0 && all.count === 0
     signal ended(bool well)
 
     spacing: 2
@@ -64,7 +61,7 @@ Column {
             Qt.callLater(rows.count);
         }
         onItemRemoved: (index, item) => {
-            const said = item.wanted && item.drive.safe && Date.now() - item.drive.since < 4000;       // KDE keeps some lines by itself: those were read already
+            const said = item.drive.safe && Date.now() - item.drive.since < 4000;       // KDE keeps some lines by itself: those were read already
             if (said || rows.parting.length > 0) {
                 rows.parting = [...rows.parting.filter(p => p.at <= index), ...(said ? [{ at: index, device: item.last }] : []), ...rows.parting.filter(p => p.at > index).map(p => ({ at: p.at - 1, device: p.device }))];
             }
@@ -82,23 +79,18 @@ Column {
             required property int index
             required property var model
             readonly property alias drive: drive
-            readonly property bool busy: drive.busy
-            readonly property bool wanted: !rows.only || rows.only.includes(model.deviceUdi)
             // read before the row is gone
-            readonly property var last: ({ deviceDescription: model.deviceDescription, deviceIcon: model.deviceIcon, deviceMessage: model.deviceMessage, deviceState: model.deviceState,
+            readonly property var last: ({ deviceDescription: drive.called, deviceIcon: model.deviceIcon, deviceMessage: model.deviceMessage, deviceState: model.deviceState,
                                            deviceIsBusy: false, deviceMounted: false, deviceOperationResult: 0, deviceSize: 0, deviceFreeSpace: 0 })
             width: rows.width
-            visible: wanted || before.visible
             Goodbye { id: before; at: slot.index }
             Drive {
                 id: drive
                 width: slot.width
-                visible: slot.wanted
                 device: slot.model
                 shown: rows.shown
-                onOpened: rows.opened()
                 onMountedChanged: if (mounted) { rows.used(drive) }
-                onEnded: well => { if (slot.wanted) { rows.ended(well) } }
+                onEnded: well => rows.ended(well)
             }
             NumberAnimation on opacity { from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
         }
