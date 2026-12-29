@@ -12346,10 +12346,10 @@ GROWS = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /
 
 
 # The hardware that the settings of D-550 and D-552 look for, as far as a VM can have it. From each start on, before anybody can sign in, and with the PC's own udev and kernel:
-# - an NVMe disk behind a port of its own, on a PC that says it has a Gigabyte B550 board;
+# - an NVMe disk behind a port of its own, and a Gigabyte B550 board in the firmware's own list (BOARD; the maker of the PC is still QEMU there);
 # - the same disk a second time with the numbers of a Wi-Fi card by Broadcom, and a USB mouse with those of an adapter with MT7612U: only files over the kernel's, so udev loads a driver, and the driver finds no such card;
 # - a Radeon RX 9070 XT in the list of PCI devices, for programs that read the list.
-# The real list and the real names come back with `sudo systemctl stop lab-hardware.service`.
+# The real list comes back with `sudo systemctl stop lab-hardware.service`.
 HARDWARE = """[Unit]
 After=local-fs.target systemd-udev-trigger.service
 Before=systemd-user-sessions.service
@@ -12357,7 +12357,7 @@ Before=systemd-user-sessions.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/bash /var/lib/lab-hardware.sh
-ExecStop=/bin/umount /sys/bus/pci/devices /sys/devices/virtual/dmi/id/board_vendor /sys/devices/virtual/dmi/id/board_name
+ExecStop=/bin/umount /sys/bus/pci/devices
 [Install]
 WantedBy=multi-user.target
 """
@@ -12365,7 +12365,7 @@ HARDWARE_SCRIPT = r"""udevadm settle -t 60; mkdir -p /run/lab-pci/0000:99:00.0 /
 for d in /sys/bus/pci/devices/*; do ln -s "$(readlink -f "$d")" /run/lab-pci/; done
 for x in vendor:0x1002 device:0x7550 class:0x030000; do echo "${x#*:}" >"/run/lab-pci/0000:99:00.0/${x%%:*}"; done
 over() { echo "$2" >"/run/lab-files/$3"; mount --bind "/run/lab-files/$3" "$1"; }      # FILE TEXT NAME: FILE says TEXT from now on
-over /sys/devices/virtual/dmi/id/board_vendor 'Gigabyte Technology Co., Ltd.' maker; over /sys/devices/virtual/dmi/id/board_name 'B550 AORUS ELITE V2' board
+echo "the board: $(cat /sys/class/dmi/id/board_vendor /sys/class/dmi/id/board_name | xargs)"
 disk=$(readlink -f /sys/class/nvme/nvme0/device); port=${disk%/*}
 [ -e "$port/power/wakeup" ] || { echo "the port of this VM has no such switch: a file in its place"; mkdir /run/lab-power; echo enabled >/run/lab-power/wakeup; mount --bind /run/lab-power "$port/power"; }
 echo enabled >"$port/power/wakeup"; was=$(cat "$port/power/wakeup")
@@ -12376,6 +12376,8 @@ over "$mouse/idVendor" 0e8d idVendor; over "$mouse/idProduct" 7612 idProduct; ud
 sleep 1; cd /sys/module; { ls -d brcmfmac mt76x2u; ls -d hid_logitech_new; } 2>/dev/null | xargs >/run/lab-drivers; ls -d wl xone_dongle hid_logitech 2>/dev/null | xargs echo "also loaded:"
 mount --bind /run/lab-pci /sys/bus/pci/devices
 """
+# The mainboard, as an entry of type 2 of the firmware's list (SMBIOS), for QEMU's -smbios file=. QEMU's own list has none, so /sys/class/dmi/id has no board_vendor and no board_name there.
+BOARD = bytes((2, 15, 0, 2, 1, 2, 0, 0, 0, 1, 0, 0, 3, 10, 0)) + b"Gigabyte Technology Co., Ltd.\0B550 AORUS ELITE V2\0\0"
 # Types the person's password where sudo asks for it, and says what the terminal showed. sudo takes the stars away again at the end: "backspace, blank, backspace" for each.
 TYPES_FOR_SUDO = r"""import os, pty, re, time
 child, terminal = pty.fork()
@@ -12424,7 +12426,8 @@ def the_settings_that_are_on_by_default(v: Edge):
     disk = v.dir / "lab-nvme.raw"
     with disk.open("wb") as f:
         f.truncate(64 << 20)
-    v.start(f"-device pcie-root-port,id=lab-port,bus=pcie.0,chassis=77 -blockdev driver=raw,node-name=labnvme,file.driver=file,file.filename={disk} -device nvme,serial=lab,drive=labnvme,bus=lab-port "
+    (board := v.dir / "lab-board.bin").write_bytes(BOARD)
+    v.start(f"-smbios file={board} -device pcie-root-port,id=lab-port,bus=pcie.0,chassis=77 -blockdev driver=raw,node-name=labnvme,file.driver=file,file.filename={disk} -device nvme,serial=lab,drive=labnvme,bus=lab-port "
             "-device qemu-xhci,id=labusb -device usb-mouse,bus=labusb.0,port=1")
     as_it_is("the older version", "", "nothing", "", "enabled")
 
