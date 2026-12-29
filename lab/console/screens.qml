@@ -1357,6 +1357,7 @@ QtObject {
                 const is_ = on(line), under = parts(m.top, p => typeof p.contentWidth === "number" && p.text).filter(t => { const b = t.mapToItem(m.top.parent, 0, 0, t.contentWidth, t.contentHeight); return b.y + b.height > is_.y && b.y < is_.y + is_.height && b.x + b.width > is_.x });
                 is(what + ": where", [Math.round(is_.x + is_.width), Math.round(is_.y + is_.height / 2)], [1824, 998]);
                 is(what + ": under it", under.map(t => t.text), []);
+                is(what + ": what can be scrolled ends above it", parts(m.top, p => p.clip === true && p.children.length).filter(p => { const b = on(p); return b.width > 300 && b.y + b.height > is_.y }).map(String), []);
             };
             yield* seen("home", ["yes", "more", "start"]);
             press("Y"); yield* seen("the page of a game", ["yes", "no"]);

@@ -59,7 +59,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Main.qml", "if (lost) { visiting = clear = false; under = null }", "", "as soon as the game has closed"),
     ("Scene.qml", "readonly property int foot: 386", 'readonly property int foot: place === "game" ? 340 : 386', "stay where they are"),
     ("Backdrop.qml", '!on && back.image !== "" && ', "!on && ", "without a picture"),
-    ("Main.qml", "window.clear && !window.over && !window.laid ? [] : window.top.hints", "false ? [] : window.top.hints", "stands at one place"),
+    ("Main.qml", "window.behind || window.clear && !window.over && !window.laid ? [] : window.top.hints", "false ? [] : window.top.hints", "stands at one place"),
     ("Library.qml", "topMargin: 152; bottomMargin: 128 }", "topMargin: 152 }", "stands at one place")],
     ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
          "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off", "Alt+F4 leaves nothing behind", "nobody waits for the desktop", "nobody takes the notices",
