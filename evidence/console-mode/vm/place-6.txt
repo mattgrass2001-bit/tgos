@@ -1,0 +1,42 @@
+# the-console-mode-in-the-desktops-place, 2026-12-29, console mode's files of commit 6f2cd077 on the developer build before it, run 52583015937 (E-1166)
+
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=c8d69f5fb3b7d52262e114a314d61cde4120d62983aaaf7ad06a74c0b01e9450)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: time 1: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 1: the desktop takes the notices of Flatpaks again: 'plasmashell'
++++ ok: time 1: the desktop is there, the console mode has ended, and the program is still open: 0 s after the first 8
++++ ok: time 2: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 2: the desktop takes the notices of Flatpaks again: 'plasmashell'
++++ ok: time 2: the desktop is there, the console mode has ended, and the program is still open: 0 s after the first 8
++++ ok: time 3: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 3: the desktop takes the notices of Flatpaks again: 'plasmashell'
++++ ok: time 3: the desktop is there, the console mode has ended, and the program is still open: 0 s after the first 8
++++ ok: the game is in front, before the console mode crashes
++++ ok: the console mode is open, before it crashes
++++ ok: the console mode crashes, and is open again by itself: 6685 before, 7100 now
++++ ok: no desktop has started in between: 4 starts before, 4 now
++++ ok: the game is still in front, and not the console mode
++++ ok: the menu knows the game: ['org.tgos.Console', 'TGOS', 'Menu', 'Hades', 'Keep playing', 'Home', 'Quit game', 'Volume', 'Play sound on', 'What’s open, 3', 'Settings', 'Desktop', 'Power']
++++ ok: and B leads back into the game
++++ ok: the console mode crashes once more, and the desktop is there by itself
++++ ok: with the program that was open
++++ ok: the console mode is open, before it hangs
++++ ok: the console mode hangs, and is open again by itself: 7830 before, 8104 now
++++ ok: no desktop has started in between: 5 starts before, 5 now
++++ ok: the console mode hangs once more, and the desktop is there by itself
++++ ok: a desktop that can't start: the console mode stays, and says so: 'Stay here'
++++ ok: Try again: the desktop is there
++++ ok: the lock comes over the console mode and takes the password: the page stands
++++ ok: after signing in the PC starts in console mode, and no desktop starts behind it: no plasmashell
++++ ok: the console mode is open, before it crashes after signing in
++++ ok: the console mode crashes after signing in, and is open again by itself: 2437 before, 3295 now
++++ ok: no desktop has started in between: 0 starts before, 0 now
++++ ok: the console mode crashes after signing in once more, and the desktop is there by itself
++++ ok: the next sign-in leads to the desktop
++++ ok: and from there to the desktop: 0 s after the first 8
++++ ok: the console mode's log has no error:
++++ ok: nothing else has crashed
+RESULT: PASS (38 checks passed, 0 failed)
+1 of 1 cases passed
