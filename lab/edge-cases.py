@@ -8484,12 +8484,15 @@ def a_first_look_at_a_build(v: Edge):
     v.out("systemctl --user stop lab-updater; systemd-run --user -q --collect --unit=lab-console tgos-console")
     wait(15)
     v.picture("first-6-console-mode")
-    v.r.check(v.answer("systemctl --user is-active lab-console") == "active", "the console mode is open")
+    v.r.check(v.answer(ITS_UNIT) == "active" and not v.answer(THE_DESKTOP), "the console mode is open, in place of the desktop")
     keys(v, 0.1, "alt", "f4")
-    wait(8)
+    wait(3)
+    v.picture("first-7-question")
+    keys(v, 0.1, "right")
+    keys(v, 0.1, "ret")
+    wait(12)
     v.picture("first-7-back")
-    v.r.check(v.answer("systemctl --user is-active lab-console") != "active", "and Alt+F4 leaves it")
-    v.out("systemctl --user stop lab-console")
+    v.r.check(v.answer(ITS_UNIT) != "active" and len(before := v.answer(THE_DESKTOP).split()) == 1, f"Alt+F4 leads out of it, and the desktop is back: {before}")
     opened = 0
     for n in range(3):
         page = locked(v)
@@ -12686,10 +12689,12 @@ sleep 3
 iw dev; tail -n 8 /run/router.log
 for x in router router-addresses; do kill -0 "$(cat /run/$x.pid)" && echo active; done
 """
-THE_CONSOLE = "pgrep -f '[/]tgos-console$' | head -1"
+THE_CONSOLE = "pgrep -f '[/]tgos-console --in-its-place$' | head -1"
+ITS_UNIT = "systemctl --user is-active tgos-console-mode || true"
+THE_DESKTOP = "pgrep -u $USER -x plasmashell || true"
 THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
 # What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
-WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service)"
+WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service -u tgos-console-mode.service)"
                 " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated' | sort | uniq -c | sort -rn | head -30")
 
 
@@ -12713,7 +12718,7 @@ class Couch:
         wait(3)
 
     def press(self, words: str, after: float = 1.5) -> None:
-        """A B X Y center, l r u d, or seconds to wait, one after the other."""
+        """A B X Y center, hold (the center button, for longer), l r u d, or seconds to wait, one after the other."""
         self.v.answer(f"echo '{words}' | sudo tee -a /run/lab-controller >/dev/null")
         time.sleep(0.35 * len(words.split()))
         wait(after)
@@ -12822,6 +12827,7 @@ def the_console_mode_with_a_controller(v: Edge):
     v.picture("console-02-home")
     me = v.answer(THE_CONSOLE)
     v.r.check(bool(me), "the start menu opens the console mode")
+    v.r.check(not (left := v.answer(THE_DESKTOP)), f"the desktop has ended, and the console mode is there in its place: {left or 'no plasmashell'}")
     seen, wanted = couch.sees(), [name for _, name in THE_GAMES]
     v.r.check(any([x[1] for x in seen if x[0] == kind and x[1] in wanted] == wanted for kind in {x[0] for x in seen}), f"the home screen has the games of this PC, the last one played first: {seen}")      # the name of the chosen one is there twice, also as the title
     v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
@@ -12864,6 +12870,15 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(the_games_life(v)[1] and v.answer("wc -l < ~/lab-console/asked") == "1", "while the game is in front, the console mode does nothing with the buttons")
     v.answer("systemd-run --user -q --collect --unit=app-lab-files dolphin")
     wait(10)
+    couch.press("hold", 3)
+    v.picture("console-07-what-is-open")
+    v.r.check(couch.at() == "Hades" and "Dolphin" in couch.names(), f"holding the center button shows what is open, on the window from before: {couch.at()!r} of {couch.names()[-6:]}")
+    couch.press("A", 3)
+    v.r.check(the_games_life(v)[1], "A leads back to the game")
+    couch.press("hold", 3)
+    v.r.check(couch.at() == "Dolphin", f"and the same again to the other program: {couch.at()!r}")
+    couch.press("A", 3)
+    v.r.check(not the_games_life(v)[1], "it is in front of the game")
     couch.press("center", 3)
     v.picture("console-07-menu-over-another-program")
     couch.press("X", 2)
@@ -12871,8 +12886,13 @@ def the_console_mode_with_a_controller(v: Edge):
     couch.choose("Quit game", "r", 5)
     v.r.check(not v.answer(THE_LAB_GAME), "the game was asked to close, and it did")
     v.r.check(v.answer("systemctl --user is-active app-lab-files || true") == "active", "a program of the desktop that was opened meanwhile stays open")
-    v.answer("systemctl --user stop app-lab-files")
-    wait(3)
+    couch.press("hold", 3)
+    if couch.to("Dolphin", "l"):
+        couch.press("X", 4)
+    v.picture("console-07-closed-from-there")
+    v.r.check(v.answer("systemctl --user is-active app-lab-files || true") != "active", "X closes it there")
+    v.answer("systemctl --user stop app-lab-files || true")
+    couch.press("B", 2)
     couch.press("center", 2)
     couch.press("center", 2)
     v.r.check(couch.at() == "Hades", f"the home screen is back on the game: {couch.at()!r}")
@@ -12948,12 +12968,12 @@ def the_console_mode_with_a_controller(v: Edge):
     couch.choose("Desktop", "r", 5)
     v.picture("console-22-desktop")
     v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", "the way to the desktop ends the console mode and its other half")
+    v.r.check(bool(v.answer(THE_DESKTOP)), "and the desktop is there again")
 
     v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
     v.off()
     at_the_tv(v, hardware, 3840, 2160)
-    desktops_of(v, "tgos")
-    wait(25)
+    a_console_after_signing_in(v)
     v.picture("console-23-after-signing-in")
     v.r.check(bool(v.answer(THE_CONSOLE)) and couch.at() == "Hades", f"after signing in the console mode is there, on a screen of 3840x2160: {couch.at()!r}")
     the_ways_to_turn_it_off(v, couch, hardware)
@@ -13004,6 +13024,96 @@ def nothing_is_said(v: Edge) -> None:
     v.r.check(not re.search(r"(?i)error|traceback|undefined|cannot|unable|invalid|binding loop|not a type", said), "the console mode's log has no error" + (f":\n{said}" if said else ""))
 
 
+def a_console_after_signing_in(v: Edge) -> None:
+    v.answer(f"for i in $(seq 180); do [ -n \"$({THE_CONSOLE})\" ] && break; sleep 1; done", 240)
+    wait(25)
+    there = v.answer(THE_DESKTOP)
+    v.r.check(bool(v.answer(THE_CONSOLE)) and not there, f"after signing in the PC starts in console mode, and no desktop starts behind it: {there or 'no plasmashell'}")
+
+
+@case("12.10 D-459", 30)
+def the_console_mode_in_the_desktops_place(v: Edge):
+    """The ways between the desktop and the console mode, each with a picture of what comes: there and back three times, a crash, a hang and a desktop that can't start, with a program open all the time; the lock, which has to
+    take the password without a desktop; signing in straight into it; and the sign-in after a crash, which leads to the desktop once. One of the two has to be there each time."""
+    couch, hardware = signed_in_with_games(v)
+    v.picture("place-01-desktop")
+    v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small")
+    editor = "systemctl --user is-active app-lab-editor || true"
+    for n in (1, 2, 3):
+        v.answer("systemd-run --user -q --wait --collect tgos-console")
+        wait(12)
+        v.picture(f"place-02-into-it-{n}")
+        v.r.check(bool(v.answer(THE_CONSOLE)) and not v.answer(THE_DESKTOP) and v.answer(editor) == "active", f"time {n}: the console mode is there, the desktop has ended, and the program is still open")
+        to_the_desktop(v, couch)
+        v.picture(f"place-03-and-back-{n}")
+        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1 and v.answer(editor) == "active", f"time {n}: the desktop is there, the console mode has ended, and the program is still open")
+    the_console_mode_falls(v, couch)
+
+    v.answer("systemd-run --user -q --wait --collect tgos-console")
+    wait(12)
+    page = locked(v)
+    wait(3)
+    v.picture("place-05-locked")
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and unlocks(v) and bool(v.answer(THE_CONSOLE)), f"the lock comes over the console mode and takes the password: {page}")
+    v.answer("busctl --user call org.tgos.ConsoleService /org/tgos/ConsoleService org.tgos.Console1 Ask ss start '{\"on\": true}'")
+    v.off()
+    at_the_tv(v, hardware, 1920, 1080)
+    a_console_after_signing_in(v)
+    v.picture("place-06-after-signing-in")
+    v.answer(f"kill -KILL {v.answer(THE_CONSOLE) or 0}")
+    wait(12)
+    v.picture("place-07-it-crashes-after-signing-in")
+    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, "it crashes then, and the desktop is there by itself")
+    v.off()
+    at_the_tv(v, hardware, 1920, 1080)
+    v.r.check(len(desktops_of(v, "tgos")) == 1 and not v.answer(THE_CONSOLE), "the next sign-in leads to the desktop")
+    v.picture("place-08-the-sign-in-after-a-crash")
+    v.off()
+    at_the_tv(v, hardware, 1920, 1080)
+    a_console_after_signing_in(v)
+    couch.plug_in()
+    to_the_desktop(v, couch)
+    v.picture("place-09-and-to-the-desktop")
+    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, "and from there to the desktop")
+    nothing_is_said(v)
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
+    v.r.check(not fell, "nothing else has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+def to_the_desktop(v: Edge, couch: Couch) -> None:
+    couch.press("center", 2)
+    if couch.choose("Desktop", "r", 2):
+        couch.choose("Desktop", "r", 8)
+
+
+def the_console_mode_falls(v: Edge, couch: Couch) -> None:
+    """It crashes, and then it hangs, with a program open: each time the desktop comes back by itself, and the program is still there. Then a desktop that can't start: the console mode stays and says so."""
+    v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small")
+    for what, how, seconds in (("crashes", "KILL", 10), ("hangs", "STOP", 35)):
+        v.answer("systemd-run --user -q --wait --collect tgos-console")
+        wait(12)
+        me = v.answer(THE_CONSOLE)
+        v.r.check(bool(me) and not v.answer(THE_DESKTOP), f"the console mode is open, before it {what}")
+        v.answer(f"kill -{how} {me or 0}")
+        wait(seconds)
+        v.picture(f"place-04-after-it-{what}")
+        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, f"the console mode {what}, and the desktop is there by itself")
+        v.r.check(v.answer("systemctl --user is-active app-lab-editor || true") == "active", "with the program that was open")
+    v.answer("systemd-run --user -q --wait --collect tgos-console")
+    wait(12)
+    v.answer("mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/false\\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/lab.conf; systemctl --user daemon-reload")
+    to_the_desktop(v, couch)
+    wait(12)
+    v.picture("place-04-no-desktop")
+    v.r.check(couch.at() == "Stay here" and bool(v.answer(THE_CONSOLE)), f"a desktop that can't start: the console mode stays, and says so: {couch.at()!r}")
+    v.answer("rm -r ~/.config/systemd/user/plasma-plasmashell.service.d; systemctl --user daemon-reload")
+    couch.choose("Try again", "r", 12)
+    v.r.check(not v.answer(THE_CONSOLE) and bool(v.answer(THE_DESKTOP)), "Try again: the desktop is there")
+    v.answer("systemctl --user stop app-lab-editor")
+
+
 def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
     """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV.
     Before that with an X11 window open, as Steam and most games have: KWin asks none of those to close, so nothing may hold the PC up."""
@@ -13018,8 +13128,7 @@ def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
         v.r.check(v.ssh("pgrep -u $USER -x kwin_wayland", 20)[0] != 0, "Restart with a game in an X11 window: the session has ended at once")
         v.another_start(old)
         log_in(v)
-        desktops_of(v, "tgos")
-        wait(25)
+        a_console_after_signing_in(v)
         couch.plug_in()
     old = v.answer(BOOT_ID)
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small stubborn")
@@ -13102,9 +13211,9 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
     wait(4)
     couch.to("Console mode", "d")
     couch.press("r", 2)
-    couch.choose("Open console mode after signing in", "u", 3)
+    couch.choose("Start in console mode after signing in", "u", 3)
     v.picture("console-16-after-signing-in")
-    v.r.check(any(x[1].startswith("Open console mode") and x[3] for x in couch.sees()), "the switch is on")
+    v.r.check(any(x[1].startswith("Start in console mode") and x[3] for x in couch.sees()), "the switch is on")
     couch.press("B B", 2)
 
 

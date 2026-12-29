@@ -13,7 +13,7 @@ Main {
     property int n: 0
     property var log: []
     property var seen: ({})
-    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1, notice: 1, sure: 1, leaving: 1 })
+    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1, notice: 1, sure: 1, leaving: 1, switch: 1 })
 
     function rnd(k: int): int { seed = (seed * 48271) % 2147483647; return seed % k }
     function bad(what: string): void { console.warn("BAD", n, what, "page", page, "over", over || "-", "running", running?.id ?? "-", "last", log.slice(-14).join(" ")) }
@@ -23,15 +23,15 @@ Main {
         if (!["home", "library", "game", "starting", "settings"].includes(page)) { bad("no such page") }
         if (over && !questions[over]) { bad("no such question") }
         if ((over === "change" || over === "quit") && !running) { bad("a question without a game") }
-        if (visiting && over !== "menu" && over !== "change" && over !== "quit" && over !== "power" && over !== "sure") { bad("visiting without a menu") }
-        if (visiting && !running) { bad("visiting nobody") }
+        if (visiting && over !== "menu" && over !== "switch" && over !== "change" && over !== "quit" && over !== "power" && over !== "sure") { bad("visiting without a menu") }
+        if (visiting && !running && over !== "switch" && over !== "sure") { bad("visiting nobody") }
         if (over === "notice" && !noticesItem?.waiting.length) { bad("a notice without words") }
         if (typeof top?.move !== "function" || typeof top?.act !== "function" || typeof top?.refuse !== "function") { bad("nothing answers the controller") }
         if (top?.index !== undefined && Array.isArray(top?.row) && top.index >= Math.max(1, top.row.length)) { bad("on " + top.index + " of " + top.row.length) }
     }
     function shake(): void {             // a stand-in for KDE's list of windows: games open late, never, twice, and close by themselves
         const w = windowsItem, news = noticesItem;
-        if (over === "menu" && !rnd(4)) { choose(["power", "quit", "library", "settings", "desktop"][rnd(5)]); return }      // the far rows of the menu, more often than the way there leads to them
+        if (over === "menu" && !rnd(4)) { choose(["power", "quit", "library", "settings", "desktop", "switch"][rnd(6)]); return }      // the far rows of the menu, more often than the way there leads to them
         if (news && !over && page !== "starting" && !rnd(9)) { news.waiting = news.waiting.concat({ id: -1, urgent: false, title: "Something was found", text: "It is not bad." }); over = "notice"; return }
         if (!w || w.standIn !== true || rnd(3)) { return }
         w.playing = !w.playing;
@@ -41,10 +41,10 @@ Main {
         onTriggered: { for (let i = 0; i < 3; i++) {
             if (m.left_-- <= 0) { running = false; end.start(); return }
             m.n++;
-            const k = m.rnd(25), what = k < 4 ? "l" : k < 8 ? "r" : k < 10 ? "u" : k < 13 ? "d" : k < 16 ? "+" : k < 19 ? "-" : k === 19 ? "B" : k === 20 ? "Y" : k === 21 ? "X" : k === 22 ? "C" : k === 23 ? "S" : "w";
+            const k = m.rnd(26), what = k < 4 ? "l" : k < 8 ? "r" : k < 10 ? "u" : k < 13 ? "d" : k < 16 ? "+" : k < 19 ? "-" : k === 19 ? "B" : k === 20 ? "Y" : k === 21 ? "X" : k === 22 ? "C" : k === 23 ? "S" : k === 24 ? "H" : "w";
             m.log.push(what);
             if (m.log.length > 40) { m.log.shift() }
-            const act = { l: () => m.go(-1, 0), r: () => m.go(1, 0), u: () => m.go(0, -1), d: () => m.go(0, 1), "+": () => m.press(true), "-": () => m.press(false), B: m.back, Y: m.more, C: m.center, X: m.cross, S: m.begin, w: m.shake }[what];
+            const act = { l: () => m.go(-1, 0), r: () => m.go(1, 0), u: () => m.go(0, -1), d: () => m.go(0, 1), "+": () => m.press(true), "-": () => m.press(false), B: m.back, Y: m.more, C: m.center, H: m.tasks, X: m.cross, S: m.begin, w: m.shake }[what];
             act();
             m.check();
             if (m.n % 2000 === 0) { console.warn("at", m.n) }

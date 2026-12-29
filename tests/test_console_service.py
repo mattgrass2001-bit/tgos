@@ -93,7 +93,11 @@ def test_console_mode_after_signing_in_is_for_kdes_desktop_only(tmp_path):
     file = tmp_path / "autostart/org.tgos.Console.desktop"
     F.start({"on": True}, file)
     assert dict(line.split("=", 1) for line in file.read_text().splitlines()[1:]) == {
-        "Type": "Application", "Name": "Console mode", "Exec": "tgos-console", "TryExec": "tgos-console", "Icon": "org.tgos.Console", "OnlyShowIn": "KDE;"}
+        "Type": "Application", "Name": "Console mode", "Exec": "tgos-console", "TryExec": "tgos-console", "Icon": "org.tgos.Console", "OnlyShowIn": "KDE;", "X-systemd-skip": "true"}
+    file.write_text(file.read_text().replace("X-systemd-skip=true\n", ""))       # from a version that opened on top of the desktop
+    assert F.start({}, file) == {"on": True} and "X-systemd-skip=true" in file.read_text()
+    file.write_text("[Desktop Entry]\nHidden=true\n")                            # switched off in KDE's settings
+    assert F.start({}, file) == {"on": False} and file.read_text() == "[Desktop Entry]\nHidden=true\n"
 
 
 # --- the service --------------------------------------------------------------------------------------------------------------------------------------------------------

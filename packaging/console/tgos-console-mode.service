@@ -1,0 +1,24 @@
+# Console mode in the desktop's place (tgos.console.shell). `tgos-console` starts it, from the start menu or after signing in.
+[Unit]
+Description=TGOS console mode
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service plasma-ksmserver.service
+StartLimitIntervalSec=0
+# The last resort, which needs nothing of ours: `after` below has done it by then
+OnFailure=plasma-plasmashell.service
+OnFailureJobMode=fail
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/tgos-console --in-its-place
+# However it ends: the desktop comes back, unless the session ends too
+ExecStopPost=-/usr/bin/rm -f %t/tgos-console-first
+ExecStopPost=@LIBEXECDIR@/tgos/tgos-console-shell after
+SuccessExitStatus=3
+Restart=no
+Slice=session.slice
+# It hangs: end it, without a copy of its memory on the disk
+WatchdogSec=20
+WatchdogSignal=SIGKILL
+TimeoutStartSec=30
+TimeoutStopSec=120

@@ -1,11 +1,13 @@
 // The screens of console mode on a PC that is made up (pc/): somebody presses buttons, windows open and close, and each case says what has to come of it. screens.py runs it.
 import QtQuick
 import tgos.pc
+import org.kde.plasma.private.volume as PulseAudio
 
 QtObject {
     id: all
     readonly property string mine: "org.tgos.Console"
-    readonly property var wanted: Qt.application.arguments.slice(1)
+    readonly property var wanted: Qt.application.arguments.slice(1).filter(word => !word.startsWith("seed="))
+    readonly property int seed: +(Qt.application.arguments.find(word => word.startsWith("seed="))?.slice(5) ?? 1)
     property var m: null                 // Main.qml, a new one for each case
     property int n: -1
     property var names: Object.keys(cases).filter(name => !wanted.length || wanted.some(w => name.includes(w)))
@@ -23,7 +25,7 @@ QtObject {
             const way = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[k];
             if (way) { Pc.tell("org.tgos.Pad1", "Go", ...way) }
             else if (k === "A") { Pc.tell("org.tgos.Pad1", "Press", true); Pc.tell("org.tgos.Pad1", "Press", false) }
-            else { Pc.tell("org.tgos.Pad1", "Key", { B: "back", X: "x", Y: "more", S: "start", C: "center" }[k]) }
+            else { Pc.tell("org.tgos.Pad1", "Key", { B: "back", X: "x", Y: "more", S: "start", C: "center", H: "switch" }[k]) }
         }
     }
     property bool fills: false           // the next window that opens fills the screen
@@ -38,18 +40,19 @@ QtObject {
     property Connections raised: Connections { target: Pc; function onRaised(name: string): void { all.inFront(name) } }
     property Connections came: Connections { target: all.m; function onActiveChanged(): void { if (all.m.active) { Pc.windows.front(all.mine) } } }
     // Time goes by at once: everything that waits for a time that is over by then goes off, in its turn
-    function timers(from: var, found: var): var {
+    function timers(): var { return within(m, t => typeof t.interval === "number" && typeof t.triggered === "function", []) }
+    function within(from: var, test: var, found: var): var {
         if (!from) { return found }
-        if (typeof from.interval === "number" && typeof from.triggered === "function") { found.push(from) }
+        if (test(from)) { found.push(from) }
         const inside = from.data;
-        for (let i = 0; i < (inside?.length ?? 0); i++) { timers(inside[i], found) }
+        for (let i = 0; i < (inside?.length ?? 0); i++) { within(inside[i], test, found) }
         return found;
     }
     function pass(seconds: real): void {
         const at = new Map(), end = seconds * 1000;
         let now = 0;
         for (let i = 0; i < 1000; i++) {
-            const here = timers(m, []).filter(t => t.running);
+            const here = timers().filter(t => t.running);
             for (const t of [...at.keys()]) { if (!here.includes(t)) { at.delete(t) } }
             for (const t of here) { if (!at.has(t)) { at.set(t, now + t.interval) } }
             const next = here.reduce((a, b) => a && at.get(a) <= at.get(b) ? a : b, null);
@@ -63,6 +66,7 @@ QtObject {
     function asked(what: string): var { return Pc.of("ask").filter(a => a[0] === what).map(a => a[1]) }
     function is(what: string, got: var, want: var): void { if (JSON.stringify(got) !== JSON.stringify(want)) { say(what + ": " + JSON.stringify(got) + " in place of " + JSON.stringify(want)) } }
     function say(what: string): void { wrong.push(what) }
+    function toast(): string { return within(m, t => typeof t.say === "function" && typeof t.icon === "string", [])[0].text }        // the short word at the top
     readonly property string at: m ? m.page + "/" + (m.over || "-") : ""
 
     // --- the cases. `yield` lets the screens go on for a moment, `yield ["what", () => ...]` waits until it is so
@@ -79,6 +83,19 @@ QtObject {
             yield* over("home/-");
             is("on the TV", Pc.of("front").pop(), [mine]);
         },
+        "a question keeps its words while it fades out, also when what they were about is gone": function* () {
+            yield* portal();
+            press("C");
+            yield ["the menu", () => at === "starting/menu" && m.active];
+            press("X");
+            const name = m.running.name;
+            yield* moments();
+            const title = parts(m.contentItem, p => p.text === `Quit ${name}?`)[0];
+            yield* answer("end");
+            yield* over("home/-");
+            yield* moments();
+            is("the name", title.text.includes(name), true);
+        },
         "forcing a game to quit ends its program and no other": function* () {
             yield* portal();
             Pc.deaf = true;
@@ -91,20 +108,163 @@ QtObject {
             yield* answer("force");
             is("ended", asked("stop"), [{ pids: [11] }]);
         },
-        "the window of a launcher is not the game": function* () {
-            press("rr");
-            yield* pick("heroic:gog:7");
-            open("heroic", 31, "app-heroic@1.service");
+        "the window of a launcher is not the game": () => launcher("heroic:gog:7", ["heroic"], "app-heroic@1.service", "clay.exe"),
+        "the windows of Steam are not the game": () => launcher("steam:400", ["steam", "steamwebhelper"], "app-steam@1.service", "steam_app_400"),
+        "the center button and the button for back lead from the menu back to what was in front": function* () {
+            yield* portal();
+            for (const [name, key] of [["steam_app_400", "C"], ["steam_app_400", "B"], ["discord", "C"], ["discord", "B"]]) {
+                if (name === "discord") { inFront(name); yield [name + " in front", () => !m.active] }
+                press("C");
+                yield ["the menu over " + name, () => at === "starting/menu" && m.active];
+                press(key);
+                yield [name + " again after " + key, () => !m.active];
+                is("in front after " + key, [at, Pc.of("front").pop(), m.running.id], ["starting/-", [name], "steam:400"]);
+            }
+            is("asked to close", Pc.of("close"), []);
+        },
+        "a game that is still starting is not started twice, and another one can take its place": function* () {
+            yield* pick("steam:400");
+            press("B");
+            is("home", [at, m.running?.id], ["home/-", "steam:400"]);
+            press("A");
+            is("the same game", [at, asked("play").length], ["starting/-", 1]);
+            press("B");
+            yield* pick("steam:620");
+            yield* answer("end");
+            is("the other one", [at, asked("play")], ["starting/-", [{ id: "steam:400" }, { id: "steam:620" }]]);
+            press("B");
+            pass(100);
+            is("when it never opens", m.running, null);
+        },
+        "a game that doesn't start says so": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { play: { error: "no" } });
+            yield* pick("steam:400");
+            is("told", [at, m.top.failed, m.running], ["starting/-", true, null]);
+        },
+        "a game that is open already is brought to the front, not started again": function* () {
+            open("steam_app_400", 11, "app-steam-app400-7.scope", true);
             yield* moments();
-            is("running with the launcher's window", m.there, false);
-            open("clay.exe", 32, "app-heroic@1.service");
-            yield ["the game's window", () => m.there];
+            yield* pick("steam:400");
+            pass(1);
+            is("started", asked("play"), []);
+            is("in front", [m.there, Pc.of("front")], [true, [["steam_app_400"]]]);
+        },
+        "a game that opens behind something is brought to the front": function* () {
+            yield* pick("steam:400");
+            open("steam_app_400", 11, "app-steam-app400-7.scope", true);
+            yield ["its window", () => m.there];
+            pass(1);
+            is("in front", Pc.of("front"), [["steam_app_400"]]);
+        },
+        "only a window that belongs to it is the game": function* () {
+            open("old.exe", 51, "app-heroic@1.service", true);
+            yield* moments();
+            is("the one that is open already", m.running?.name, "old.exe");
+            yield* pick("steam:400");
+            yield* answer("beside");
+            open("steam_app_620", 52, "app-steam-app620-8.scope", true);
+            open("discord", 53, "app-discord@1.service", true);
+            yield* moments();
+            is("another game and a voice chat", m.there, false);
+            press("B");
+            yield* pick("heroic:gog:7");
+            yield* answer("end");
+            yield* moments();
+            is("one of the same launcher from before", m.there, false);
+            pass(21);
+            is("when nothing else has opened for a while", m.there, true);
+        },
+        "a window that nobody can place is the game that is starting": function* () {
+            yield* pick("heroic:gog:7");
+            open("clay", 54, "", true);
+            yield* moments();
+            is("there", m.there, true);
+        },
+        "a game that closes leads home, to where it stands there": function* () {
+            yield* pick("library");
+            press("rAA");
+            const id = m.running.id;
+            open("the game", 11, "app-steam-app" + id.slice(6) + "-7.scope");
+            yield ["its window", () => m.there && !m.active];
+            close("the game");
+            yield* over("home/-");
+            is("on the TV", m.active, true);
+            is("the chosen one", m.top.row[m.top.index].id, id);
+        },
+        "a game that closes disturbs nobody who has gone on to something else": function* () {
+            yield* portal();
+            inFront("discord");
+            close("steam_app_400");
+            yield* over("home/-");
+            is("in front", [m.active, Pc.windows.get(Pc.windows.at("discord")).IsActive], [false, true]);
+            is("brought to the front", Pc.of("front").filter(f => f[0] === mine), []);
+        },
+        "a store is there again when a game that was started in it has closed": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { launchers: { launchers: [{ id: "steam", name: "Steam", about: "" }] } });
+            yield* pick("store");
+            is("opened", [at, asked("launch")], ["starting/-", [{ id: "steam" }]]);
+            open("steam", 22, "app-steam@1.service");
+            yield ["Steam", () => m.there && !m.active];
+            open("steam_app_620", 12, "app-steam-app620-8.scope");
+            yield ["the game", () => m.running.id === "steam:620" && m.there];
+            close("steam_app_620");
+            yield* moments();
+            pass(10);                                    // the service says by then that nothing of the game runs
+            yield* moments();
+            is("running", [at, m.running?.id], ["starting/-", "steam"]);
+        },
+        "the way to new games says what is missing, and asks when there is a choice": function* () {
+            yield* pick("store");
+            is("without a store", [at, toast()], ["home/-", "Get Steam on the desktop first."]);
+            Pc.answers = Object.assign({}, Pc.answers, { launchers: { launchers: [{ id: "steam", name: "Steam", about: "" }, { id: "lutris", name: "Lutris", about: "" }] } });
+            press("A");
+            yield ["the choice between two", () => at === "home/choice"];
+            press("dA");
+            is("opened", asked("launch"), [{ id: "lutris" }]);
+        },
+        "a program that somebody opened on the desktop can be quit from the menu": function* () {
+            open("discord", 21, "app-discord@1.service");
+            yield ["the program", () => !m.active];
             press("C");
-            yield ["the menu", () => at === "starting/menu" && m.active];
+            yield ["the menu", () => at === "home/menu" && m.active];
+            is("what the menu is about", m.running?.name, "discord");
             press("X");
             yield* answer("end");
-            yield ["the end of the game", () => Pc.windows.at("clay.exe") < 0];
-            is("asked to close", Pc.of("close"), [["clay.exe"]]);
+            yield ["its end", () => Pc.windows.at("discord") < 0];
+            is("asked to close", Pc.of("close"), [["discord"]]);
+        },
+        "a list of games that isn't complete is read again, but not during a game": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { games: { games: games, left_out: ["Steam"] } });
+            m.read();
+            yield* moments();
+            const first = asked("games").length;
+            pass(30);
+            const then = asked("games").length;
+            is("read again", then > first, true);
+            yield* portal();
+            const before = asked("games").length;
+            pass(60);
+            is("during the game", asked("games").length, before);
+        },
+        "a button counts only where it was pressed": function* () {
+            const hold = down => Pc.tell("org.tgos.Pad1", "Press", down), before = Pc.did.length;
+            hold(true); press("r"); hold(false);
+            hold(true); Pc.tell("org.tgos.Pad1", "Key", "drop"); hold(false);          // the controller is gone
+            hold(true); m.over = "menu"; hold(false);
+            is("where we are", at, "home/menu");
+            is("what was asked of the PC", Pc.did.slice(before), []);
+        },
+        "a second start brings console mode to the front, also over a game": function* () {
+            yield* portal();
+            Pc.tell("org.tgos.Console1", "Wanted");
+            yield ["our screens", () => m.active];
+            is("in front", Pc.of("front").pop(), [mine]);
+        },
+        "a controller whose battery is low is said once": function* () {
+            Pc.tell("org.tgos.Pad1", "Battery", 60);
+            is("at 60%", toast(), "");
+            Pc.tell("org.tgos.Pad1", "Battery", 12);
+            is("at 12%", toast(), "Your controller’s battery is low.");
         },
         "a second game waits until somebody has quit the first": function* () {
             yield* portal();
@@ -180,10 +340,19 @@ QtObject {
             is("back from the page of a game", at, "library/-");
             press("BA");
             is("in the library again", at, "library/-");
+            press("B");
+            yield* pick("steam:400", "Y");
+            is("the page of a game from home", at, "game/-");
+            press("B");
+            is("back from it", at, "home/-");
+            press("SrA");
+            is("the library from the menu", at, "library/-");
             press("BS");
             is("the menu", at, "home/menu");
             press("B");
             is("back from the menu", at, "home/-");
+            press("B");
+            is("back at home", at, "home/-");
         },
         "a new picture that nobody confirms goes back, and nothing hides the question": function* () {
             yield* picture();
@@ -202,6 +371,31 @@ QtObject {
             pass(20);
             is("later", asked("back").length, 2);
         },
+        "the PC sleeps, and nothing else": function* () {
+            press("SddddddA");               // the last line of the menu
+            is("the question", at, "home/power");
+            press("B");
+            is("back from it", at, "home/menu");
+            press("ddddddA");
+            yield* answer("cancel");
+            is("after a no", [at, Pc.of("sleep").length], ["home/menu", 0]);
+            press("ddddddA");
+            yield* answer("sleep");
+            is("asked of the PC", [at, ...["sleep", "off", "restart"].map(what => Pc.of(what).length)], ["home/-", 1, 0, 0]);
+        },
+        "the desktop is there after a yes": function* () {
+            press("SrrA");
+            is("the question", at, "home/sure");
+            press("A");
+            yield* moments();
+            is("after a no", [at, quits], ["home/-", 0]);
+            press("SrrAB");
+            yield* moments();
+            is("after the button for back", [at, quits], ["home/-", 0]);
+            press("SrrA");
+            yield* answer("go");
+            ends = 1;
+        },
         "the PC turns off without KDE's own question, and our window goes last": function* () {
             open("kate", 41, "app-org.kde.kate@1.service", true);
             yield ["the other program", () => m.others.length === 1];
@@ -216,6 +410,7 @@ QtObject {
             is("said to KWin", Pc.of("notice"), [[7, "stop"]]);
             yield* moments();
             is("where that leads", [m.over === "leaving", m.visible], [false, true]);
+            is("in front, with whatever it asks", Pc.of("front").pop(), ["kate"]);
         },
         "a program that opens after KWin has asked holds nothing up": function* () {
             open("kate", 41, "app-org.kde.kate@1.service", true);
@@ -225,6 +420,7 @@ QtObject {
             open("witcher.exe", 42, "app-heroic@1.service", true);
             yield* moments();
             is("holds it up", [m.others, quits], [["kate"], 0]);
+            ends = 1;
             close("kate");
             yield ["the end of console mode", () => quits === 1];
         },
@@ -243,7 +439,32 @@ QtObject {
             is("said to KWin", Pc.of("notice"), [[7, "go on"]]);
             is("where that leads", m.over, "leaving");
             close("kate");
-            yield ["the end of console mode", () => quits === 1];
+            ends = 1;
+        },
+        "KWin's question about what doesn't close never stands on the answer that somebody chose in another one": function* () {
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield ["the other program", () => m.others.length === 1];
+            m.leave("off");
+            m.close();
+            yield* moments();
+            m.asks.desktop();
+            press("r");
+            is("the second answer of another question", m.top.index, 1);
+            Pc.notices.append({ notificationId: 7, urgency: 4, summary: "", body: "The following applications did not close:\nkate", desktopEntry: "", hints: { "x-kde-eventId": "cancellogout" }, actionNames: { 0: "stop", 1: "go on", length: 2 } });
+            yield ["KWin's question", () => !!m.top.request?.held];
+            press("A");
+            is("said to KWin", Pc.of("notice"), [[7, "stop"]]);
+        },
+        "the notices are asked for again when Plasma has ended and is back": function* () {
+            m.shell = false;             // the desktop is still copying something, so it stays
+            Pc.plasma = true;
+            yield* moments();
+            const times = Pc.of("RegisterWatcher").length;
+            Pc.plasma = false;
+            yield* moments();
+            Pc.plasma = true;
+            yield* moments();
+            is("signed up again", Pc.of("RegisterWatcher").length, times + 1);
         },
         "an urgent notice waits until nothing else asks, and is closed where it came from": function* () {
             press("S");
@@ -260,6 +481,17 @@ QtObject {
             yield ["a moment to read it", () => Date.now() - since > 620];
             press("A");
             is("told", [at, Pc.of("CloseNotification")], ["home/-", [[9]]]);
+        },
+        "of the notices that are not urgent only our own are told": function* () {
+            const notice = (id, name) => Pc.notices.append({ notificationId: id, urgency: 2, summary: name, body: "", desktopEntry: name, hints: {}, actionNames: { length: 0 } });
+            notice(3, "org.mozilla.firefox");
+            yield* moments();
+            pass(1);
+            is("a browser's", at, "home/-");
+            notice(4, "org.tgos.Warnings");
+            yield* moments();
+            pass(1);
+            is("ours", [at, m.top.title], ["home/notice", "org.tgos.Warnings"]);
         },
         "a wrong password is not kept": function* () {
             yield* wifi();
@@ -413,9 +645,11 @@ QtObject {
             is("and back", at, "starting/menu");
             m.choose("desktop");
             yield* answer("go");
+            yield ["the desktop", () => Pc.of("minimize").length > 0];
             is("out of the way", Pc.of("minimize").map(w => w[0]).sort(), ["discord", "heroic", "steam", "steam_app_400"]);
             is("closed", Pc.of("close"), []);
             pass(1);
+            ends = 1;
             yield ["the end of console mode", () => quits === 1];
         },
         "only programs that KWin asks to close hold up a restart": function* () {
@@ -447,6 +681,341 @@ QtObject {
             press("C");
             is("what it is for", [m.over, m.running, m.visiting], ["menu", null, false]);
             yield* moments();
+        },
+        "holding the center button in a game shows what is open, and a press leads to it": function* () {
+            yield* portal();
+            const opened = Pc.of("front").length;
+            press("H");
+            yield ["what is open", () => at === "starting/switch" && m.active];
+            is("in the order of their last use", m.top.cards.map(c => c.name), ["Portal", "heroic", "steam", "discord"]);
+            is("what the controller is on", m.top.card.name, "heroic");
+            press("B");
+            yield ["the game again", () => !m.active];
+            is("in front", Pc.of("front").pop(), ["steam_app_400"]);
+            press("H");
+            yield ["what is open", () => m.over === "switch" && m.active];
+            press("rr");
+            is("two to the right", [m.top.card.name, m.top.card.below], ["discord", "Needs a mouse"]);
+            press("A");
+            yield ["the voice chat", () => !m.active];
+            is("in front now", Pc.of("front").pop(), ["discord"]);
+            is("closed or started by that", [Pc.of("close"), asked("play").length, m.running?.id], [[], 1, "steam:400"]);
+            press("H");
+            yield ["what is open", () => m.over === "switch" && m.active];
+            is("the order then", m.top.cards.map(c => c.name), ["discord", "Portal", "heroic", "steam"]);
+            press("A");
+            yield ["the game", () => !m.active];
+            is("in front at last", [Pc.of("front").pop(), m.page], [["steam_app_400"], "starting"]);
+        },
+        "home and the desktop are at the end of what is open": function* () {
+            yield* portal();
+            press("H");
+            yield ["what is open", () => m.over === "switch" && m.active];
+            press("rrrrrr");
+            is("the last one", m.top.key, "desktop");
+            press("A");
+            is("asks first", at, "starting/sure");
+            press("B");
+            is("and back, on the same card", [at, m.top.key], ["starting/switch", "desktop"]);
+            press("lA");
+            is("home", [at, m.visiting], ["home/-", false]);
+            is("the game goes on", [m.running?.id, Pc.of("close")], ["steam:400", []]);
+        },
+        "what is open can be closed there, and a game only after a question": function* () {
+            yield* portal();
+            press("H");
+            yield ["what is open", () => m.over === "switch" && m.active];
+            press("rrX");
+            yield ["its end", () => Pc.windows.at("discord") < 0];
+            is("asked to close", Pc.of("close"), [["discord"]]);
+            yield* moments();
+            is("the cards that are left", [at, m.top.cards.map(c => c.name)], ["starting/switch", ["Portal", "heroic", "steam"]]);
+            is("the controller is on a card that is there", ["home", "win22-1", "win23-2"].includes(m.top.key), true);
+            press("lllll");
+            is("the game's card", m.top.card.name, "Portal");
+            press("X");
+            is("asks first", at, "starting/change");
+            press("B");
+            is("a no leads back here", [at, m.top.card.name], ["starting/switch", "Portal"]);
+            press("X");
+            is("closed by now", Pc.of("close").length, 1);
+            yield* answer("end");
+            yield ["the end of the game", () => Pc.windows.at("steam_app_400") < 0];
+        },
+        "whatever could be a game is closed there only after a question": function* () {
+            fills = true;
+            open("a film", 61, "app-org.mozilla.firefox@1.service", true);
+            fills = false;
+            open("clay", 62, "app-heroic@1.service", true);
+            open("setup.exe", 63, "app-lutris@1.service", true);
+            open("steam_app_default", 66, "app-faugus@1.service", true);
+            open("nobody knows", 64, "", true);
+            open("kate", 65, "app-org.kde.kate@1.service", true);
+            yield* moments();
+            m.running = null;
+            press("H");
+            const names = m.top.cards.map(c => c.name);
+            is("what is open", names, ["kate", "nobody knows", "steam_app_default", "setup.exe", "clay", "a film"]);
+            for (const name of names.slice(1)) {
+                press("r");
+                is("on", m.top.card.name, name);
+                press("X");
+                is(name + ": asks first", [at, Pc.of("close").length, m.top.answers[1].text], ["home/sure", 0, name === "clay" || name === "setup.exe" ? "Quit game" : "Quit"]);
+                press("A");
+                is(name + ": a no leads back to it", [at, m.top.card.name], ["home/switch", name]);
+            }
+            press("XrA");
+            is("a yes closes it, and stays here", [Pc.of("close"), at], [[["a film"]], "home/switch"]);
+        },
+        "a program that asks something first stays among what is open": function* () {
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield* moments();
+            Pc.deaf = true;
+            press("HX");
+            is("asked to close", Pc.of("close"), [["kate"]]);
+            press("XA");
+            is("asked again, or left", [Pc.of("close").length, at], [1, "home/switch"]);
+            pass(6);
+            yield* moments();
+            is("still open", [m.top.cards.length, Object.keys(m.top.stuck).length, Object.keys(m.top.closing).length], [1, 1, 0]);
+            press("A");
+            is("leads there", [m.over, Pc.of("front").pop()], ["", ["kate"]]);
+        },
+        "windows that open and close meanwhile move nothing under the controller": function* () {
+            for (let i = 0; i < 9; i++) { open("app" + i, 50 + i, "app-a" + i + "@1.service", true) }
+            yield* moments();
+            press("H");
+            is("the newest first", [m.top.cards.length, m.top.card.name], [9, "app8"]);
+            press("rrr");
+            is("on", m.top.card.name, "app5");
+            close("app7");
+            yield* moments();
+            is("after one before it has closed", m.top.card.name, "app5");
+            pass(1);
+            is("and gone", m.top.card.name, "app5");
+            open("another", 70, "app-b@1.service", true);
+            yield* moments();
+            is("after another has opened", m.top.card.name, "app5");
+            close("app5");
+            yield* moments();
+            is("after this one has closed", m.top.card.name, "app4");
+            pass(1);
+            press("rrrrrrrrrrrrrrr");
+            is("the last", m.top.key, "desktop");
+            for (const name of ["app0", "app1", "app2", "app3", "app4", "app6", "app8", "another"]) { close(name) }
+            yield* moments();
+            pass(1);
+            is("nothing open", [at, m.top.cards.length, m.top.key], ["home/switch", 0, "desktop"]);
+            press("lA");
+            is("home", at, "home/-");
+        },
+        "no window that asks for a password is among what is open": function* () {
+            for (const name of ["org.kde.polkit-kde-authentication-agent-1", "ksshaskpass", "pinentry-qt", "org.kde.kwalletd6", "zenity", "plasmashell", "kate"]) { open(name, 60, "", true) }
+            yield* moments();
+            press("H");
+            is("what is open", m.top.cards.map(c => c.name), ["kate"]);
+        },
+        "holding the center button hides nothing that waits for an answer": function* () {
+            yield* picture();
+            press("H");
+            is("over a new picture", at, "settings/keep");
+            pass(20);
+            m.asks.type({ title: "Password", secret: true }, () => { });
+            m.top.add("half a");
+            press("H");
+            is("over a password", at, "settings/typing");
+            press("B");
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield ["the other program", () => m.others.length === 1];
+            m.leave("restart");
+            m.close();
+            yield* question();
+            press("H");
+            is("over the question that holds up a restart", at, "settings/sure");
+        },
+        "anything at all, while windows come and go (1)": () => anything(seed),
+        "anything at all, while windows come and go (2)": () => anything(seed + 1),
+        "anything at all, while windows come and go (3)": () => anything(seed + 2),
+        // --- in the place of the desktop
+        "the desktop is back before console mode closes": function* () {
+            is("ended once ours was there", [asked("alone").length, Pc.plasma], [1, false]);
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: () => null });              // it takes its time
+            m.asks.desktop();
+            yield* answer("go");
+            yield* moments();
+            is("meanwhile", [at, m.top.text, quits], ["home/leaving", "Opening your desktop…", 0]);
+            press("BCSXAH");
+            pass(60);
+            is("and nothing leads away from it", [at, asked("desktop").length, quits], ["home/leaving", 1, 0]);
+            m.desk();
+            is("asked once", asked("desktop").length, 1);
+            m.going = "";
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: () => { Pc.plasma = true; return { desktop: true } } });
+            m.desk();
+            ends = 1;
+            yield ["the end of console mode", () => quits === 1];
+            is("as its own wish", Pc.of("ends"), [[0]]);
+        },
+        "when the desktop doesn't open, console mode stays and says so": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: { desktop: false } });
+            m.asks.desktop();
+            yield* answer("go");
+            yield ["what it says", () => at === "home/sure" && m.top.title === "The desktop didn’t open"];
+            is("on the answer that is safe", m.top.index, 0);
+            press("A");
+            is("then", [at, quits], ["home/-", 0]);
+            m.leave("off");
+            is("and the PC can be turned off", [at, Pc.of("off")], ["home/leaving", [["at once"]]]);
+            m.over = m.going = "";
+            m.asks.desktop();
+            yield* answer("go");
+            yield ["what it says", () => m.top.title === "The desktop didn’t open"];
+            Pc.answers = Object.assign({}, Pc.answers, { desktop: { desktop: true } });
+            yield* answer("go");
+            ends = 1;
+            yield ["the second try", () => quits === 1];
+        },
+        "Alt+F4 leads to the desktop, and never to nothing": function* () {
+            m.close();
+            yield ["the question", () => at === "home/sure"];
+            is("still there", [m.visible, m.top.title], [true, "Go to the desktop?"]);
+            m.close();
+            yield* moments();
+            press("A");
+            is("after a no", [at, m.visible, quits], ["home/-", true, 0]);
+        },
+        "somebody signs out elsewhere, and a program holds it up": function* () {
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield ["the other program", () => m.others.length === 1];
+            Pc.ending = true;
+            m.close();
+            yield* moments();
+            is("until it has closed", [m.visible, quits], [true, 0]);
+            Pc.notices.append({ notificationId: 7, urgency: 4, summary: "", body: "The following applications did not close:\nkate", desktopEntry: "", hints: { "x-kde-eventId": "cancellogout" }, actionNames: { 0: "stop", 1: "go on", length: 2 } });
+            yield ["KWin's question", () => !!m.top.request?.held];
+            is("the way on", m.top.answers.map(a => a.text), ["Go back", "Close anyway"]);
+            press("A");
+            Pc.notices.remove(0);
+            yield* moments();
+            is("called off", [Pc.of("notice"), quits], [[[7, "stop"]], 0]);
+            m.close();
+            yield* moments();
+            close("kate");
+            ends = 1;
+            yield ["the end of console mode", () => quits === 1];
+            is("and nobody needs a desktop then", [Pc.of("ends"), asked("desktop").length], [[[3]], 0]);
+        },
+        "a desktop that is still copying something stays, and is asked again": function* () {
+            m.shell = false;
+            Pc.plasma = true;
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { alone: false, busy: true } });
+            m.replace();
+            yield ["what it says", () => toast() === "Your desktop is still copying files."];
+            pass(16);
+            yield* moments();
+            pass(6);
+            yield* moments();
+            is("asked again", asked("alone").length > 2 && !m.shell, true);
+            m.asks.desktop();
+            yield* answer("go");
+            ends = 1;
+            yield ["the way back needs nothing", () => quits === 1];
+            is("asked for", asked("desktop"), []);
+        },
+        "no answer about the desktop's end is asked for again": function* () {
+            m.shell = false;
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { error: "no reply" } });
+            m.replace();
+            yield ["asked", () => asked("alone").length > 1];
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { alone: true } });
+            pass(6);
+            yield* moments();
+            yield ["then it is", () => m.shell];
+        },
+        "without the desktop, every program's notices come here": function* () {
+            is("taken", Pc.serves, true);
+            for (const [id, name, title] of [[21, "Discord", "Ana"], [22, "", "Backup is done"]]) { Pc.notices.append({ notificationId: id, urgency: 2, summary: title, body: "Are <b>you</b> there?", applicationName: name, desktopEntry: "", hints: {}, actionNames: { length: 0 } }) }
+            yield* moments();
+            is("in a line at the top", [toast(), at], ["Backup is done", "home/-"]);
+            press("C");
+            is("in the menu", [m.top.rows.includes("notes"), m.top.notes], [true, 2]);
+            for (let i = 0; i < 9 && m.top.row !== "notes"; i++) { press("d") }
+            press("A");
+            is("the list", m.top.shown?.options.map(e => e.text), ["Backup is done", "Ana"]);
+            press("dA");
+            pass(1);
+            yield ["the whole text", () => at === "home/notice"];
+            is("it", [m.top.title, m.top.text], ["Ana", "Are you there?"]);
+            yield ["a moment, so that no earlier press counts", () => Date.now() - m.top.since > 700];
+            press("A");
+            Pc.notices.remove(1);
+            yield* moments();
+            press("C");
+            is("nothing is left", m.top.rows.includes("notes"), false);
+        },
+        "the volume shows when somebody turns it elsewhere": function* () {
+            const s = PulseAudio.PreferredDevice.sink, was = s.volume;
+            s.volume = Math.round(65536 * 0.35);
+            is("told", toast(), "35%");
+            s.muted = true;
+            is("off", toast(), "Sound off");
+            s.muted = false;
+            press("C");
+            for (let i = 0; i < 9 && m.top.row !== "volume"; i++) { press("d") }
+            press("r");
+            press("B");
+            is("not what was turned here", toast(), "35%");
+            s.volume = was;
+        },
+        "a program without a window is among what is open": function* () {
+            const items = [{ id: ":1.5/Item", name: "Voice chat", icon: "", pid: 77, unit: "app-voice@1.service" }, { id: ":1.6/Item", name: "Kate", icon: "", pid: 41, unit: "" }];
+            Pc.answers = Object.assign({}, Pc.answers, { tray: { tray: items }, wake: {} });
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield* moments();
+            press("H");
+            yield ["its card", () => m.top.cards.length === 2];
+            is("what is open", m.top.cards.map(c => c.name), ["kate", "Voice chat"]);
+            for (let i = 0; i < 5 && !m.top.key.startsWith("tray:"); i++) { press("r") }
+            press("X");
+            is("it has no window to close", [at, m.top.window], ["home/switch", false]);
+            press("A");
+            is("asked for", [asked("wake"), at, toast()], [[{ id: ":1.5/Item" }], "home/-", "Opening Voice chat…"]);
+            open("voice", 77, "app-voice@1.service", true);
+            yield ["its window in front", () => Pc.windows.get(Pc.windows.at("voice")).IsActive];
+            close("voice");
+            yield* moments();
+            m.requestActivate();
+            yield ["back", () => m.active];
+            press("H");
+            yield ["its card", () => m.top.cards.length === 2];
+            for (let i = 0; i < 5 && !m.top.key.startsWith("tray:"); i++) { press("r") }
+            press("A");
+            pass(11);
+            is("nothing came", [at, toast()], ["home/-", "Voice chat didn’t open."]);
+        },
+        "without KDE's list of windows holding the center button brings the menu": function* () {
+            Pc.windows.remove(Pc.windows.at(mine));
+            yield* moments();
+            press("H");
+            is("in its place", at, "home/menu");
+            is("the line that leads there", m.top.rows.includes("switch"), false);
+        },
+        "the menu leads to what is open, and back": function* () {
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            yield* moments();
+            press("S");
+            for (let i = 0; i < 9 && m.top.row !== "switch"; i++) { press("d") }
+            is("how many", [m.top.row, m.top.others], ["switch", 1]);
+            press("A");
+            is("what is open", at, "home/switch");
+            press("B");
+            is("back in the menu", at, "home/menu");
+            press("B");
+            is("and home", at, "home/-");
+            press("HH");
+            is("held twice", at, "home/-");
+            press("HC");
+            is("held and pressed", at, "home/-");
         },
         "the answers of every question stand in the middle, all equally wide": function* () {
             const long = "The Extremely Long Name of a Game That Goes On and On and Never Ends", seen = [];
@@ -519,6 +1088,32 @@ QtObject {
                 press("Bd");
             }
         },
+        "a long list stays on its line while others come and go": function* () {
+            const network = i => ({ Type: 14, DeviceName: "wlan0", DevicePath: "/dev/1", SpecificPath: "/ap/" + i, ItemUniqueName: "Net " + i, Ssid: "Net " + i, Uuid: "", ConnectionPath: "", ConnectionState: 4, SecurityType: 7, Signal: 99 - i });
+            m.page = "settings";
+            yield ["the networks", () => !!Pc.networks];
+            for (let i = 0; i < 20; i++) { Pc.networks.append(network(i)) }
+            yield* moments();
+            press("r");
+            yield ["the lines", () => m.top.inside];
+            const list = parts(m.top, p => p.rows && p.card)[0], seen = what => {
+                const place = on(list), line = parts(list, p => p !== list && p.here === true).map(on)[0];
+                is(what, !!line && line.y >= place.y && line.y + line.height <= place.y + list.room, true);
+            };
+            for (let i = 0; i < 15; i++) { press("d") }
+            const was = list.at;
+            seen("before");
+            Pc.networks.append(network(20));
+            yield* moments();
+            seen("one more below");
+            Pc.networks.remove(19, 2);
+            yield* moments();
+            seen("two less below");
+            Pc.networks.remove(1);
+            yield* moments();
+            seen("one less above");
+            is("the line", list.at, was);
+        },
         "the arrow of the mouse goes as soon as a controller or a key is used": function* () {
             const arrow = parts(m.contentItem, p => typeof p.hide === "function" && p.rest !== undefined)[0], shape = () => parts(arrow, p => p.cursorShape !== undefined && p.acceptedButtons !== undefined)[0].cursorShape;
             is("when it opens", [arrow.shown, shape()], [false, Qt.BlankCursor]);
@@ -555,10 +1150,48 @@ QtObject {
     // --- what several of them begin with
     function* moments() { for (let i = 0; i < 6; i++) { yield } }
     function* over(where: string) { yield* moments(); pass(10); yield [where, () => at === where] }           // the wait for a next window of the game is over
-    function* pick(what: string) {
+    // Presses and windows in an order that nobody thought of, the same one for the same number
+    function* anything(seed: int) {
+        const rnd = k => { seed = (seed * 48271) % 2147483647; return seed % k }, log = [];
+        const programs = [["steam_app_400", 11, "app-steam-app400-7.scope"], ["steam_app_620", 12, "app-steam-app620-8.scope"], ["clay", 13, "app-heroic@1.service"], ["steam", 14, "app-steam@1.service"],
+            ["discord", 15, "app-discord@1.service"], ["kate", 16, "app-org.kde.kate@1.service"], ["ksshaskpass", 17, "app-x@1.service"], ["zenity", 18, "app-steam@1.service"]];
+        const isGame = name => programs.slice(0, 3).some(p => p[0] === name), broken = what => { say(what + " at " + at + " after " + log.slice(-16).join("")); return true };
+        m.trial = true;                  // the power stays on
+        for (let i = 0; i < 1500; i++) {
+            const k = rnd(40), one = programs[rnd(programs.length)], over = m.over, closed = Pc.of("close").length;
+            if (k < 3) { if (Pc.windows.at(one[0]) < 0) { open(...one, rnd(2) === 0); log.push("[+" + one[0] + "]") } }
+            else if (k < 5) { close(one[0]); log.push("[-" + one[0] + "]"); if (!m.active && !Pc.windows.active()) { inFront(mine) } }
+            else if (k === 5) { pass(rnd(12) / 2); log.push("w") }
+            else if (k === 6) { Pc.deaf = !rnd(3) }
+            else {
+                const key = "lllrrrrruudddAAAAABBXXYSCCCHHHHHHH"[k - 7];
+                if (key === "A" && (m.over === "leaving" || m.over === "sure" && m.top.answers[1].text === "Desktop")) { continue }
+                press(key);
+                log.push(key);
+            }
+            if (!rnd(5)) { yield }
+            const now = Pc.of("close").slice(closed).map(c => c[0]).filter(isGame);
+            if (now.length && !["change", "sure"].includes(over) && broken("a game was closed without a question: " + now)) { return }
+            if (typeof m.top?.move !== "function" || typeof m.top?.act !== "function" || typeof m.top?.refuse !== "function") { broken("nothing answers the controller"); return }
+            if (["change", "quit"].includes(m.over) && !m.running && broken("a question without a game")) { return }
+            if (m.over === "switch") {
+                const names = m.top.cards.map(c => c.key);
+                if (!["home", "desktop", ...names].includes(m.top.key) && broken("the controller is on nothing: " + m.top.key)) { return }
+                if (m.top.cards.some(c => ["ksshaskpass", "zenity", mine].includes(c.name)) && broken("a card of a window that nobody goes to")) { return }
+                if (new Set(names).size !== names.length && broken("a card twice")) { return }
+            }
+        }
+        log.push(" END ");
+        yield ["the first press that counts after a game has closed", () => Date.now() - m.closed > 1000];
+        for (let i = 0; i < 12 && at !== "home/-"; i++) { const keys = !m.active ? "H" : m.over === "switch" ? "rrrrrrrrrrlA" : "B"; log.push(at + " " + keys + " "); press(keys); yield* moments() }
+        if (at !== "home/-") { broken("no way home") }
+        is("the way home from everywhere", at, "home/-");
+        ends = quits;
+    }
+    function* pick(what: string, key: string) {
         const row = m.top.row, to = row.findIndex(e => e.id === what || e.page === what);
         for (let i = 0; i < row.length && m.top.index !== to; i++) { press(m.top.index < to ? "r" : "l") }
-        press("A");
+        press(key || "A");
         yield;
     }
     function* answer(what: string) {
@@ -575,6 +1208,21 @@ QtObject {
         is("asked for the game", asked("play"), [{ id: "steam:400" }]);
         open("steam_app_400", 11, "app-steam-app400-7.scope");
         yield ["the window of the game", () => m.there && !m.active];
+        pass(1);                         // until then a game that has just opened is brought to the front by itself
+    }
+    function* launcher(id: string, shop: var, unit: string, name: string) {
+        yield* pick(id);
+        shop.forEach((window, i) => open(window, 31 + i, unit));
+        yield* moments();
+        is("running with the launcher's window", m.there, false);
+        open(name, 41, unit);
+        yield ["the game's window", () => m.there];
+        press("C");
+        yield ["the menu", () => at === "starting/menu" && m.active];
+        press("X");
+        yield* answer("end");
+        yield ["the end of the game", () => Pc.windows.at(name) < 0];
+        is("asked to close", Pc.of("close"), [[name]]);
     }
     function* picture() {
         if (m.page !== "settings") { yield* pick("settings"); press("dddr") }
@@ -600,27 +1248,30 @@ QtObject {
 
     // --- one after the other
     property int quits: 0                // how often console mode has ended itself: Qt asks every window first, and this one says no
+    property int ends: 0                 // how often this case wants it to
     property Window elsewhere: Window { width: 40; height: 40; visible: true; onClosing: close => { close.accepted = false; all.quits++ } }
     property Component main: Main { }
     function begin(): void {
         if (++n >= names.length) { console.warn("END", names.length, "cases,", bad, "bad"); Qt.exit(bad || !n ? 1 : 0); return }
         Pc.reset();
-        Pc.answers = { games: { games: games, left_out: [] }, screen: { name: "TV", mode: "1", modes: [], hdr: null, vrr: null } };
+        Pc.answers = { alone: () => { Pc.plasma = false; return { alone: true } }, desktop: () => { Pc.plasma = true; return { desktop: true } }, games: { games: games, left_out: [] }, screen: { name: "TV", mode: "1", modes: [], hdr: null, vrr: null }, security: { look: "pass", title: "Everything is on", text: "", attention: [] } };
         wrong = [];
-        quits = 0;
+        quits = ends = 0;
         fills = false;
         since = Date.now();
         opens();
         run = null;
-        until = ["the home screen", () => m.active && m.top.ready && Pc.listening === "all"];
+        until = ["the home screen", () => m.active && m.top.ready && Pc.listening === "all" && m.shell];
         step.start();
     }
     function opens(): void {
-        m = main.createObject(null);
+        m = main.createObject(null, { bye: code => { quits++; Pc.note("ends", code) } });
         Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
         m.requestActivate();
     }
+    function* whole(name: string) { yield* cases[name](); yield* moments() }         // it ends a moment after it has decided to
     function finish(): void {
+        is("how often console mode ended itself", quits, ends);
         if (wrong.length) { bad++ }
         console.warn(wrong.length ? "BAD" : "ok", names[n], ...(wrong.length ? ["—", wrong.join("; "), "(" + at + ")"] : []), Date.now() - since, "ms");
         m.destroy();
@@ -637,7 +1288,7 @@ QtObject {
             }
             all.until = null;
             try {
-                if (!all.run) { all.run = all.cases[all.names[all.n]]() }
+                if (!all.run) { all.run = all.whole(all.names[all.n]) }
                 const got = all.run.next();
                 if (got.done) { stop(); all.finish() } else { all.until = got.value ?? null; all.since = Date.now() }
             } catch (e) { all.say(String(e) + " " + e.stack); stop(); all.finish() }

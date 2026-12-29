@@ -1,0 +1,424 @@
+# What each case said (E-1140), without the warnings of the container's missing fonts
+
+=== into
+start: plasmashell* plasmashell org.kde.plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+start said 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+console: Kate org.tgos.Console* 
+Kate|Lab game|layer=2|geo=610,303,700,428|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.freedesktop.Notifications                    762 tgos-console    player :1.75         tgos-console-mode.service                       -       -
+org.kde.plasmashell.accentColor                  332 kded6           player :1.6          plasma-kded6.service                            -       -
+● tgos-console-mode.service - TGOS console mode
+     Loaded: loaded (/usr/lib/systemd/user/tgos-console-mode.service; static)
+    Drop-In: /usr/lib/systemd/user/service.d
+             └─10-timeout-abort.conf
+             /run/user/1000/systemd/user.control/tgos-console-mode.service.d
+             └─50-CPUWeight.conf
+             /etc/systemd/user/tgos-console-mode.service.d
+             └─log.conf
+     Active: active (running) since Tue 2026-12-29 04:27:50 UTC; 11s ago
+ Invocation: 6495f57476f74f44aa1fdfe5d1929102
+   Main PID: 762 (tgos-console)
+        CPU: 8.411s
+back: plasmashell Kate plasmashell org.tgos.Console* 
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+Kate|Lab game|layer=2|geo=610,303,700,428|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+
+=== back
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+   7 ms plasmashell=active 789 mode=active shellname=789 notices=718
+   480 ms plasmashell=active 789 mode=active shellname=789 notices=718
+   927 ms plasmashell=active 789 mode=active shellname=789 notices=718
+   1375 ms plasmashell=active 789 mode=active shellname=789 notices=718
+   1827 ms plasmashell=active 789 mode=active shellname=789 notices=718
+   2276 ms plasmashell=active 789 mode=active shellname=789 notices=718
+   2707 ms plasmashell=active 789 mode=deactivating shellname=789 notices=789
+   3169 ms plasmashell=active 789 mode=inactive shellname=789 notices=789
+   3608 ms plasmashell=active 789 mode=inactive shellname=789 notices=789
+back: plasmashell* plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+opened 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+  gone after 8 quarters
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+round 1: plasmashell* 
+opened 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+  gone after 8 quarters
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+round 2: plasmashell* 
+opened 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+  gone after 8 quarters
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+round 3: plasmashell* 
+opened 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+  gone after 9 quarters
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+round 4: plasmashell* org.tgos.Console* 
+opened 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+  gone after 11 quarters
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+round 5: plasmashell* 
+● app-geoclue\x2ddemo\x2dagent@autostart.service      loaded failed failed Geoclue Demo agent
+● app-input\x2dremapper\x2dautoload@autostart.service loaded failed failed input-remapper-autoload
+● obex.service                                        loaded failed failed Bluetooth OBEX service
+● plasma-gmenudbusmenuproxy.service                   loaded failed failed Proxies GTK DBus menus to a Plasma readable format
+● plasma-kaccess.service                              loaded failed failed KAccess
+● plasma-xembedsniproxy.service                       loaded failed failed Handle legacy xembed system tray icons
+● uresourced.service                                  loaded failed failed User resource assignment daemon
+● xdg-document-portal.service                         loaded failed failed flatpak document portal service
+
+=== crash
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+before: Kate org.tgos.Console* 
+--- killed
+   2 ms plasmashell=inactive 0 mode=deactivating shellname= notices=
+   436 ms plasmashell=active 822 mode=deactivating shellname=822 notices=
+   865 ms plasmashell=active 822 mode=deactivating shellname=822 notices=
+   1306 ms plasmashell=active 822 mode=deactivating shellname=822 notices=
+   1736 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+   2163 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+   2620 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+   3062 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+   3491 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+   3923 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+   4356 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+   4789 ms plasmashell=active 822 mode=deactivating shellname=822 notices=822
+after: plasmashell Kate* plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+console-failed
+active
+again 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+--- hangs
+ended after 34 halves
+   2 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=
+   543 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=
+   1089 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=
+   1635 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=1161
+   2176 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=1161
+   2713 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=1161
+   3242 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=1161
+   3776 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=1161
+   4306 ms plasmashell=active 1161 mode=deactivating shellname=1161 notices=1161
+after: plasmashell Kate* plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+watchdog
+active
+
+=== race
+killed 0 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=active 
+after: plasmashell* plasmashell org.kde.plasmashell 
+killed .1 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell org.kde.plasmashell 
+killed .25 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell org.kde.plasmashell 
+killed .4 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell org.kde.plasmashell org.kde.plasmashell 
+killed .55 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell org.kde.plasmashell org.kde.plasmashell org.kde.plasmashell 
+killed .7 s after its start: deactivating at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell 
+killed .9 s after its start: inactive at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell 
+killed 1.2 s after its start: inactive at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell 
+
+=== dies
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+   3 ms plasmashell=active 789 mode=active shellname=790 notices=710
+   533 ms plasmashell=active 789 mode=active shellname=790 notices=710
+   1079 ms plasmashell=active 847 mode=active shellname=848 notices=710
+   1616 ms plasmashell=active 847 mode=active shellname=848 notices=710
+   2159 ms plasmashell=active 903 mode=active shellname=906 notices=710
+   2696 ms plasmashell=active 903 mode=active shellname=906 notices=710
+   3242 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   3784 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   4324 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   4854 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   5386 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   5918 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   6449 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   6984 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   7516 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   8047 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   8580 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   9112 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   9646 ms plasmashell=inactive 0 mode=active shellname= notices=710
+   10180 ms plasmashell=inactive 0 mode=active shellname= notices=710
+no desktop: org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+710
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+back: plasmashell* plasmashell 
+
+=== nodesk
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+   8 ms plasmashell=inactive 0 mode=active shellname= notices=711
+   539 ms plasmashell=inactive 0 mode=active shellname= notices=711
+   1068 ms plasmashell=inactive 0 mode=active shellname= notices=711
+   1597 ms plasmashell=inactive 0 mode=active shellname= notices=711
+   2125 ms plasmashell=inactive 0 mode=active shellname= notices=711
+   2654 ms plasmashell=inactive 0 mode=active shellname= notices=711
+   3182 ms plasmashell=inactive 0 mode=active shellname= notices=711
+   3711 ms plasmashell=inactive 0 mode=active shellname= notices=711
+no desktop: Kate org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+--- and now console mode crashes too
+   2 ms plasmashell=inactive 0 mode=active shellname= notices=
+   644 ms plasmashell=activating 0 mode=failed shellname= notices=
+   1272 ms plasmashell=failed 0 mode=failed shellname= notices=
+   1902 ms plasmashell=failed 0 mode=failed shellname= notices=
+   2534 ms plasmashell=failed 0 mode=failed shellname= notices=
+   3168 ms plasmashell=failed 0 mode=failed shellname= notices=
+   3800 ms plasmashell=failed 0 mode=failed shellname= notices=
+   4428 ms plasmashell=failed 0 mode=failed shellname= notices=
+   5054 ms plasmashell=failed 0 mode=failed shellname= notices=
+   5684 ms plasmashell=failed 0 mode=failed shellname= notices=
+neither: Kate ksmserver-logout-greeter* 
+   units: plasma-plasmashell=failed tgos-console-mode=failed tgos-console=inactive 
+   units: plasma-plasmashell=failed tgos-console-mode=active tgos-console=active 
+console again: Kate org.tgos.Console* 
+
+=== first
+   1 plasmashell=inactive mode=inactive first=inactive core=inactive /run/user/1000/tgos-console-first
+   560 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   1093 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   1649 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   2213 plasmashell=inactive mode=active first=inactive core=active 
+   2769 plasmashell=inactive mode=active first=inactive core=active 
+   3335 plasmashell=inactive mode=active first=inactive core=active 
+   3881 plasmashell=inactive mode=active first=inactive core=active 
+   4753 plasmashell=inactive mode=active first=inactive core=active 
+   5278 plasmashell=inactive mode=active first=inactive core=active 
+   5805 plasmashell=inactive mode=active first=inactive core=active 
+   6331 plasmashell=inactive mode=active first=inactive core=active 
+   6855 plasmashell=inactive mode=active first=inactive core=active 
+   7379 plasmashell=inactive mode=active first=inactive core=active 
+   7908 plasmashell=inactive mode=active first=inactive core=active 
+   8437 plasmashell=inactive mode=active first=inactive core=active 
+   8983 plasmashell=inactive mode=active first=inactive core=active 
+   9507 plasmashell=inactive mode=active first=inactive core=active 
+   10033 plasmashell=inactive mode=active first=inactive core=active 
+   10561 plasmashell=inactive mode=active first=inactive core=active 
+   11085 plasmashell=inactive mode=active first=inactive core=active 
+   11610 plasmashell=inactive mode=active first=inactive core=active 
+   12135 plasmashell=inactive mode=active first=inactive core=active 
+   12659 plasmashell=inactive mode=active first=inactive core=active 
+   13183 plasmashell=inactive mode=active first=inactive core=active 
+   13712 plasmashell=inactive mode=active first=inactive core=active 
+   14236 plasmashell=inactive mode=active first=inactive core=active 
+   14760 plasmashell=inactive mode=active first=inactive core=active 
+   15284 plasmashell=inactive mode=active first=inactive core=active 
+   15808 plasmashell=inactive mode=active first=inactive core=active 
+first: org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+desk: plasmashell* plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+[Desktop Entry]
+Type=Application
+Name=Console mode
+Exec=tgos-console
+TryExec=tgos-console
+Icon=org.tgos.Console
+OnlyShowIn=KDE;
+X-systemd-skip=true
+
+=== first2
+   1 plasmashell=inactive mode=inactive first=inactive core=inactive /run/user/1000/tgos-console-first
+   2 plasmashell=activating mode=failed first=failed core=inactive 
+   3 plasmashell=active mode=failed first=failed core=active 
+   4 plasmashell=active mode=failed first=failed core=active 
+   5 plasmashell=active mode=failed first=failed core=active 
+   6 plasmashell=active mode=failed first=failed core=active 
+   7 plasmashell=active mode=failed first=failed core=active 
+   8 plasmashell=active mode=failed first=failed core=active 
+   9 plasmashell=active mode=failed first=failed core=active 
+   10 plasmashell=active mode=failed first=failed core=active 
+   11 plasmashell=active mode=failed first=failed core=active 
+   12 plasmashell=active mode=failed first=failed core=active 
+   13 plasmashell=active mode=failed first=failed core=active 
+   14 plasmashell=active mode=failed first=failed core=active 
+first: plasmashell* plasmashell org.kde.plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+console-failed
+  run-kit.mount loaded active mounted /run/kit
+  run-out.mount loaded active mounted /run/out
+
+=== first3
+   1 plasmashell=inactive mode=inactive first=inactive core=inactive /run/user/1000/tgos-console-first
+   2 plasmashell=activating mode=failed first=failed core=inactive 
+   3 plasmashell=active mode=failed first=failed core=active 
+   4 plasmashell=active mode=failed first=failed core=active 
+   5 plasmashell=active mode=failed first=failed core=active 
+   6 plasmashell=active mode=failed first=failed core=active 
+   7 plasmashell=active mode=failed first=failed core=active 
+   8 plasmashell=active mode=failed first=failed core=active 
+   9 plasmashell=active mode=failed first=failed core=active 
+   10 plasmashell=active mode=failed first=failed core=active 
+   11 plasmashell=active mode=failed first=failed core=active 
+   12 plasmashell=active mode=failed first=failed core=active 
+   13 plasmashell=active mode=failed first=failed core=active 
+   14 plasmashell=active mode=failed first=failed core=active 
+first: plasmashell* plasmashell org.kde.plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+ls: cannot access '/var/home/player/.local/state/tgos': No such file or directory
+  run-kit.mount loaded active mounted /run/kit
+  run-out.mount loaded active mounted /run/out
+
+=== end1
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+before: Kate org.tgos.Console* 
+   1 plasmashell=inactive mode=active session=active kwin=active kate=active startplasma=there
+   2 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   3 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   4 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   5 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   6 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   7 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   8 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   9 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   10 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   11 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   12 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   13 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   14 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   15 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   16 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   17 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   18 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   19 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   20 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   21 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   22 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   23 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   24 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+success
+0
+
+=== end2
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+before: Kate org.tgos.Console* 
+after 12 s: Kate org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+gone back: org.tgos.Console Kate* 
+--- again, closes anyway
+   1 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   2 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   3 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   4 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   5 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   6 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   7 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   8 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   9 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   10 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   11 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   12 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   13 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   14 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   15 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   16 plasmashell=inactive mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+
+=== leave
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+start: org.kde.kate org.tgos.Console* 
+restart pressed: org.kde.kate org.tgos.Console* 
+KWin's notice is there: org.kde.kate org.tgos.Console* 
+another window covers the question: org.kde.kate org.tgos.Console org.kde.kate* 
+center: org.kde.kate org.kde.kate org.tgos.Console* 
+B: go back: org.kde.kate org.tgos.Console org.kde.kate* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+center: org.kde.kate org.kde.kate org.tgos.Console* 
+Kate has closed: org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+
+=== copy
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+while it copies: plasmashell plasmashell org.tgos.Console* 
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+after it: org.tgos.Console* 
+total 0
+drwxr-xr-x  2 player player  60 Dec 29 04:52 .
+drwxr-xr-x 16 player player 340 Dec 29 04:52 ..
+-rw-r--r--  1 player player   0 Dec 29 04:52 film.mkv
+
+=== long
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+org.freedesktop.impl.portal.desktop.plasmanotify 711 tgos-console    player :1.72         tgos-console-mode.service                       -       -
+game: org.tgos.Console steam_app_1145360* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+after 28 s behind the game: org.tgos.Console steam_app_1145360* 
+game again: org.tgos.Console steam_app_1145360* 
+success
+0
+
+=== tray
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+as 2 "org.kde.StatusNotifierItem-707-1/StatusNotifierItem" "org.kde.StatusNotifierItem-709-1/StatusNotifierItem"
+b true
+voice: Kate org.tgos.Console Voice* 
+   watcher says StatusNotifierItemRegistered
+   watcher says StatusNotifierItemRegistered
+   watcher says StatusNotifierItemRegistered
+qt.qpa.services: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: App info not found for 'Voice'")
+qml: lab game drawn 61 front
+qml: lab game drawn 121 front
+qml: lab game drawn 181 front
+qml: lab game drawn 243 front
+qml: lab game drawn 301 behind
+qml: lab game drawn 361 front
+qml: lab game drawn 421 front
+s "{\"tray\": [{\"id\": \"org.kde.StatusNotifierItem-709-1/StatusNotifierItem\", \"name\": \"Chat\", \"icon\": \"discord\", \"pid\": 709, \"unit\": \"voice2.service\", \"file\": \"\"}]}"
+
+=== rests
+desktop
+     steam * stack 1
+console mode over it
+     steam (minimized) stack 0
+     org.tgos.Console * stack 2
+Hades runs
+     steam (minimized) stack 0
+     org.tgos.Console stack 1
+     steam_app_1145360 * stack 2
+menu over the game
+     steam (minimized) stack 0
+     org.tgos.Console * stack 2
+     steam_app_1145360 stack 1
+back in the game
+     steam (minimized) stack 0
+     org.tgos.Console stack 1
+     steam_app_1145360 * stack 2
+stopping app-steam-app1145360-816.scope
+0.3 s after the game ended
+     steam (minimized) stack 0
+     org.tgos.Console * stack 1
+2 s later
+     steam (minimized) stack 0
+     org.tgos.Console * stack 1
+Steam from the switcher
+     steam * stack 1
+     org.tgos.Console stack 0
+after menu and back
+     steam * stack 1
+     org.tgos.Console stack 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+the desktop again
+     org.tgos.Console * stack 0

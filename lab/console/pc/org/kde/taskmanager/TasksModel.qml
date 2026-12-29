@@ -12,6 +12,7 @@ ListModel {
     property bool filterByActivity
     function at(name: string): int { for (let i = 0; i < count; i++) { if (get(i).AppId === name) { return i } } return -1 }
     function front(name: string): void { for (let i = 0; i < count; i++) { setProperty(i, "IsActive", get(i).AppId === name) } }
+    function active(): bool { for (let i = 0; i < count; i++) { if (get(i).IsActive) { return true } } return false }
     function makeModelIndex(row: int): int { return row }
     function requestActivate(row: int): void { const name = get(row).AppId; Pc.note("front", name); Pc.raised(name) }
     function requestClose(row: int): void { const name = get(row).AppId; Pc.note("close", name); if (!Pc.deaf) { Qt.callLater(() => { const i = at(name); if (i >= 0) { remove(i) } }) } }

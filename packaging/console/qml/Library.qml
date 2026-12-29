@@ -11,6 +11,9 @@ Item {
     property string clock
     property string store                // "": all of them
     property int index: 0                // -1: the controller is on the stores
+    property string at                   // the id of the chosen game: it stays the chosen one when others come and go
+    property bool used: false            // somebody has chosen here. Until then it is the first one, whichever that is
+    property bool going: false           // a press moves the controller to another game. Only then the covers slide: when others come and go, the game stays where it is on the screen
     readonly property int across: 7
     readonly property var stores: [""].concat([...new Set(games.map(g => g.store))].sort((a, b) => games.filter(g => g.store === b).length - games.filter(g => g.store === a).length || a.localeCompare(b)))
     readonly property var row: store === "" ? games : games.filter(g => g.store === store)
@@ -19,10 +22,11 @@ Item {
     property int column: 0               // where the controller goes back to after a short last row
     signal chosen(var entry)
 
+    function go(to: int): void { used = going = true; index = to; going = false }
     function move(x: int, y: int): bool {
         if (!ready) { return nudge.go(x, y) }
         if (index < 0) {
-            if (y > 0 && row.length) { index = Math.min(column, row.length - 1); return true }
+            if (y > 0 && row.length) { go(Math.min(column, row.length - 1)); return true }
             const next = stores.indexOf(store) + x;
             if (y || next < 0 || next >= stores.length) { return nudge.go(x, y) }
             store = stores[next];
@@ -31,19 +35,28 @@ Item {
         if (x) {
             const to = index + x;
             if (to < 0 || to >= row.length || Math.floor(to / across) !== Math.floor(index / across)) { return nudge.go(x, 0) }
-            index = to;
+            go(to);
             column = to % across;
             return true;
         }
         const line = Math.floor(index / across) + y;
-        if (line < 0) { if (!shops) { return nudge.go(0, y) } index = -1; return true }
+        if (line < 0) { if (!shops) { return nudge.go(0, y) } go(-1); return true }
         if (line > Math.floor((row.length - 1) / across)) { return nudge.go(0, y) }
-        index = Math.min(line * across + column, row.length - 1);
+        go(Math.min(line * across + column, row.length - 1));
         return true;
     }
-    function act(): void { if (game) { chosen(game) } else { nudge.go(0, 1) } }
-    function find(id: string): void { store = ""; index = Math.max(0, games.findIndex(g => g.id === id)); column = index % across; slide.jump() }
-    onRowChanged: { if (index >= row.length) { index = row.length - 1 } if (index < 0) { column = 0; slide.jump() } settle() }
+    function act(): void { if (game) { used = true; chosen(game) } else { nudge.go(0, 1) } }
+    function keep(): void {
+        const to = index >= 0 && at && (used || visible) ? row.findIndex(g => g.id === at) : -1;
+        if (to >= 0 && to !== index) { index = to; column = to % across }
+        else if (index >= row.length) { index = row.length - 1 }
+        else if (index > 0 && !used && !visible) { index = column = 0 }
+        if (index < 0) { column = 0 }
+        settle();
+        at = row[index]?.id ?? "";
+    }
+    onIndexChanged: at = row[index]?.id ?? ""
+    onRowChanged: keep()
     onReadyChanged: settle()
     onShopsChanged: settle()
     function settle(): void { if (index < 0 && !shops && row.length) { index = 0 } }
@@ -56,7 +69,7 @@ Item {
         anchors { fill: parent; topMargin: 152 }
         clip: true
         transform: Translate { x: nudge.x; y: nudge.y }
-        Spring { id: slide; calm: library.calm; response: 0.34; target: -Math.max(0, Math.min(Math.floor(Math.max(0, library.index) / library.across) * sheet.cellHeight, sheet.contentHeight - port.height + 40)) }
+        Spring { id: slide; calm: library.calm || !library.going && !slide.running; response: 0.34; target: -Math.max(0, Math.min(Math.floor(Math.max(0, library.index) / library.across) * sheet.cellHeight, Math.ceil(sheet.count / library.across) * sheet.cellHeight - port.height + 40)) }
         GridView {
             id: sheet
             x: 96
@@ -67,7 +80,7 @@ Item {
             topMargin: 32
             interactive: false
             cacheBuffer: 426
-            contentY: -32 - slide.value
+            contentY: { model; return -32 - slide.value }       // with another number of games it goes to its top by itself
             model: library.ready ? library.row.length : 0
             delegate: Cover {
                 required property int index
@@ -80,7 +93,7 @@ Item {
                 here: library.index === index
                 pressed: here && library.held
                 calm: library.calm
-                MouseArea { anchors.fill: parent; onClicked: if (library.index === parent.index) { library.act() } else { library.index = parent.index; library.column = parent.index % library.across } }
+                MouseArea { anchors.fill: parent; onClicked: if (library.index === parent.index) { library.act() } else { library.go(parent.index); library.column = parent.index % library.across } }
             }
         }
         Grid {                           // the shapes of the covers while the list is being read

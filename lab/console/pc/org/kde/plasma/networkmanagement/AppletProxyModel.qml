@@ -1,8 +1,6 @@
-import QtQuick
-import tgos.pc
+import QtQml.Models
 
-ListModel {
+SortFilterProxyModel {
     id: all
-    property var sourceModel
-    Component.onCompleted: Pc.networks = all
+    property alias sourceModel: all.model
 }

@@ -1,6 +1,6 @@
-# Console mode: what was seen where (E-890 to E-899, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 and E-1140, from 2026-12-24 on)
 
-What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-454](../../docs/decisions.md#d-450). For version 0.9.
+What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
 **Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the seventeen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
 
@@ -10,12 +10,13 @@ What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [pack
 |---|---|---|
 | Unit tests: `tests/test_console.py`, `tests/test_pad.py`, `tests/test_library.py` | The console's other half with a stand-in for the session bus, the TV, systemd and `/dev/input`; the readers of the launchers' files on made-up ones; the installation; the build's own check | UNIT |
 | A container with the pinned base (45.20261221) | The base's real KWin 6.8.4 and Plasma on a virtual screen, console mode installed as the image build does it, a stand-in for Steam ([`lab/console/launcher.sh`](../../lab/console/launcher.sh)) and one for its games. Another one with the base's Qt 6.12.1 and made-up networks, sound outputs and a TV, for every settings page | UNIT: nothing started |
-| `tests/test_console_screens.py` ([`lab/console/screens.py`](../../lab/console/screens.py)), in every run of the unit tests, and in every built image with its own Qt | The screens themselves in Qt without a screen, on a PC that is made up: somebody presses buttons, windows, networks and devices come and go, and each case says what has to come of it | UNIT |
-| The lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL |
+| A container with a whole session of that base | `systemd --user`, `startplasma-wayland`, KWin on a virtual screen, kded, the notices' and the sign-out parts of Plasma, and `plasmashell`, with the units of the image; keys stand for the controller | UNIT: nothing started, no sign-in screen, no graphics card |
+| `tests/test_console_screens.py` ([`lab/console/screens.py`](../../lab/console/screens.py)), in every run of the unit tests, and with the image's own Qt in the image checks of a pull request | The screens themselves in Qt without a screen, on a PC that is made up: somebody presses buttons, windows, networks and devices come and go, and each case says what has to come of it | UNIT |
+| The lab cases `the-console-mode-in-the-desktops-place`, `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL |
 
 ## What it looks like
 
-From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp).
+From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [the switcher](pictures/the-switcher.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp), [the notices in the menu](pictures/notices-in-the-menu.webp), [programs in the background](pictures/programs-in-the-background.webp), [a desktop that doesn't start](pictures/the-desktop-did-not-open.webp).
 
 ## The installed system (E-890)
 
@@ -76,13 +77,117 @@ Two more readers then took these repairs apart, with the base's KWin and Plasma 
 | A game ends behind the settings while somebody presses A there | A did nothing for as long as somebody pressed it | it works |
 | Somebody calls the restart off with a mouse, in KWin's own notice | the television went on saying "Restarting…" | the screens are back |
 
-The first two were tried in KWin, the others with the screens in a real Qt or in Node (UNIT). For each repair a test fails when it is taken out: we took 29 out one after another. That was not so before: the repairs for the crash, for the Delete key and for "Get games" had none, although this page said that every repair has one.
+The first two were tried in KWin, the others with the screens in a real Qt or in Node (UNIT). We took 29 repairs out one after another, and each time a test failed; not every sentence and way off the screen "Restarting…" has one. That was not so before: the repairs for the crash, for the Delete key and for "Get games" had none, although this page said that every repair has one.
 
 What stays: a window of which systemd can't say whose it is counts as the game's when it opens while the game starts. And when Steam's first message is open and somebody chooses "Stop", the message stays open behind the screens and needs a mouse.
 
+### Controllers (E-895)
+
+[D-455](../../docs/decisions.md#d-455). Made-up controllers only: in the unit tests, and in a container with the base's real KWin and console mode's real service, where a stand-in took the place of `/dev/input`. No real controller, and no real input device of the kernel.
+
+| Controller | Before | Now |
+|---|---|---|
+| HORIPAD 4 and other controllers without a driver of their own | the bottom button went back; with codes from 0x120 nothing worked | the bottom button opens, and the center button brings the menu |
+| Xbox One S over Bluetooth, whose center button comes as the key for a home page | the center button did nothing | it brings the menu, over a game too |
+| A wheel's pedals, home-made pedals | 30 steps in 3 seconds without anybody touching them | nothing |
+| Two controllers, and both let go of A in the same moment | the press of the first stayed held | each press ends |
+| The kernel throws events away while A is held | A or a direction stayed held | what is still held stays, and only that |
+
+We compared the buttons with what the base's own SDL says for 4,207 made-up presses: none differed. Left out there: controllers that SDL knows by name or checksum only, and those for the GameCube. What stays odd is [KI-529](../../docs/known-issues.md).
+
+### The library, the picture, Updates and Security (E-896)
+
+[D-456](../../docs/decisions.md#d-456) and [D-453](../../docs/decisions.md#d-453). Unit tests, and a container with the base's KWin and its own virtual screens.
+
+| Case | Before | Now |
+|---|---|---|
+| Games of GOG and ZOOM in Heroic | not in the library | there |
+| A folder with games that doesn't answer (a FUSE mount without a server) | no games at all, and no answer to anything else until the PC was restarted | the games of the other launchers after 4 seconds, and every other answer at once |
+| The PC goes off while a new picture is on trial | the picture that nobody could see stayed, at every sign-in | the old one is back after the next sign-in, also when the TV is on another socket or comes on later |
+| Two screens side by side, and the TV gets another resolution | the other screen lay over the picture or left a gap | it moves along, as in KDE's own settings |
+| Updates that somebody switched off, stopped or pointed elsewhere | "Updates arrive by themselves." | says that none come, or sends to the dashboard |
+| Security with something to do | only that something needs attention | the names of up to five things, and how many more |
+
+Not tried: a real TV, a real power loss, a full sign-out, a real network share.
+
+### Networks, Bluetooth, sound and lists (E-897)
+
+Unit tests, and containers with the base's own network part of KDE (plasma-nm 6.8.4), a made-up NetworkManager and BlueZ, and a real PipeWire.
+
+| Case | Before | Now |
+|---|---|---|
+| A cable is disconnected on the page | the line went away, and the page said "Plug in a network cable." | "Not connected", and a press connects it again |
+| The router has a new password | each press tried the old one | after a failed try it can be typed again; the old entry goes once the new one has worked |
+| A network is called off while it connects, or the Wi-Fi is switched off | "Couldn't connect. Check the password." after 25 seconds, and the network stayed saved | it stops at once, without a word, and nothing new is kept |
+| "Forget it" for the only controller | it was gone, and nothing on the couch could add it again | it asks first |
+| The page is left while a controller is being added | it was paired and never connected | it is added to the end |
+| Volume above 100 percent, one press louder | it went down to 100 | louder never makes it quieter |
+| A game is installed or removed while somebody chooses | A started another game than the chosen one | the choice stays on the game |
+| A click beside a question | it reached what lay behind, and a second one started a game | nothing |
+
+What stays is [KI-531](../../docs/known-issues.md).
+
+## The switcher (E-1138)
+
+[D-458](../../docs/decisions.md#d-458), on 2026-12-29. The base's real KWin and Plasma in a container, with a stand-in for each program ([`kwin/cases-3.txt`](kwin/cases-3.txt) has the presses, [`kwin/said-3.txt`](kwin/said-3.txt) the windows after each step); and the screens in a real Qt on a made-up PC. No real controller has held its button for this (UNIT).
+
+| Case | What happens |
+|---|---|
+| The center button is held over a film in Firefox, with a game behind it | both are there, the film first; the controller is on the game. A leads to the game, and the same again leads back to the film |
+| Held on the home screen | the window that was used last is the first, and the controller is on it. B leads back home |
+| X on a program | it closes, and its card goes. When it asks something first, the card says that it is still open, and A leads there |
+| X on a game, or on what could be one | a question first; "Keep it open" leads back to its card |
+| Home, Desktop | the home screen, while the game stays open; the question that the menu asks too |
+| A window for a password is open | it isn't among the cards |
+| A new picture is on trial, a password is being typed, or a program holds up a restart | the question stays |
+
+**Presses at random, this time with the real list of windows in the code:** eight made-up programs open, close, come to the front and refuse to close, in an order that a number decides, with 1,500 presses and events in each run. After each one the controller has to be on a card that is there, no window for a password may have a card, and no game may be
+closed without a question. The first 78 runs found **one fault:** a game of Heroic whose window had opened a moment before was closed by X without a question, because nobody had said yet whose window it was. Now everything of which that isn't known asks first. After the repair 108 runs found nothing. Three of them are in every run of the
+unit tests, and `lab/console/screens.py anything seed=N` gives other ones.
+
+**Planted faults:** of 53 changes to the code for it, each meant to break one thing, 30 were tried one after another. The cases noticed 21. Nobody noticed nine: four that only a rarer order of steps would show, the Tab key as a way there and Start as a way out, the picture of a game on its card, a card whose window has just gone, and the page behind a game that is still starting. The other 23 were not tried.
+
+**Two older faults that could lose what isn't saved,** found by a second line of work and repaired here:
+
+| Case | Before | Now |
+|---|---|---|
+| A program holds up a restart while another question is open, with its second answer chosen | the new question stood on "Restart anyway", and a press meant for the old one said so to KWin | it stands on "Go back" |
+| Plasma ends and comes back, and later a program holds up a restart (`plasma`) | nothing asked on the television, and KWin restarted the PC after two minutes; no urgent notice came either | the question comes, and so do the notices |
+
+A long list of Wi-Fi networks also went back to its top when a network came or went, while the controller stayed on a line that nobody saw. It stays there now. Each of the three has a case that fails on the code before. What else was found is rare, and is [KI-532](../../docs/known-issues.md).
+
+## Console mode in the desktop's place (E-1140)
+
+[D-459](../../docs/decisions.md#d-459), on 2026-12-29: console mode is no longer a program over the desktop. Plasma's shell ends when it opens, and starts again when it closes. A whole session of the base in a container, with real units ([`shell/cases.txt`](shell/cases.txt) has the steps, [`shell/said.txt`](shell/said.txt) what each one said). No installed system, no graphics card and
+no television has seen it yet (UNIT).
+
+| Case | What happens |
+|---|---|
+| Kate is open, `tgos-console`, then Desktop (`into`) | the unit of the desktop is off while console mode is there, Kate stays open, and console mode takes the notices. On the way back the desktop's bar is there first, behind the words "Opening your desktop…", and console mode closes after about 2 seconds |
+| The same six times in a row (`back`) | each time one of the two, and nothing left over. systemd counts the starts of the desktop and would refuse the fourth in a minute, so the count is reset |
+| `kill -9` (`crash`) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
+| `kill -9` at eight moments of its start, from 0 to 1.2 seconds (`race`) | the desktop is there each time |
+| `kill -STOP`: it hangs (`crash`) | systemd ends it after 17 seconds, and the desktop comes back |
+| 28 seconds behind a game that fills the screen (`long`) | the watchdog leaves it alone |
+| The desktop can't start, or crashes again and again (`nodesk`, `dies`) | console mode stays: "The desktop didn't open", with "Stay here" and "Try again". Notices still come. Once the desktop is well again, the same way leads there |
+| Then console mode crashes too (`nodesk`) | KDE's own screen for signing out and turning off comes, and `tgos-console` still opens |
+| Signing in with the switch on (`first`) | console mode is there 2.2 seconds after the start of the session, and no desktop has started. Desktop leads there |
+| The same with a console mode that can't start, and also with a broken Python part (`first2`, `first3`) | the desktop is there within 1.5 seconds |
+| Signing out from elsewhere (`end1`), and with a program that doesn't close (`end2`) | the session ends. "Kate isn't closing" is asked first; "Go back" keeps everything, "Close anyway" ends the session |
+| Restart with a program that doesn't close, and another window over the question (`leave`) | the center button brings the question back, and B keeps everything open |
+| The desktop has a file of the person open for writing (`copy`) | it stays until the file is closed, and ends then |
+| Two programs that are only in the tray (`tray`) | both have a card, "In the background". One shows its window. The other has only a menu and no entry in the start menu: "Chat didn't open." |
+
+Meanwhile the lock, passwords and the network belong to parts of the session that go on, which was read in the base's units and not tried on an installed system.
+
+**A second reading** of the code, with cases of its own in the same container, found one way to end up with neither of the two: right after signing in with the switch on, when the rest of the session needs longer than usual and console mode is closed in the first seconds. Its last step took the unfinished session for one that ends.
+Tried with a session slowed down by hand ([`shell/early.txt`](shell/early.txt)): before the repair no desktop came, with it the desktop is there at once. While that was checked, one more was closed: KDE's picture for the sign-in, when it comes later than console mode, would have lain over it for half a minute. What else was found is rare and is [KI-534](../../docs/known-issues.md).
+
+Tests: 42 in `tests/test_console_shell.py`, and ten more cases with the screens in a real Qt. Three planted faults in the new screens were all noticed.
+
 ## The first use on a real PC (E-899)
 
-The development build of 598eb3a3 was opened on the development PC on 2026-12-29 and used with an Xbox Wireless Controller over Bluetooth (PHYSICAL; what follows was reported, not recorded). Three things were wrong on the screen. Each was then seen in a container with the same code, and is repaired (UNIT):
+The development build of 598eb3a3 was opened on the development PC on 2026-12-29 and used with an Xbox Wireless Controller over Bluetooth (reported, not recorded). Three things were wrong on the screen. Each was then seen in a container with the same code, and is repaired (UNIT):
 
 | What was wrong | Why | Now |
 |---|---|---|
@@ -106,7 +211,7 @@ Every run is 3,500 presses, drawn by the processor in a container with the base'
 | 51, 52, 53, with the menus' last entries chosen more often | with it | **one fault:** when a game that never opened was given up in the moment somebody asked to quit it, "Quit this game?" stayed on the screen without a game. Both answers led on, so nobody was stuck |
 | 51, 52, 53 again | with the repair | nothing found; each ended on the home screen after at most one press of B |
 
-[`random.txt`](random.txt) has where the last three were, state by state.
+[`random.txt`](random.txt) has where the last eight were, state by state.
 
 ## Speed (E-893)
 
@@ -132,6 +237,7 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 ## Not shown
 
 - Whether a game hears the buttons that are meant for our menu ([KI-525](../../docs/known-issues.md)), and whether Steam's own menu comes with ours ([KI-526](../../docs/known-issues.md)).
+- The exchange with the desktop on an installed system, with the real sign-in screen, the lock and a graphics card.
 - How smooth it is on a graphics card, at 120 Hz, and at 4K.
 - HDR and variable refresh rate: the switches were tried with a made-up TV.
 - Heroic, Lutris and Epic's launcher with a real game.

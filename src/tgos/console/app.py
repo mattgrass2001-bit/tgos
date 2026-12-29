@@ -1,7 +1,7 @@
 """Shows the console mode's screens. The base has Qt and its QML engine but no program that shows a file of ours, and the image is built without a compiler.
 So this calls the few functions of Qt that such a program consists of. They belong to Qt's public interface, which stays the same for all of Qt 6.
 
-One console mode runs at a time: a second start brings the first one to the front.
+`tgos-console` has systemd start it in the desktop's place (tgos-console-mode.service, tgos.console.shell). One console mode runs at a time: a second start brings the first one to the front.
 """
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import ctypes
 import fcntl
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -17,6 +18,7 @@ from pathlib import Path
 APP = "org.tgos.Console"
 SCREENS = Path("/usr/share/tgos/console/Main.qml")
 SHOW_NOTICE = "/usr/libexec/tgos/tgos-show-notice"
+BEATS = 5000            # milliseconds between two signs of life for systemd (WatchdogSec in tgos-console-mode.service)
 ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
 
 
@@ -47,7 +49,36 @@ def functions() -> dict:
     return {name: function for name, (function, _result, _takes) in out.items()}
 
 
+def tell_systemd(text: str, address: str) -> None:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM | socket.SOCK_CLOEXEC) as s:
+        s.sendto(text.encode(), "\0" + address[1:] if address.startswith("@") else address)
+
+
+def beat(tell, loop=None) -> tuple:
+    """Tells systemd that console mode is there, and from then on that it still answers: from the loop in which Qt also takes the presses, so it stops when that one hangs."""
+    loop = loop or ctypes.CDLL("libglib-2.0.so.0")
+    call = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)
+
+    def one(_):
+        try:
+            tell("READY=1\nWATCHDOG=1")
+        except OSError as e:
+            print(f"tgos-console: systemd doesn't hear us: {e}", file=sys.stderr, flush=True)
+        return 1
+
+    def first(_):
+        one(None)
+        return 0
+    kept = call(one), call(first)
+    loop.g_timeout_add.argtypes = [ctypes.c_uint, call, ctypes.c_void_p]
+    loop.g_timeout_add(0, kept[1], None)
+    loop.g_timeout_add(BEATS, kept[0], None)
+    return kept
+
+
 def show(file: Path, arguments: list[str]) -> int:
+    address = os.environ.pop("NOTIFY_SOCKET", "")           # for this process alone, and not for the programs it asks
+    os.environ.pop("QT_NO_GLIB", None)
     call = functions()
     words = [str(a).encode() for a in (APP, *arguments)]
     argc, argv = ctypes.c_int(len(words)), (ctypes.c_char_p * (len(words) + 1))(*words, None)
@@ -64,6 +95,7 @@ def show(file: Path, arguments: list[str]) -> int:
     if not windows.length:
         print(f"tgos-console: {file} can't be shown", file=sys.stderr, flush=True)
         os._exit(1)
+    _beats = beat(lambda text: tell_systemd(text, address)) if address else None
     os._exit(call["exec"]() & 0xFF)                         # without taking Qt apart by hand: the windows are closed and nothing is left to write
 
 
@@ -124,11 +156,24 @@ def bring_forward() -> int:
     return 0
 
 
+def start(run=subprocess.run) -> int:
+    """Through systemd, which brings the desktop back however console mode ends."""
+    from .shell import UNIT
+    if run(["systemctl", "--user", "--quiet", "is-active", UNIT]).returncode == 0:
+        return bring_forward()
+    code = run(["systemctl", "--user", "start", UNIT]).returncode
+    if code:
+        run([SHOW_NOTICE, "--icon=org.tgos.Console", "Console mode didn’t open", "Try again. If it stays like this, restart your PC."])
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if argv is None else argv
     if arguments and arguments[0] in ("-h", "--help"):
         print("tgos-console: opens console mode, the interface for a TV and a controller.")
         return 0
+    if not arguments and not os.environ.get("TGOS_CONSOLE_SCREENS"):
+        return start()
     lock = only_one(os.environ.get("XDG_RUNTIME_DIR"))
     if lock is None:
         return bring_forward()
