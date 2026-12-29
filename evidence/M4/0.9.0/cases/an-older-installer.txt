@@ -1,0 +1,35 @@
+an-older-installer: cases 9.12. VIRTUAL. 2026-12-29 10:24:57Z, tgos-45.20261221-tgos.0.9.0-x86_64-installer.iso (sha256 a72cd436acce2cc48f9d592e67dca4f1bc46885ee238a51aedfa0d3d70bc2151), 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+the older version: the installer has finished after 726 s
++++ ok: the older version: the installation goes through
+the older version, the first start: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the older version, the first start: the start is healthy
++++ ok: the older version, the first start: tgos status: exit 3
++++ ok: the older version, the first start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+the older version, the next start: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the older version, the next start: the start is healthy
++++ ok: the older version, the next start: tgos status: exit 3
++++ ok: the older version, the next start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+OSTREE_VERSION="45.20261221-tgos.0.9.0"
+BUILD_ID="TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)"
+Developer builds are made from every change, before any test has run on them. One of them can break this PC.
+The version you run now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+Follow the developer builds? [y/N] y
+Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+layers already present: 258; layers needed: 1 (293.7 MB)
+Deploying...done (2 minutes)
+Pruned images: 1 (layers: 0, objsize: 0 bytes)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev:latest
+  Version: 45.20261221-tgos.0.9.0
+  Digest: sha256:9e5b2d95ffd3c263f9d062c64c0f562c9e75dddaae3cf1c0603dfc12c3af21fc
+Restart the computer now.
+the newer version: the PC runs sha256:9e5b2d95ffd3c263f9d062c64c0f562c9e75dddaae3cf1c0603dfc12c3af21fc: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gfed02cf on Bazzite Stable (F45.20261221)
++++ ok: the newer version: the start is healthy
++++ ok: the newer version: tgos status: exit 3
++++ ok: the newer version: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: the PC runs the newer version: OSTREE_VERSION="45.20261221-tgos.0.9.0" BUILD_ID="TGOS 0.9.0 dev-gfed02cf on Bazzite Stable (F45.20261221)"
+the newer version, the next start: the PC runs sha256:9e5b2d95ffd3c263f9d062c64c0f562c9e75dddaae3cf1c0603dfc12c3af21fc: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gfed02cf on Bazzite Stable (F45.20261221)
++++ ok: the newer version, the next start: the start is healthy
++++ ok: the newer version, the next start: tgos status: exit 3
++++ ok: the newer version, the next start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+RESULT: PASS (14 checks passed, 0 failed)

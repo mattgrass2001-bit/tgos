@@ -1,0 +1,415 @@
+a-card-that-comes-back-at-once: cases KI-255. VIRTUAL. 2026-12-29 15:24:12Z, seed 1798557803, adb42b4c9499cce771b019b91e01e3bd13d86dfb, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
+ext4 at once, round 2: 9 seconds
+37.86 udev has work: yes; fs-verity: inactive; avg10=15.64 avg60=6.36 avg300=1.57 avg10=2.53 avg60=1.68 avg300=0.45;  2442 1 7 S ep_poll udevadm monitor --kernel --udev; 2667 871 6 S - (udev-worker); 2676 871 6 S - (udev-worker); 2677 871 6 S - (udev-worker); 2684 871 5 R - (udev-worker); started by udev:  3338 2667 0 S /usr/libexec/nfsrahead 0:96
+39.06 udev has work: yes; fs-verity: inactive; avg10=14.98 avg60=6.55 avg300=1.64 avg10=2.62 avg60=1.73 avg300=0.47;  2442 1 9 S ep_poll udevadm monitor --kernel --udev; 2667 871 7 S - (udev-worker); 2676 871 7 S - (udev-worker); 2677 871 7 S - (udev-worker); 2684 871 7 S - (udev-worker); 3407 1 0 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 0 S - udevadm settle; started by udev:  3338 2667 1 S /usr/libexec/nfsrahead 0:96
+40.35 udev has work: yes; fs-verity: inactive; avg10=14.98 avg60=6.55 avg300=1.64 avg10=2.62 avg60=1.73 avg300=0.47;  2442 1 10 S ep_poll udevadm monitor --kernel --udev; 2667 871 8 S - (udev-worker); 2676 871 8 S - (udev-worker); 2677 871 8 S - (udev-worker); 2684 871 8 S - (udev-worker); 3407 1 2 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 2 S - udevadm settle; started by udev:  3338 2667 2 S /usr/libexec/nfsrahead 0:96
+41.67 udev has work: yes; fs-verity: inactive; avg10=13.35 avg60=6.53 avg300=1.67 avg10=2.32 avg60=1.70 avg300=0.47;  2442 1 11 S ep_poll udevadm monitor --kernel --udev; 2667 871 9 S - (udev-worker); 2676 871 9 S - (udev-worker); 2677 871 9 S - (udev-worker); 2684 871 9 S - (udev-worker); 3407 1 3 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 3 S - udevadm settle; started by udev:  3338 2667 4 S /usr/libexec/nfsrahead 0:96
+42.82 udev has work: yes; fs-verity: inactive; avg10=13.35 avg60=6.53 avg300=1.67 avg10=2.32 avg60=1.70 avg300=0.47;  2442 1 12 S ep_poll udevadm monitor --kernel --udev; 2667 871 11 S - (udev-worker); 2676 871 11 S - (udev-worker); 2677 871 11 S - (udev-worker); 2684 871 10 S - (udev-worker); 3407 1 4 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 4 S - udevadm settle; started by udev:  3338 2667 5 S /usr/libexec/nfsrahead 0:96
+44.08 udev has work: yes; fs-verity: inactive; avg10=13.65 avg60=6.81 avg300=1.76 avg10=2.26 avg60=1.71 avg300=0.48;  2442 1 14 S ep_poll udevadm monitor --kernel --udev; 2667 871 12 S - (udev-worker); 2676 871 12 S - (udev-worker); 2677 871 12 S - (udev-worker); 2684 871 12 S - (udev-worker); 3407 1 6 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 5 S - udevadm settle; started by udev:  3338 2667 6 S /usr/libexec/nfsrahead 0:96
+45.44 udev has work: yes; fs-verity: inactive; avg10=11.54 avg60=6.65 avg300=1.77 avg10=1.85 avg60=1.66 avg300=0.48;  2442 1 15 S ep_poll udevadm monitor --kernel --udev; 2667 871 13 S - (udev-worker); 2676 871 13 S - (udev-worker); 2677 871 13 S - (udev-worker); 2684 871 13 S - (udev-worker); 3407 1 7 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 7 S - udevadm settle; started by udev:  3338 2667 7 S /usr/libexec/nfsrahead 0:96
+46.55 udev has work: yes; fs-verity: inactive; avg10=11.54 avg60=6.65 avg300=1.77 avg10=1.85 avg60=1.66 avg300=0.48;  2442 1 16 S ep_poll udevadm monitor --kernel --udev; 2667 871 14 S - (udev-worker); 2676 871 14 S - (udev-worker); 2677 871 14 S - (udev-worker); 2684 871 14 S - (udev-worker); 3407 1 8 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 8 S - udevadm settle; started by udev:  3338 2667 8 S /usr/libexec/nfsrahead 0:96
+47.70 udev has work: yes; fs-verity: inactive; avg10=9.45 avg60=6.43 avg300=1.75 avg10=1.51 avg60=1.60 avg300=0.47;  2442 1 17 S ep_poll udevadm monitor --kernel --udev; 2667 871 15 S - (udev-worker); 2676 871 15 S - (udev-worker); 2677 871 15 S - (udev-worker); 2684 871 15 S - (udev-worker); 3407 1 9 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 9 S - udevadm settle; started by udev: 
+48.85 udev has work: yes; fs-verity: inactive; avg10=9.45 avg60=6.43 avg300=1.75 avg10=1.51 avg60=1.60 avg300=0.47;  2442 1 18 S ep_poll udevadm monitor --kernel --udev; 2667 871 17 S - (udev-worker); 2676 871 17 S - (udev-worker); 2677 871 17 S - (udev-worker); 2684 871 16 S - (udev-worker); 3407 1 10 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; started by udev: 
+ avg10=9.45 avg60=6.43 avg300=1.75 avg10=1.51 avg60=1.60 avg300=0.47;  2442 1 17 S ep_poll udevadm monitor --kernel --udev; 2667 871 15 S - (udev-worker); 2676 871 15 S - (udev-worker); 2677 871 15 S - (udev-worker); 2684 871 15 S - (udev-worker); 3407 1 8 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 3411 3407 8 S - udevadm settle; started by udev:  3338 2667 9 S /usr/libexec/nfsrahead 0:96
+48.26 udev has work: yes; fs-verity: inactive; avg10=9.45 avg60=6.43 avg300=1.75 avg10=1.51 avg60=1.60 avg300=0.47;  2442 1 18 S ep_poll udevadm monitor --kernel --udev; 2667 871 16 S - (udev-worker); 2676 871 16 S - (udev-worker); 2677 871 16 S - (udev-worker); 2684 871 16 S - (udev-worker); 3407 1 10 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; started by udev: 
+--- 8.56666 s of silence after:
+   38.307133] tgos-lab systemd-udevd871]: varlink-14-14: Changing state processing-disconnect → disconnected
+   46.873794] tgos-lab systemd-udevd871]: 0:96: Device is queued (SEQNUM=3305, ACTION=remove)
+monitor will print the received events for:
+UDEV - the event which udev sends out after rule processing
+KERNEL - the kernel uevent
+
+KERNEL[31.723267] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[31.892388] add      /class/rpmb (class)
+KERNEL[31.892424] add      /module/rpmb_core (module)
+UDEV  [31.913506] add      /class/rpmb (class)
+UDEV  [31.913541] add      /module/rpmb_core (module)
+KERNEL[31.919215] add      /bus/mmc_rpmb (bus)
+KERNEL[31.945606] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [31.945649] add      /bus/mmc_rpmb (bus)
+KERNEL[31.945680] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [31.945704] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[31.945735] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[31.945758] add      /bus/mmc/drivers/mmcblk (drivers)
+KERNEL[31.945773] add      /module/mmc_block (module)
+UDEV  [31.949597] add      /bus/mmc/drivers/mmcblk (drivers)
+UDEV  [31.970592] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [32.010501] add      /module/mmc_block (module)
+KERNEL[32.367649] add      /devices/virtual/bdi/0:95 (bdi)
+UDEV  [32.390664] add      /devices/virtual/bdi/0:95 (bdi)
+UDEV  [33.129024] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [33.142660] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[34.644068] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[34.658434] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [34.962699] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [35.039909] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[36.606434] remove   /devices/virtual/bdi/179:0 (bdi)
+KERNEL[36.613088] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[36.613158] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[36.613185] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [36.614506] remove   /devices/virtual/bdi/179:0 (bdi)
+UDEV  [36.658146] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [36.673054] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [36.677714] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[37.748098] add      /devices/virtual/bdi/0:96 (bdi)
+KERNEL[37.816743] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[37.816774] add      /devices/virtual/bdi/179:0 (bdi)
+KERNEL[37.818747] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[37.818779] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [37.823904] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [37.831287] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [38.250382] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [38.286226] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[46.872886] remove   /devices/virtual/bdi/0:96 (bdi)
+UDEV  [47.800926] add      /devices/virtual/bdi/0:96 (bdi)
+UDEV  [47.803377] remove   /devices/virtual/bdi/0:96 (bdi)
+KERNEL[48.330515] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[48.547412] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [49.159537] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [49.189299] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+mounts:
+mount      fuse.portal portal /run/user/1000/doc
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13
+[    2.678696] tgos kernel: fuse: init (API version 7.46)
+[   10.229725] tgos-lab systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   10.229743] tgos-lab systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+[   10.230393] tgos-lab systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+[   10.743216] tgos-lab tgos-protected-hardening[803]: IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001fffffdffff -> 000001fffffdffff), self-test: refused 
+[   11.148703] tgos-lab systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   32.094192] tgos-lab systemd[1538]: Starting xdg-document-portal.service - flatpak document portal service...
+[   32.232597] tgos-lab systemd[1538]: Started xdg-document-portal.service - flatpak document portal service.
+[   36.298598] tgos-lab systemd[1]: Starting flatpak-system-helper.service - flatpak system helper...
+[   36.409143] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=flatpak-system-helper comm="systemd" exe="/usr/lib/systemd/systemd
+[   36.410027] tgos-lab systemd[1]: Started flatpak-system-helper.service - flatpak system helper.
+[   46.860154] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13/repo-JG27gp: Pulled runtime/org.freedesktop.Platform.GL.default/x86_64/25.08 from flathu
+[   46.870672] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.freedesktop.Platform.GL.default\x2dEHFB13.mount: Deactivated successfully.
+ext4 at once, round 3: 18 seconds
+52.10 udev has work: yes; fs-verity: inactive; avg10=10.25 avg60=6.79 avg300=1.89 avg10=2.63 avg60=1.82 avg300=0.54;  2442 1 22 S ep_poll udevadm monitor --kernel --udev; 2667 871 20 S - (udev-worker); 2676 871 20 S - (udev-worker); 2677 871 20 S - (udev-worker); 2684 871 20 R - (udev-worker); started by udev:  4383 2667 1 S /usr/libexec/nfsrahead 0:92
+53.45 udev has work: yes; fs-verity: inactive; avg10=9.12 avg60=6.70 avg300=1.91 avg10=2.15 avg60=1.76 avg300=0.53;  2442 1 23 S ep_poll udevadm monitor --kernel --udev; 2667 871 21 S - (udev-worker); 2676 871 21 S - (udev-worker); 2677 871 21 S - (udev-worker); 2684 871 21 S - (udev-worker); 4570 1 1 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 1 S - udevadm settle; started by udev:  4383 2667 2 S /usr/libexec/nfsrahead 0:92
+54.55 udev has work: yes; fs-verity: inactive; avg10=9.12 avg60=6.70 avg300=1.91 avg10=2.15 avg60=1.76 avg300=0.53;  2442 1 24 S ep_poll udevadm monitor --kernel --udev; 2667 871 22 S - (udev-worker); 2676 871 22 S - (udev-worker); 2677 871 22 S - (udev-worker); 2684 871 22 S - (udev-worker); 4570 1 2 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 2 S - udevadm settle; started by udev:  4383 2667 3 S /usr/libexec/nfsrahead 0:92
+55.65 udev has work: yes; fs-verity: inactive; avg10=8.55 avg60=6.67 avg300=1.94 avg10=2.12 avg60=1.77 avg300=0.54;  2442 1 25 S ep_poll udevadm monitor --kernel --udev; 2667 871 23 S - (udev-worker); 2676 871 23 S - (udev-worker); 2677 871 23 S - (udev-worker); 2684 871 23 S - (udev-worker); 4570 1 3 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 3 S - udevadm settle; started by udev:  4383 2667 4 S /usr/libexec/nfsrahead 0:92
+56.77 udev has work: yes; fs-verity: inactive; avg10=8.55 avg60=6.67 avg300=1.94 avg10=2.12 avg60=1.77 avg300=0.54;  2442 1 26 S ep_poll udevadm monitor --kernel --udev; 2667 871 25 S - (udev-worker); 2676 871 24 S - (udev-worker); 2677 871 24 S - (udev-worker); 2684 871 24 S - (udev-worker); 4570 1 4 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 4 S - udevadm settle; started by udev:  4383 2667 5 S /usr/libexec/nfsrahead 0:92
+57.92 udev has work: yes; fs-verity: inactive; avg10=7.00 avg60=6.45 avg300=1.92 avg10=1.74 avg60=1.71 avg300=0.54;  2442 1 28 S ep_poll udevadm monitor --kernel --udev; 2667 871 26 S - (udev-worker); 2676 871 26 S - (udev-worker); 2677 871 26 S - (udev-worker); 2684 871 26 S - (udev-worker); 4570 1 5 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 5 S - udevadm settle; started by udev:  4383 2667 7 S /usr/libexec/nfsrahead 0:92
+59.09 udev has work: yes; fs-verity: inactive; avg10=5.73 avg60=6.24 avg300=1.91 avg10=1.42 avg60=1.65 avg300=0.54;  2442 1 29 S ep_poll udevadm monitor --kernel --udev; 2667 871 27 S - (udev-worker); 2676 871 27 S - (udev-worker); 2677 871 27 S - (udev-worker); 2684 871 27 S - (udev-worker); 4570 1 6 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 6 S - udevadm settle; started by udev:  4383 2667 8 S /usr/libexec/nfsrahead 0:92
+60.23 udev has work: yes; fs-verity: inactive; avg10=5.73 avg60=6.24 avg300=1.91 avg10=1.42 avg60=1.65 avg300=0.54;  2442 1 30 S ep_poll udevadm monitor --kernel --udev; 2667 871 28 S - (udev-worker); 2676 871 28 S - (udev-worker); 2677 871 28 S - (udev-worker); 2684 871 28 S - (udev-worker); 4570 1 7 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 7 S - udevadm settle; started by udev:  4383 2667 9 S /usr/libexec/nfsrahead 0:92
+61.36 udev has work: yes; fs-verity: inactive; avg10=4.69 avg60=6.04 avg300=1.90 avg10=1.16 avg60=1.60 avg300=0.53;  2442 1 31 S ep_poll udevadm monitor --kernel --udev; 2667 871 29 S - (udev-worker); 2676 871 29 S - (udev-worker); 2677 871 29 S - (udev-worker); 2684 871 29 S - (udev-worker); 4570 1 8 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 8 S - udevadm settle; started by udev:  5197 2667 0 S /usr/libexec/nfsrahead 0:92
+62.55 udev has work: yes; fs-verity: inactive; avg10=4.69 avg60=6.04 avg300=1.90 avg10=1.16 avg60=1.60 avg300=0.53;  2442 1 32 S ep_poll udevadm monitor --kernel --udev; 2667 871 30 S - (udev-worker); 2676 871 30 S - (udev-worker); 2677 871 30 S - (udev-worker); 2684 871 30 S - (udev-worker); 4570 1 10 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 10 S - udevadm settle; started by udev:  5197 2667 1 S /usr/libexec/nfsrahead 0:92
+63.65 udev has work: yes; fs-verity: inactive; avg10=4.02 avg60=5.87 avg300=1.89 avg10=0.95 avg60=1.54 avg300=0.53;  2442 1 33 S ep_poll udevadm monitor --kernel --udev; 2667 871 31 S - (udev-worker); 2676 871 31 S - (udev-worker); 2677 871 31 S - (udev-worker); 2684 871 31 S - (udev-worker); 4570 1 11 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 11 S - udevadm settle; started by udev:  5197 2667 2 S /usr/libexec/nfsrahead 0:92
+64.76 udev has work: yes; fs-verity: inactive; avg10=4.02 avg60=5.87 avg300=1.89 avg10=0.95 avg60=1.54 avg300=0.53;  2442 1 34 S ep_poll udevadm monitor --kernel --udev; 2667 871 32 S - (udev-worker); 2676 871 32 S - (udev-worker); 2677 871 32 S - (udev-worker); 2684 871 32 S - (udev-worker); 4570 1 12 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 12 S - udevadm settle; started by udev:  5197 2667 3 S /usr/libexec/nfsrahead 0:92
+65.88 udev has work: yes; fs-verity: inactive; avg10=3.29 avg60=5.68 avg300=1.88 avg10=0.78 avg60=1.49 avg300=0.52;  2442 1 35 S ep_poll udevadm monitor --kernel --udev; 2667 871 34 S - (udev-worker); 2676 871 34 S - (udev-worker); 2677 871 34 S - (udev-worker); 2684 871 33 S - (udev-worker); 4570 1 13 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 13 S - udevadm settle; started by udev:  5197 2667 4 S /usr/libexec/nfsrahead 0:92
+67.00 udev has work: yes; fs-verity: inactive; avg10=3.29 avg60=5.68 avg300=1.88 avg10=0.78 avg60=1.49 avg300=0.52;  2442 1 37 S ep_poll udevadm monitor --kernel --udev; 2667 871 35 S - (udev-worker); 2676 871 35 S - (udev-worker); 2677 871 35 S - (udev-worker); 2684 871 35 S - (udev-worker); 4570 1 14 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 14 S - udevadm settle; started by udev:  5197 2667 5 S /usr/libexec/nfsrahead 0:92
+68.18 udev has work: yes; fs-verity: inactive; avg10=2.70 avg60=5.49 avg300=1.86 avg10=0.64 avg60=1.44 avg300=0.52;  2442 1 38 S ep_poll udevadm monitor --kernel --udev; 2667 871 36 S - (udev-worker); 2676 871 36 S - (udev-worker); 2677 871 36 S - (udev-worker); 2684 871 36 S - (udev-worker); 4570 1 15 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 15 S - udevadm settle; started by udev:  5197 2667 7 S /usr/libexec/nfsrahead 0:92
+69.46 udev has work: yes; fs-verity: inactive; avg10=3.66 avg60=5.58 avg300=1.91 avg10=1.24 avg60=1.53 avg300=0.54;  2442 1 39 S ep_poll udevadm monitor --kernel --udev; 2667 871 37 S - (udev-worker); 2676 871 37 S - (udev-worker); 2677 871 37 S - (udev-worker); 2684 871 37 S - (udev-worker); 4570 1 17 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 17 S - udevadm settle; started by udev:  5197 2667 8 S /usr/libexec/nfsrahead 0:92
+70.76 udev has work: yes; fs-verity: inactive; avg10=3.66 avg60=5.58 avg300=1.91 avg10=1.24 avg60=1.53 avg300=0.54;  2442 1 40 S ep_poll udevadm monitor --kernel --udev; 2667 871 38 S - (udev-worker); 2676 871 38 S - (udev-worker); 2677 871 38 S - (udev-worker); 2684 871 38 S - (udev-worker); 4570 1 18 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 18 S - udevadm settle; started by udev:  5197 2667 9 S /usr/libexec/nfsrahead 0:92
+71.90 udev has work: no; fs-verity: inactive; avg10=2.99 avg60=5.39 avg300=1.89 avg10=1.02 avg60=1.48 avg300=0.54;  2442 1 42 S ep_poll udevadm monitor --kernel --udev; 2667 871 40 S - (udev-worker); 2676 871 40 S - (udev-worker); 2677 871 40 S - (udev-worker); 2684 871 40 S - (udev-worker); started by udev: 
+er); 2684 871 27 S - (udev-worker); 4570 1 7 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 7 S - udevadm settle; started by udev:  4383 2667 8 S /usr/libexec/nfsrahead 0:92
+60.90 udev has work: yes; fs-verity: inactive; avg10=5.73 avg60=6.24 avg300=1.91 avg10=1.42 avg60=1.65 avg300=0.54;  2442 1 30 S ep_poll udevadm monitor --kernel --udev; 2667 871 29 S - (udev-worker); 2676 871 29 S - (udev-worker); 2677 871 29 S - (udev-worker); 2684 871 28 S - (udev-worker); 4570 1 8 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 4573 4570 8 S - udevadm settle; started by udev: 
+--- 1.22759 s of silence after:
+   53.450256] tgos-lab systemd-udevd871]: 0:92: SEQNUM=3317 blocked by SEQNUM=3312
+   54.677843] tgos-lab systemd-udevd871]: 0:92: Device is queued (SEQNUM=3318, ACTION=add)
+--- 6.35525 s of silence after:
+   54.679532] tgos-lab systemd-udevd871]: 0:92: SEQNUM=3318 blocked by SEQNUM=3317
+   61.034784] tgos-lab (udev-worker)2667]: 0:92: Process '/usr/libexec/nfsrahead 0:92' failed with exit code 2.
+--- 8.98139 s of silence after:
+   61.092486] tgos-lab (udev-worker)2667]: Successfully forked off '(spawn)' as PID 5197.
+   70.073878] tgos-lab systemd-udevd871]: 0:92: Device is queued (SEQNUM=3319, ACTION=remove)
+--- 1.016 s of silence after:
+   70.096861] tgos-lab systemd-udevd871]: 0:92: SEQNUM=3319 blocked by SEQNUM=3318
+   71.112866] tgos-lab (udev-worker)2667]: 0:92: Process '/usr/libexec/nfsrahead 0:92' failed with exit code 2.
+KERNEL[32.367649] add      /devices/virtual/bdi/0:95 (bdi)
+UDEV  [32.390664] add      /devices/virtual/bdi/0:95 (bdi)
+UDEV  [33.129024] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [33.142660] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[34.644068] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[34.658434] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [34.962699] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [35.039909] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[36.606434] remove   /devices/virtual/bdi/179:0 (bdi)
+KERNEL[36.613088] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[36.613158] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[36.613185] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [36.614506] remove   /devices/virtual/bdi/179:0 (bdi)
+UDEV  [36.658146] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [36.673054] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [36.677714] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[37.748098] add      /devices/virtual/bdi/0:96 (bdi)
+KERNEL[37.816743] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[37.816774] add      /devices/virtual/bdi/179:0 (bdi)
+KERNEL[37.818747] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[37.818779] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [37.823904] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [37.831287] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [38.250382] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [38.286226] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[46.872886] remove   /devices/virtual/bdi/0:96 (bdi)
+UDEV  [47.800926] add      /devices/virtual/bdi/0:96 (bdi)
+UDEV  [47.803377] remove   /devices/virtual/bdi/0:96 (bdi)
+KERNEL[48.330515] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[48.547412] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [49.159537] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [49.189299] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[50.315738] remove   /devices/virtual/bdi/179:0 (bdi)
+KERNEL[50.327411] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[50.327484] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[50.327503] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [50.538199] remove   /devices/virtual/bdi/179:0 (bdi)
+UDEV  [50.626121] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [50.646843] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [50.656618] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[50.980454] add      /devices/virtual/bdi/0:92 (bdi)
+KERNEL[52.042572] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[52.042601] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [52.042629] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[52.042659] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[52.042680] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [52.054842] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [52.421250] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [52.446110] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[53.431387] remove   /devices/virtual/bdi/0:92 (bdi)
+KERNEL[54.677652] add      /devices/virtual/bdi/0:92 (bdi)
+UDEV  [61.036821] add      /devices/virtual/bdi/0:92 (bdi)
+UDEV  [61.087768] remove   /devices/virtual/bdi/0:92 (bdi)
+KERNEL[70.071082] remove   /devices/virtual/bdi/0:92 (bdi)
+UDEV  [71.113990] add      /devices/virtual/bdi/0:92 (bdi)
+UDEV  [71.130383] remove   /devices/virtual/bdi/0:92 (bdi)
+KERNEL[71.663728] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[71.668443] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [71.823257] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [71.844152] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+mounts:
+mount      fuse.portal portal /run/user/1000/doc
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-C3VH13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-C3VH13
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.Locale-JDXC13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.Locale-JDXC13
+[   10.229725] tgos-lab systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   10.229743] tgos-lab systemd[1]: Mounting sys-fs-fuse-connections.mount - FUSE Control File System...
+[   10.230393] tgos-lab systemd[1]: Mounted sys-fs-fuse-connections.mount - FUSE Control File System.
+[   10.743216] tgos-lab tgos-protected-hardening[803]: IOMMU domain type lock active: CAP_SYS_RAWIO dropped from PID 1's bounding set (CapBnd 000001fffffdffff -> 000001fffffdffff), self-test: refused 
+[   11.148703] tgos-lab systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   32.094192] tgos-lab systemd[1538]: Starting xdg-document-portal.service - flatpak document portal service...
+[   32.232597] tgos-lab systemd[1538]: Started xdg-document-portal.service - flatpak document portal service.
+[   36.298598] tgos-lab systemd[1]: Starting flatpak-system-helper.service - flatpak system helper...
+[   36.409143] tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=flatpak-system-helper comm="systemd" exe="/usr/lib/systemd/systemd
+[   36.410027] tgos-lab systemd[1]: Started flatpak-system-helper.service - flatpak system helper.
+[   46.860154] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13/repo-JG27gp: Pulled runtime/org.freedesktop.Platform.GL.default/x86_64/25.08 from flathu
+[   46.870672] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.freedesktop.Platform.GL.default\x2dEHFB13.mount: Deactivated successfully.
+[   50.089340] tgos-lab flatpak-system-helper[3073]: system: Pulled runtime/org.freedesktop.Platform.GL.default/x86_64/25.08 from /var/lib/flatpak/repo/tmp/flatpak-cache-676B13/repo-JG27gp
+[   50.941416] tgos-lab flatpak-system-helper[3073]: system: Installed runtime/org.freedesktop.Platform.GL.default/x86_64/25.08 from flathub
+[   53.422317] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-C3VH13/repo-Vi2sIM: Pulled runtime/org.freedesktop.Platform.GL.default/x86_64/25.08-extra from 
+[   53.433443] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.freedesktop.Platform.GL.default\x2dC3VH13.mount: Deactivated successfully.
+[   54.463466] tgos-lab flatpak-system-helper[3073]: system: Pulled runtime/org.freedesktop.Platform.GL.default/x86_64/25.08-extra from /var/lib/flatpak/repo/tmp/flatpak-cache-QVQH13/repo-Vi2sIM
+[   54.655368] tgos-lab flatpak-system-helper[3073]: system: Installed runtime/org.freedesktop.Platform.GL.default/x86_64/25.08-extra from flathub
+[   70.018632] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.Locale-JDXC13/repo-hRZXvl: Pulled runtime/org.freedesktop.Platform.Locale/x86_64/25.08 from flathub
+[   70.034151] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.freedesktop.Platform.Locale\x2dJDXC13.mount: Deactivated successfully.
+ext4 at once, round 6: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 ext4   labback
+Dec 29 15:27:21.526574 tgos-lab (udev-worker)[2684]: mmcblk0: /usr/lib/udev/rules.d/60-persistent-storage.rules:110 IMPORT{builtin}="path_id": Failed to run builtin "path_id": No such file or directory
+Dec 29 15:27:21.526594 tgos-lab (udev-worker)[2684]: mmcblk0: /usr/lib/udev/rules.d/60-persistent-storage.rules:133 IMPORT{builtin}="blkid": Importing properties from results of builtin command "blkid".
+Dec 29 15:27:21.535097 tgos-lab (udev-worker)[2684]: mmcblk0: Probe /dev/mmcblk0 with raid and offset=0
+Dec 29 15:27:21.801687 tgos-lab (udev-worker)[2684]: mmcblk0: /usr/lib/udev/rules.d/60-persistent-storage.rules:138 SYMLINK+="disk/by-uuid/$env{ID_FS_UUID_ENC}": Added device node symlink "disk/by-uuid/004c0142-8f7a-41d5-89fb-bf558ea53fa2".
+Dec 29 15:27:21.801747 tgos-lab (udev-worker)[2684]: mmcblk0: /usr/lib/udev/rules.d/60-persistent-storage.rules:139 SYMLINK+="disk/by-label/$env{ID_FS_LABEL_ENC}": Added device node symlink "disk/by-label/labback".
+Dec 29 15:27:21.801775 tgos-lab (udev-worker)[2684]: mmcblk0: /usr/lib/udev/rules.d/60-persistent-storage.rules:164 SYMLINK+="disk/by-diskseq/$env{DISKSEQ}$env{.PART_SUFFIX}": Added device node symlink "disk/by-diskseq/10".
+Dec 29 15:27:21.804479 tgos-lab (udev-worker)[2684]: mmcblk0: /usr/lib/udev/rules.d/85-tgos-drives.rules:18 IMPORT{program}="/usr/libexec/tgos/tgos-drive-names %k": Importing properties from results of "/usr/libexec/tgos/tgos-drive-names mmcblk0"
+Dec 29 15:27:21.804647 tgos-lab (udev-worker)[2684]: mmcblk0: Found callout binary: "/usr/libexec/tgos/tgos-drive-names".
+Dec 29 15:27:21.804833 tgos-lab (udev-worker)[2684]: mmcblk0: Starting '/usr/libexec/tgos/tgos-drive-names mmcblk0'
+Dec 29 15:27:21.813955 tgos-lab (udev-worker)[2684]: mmcblk0: '/usr/libexec/tgos/tgos-drive-names mmcblk0'(out) 'TGOS_DRIVE=268 MB SD'
+Dec 29 15:27:21.814119 tgos-lab (udev-worker)[2684]: mmcblk0: '/usr/libexec/tgos/tgos-drive-names mmcblk0'(out) 'TGOS_DRIVE_EXTERNAL=1'
+Dec 29 15:27:21.814371 tgos-lab (udev-worker)[2684]: mmcblk0: Process '/usr/libexec/tgos/tgos-drive-names mmcblk0' succeeded.
+Dec 29 15:27:21.814554 tgos-lab (udev-worker)[2684]: mmcblk0: /usr/lib/udev/rules.d/99-steamos-automount.rules:8 RUN+="/usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add %k": Set command: /usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add mmcblk0
+Dec 29 15:27:21.814614 tgos-lab (udev-worker)[2684]: mmcblk0: Setting permissions /dev/mmcblk0, uid=0, gid=6, mode=0660
+Dec 29 15:27:21.816056 tgos-lab (udev-worker)[2684]: mmcblk0: Successfully created symlink '/dev/disk/by-label/labback' to '/dev/mmcblk0'
+Dec 29 15:27:21.816380 tgos-lab (udev-worker)[2684]: mmcblk0: Successfully created symlink '/dev/disk/by-id/mmc-QEMU__0xdeadbeef' to '/dev/mmcblk0'
+Dec 29 15:27:21.816779 tgos-lab (udev-worker)[2684]: mmcblk0: Successfully created symlink '/dev/disk/by-uuid/004c0142-8f7a-41d5-89fb-bf558ea53fa2' to '/dev/mmcblk0'
+Dec 29 15:27:21.817114 tgos-lab (udev-worker)[2684]: mmcblk0: Successfully created symlink '/dev/disk/by-diskseq/10' to '/dev/mmcblk0'
+Dec 29 15:27:21.817251 tgos-lab (udev-worker)[2684]: mmcblk0: Successfully created symlink '/dev/block/179:0' to '/dev/mmcblk0'
+Dec 29 15:27:21.817386 tgos-lab (udev-worker)[2684]: mmcblk0: sd-device: Created database file '/run/udev/data/b179:0' for '/devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0'.
+Dec 29 15:27:21.817421 tgos-lab (udev-worker)[2684]: mmcblk0: Running command "/usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add mmcblk0"
+Dec 29 15:27:21.817466 tgos-lab (udev-worker)[2684]: mmcblk0: Found callout binary: "/usr/bin/systemd-run".
+Dec 29 15:27:21.817491 tgos-lab (udev-worker)[2684]: mmcblk0: Starting '/usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add mmcblk0'
+Dec 29 15:27:21.838161 tgos-lab systemd[1]: Started run-p6971-i9718.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 15:27:21.834000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p6971-i9718 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 15:27:21.840939 tgos-lab (udev-worker)[2684]: mmcblk0: '/usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add mmcblk0'(err) 'Running as unit: run-p6971-i9718.service; invocation ID: 587f0ed2655c414c9d750df699235dca'
+Dec 29 15:27:21.841083 tgos-lab (udev-worker)[2684]: mmcblk0: Process '/usr/bin/systemd-run --no-block --collect /usr/libexec/hwsupport/block-device-event.sh add mmcblk0' succeeded.
+Dec 29 15:27:21.841460 tgos-lab systemd-udevd[871]: mmcblk0: Adding watch on '/dev/mmcblk0'
+Dec 29 15:27:21.841920 tgos-lab (udev-worker)[2684]: mmcblk0: sd-device: Created database file '/run/udev/data/b179:0' for '/devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0'.
+Dec 29 15:27:21.843707 tgos-lab (udev-worker)[2684]: mmcblk0: Device processed (SEQNUM=3350, ACTION=add)
+Dec 29 15:27:21.844116 tgos-lab (udev-worker)[2684]: mmcblk0: sd-device-monitor(worker): Passed 915 byte to netlink monitor.
+Dec 29 15:27:21.864790 tgos-lab systemd-udevd[871]: mmc0:4567: Device ready for processing (SEQNUM=3351, ACTION=bind)
+Dec 29 15:27:21.864821 tgos-lab systemd-udevd[871]: mmc0:4567: sd-device-monitor(manager): Passed 253 byte to netlink monitor.
+Dec 29 15:27:21.865420 tgos-lab (udev-worker)[2684]: mmc0:4567: Processing device (SEQNUM=3351, ACTION=bind)
+Dec 29 15:27:21.865591 tgos-lab (udev-worker)[2684]: mmc0:4567: /usr/lib/udev/rules.d/50-udev-default.rules:21 IMPORT{builtin}="hwdb --subsystem=$env{SUBSYSTEM}": Importing properties from results of builtin command "hwdb --subsystem=mmc".
+Dec 29 15:27:21.865605 tgos-lab (udev-worker)[2684]: mmc0:4567: hwdb modalias key: "mmc:block"
+Dec 29 15:27:21.866792 tgos-lab (udev-worker)[2684]: mmc0:4567: No entry found from hwdb.
+Dec 29 15:27:21.866804 tgos-lab (udev-worker)[2684]: mmc0:4567: /usr/lib/udev/rules.d/50-udev-default.rules:21 IMPORT{builtin}="hwdb --subsystem=$env{SUBSYSTEM}": Failed to run builtin "hwdb --subsystem=mmc": No data available
+Dec 29 15:27:21.882247 tgos-lab (udev-worker)[2684]: mmc0:4567: Device processed (SEQNUM=3351, ACTION=bind)
+Dec 29 15:27:21.882456 tgos-lab (udev-worker)[2684]: mmc0:4567: sd-device-monitor(worker): Passed 253 byte to netlink monitor.
+82.50 udev has work: yes; fs-verity: inactive; avg10=9.36 avg60=6.66 avg300=2.29 avg10=3.49 avg60=2.07 avg300=0.70;  2442 1 52 S ep_poll udevadm monitor --kernel --udev; 2667 871 50 S - (udev-worker); 2676 871 50 S - (udev-worker); 2677 871 50 S - (udev-worker); 2684 871 50 D - (udev-worker); started by udev:  6680 2667 1 S /usr/libexec/nfsrahead 0:69
+83.84 udev has work: yes; fs-verity: inactive; avg10=9.84 avg60=6.83 avg300=2.36 avg10=3.22 avg60=2.06 avg300=0.71;  2442 1 53 S ep_poll udevadm monitor --kernel --udev; 2667 871 52 S - (udev-worker); 2676 871 51 S - (udev-worker); 2677 871 51 S - (udev-worker); 2684 871 51 S - (udev-worker); 6972 1 0 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 0 S - udevadm settle; started by udev:  6680 2667 2 S /usr/libexec/nfsrahead 0:69
+84.94 udev has work: yes; fs-verity: inactive; avg10=9.84 avg60=6.83 avg300=2.36 avg10=3.22 avg60=2.06 avg300=0.71;  2442 1 55 S ep_poll udevadm monitor --kernel --udev; 2667 871 53 S - (udev-worker); 2676 871 53 S - (udev-worker); 2677 871 53 S - (udev-worker); 2684 871 53 S - (udev-worker); 6972 1 2 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 2 S - udevadm settle; started by udev:  6680 2667 3 S /usr/libexec/nfsrahead 0:69
+86.04 udev has work: yes; fs-verity: inactive; avg10=10.41 avg60=7.04 avg300=2.43 avg10=3.54 avg60=2.16 avg300=0.74;  2442 1 56 S ep_poll udevadm monitor --kernel --udev; 2667 871 54 S - (udev-worker); 2676 871 54 S - (udev-worker); 2677 871 54 S - (udev-worker); 2684 871 54 S - (udev-worker); 6972 1 3 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 3 S - udevadm settle; started by udev:  6680 2667 4 S /usr/libexec/nfsrahead 0:69
+87.15 udev has work: yes; fs-verity: inactive; avg10=9.25 avg60=6.94 avg300=2.44 avg10=3.62 avg60=2.22 avg300=0.77;  2442 1 57 S ep_poll udevadm monitor --kernel --udev; 2667 871 55 S - (udev-worker); 2676 871 55 S - (udev-worker); 2677 871 55 S - (udev-worker); 2684 871 55 S - (udev-worker); 6972 1 4 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 4 S - udevadm settle; started by udev:  6680 2667 6 S /usr/libexec/nfsrahead 0:69
+88.41 udev has work: yes; fs-verity: inactive; avg10=9.25 avg60=6.94 avg300=2.44 avg10=3.62 avg60=2.22 avg300=0.77;  2442 1 58 S ep_poll udevadm monitor --kernel --udev; 2667 871 56 S - (udev-worker); 2676 871 56 S - (udev-worker); 2677 871 56 S - (udev-worker); 2684 871 56 S - (udev-worker); 6972 1 5 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 5 S - udevadm settle; started by udev:  6680 2667 7 S /usr/libexec/nfsrahead 0:69
+89.65 udev has work: yes; fs-verity: inactive; avg10=7.93 avg60=6.77 avg300=2.44 avg10=2.97 avg60=2.15 avg300=0.76;  2442 1 59 S ep_poll udevadm monitor --kernel --udev; 2667 871 57 S - (udev-worker); 2676 871 57 S - (udev-worker); 2677 871 57 S - (udev-worker); 2684 871 57 S - (udev-worker); 6972 1 6 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 6 S - udevadm settle; started by udev:  6680 2667 8 S /usr/libexec/nfsrahead 0:69
+90.77 udev has work: yes; fs-verity: inactive; avg10=7.93 avg60=6.77 avg300=2.44 avg10=2.97 avg60=2.15 avg300=0.76;  2442 1 60 S ep_poll udevadm monitor --kernel --udev; 2667 871 58 S - (udev-worker); 2676 871 58 S - (udev-worker); 2677 871 58 S - (udev-worker); 2684 871 58 S - (udev-worker); 6972 1 7 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 7 S - udevadm settle; started by udev:  6680 2667 9 S /usr/libexec/nfsrahead 0:69
+91.88 udev has work: yes; fs-verity: inactive; avg10=6.50 avg60=6.55 avg300=2.42 avg10=2.43 avg60=2.08 avg300=0.75;  2442 1 61 S ep_poll udevadm monitor --kernel --udev; 2667 871 60 S - (udev-worker); 2676 871 60 S - (udev-worker); 2677 871 60 S - (udev-worker); 2684 871 59 S - (udev-worker); 6972 1 9 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 8 S - udevadm settle; started by udev:  7650 2667 0 S /usr/libexec/nfsrahead 0:69
+93.02 udev has work: yes; fs-verity: inactive; avg10=6.50 avg60=6.55 avg300=2.42 avg10=2.43 avg60=2.08 avg300=0.75;  2442 1 63 S ep_poll udevadm monitor --kernel --udev; 2667 871 61 S - (udev-worker); 2676 871 61 S - (udev-worker); 2677 871 61 S - (udev-worker); 2684 871 61 S - (udev-worker); 6972 1 10 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 10 S - udevadm settle; started by udev:  7650 2667 1 S /usr/libexec/nfsrahead 0:69
+94.22 udev has work: yes; fs-verity: inactive; avg10=5.32 avg60=6.34 avg300=2.41 avg10=1.99 avg60=2.01 avg300=0.75;  2442 1 64 S ep_poll udevadm monitor --kernel --udev; 2667 871 62 S - (udev-worker); 2676 871 62 S - (udev-worker); 2677 871 62 S - (udev-worker); 2684 871 62 S - (udev-worker); 6972 1 11 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 11 S - udevadm settle; started by udev:  7650 2667 3 S /usr/libexec/nfsrahead 0:69
+95.37 udev has work: yes; fs-verity: inactive; avg10=4.35 avg60=6.13 avg300=2.39 avg10=1.63 avg60=1.94 avg300=0.74;  2442 1 65 S ep_poll udevadm monitor --kernel --udev; 2667 871 63 S - (udev-worker); 2676 871 63 S - (udev-worker); 2677 871 63 S - (udev-worker); 2684 871 63 S - (udev-worker); 6972 1 12 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 12 S - udevadm settle; started by udev:  7650 2667 4 S /usr/libexec/nfsrahead 0:69
+96.54 udev has work: yes; fs-verity: inactive; avg10=4.35 avg60=6.13 avg300=2.39 avg10=1.63 avg60=1.94 avg300=0.74;  2442 1 66 S ep_poll udevadm monitor --kernel --udev; 2667 871 64 S - (udev-worker); 2676 871 64 S - (udev-worker); 2677 871 64 S - (udev-worker); 2684 871 64 S - (udev-worker); 6972 1 13 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 13 S - udevadm settle; started by udev:  7650 2667 5 S /usr/libexec/nfsrahead 0:69
+97.65 udev has work: yes; fs-verity: inactive; avg10=3.56 avg60=5.93 avg300=2.37 avg10=1.33 avg60=1.88 avg300=0.74;  2442 1 67 S ep_poll udevadm monitor --kernel --udev; 2667 871 65 S - (udev-worker); 2676 871 65 S - (udev-worker); 2677 871 65 S - (udev-worker); 2684 871 65 S - (udev-worker); 6972 1 14 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 14 S - udevadm settle; started by udev:  7650 2667 6 S /usr/libexec/nfsrahead 0:69
+98.78 udev has work: yes; fs-verity: inactive; avg10=3.56 avg60=5.93 avg300=2.37 avg10=1.33 avg60=1.88 avg300=0.74;  2442 1 68 S ep_poll udevadm monitor --kernel --udev; 2667 871 66 S - (udev-worker); 2676 871 66 S - (udev-worker); 2677 871 66 S - (udev-worker); 2684 871 66 S - (udev-worker); 6972 1 15 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 15 S - udevadm settle; started by udev:  7650 2667 7 S /usr/libexec/nfsrahead 0:69
+99.89 udev has work: yes; fs-verity: inactive; avg10=2.92 avg60=5.73 avg300=2.36 avg10=1.09 avg60=1.82 avg300=0.73;  2442 1 69 S ep_poll udevadm monitor --kernel --udev; 2667 871 68 S - (udev-worker); 2676 871 68 S - (udev-worker); 2677 871 68 S - (udev-worker); 2684 871 67 S - (udev-worker); 6972 1 17 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 17 S - udevadm settle; started by udev:  7650 2667 8 S /usr/libexec/nfsrahead 0:69
+101.07 udev has work: yes; fs-verity: inactive; avg10=2.39 avg60=5.55 avg300=2.34 avg10=0.89 avg60=1.76 avg300=0.73;  2442 1 71 S ep_poll udevadm monitor --kernel --udev; 2667 871 69 S - (udev-worker); 2676 871 69 S - (udev-worker); 2677 871 69 S - (udev-worker); 2684 871 69 S - (udev-worker); 6972 1 18 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 18 S - udevadm settle; started by udev:  7650 2667 9 S /usr/libexec/nfsrahead 0:69
+102.26 udev has work: yes; fs-verity: inactive; avg10=2.39 avg60=5.55 avg300=2.34 avg10=0.89 avg60=1.76 avg300=0.73;  2442 1 72 S ep_poll udevadm monitor --kernel --udev; 2667 871 70 S - (udev-worker); 2676 871 70 S - (udev-worker); 2677 871 70 S - (udev-worker); 2684 871 70 S - (udev-worker); 6972 1 19 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 19 S - udevadm settle; started by udev:  8320 2667 1 S /usr/libexec/nfsrahead 0:69
+103.41 udev has work: yes; fs-verity: inactive; avg10=1.95 avg60=5.37 avg300=2.32 avg10=0.73 avg60=1.70 avg300=0.72;  2442 1 73 S ep_poll udevadm monitor --kernel --udev; 2667 871 71 S - (udev-worker); 2676 871 71 S - (udev-worker); 2677 871 71 S - (udev-worker); 2684 871 71 S - (udev-worker); 6972 1 20 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 20 S - udevadm settle; started by udev:  8320 2667 2 S /usr/libexec/nfsrahead 0:69
+104.51 udev has work: yes; fs-verity: inactive; avg10=1.95 avg60=5.37 avg300=2.32 avg10=0.73 avg60=1.70 avg300=0.72;  2442 1 74 S ep_poll udevadm monitor --kernel --udev; 2667 871 72 S - (udev-worker); 2676 871 72 S - (udev-worker); 2677 871 72 S - (udev-worker); 2684 871 72 S - (udev-worker); 6972 1 21 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 6979 6972 21 S - udevadm settle; started by udev:  8320 2667 3 S /usr/libexec/nfsrahead 0:69
+ext4 at once, round 8: 12 seconds
+118.49 udev has work: yes; fs-verity: inactive; avg10=4.82 avg60=5.21 avg300=2.43 avg10=2.00 avg60=1.80 avg300=0.79;  2442 1 88 S ep_poll udevadm monitor --kernel --udev; 2667 871 86 S - (udev-worker); 2676 871 86 S - (udev-worker); 2677 871 86 S - (udev-worker); 2684 871 86 R - (udev-worker); started by udev:  9131 2667 1 S /usr/libexec/nfsrahead 0:69
+119.67 udev has work: yes; fs-verity: inactive; avg10=4.85 avg60=5.21 avg300=2.44 avg10=2.00 avg60=1.81 avg300=0.80;  2442 1 89 S ep_poll udevadm monitor --kernel --udev; 2667 871 87 S - (udev-worker); 2676 871 87 S - (udev-worker); 2677 871 87 S - (udev-worker); 2684 871 87 S - (udev-worker); 9387 1 0 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 0 S - udevadm settle; started by udev:  9131 2667 2 S /usr/libexec/nfsrahead 0:69
+120.81 udev has work: yes; fs-verity: active; avg10=4.85 avg60=5.21 avg300=2.44 avg10=2.00 avg60=1.81 avg300=0.80;  2442 1 90 S ep_poll udevadm monitor --kernel --udev; 2667 871 89 S - (udev-worker); 2676 871 88 S - (udev-worker); 2677 871 88 S - (udev-worker); 2684 871 88 S - (udev-worker); 9387 1 1 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 1 S - udevadm settle; started by udev:  9131 2667 3 S /usr/libexec/nfsrahead 0:69; 9510 2684 0 S /usr/libexec/nfsrahead 0:76
+121.92 udev has work: yes; fs-verity: active; avg10=6.69 avg60=5.53 avg300=2.53 avg10=2.72 avg60=1.94 avg300=0.83;  2442 1 92 S ep_poll udevadm monitor --kernel --udev; 2667 871 90 S - (udev-worker); 2676 871 90 S - (udev-worker); 2677 871 90 S - (udev-worker); 2684 871 90 S - (udev-worker); 9387 1 3 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 3 S - udevadm settle; started by udev:  9131 2667 4 S /usr/libexec/nfsrahead 0:69; 9510 2684 1 S /usr/libexec/nfsrahead 0:76
+123.16 udev has work: yes; fs-verity: active; avg10=10.37 avg60=6.23 avg300=2.70 avg10=3.68 avg60=2.14 avg300=0.88;  2442 1 93 S ep_poll udevadm monitor --kernel --udev; 2667 871 91 S - (udev-worker); 2676 871 91 S - (udev-worker); 2677 871 91 S - (udev-worker); 2684 871 91 S - (udev-worker); 9387 1 4 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 4 S - udevadm settle; started by udev:  9131 2667 5 S /usr/libexec/nfsrahead 0:69; 9510 2684 2 S /usr/libexec/nfsrahead 0:76
+124.38 udev has work: yes; fs-verity: active; avg10=10.37 avg60=6.23 avg300=2.70 avg10=3.68 avg60=2.14 avg300=0.88;  2442 1 94 S ep_poll udevadm monitor --kernel --udev; 2667 871 92 S - (udev-worker); 2676 871 92 S - (udev-worker); 2677 871 92 S - (udev-worker); 2684 871 92 S - (udev-worker); 9387 1 5 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 5 S - udevadm settle; started by udev:  9131 2667 6 S /usr/libexec/nfsrahead 0:69; 9510 2684 3 S /usr/libexec/nfsrahead 0:76
+125.53 udev has work: yes; fs-verity: active; avg10=13.38 avg60=6.91 avg300=2.86 avg10=4.46 avg60=2.33 avg300=0.93;  2442 1 95 S ep_poll udevadm monitor --kernel --udev; 2667 871 93 S - (udev-worker); 2676 871 93 S - (udev-worker); 2677 871 93 S - (udev-worker); 2684 871 93 S - (udev-worker); 9387 1 6 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 6 S - udevadm settle; started by udev:  9131 2667 8 S /usr/libexec/nfsrahead 0:69; 9510 2684 4 S /usr/libexec/nfsrahead 0:76
+126.73 udev has work: yes; fs-verity: active; avg10=13.38 avg60=6.91 avg300=2.86 avg10=4.46 avg60=2.33 avg300=0.93;  2442 1 96 S ep_poll udevadm monitor --kernel --udev; 2667 871 94 S - (udev-worker); 2676 871 94 S - (udev-worker); 2677 871 94 S - (udev-worker); 2684 871 94 S - (udev-worker); 9387 1 7 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 7 S - udevadm settle; started by udev:  9131 2667 9 S /usr/libexec/nfsrahead 0:69; 9510 2684 6 S /usr/libexec/nfsrahead 0:76
+127.88 udev has work: yes; fs-verity: active; avg10=15.30 avg60=7.47 avg300=3.01 avg10=5.64 avg60=2.62 avg300=1.00;  2442 1 97 S ep_poll udevadm monitor --kernel --udev; 2667 871 96 S - (udev-worker); 2676 871 96 S - (udev-worker); 2677 871 96 S - (udev-worker); 2684 871 95 S - (udev-worker); 9387 1 9 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 8 S - udevadm settle; started by udev:  9510 2684 7 S /usr/libexec/nfsrahead 0:76
+128.99 udev has work: yes; fs-verity: active; avg10=15.30 avg60=7.47 avg300=3.01 avg10=5.64 avg60=2.62 avg300=1.00;  2442 1 99 S ep_poll udevadm monitor --kernel --udev; 2667 871 97 S - (udev-worker); 2676 871 97 S - (udev-worker); 2677 871 97 S - (udev-worker); 2684 871 97 S - (udev-worker); 9387 1 10 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 10 S - udevadm settle; started by udev:  9510 2684 8 S /usr/libexec/nfsrahead 0:76
+130.11 udev has work: yes; fs-verity: active; avg10=16.33 avg60=7.91 avg300=3.13 avg10=7.16 avg60=2.99 avg300=1.09;  2442 1 100 S ep_poll udevadm monitor --kernel --udev; 2667 871 98 S - (udev-worker); 2676 871 98 S - (udev-worker); 2677 871 98 S - (udev-worker); 2684 871 98 S - (udev-worker); 9387 1 11 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 11 S - udevadm settle; started by udev:  9510 2684 9 S /usr/libexec/nfsrahead 0:76
+131.28 udev has work: no; fs-verity: active; avg10=16.27 avg60=8.17 avg300=3.22 avg10=6.40 avg60=2.99 avg300=1.10;  2442 1 101 S ep_poll udevadm monitor --kernel --udev; 2667 871 99 S - (udev-worker); 2676 871 99 S - (udev-worker); 2677 871 99 S - (udev-worker); 2684 871 99 S - (udev-worker); 9387 1 12 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 10060 9387 0 S - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; started by udev: 
+r); 2684 871 97 S - (udev-worker); 9387 1 10 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 10 S - udevadm settle; started by udev:  9510 2684 8 S /usr/libexec/nfsrahead 0:76
+130.56 udev has work: yes; fs-verity: active; avg10=16.33 avg60=7.91 avg300=3.13 avg10=7.16 avg60=2.99 avg300=1.09;  2442 1 100 S ep_poll udevadm monitor --kernel --udev; 2667 871 98 S - (udev-worker); 2676 871 98 S - (udev-worker); 2677 871 98 S - (udev-worker); 2684 871 98 S - (udev-worker); 9387 1 11 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; 9390 9387 11 S - udevadm settle; started by udev:  9510 2684 9 S /usr/libexec/nfsrahead 0:76
+131.76 udev has work: no; fs-verity: active; avg10=16.27 avg60=8.17 avg300=3.22 avg10=6.40 avg60=2.99 avg300=1.10;  2442 1 101 S ep_poll udevadm monitor --kernel --udev; 2667 871 99 S - (udev-worker); 2676 871 99 S - (udev-worker); 2677 871 99 S - (udev-worker); 2684 871 99 S - (udev-worker); 9387 1 12 Ss - /usr/bin/bash /usr/libexec/hwsupport/block-device-event.sh add mmcblk0; started by udev: 
+--- 1.20332 s of silence after:
+  119.563342] tgos-lab systemd-udevd871]: 0:69: SEQNUM=3377 blocked by SEQNUM=3368
+  120.766667] tgos-lab systemd-udevd871]: 0:76: Device is queued (SEQNUM=3381, ACTION=add)
+--- 6.72412 s of silence after:
+  120.790504] tgos-lab (udev-worker)2684]: Successfully forked off '(spawn)' as PID 9510.
+  127.514621] tgos-lab (udev-worker)2667]: 0:69: Process '/usr/libexec/nfsrahead 0:69' failed with exit code 2.
+--- 2.25421 s of silence after:
+  127.540115] tgos-lab systemd-udevd871]: 0:69: sd-device-monitor(manager): Passed 165 byte to netlink monitor.
+  129.794321] tgos-lab systemd-udevd871]: 0:76: Device is queued (SEQNUM=3382, ACTION=remove)
+--- 1.09511 s of silence after:
+  129.794337] tgos-lab systemd-udevd871]: 0:76: SEQNUM=3382 blocked by SEQNUM=3381
+  130.889443] tgos-lab (udev-worker)2684]: 0:76: Process '/usr/libexec/nfsrahead 0:76' failed with exit code 2.
+KERNEL[84.195207] add      /devices/virtual/bdi/0:69 (bdi)
+KERNEL[84.549840] remove   /devices/virtual/bdi/0:69 (bdi)
+KERNEL[85.723729] add      /devices/virtual/bdi/0:69 (bdi)
+UDEV  [91.233881] add      /devices/virtual/bdi/0:69 (bdi)
+UDEV  [91.256106] remove   /devices/virtual/bdi/0:69 (bdi)
+UDEV  [101.280215] add      /devices/virtual/bdi/0:69 (bdi)
+UDEV  [101.332371] remove   /devices/virtual/bdi/0:69 (bdi)
+KERNEL[105.360472] remove   /devices/virtual/bdi/0:69 (bdi)
+UDEV  [111.382063] add      /devices/virtual/bdi/0:69 (bdi)
+UDEV  [111.403950] remove   /devices/virtual/bdi/0:69 (bdi)
+KERNEL[111.877819] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[111.962436] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [112.000957] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [112.025300] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[114.566357] remove   /devices/virtual/bdi/179:0 (bdi)
+KERNEL[114.572552] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[114.572737] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[114.572761] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [114.595134] remove   /devices/virtual/bdi/179:0 (bdi)
+UDEV  [114.613144] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [114.626286] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [114.627099] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[115.380304] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[115.387874] add      /devices/virtual/bdi/179:0 (bdi)
+KERNEL[115.388116] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[115.388144] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [115.393203] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [115.397304] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [115.753770] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [115.753808] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[116.410767] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[116.410829] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [116.650219] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [116.693412] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[117.490802] add      /devices/virtual/bdi/0:69 (bdi)
+KERNEL[117.648287] remove   /devices/virtual/bdi/179:0 (bdi)
+KERNEL[117.653613] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[117.654710] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[117.654736] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [117.682160] remove   /devices/virtual/bdi/179:0 (bdi)
+UDEV  [117.718932] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [117.728070] unbind   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [117.730583] remove   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[118.510067] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[118.510097] add      /devices/virtual/bdi/179:0 (bdi)
+KERNEL[118.512598] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [118.512640] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[118.512665] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+UDEV  [118.535559] add      /devices/virtual/bdi/179:0 (bdi)
+UDEV  [118.894613] add      /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+UDEV  [118.906955] bind     /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567 (mmc)
+KERNEL[119.560710] remove   /devices/virtual/bdi/0:69 (bdi)
+KERNEL[120.766284] add      /devices/virtual/bdi/0:76 (bdi)
+UDEV  [127.519511] add      /devices/virtual/bdi/0:69 (bdi)
+UDEV  [127.540074] remove   /devices/virtual/bdi/0:69 (bdi)
+KERNEL[129.794246] remove   /devices/virtual/bdi/0:76 (bdi)
+UDEV  [130.891280] add      /devices/virtual/bdi/0:76 (bdi)
+UDEV  [130.920334] remove   /devices/virtual/bdi/0:76 (bdi)
+KERNEL[131.940146] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+KERNEL[132.105541] change   /devices/pci0000:00/0000:00:05.0/mmc_host/mmc0/mmc0:4567/block/mmcblk0 (block)
+mounts:
+mount      fuse.portal portal /run/user/1000/doc
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-EHFB13
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-C3VH13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.GL.default-C3VH13
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.Locale-JDXC13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.Locale-JDXC13
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.codecs-extra-WTH003
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.codecs-extra-WTH003
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.gtk.Gtk3theme.Breeze-DTG003
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.gtk.Gtk3theme.Breeze-DTG003
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform-6XLB13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform-6XLB13
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.mozilla.firefox.Locale-5LT503
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.mozilla.firefox.Locale-5LT503
+mount      fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.mozilla.firefox-HM8A13
+umount     fuse.revokefs-fuse revokefs-fuse /var/tmp/flatpak-cache-PSEB13/org.mozilla.firefox-HM8A13
+[   78.518400] tgos-lab flatpak-system-helper[3073]: system: Pulled runtime/org.freedesktop.Platform.Locale/x86_64/25.08 from /var/lib/flatpak/repo/tmp/flatpak-cache-IWOC13/repo-hRZXvl
+[   81.158572] tgos-lab flatpak-system-helper[3073]: system: Installed runtime/org.freedesktop.Platform.Locale/x86_64/25.08 from flathub
+[   82.500048] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform.codecs-extra-WTH003/repo-PFyANH: Pulled runtime/org.freedesktop.Platform.codecs-extra/x86_64/25.08-extra f
+[   82.519145] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.freedesktop.Platform.codecs\x2dextra\x2dWTH003.mount: Deactivated successfully.
+[   84.027670] tgos-lab flatpak-system-helper[3073]: system: Pulled runtime/org.freedesktop.Platform.codecs-extra/x86_64/25.08-extra from /var/lib/flatpak/repo/tmp/flatpak-cache-HVS003/repo-PFyANH
+[   84.170749] tgos-lab flatpak-system-helper[3073]: system: Installed runtime/org.freedesktop.Platform.codecs-extra/x86_64/25.08-extra from flathub
+[   84.538635] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.gtk.Gtk3theme.Breeze-DTG003/repo-AXkfyi: Pulled runtime/org.gtk.Gtk3theme.Breeze/x86_64/3.22 from flathub
+[   84.547913] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.gtk.Gtk3theme.Breeze\x2dDTG003.mount: Deactivated successfully.
+[   85.472518] tgos-lab flatpak-system-helper[3073]: system: Pulled runtime/org.gtk.Gtk3theme.Breeze/x86_64/3.22 from /var/lib/flatpak/repo/tmp/flatpak-cache-CZW003/repo-AXkfyi
+[   85.700909] tgos-lab flatpak-system-helper[3073]: system: Installed runtime/org.gtk.Gtk3theme.Breeze/x86_64/3.22 from flathub
+[  105.314469] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.freedesktop.Platform-6XLB13/repo-EEycmj: Pulled runtime/org.freedesktop.Platform/x86_64/25.08 from flathub
+[  105.324843] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.freedesktop.Platform\x2d6XLB13.mount: Deactivated successfully.
+[  114.375243] tgos-lab flatpak-system-helper[3073]: system: Pulled runtime/org.freedesktop.Platform/x86_64/25.08 from /var/lib/flatpak/repo/tmp/flatpak-cache-EMPB13/repo-EEycmj
+[  117.438406] tgos-lab flatpak-system-helper[3073]: system: Installed runtime/org.freedesktop.Platform/x86_64/25.08 from flathub
+[  119.510129] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.mozilla.firefox.Locale-5LT503/repo-X56Mul: Pulled runtime/org.mozilla.firefox.Locale/x86_64/stable from flathub
+[  119.538549] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.mozilla.firefox.Locale\x2d5LT503.mount: Deactivated successfully.
+[  120.651127] tgos-lab flatpak-system-helper[3073]: system: Pulled runtime/org.mozilla.firefox.Locale/x86_64/stable from /var/lib/flatpak/repo/tmp/flatpak-cache-5Y8503/repo-X56Mul
+[  120.734939] tgos-lab flatpak-system-helper[3073]: system: Installed runtime/org.mozilla.firefox.Locale/x86_64/stable from flathub
+[  129.782558] tgos-lab python3[2522]: /var/tmp/flatpak-cache-PSEB13/org.mozilla.firefox-HM8A13/repo-bHH7Eb: Pulled app/org.mozilla.firefox/x86_64/stable from flathub
+[  129.794057] tgos-lab systemd[1]: var-tmp-flatpak\x2dcache\x2dPSEB13-org.mozilla.firefox\x2dHM8A13.mount: Deactivated successfully.
+ext4 at once: seconds until it was open: [1, 9, 18, 0, 0, 1, 12, 0]
++++ FAILED: ext4: put in again at once, the card opened in 8 of 9 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 1
+ext4; sleep 2: seconds until it was open: [1, 0, 0, 0, 0, 0, 0, 0, 0]
++++ ok: ext4: put in again after two seconds, it opened in 9 of 9 rounds (skipped: 0, without a reason: 0)
+btrfs at once: seconds until it was open: [1, 1, 0, 1, 0, 0, 0, 0, 1]
++++ ok: btrfs: put in again at once, the card opened in 9 of 9 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 0
+btrfs; sleep 2: seconds until it was open: [1, 0, 0, 0, 1, 0, 0, 0, 0]
++++ ok: btrfs: put in again after two seconds, it opened in 9 of 9 rounds (skipped: 0, without a reason: 0)
++++ ok: nobody locked the screen meanwhile: Class=user LockedHint=no
+right after twenty FUSE mounts that were gone at once: 9 seconds
+[   54.878530] tgos-lab (udev-worker)[2494]: 0:94: Process '/usr/libexec/nfsrahead 0:94' failed with exit code 234.
+[   54.901097] tgos-lab (udev-worker)[2494]: 0:94: Process '/usr/libexec/nfsrahead 0:94' failed with exit code 234.
+[   54.927322] tgos-lab (udev-worker)[2494]: 0:94: Process '/usr/libexec/nfsrahead 0:94' failed with exit code 234.
+[   55.227276] tgos-lab (udev-worker)[2493]: 179:0: Process '/usr/libexec/nfsrahead 179:0' failed with exit code 237.
+[   64.963190] tgos-lab (udev-worker)[2494]: 0:94: Process '/usr/libexec/nfsrahead 0:94' failed with exit code 2.
++++ ok: five cards in the first moments after each login open within a minute each; seconds until then: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1]
++++ ok: tgos status: exit 3
+RESULT: FAIL (7 checks passed, 1 failed)

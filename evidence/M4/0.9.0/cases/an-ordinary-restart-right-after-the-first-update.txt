@@ -1,0 +1,237 @@
+an-ordinary-restart-right-after-the-first-update: cases 1.7, 12.5. VIRTUAL. 2026-12-29 09:24:12Z, seed 1798535102, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+346.56
+active
+before the restart: +older | *0.9.0
+[  132.675527] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  132.724073] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1180 kB
+Writeback:            72 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.664673] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.664683] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.665277] kernel: virt/tdx: TDX not supported by the host platform
+[    2.715203] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  349.926494] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  349.927069] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  349.927273] systemd[1]: tgos-verity-migrate.service: Consumed 58.233s CPU time over 3min 37.251s wall clock time, 514.4M memory peak.
++++ ok: round 1, the restart took 10 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.240077] tgos-verity-migrate[2944]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (0 had it, 0 skipped, 0 left without); stopped early: the PC shuts down, or the service was stopped, the n
+[  122.251449] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.251892] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 1, the restart after that took 4 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+430.89
+active
+before the restart: +older | *0.9.0
+[  422.536554] tgos-verity-migrate[2052]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  422.547482] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  422.548122] systemd[1]: tgos-verity-migrate.service: Consumed 1min 6.479s CPU time over 5min 1.585s wall clock time, 513.9M memory peak.
+[  426.461913] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  426.514117] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:               676 kB
+Writeback:           108 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.678628] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.678635] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.679175] kernel: virt/tdx: TDX not supported by the host platform
+[    2.748042] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  433.206851] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  433.208723] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  433.210180] systemd[1]: tgos-verity-migrate.service: Consumed 5.584s CPU time over 6.745s wall clock time, 102.2M memory peak.
++++ ok: round 2, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.769073] tgos-verity-migrate[2966]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (0 had it, 0 skipped, 0 left without); stopped early: the PC shuts down, or the service was stopped, the n
+[  122.779521] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.780085] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 2, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+349.35
+active
+before the restart: +older | *0.9.0
+[  127.139564] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  127.172307] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1372 kB
+Writeback:             0 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.671639] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.671650] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.672270] kernel: virt/tdx: TDX not supported by the host platform
+[    2.709706] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  351.787865] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  351.788430] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  351.788681] systemd[1]: tgos-verity-migrate.service: Consumed 59.138s CPU time over 3min 44.648s wall clock time, 514.1M memory peak.
++++ ok: round 3, the restart took 10 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.185352] tgos-verity-migrate[2947]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (0 had it, 0 skipped, 0 left without); stopped early: the PC shuts down, or the service was stopped, the n
+[  122.288688] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.289135] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 3, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+427.41
+active
+before the restart: +older | *0.9.0
+[  420.338623] tgos-verity-migrate[2070]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  420.349177] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  420.350311] systemd[1]: tgos-verity-migrate.service: Consumed 1min 6.868s CPU time over 4min 59.450s wall clock time, 514.5M memory peak.
+[  423.168499] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  423.213862] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1896 kB
+Writeback:           484 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.635523] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.635533] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.636179] kernel: virt/tdx: TDX not supported by the host platform
+[    2.688267] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  429.551477] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  429.551942] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  429.552313] systemd[1]: tgos-verity-migrate.service: Consumed 5.222s CPU time over 6.383s wall clock time, 103.5M memory peak.
++++ ok: round 4, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  120.259629] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  120.416834] tgos-verity-migrate[2951]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[  120.425892] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
++++ ok: round 4, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+348.32
+inactive
+before the restart: +older | *0.9.0
+[  348.171197] tgos-verity-migrate[1918]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.1 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.1 s, and rested 0.0 s
+[  348.216436] tgos-verity-migrate[1918]: tgos-verity-migrate: every file of 3edb27b24e58 has fs-verity: marked
+[  348.258841] tgos-verity-migrate[1918]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  348.270338] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  348.271312] systemd[1]: tgos-verity-migrate.service: Consumed 1min 2.276s CPU time over 3min 35.426s wall clock time, 513.9M memory peak.
+Dirty:              1532 kB
+Writeback:            32 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.682966] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.682976] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.685802] kernel: virt/tdx: TDX not supported by the host platform
+[    2.735351] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  348.258841] tgos-verity-migrate[1918]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  348.270338] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  348.271312] systemd[1]: tgos-verity-migrate.service: Consumed 1min 2.276s CPU time over 3min 35.426s wall clock time, 513.9M memory peak.
++++ ok: round 5, the restart took 9 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  120.401337] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  120.559890] tgos-verity-migrate[2953]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[  120.569260] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
++++ ok: round 5, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+428.92
+active
+before the restart: +older | *0.9.0
+[  420.160928] tgos-verity-migrate[2075]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  420.175409] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  420.176359] systemd[1]: tgos-verity-migrate.service: Consumed 1min 6.824s CPU time over 4min 59.436s wall clock time, 514.5M memory peak.
+[  424.639731] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  424.673070] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1880 kB
+Writeback:           116 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.618640] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.618650] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.620352] kernel: virt/tdx: TDX not supported by the host platform
+[    2.698313] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  431.091210] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  431.091713] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  431.092082] systemd[1]: tgos-verity-migrate.service: Consumed 5.256s CPU time over 6.451s wall clock time, 103.2M memory peak.
++++ ok: round 6, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  120.428571] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  120.590550] tgos-verity-migrate[2932]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[  120.600232] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
++++ ok: round 6, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+344.87
+active
+before the restart: +older | *0.9.0
+[  128.898939] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  128.925872] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  345.860195] tgos-verity-migrate[1945]: tgos-verity-migrate: fs-verity switched on for 177027 objects without the sysroot lock (0 had it, 19431 skipped, 0 left without)
+[  345.860195] tgos-verity-migrate[1945]: tgos-verity-migrate: the walk synced its filesystem 66 times in 60.2 s (65 for its own data in portions of 8 to 16 MiB, 0 for the system's Dirty, 1 at its end), the longest 9.2 s, and rested 59.9 s
+[  346.038108] tgos-verity-migrate[1945]: tgos-verity-migrate: every file of c556b0452f12 has fs-verity: marked
+Dirty:              1520 kB
+Writeback:             0 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.671800] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.671811] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.672434] kernel: virt/tdx: TDX not supported by the host platform
+[    2.709423] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  347.377246] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  347.378182] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  347.378621] systemd[1]: tgos-verity-migrate.service: Consumed 56.745s CPU time over 3min 38.478s wall clock time, 514.1M memory peak.
++++ ok: round 7, the restart took 10 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.464241] tgos-verity-migrate[2959]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (0 had it, 0 skipped, 0 left without); stopped early: the PC shuts down, or the service was stopped, the n
+[  122.573385] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.573744] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 7, the restart after that took 4 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+425.48
+active
+before the restart: +older | *0.9.0
+[  418.001682] tgos-verity-migrate[2052]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  418.012344] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  418.013209] systemd[1]: tgos-verity-migrate.service: Consumed 1min 3.738s CPU time over 4min 57.069s wall clock time, 514M memory peak.
+[  420.838377] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  420.891320] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1136 kB
+Writeback:           148 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.663710] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.663720] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.664910] kernel: virt/tdx: TDX not supported by the host platform
+[    2.725279] kernel: hid_hori: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  427.711079] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  427.711661] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  427.711979] systemd[1]: tgos-verity-migrate.service: Consumed 5.667s CPU time over 6.872s wall clock time, 102.1M memory peak.
++++ ok: round 8, the restart took 9 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  122.444273] tgos-verity-migrate[2955]: tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (0 had it, 0 skipped, 0 left without); stopped early: the PC shuts down, or the service was stopped, the n
+[  122.458556] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  122.459055] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
++++ ok: round 8, the restart after that took 4 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+349.21
+active
+before the restart: +older | *0.9.0
+[  350.157757] tgos-verity-migrate[1928]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.3 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.3 s, and rested 0.0 s
+[  350.388191] tgos-verity-migrate[1928]: tgos-verity-migrate: every file of 3edb27b24e58 has fs-verity: marked
+[  350.422040] tgos-verity-migrate[1928]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  350.432903] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  350.433762] systemd[1]: tgos-verity-migrate.service: Consumed 59.544s CPU time over 3min 42.299s wall clock time, 513.8M memory peak.
+Dirty:              1452 kB
+Writeback:            16 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.671958] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.671968] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.672701] kernel: virt/tdx: TDX not supported by the host platform
+[    2.722830] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  350.422040] tgos-verity-migrate[1928]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  350.432903] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  350.433762] systemd[1]: tgos-verity-migrate.service: Consumed 59.544s CPU time over 3min 42.299s wall clock time, 513.8M memory peak.
++++ ok: round 9, the restart took 10 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  120.232597] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  120.402691] tgos-verity-migrate[2962]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[  120.412557] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
++++ ok: round 9, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+Digest: sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+426.84
+active
+before the restart: +older | *0.9.0
+[  419.272651] tgos-verity-migrate[2074]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  419.282713] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  419.283612] systemd[1]: tgos-verity-migrate.service: Consumed 1min 4.405s CPU time over 4min 59.089s wall clock time, 514.6M memory peak.
+[  422.115612] systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  422.169620] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+Dirty:              1820 kB
+Writeback:           664 kB
+btrfs ro,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/root
+[    2.687128] kernel: Speculative Return Stack Overflow: IBPB-extending microcode not applied!
+[    2.687143] kernel: Speculative Return Stack Overflow: WARNING: See https://kernel.org/doc/html/latest/admin-guide/hw-vuln/srso.html for mitigation options.
+[    2.687775] kernel: virt/tdx: TDX not supported by the host platform
+[    2.751050] kernel: gcadapter_oc: loading out-of-tree module taints kernel.
+the walk in the start that ended: [  429.021773] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  429.022258] systemd[1]: Stopped tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  429.022649] systemd[1]: tgos-verity-migrate.service: Consumed 5.679s CPU time over 6.906s wall clock time, 103.2M memory peak.
++++ ok: round 10, the restart took 8 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (2 of 2)
+the walk in the start that ended: [  120.604706] systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  120.773941] tgos-verity-migrate[2966]: tgos-verity-migrate: the files of every deployment have fs-verity already
+[  120.782406] systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
++++ ok: round 10, the restart after that took 3 s; the update runs (*older | 0.9.0), the file from before is there (kept), the shutdown's journal is whole (1 of 1)
+RESULT: PASS (20 checks passed, 0 failed)

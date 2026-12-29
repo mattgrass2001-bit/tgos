@@ -1,0 +1,62 @@
+full-boot-partition: cases 2.3. VIRTUAL. 2026-12-29 08:13:04Z, seed 1798527450, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: /boot is full but for 0 bytes
+uupd exit 0
++++ ok: the update could not be written into the boot menu: no service is started again and again
+the update could not be written into the boot menu: failed units: ostree-boot-complete.service
+[   13.174833] systemd[1]: Starting ostree-boot-complete.service - OSTree Complete Boot...
+[   14.103480] ostree[1053]: error: ostree-finalize-staged.service failed on previous boot: Installing kernel: regfile copy: No space left on device
+[   14.911484] systemd[1]: ostree-boot-complete.service: Main process exited, code=exited, status=1/FAILURE
+[   14.911656] systemd[1]: ostree-boot-complete.service: Failed with result 'exit-code'.
+[   14.911917] systemd[1]: Failed to start ostree-boot-complete.service - OSTree Complete Boot.
+[    2.424728] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.424739] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.054096] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.117360] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.118696] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.143195] systemd-udevd[460]: Using default interface naming scheme 'v261'.
+[    3.150922] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.195909] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.282808] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.283803] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.300869] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.711871] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    6.711994] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.713103] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    6.754630] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[    6.763543] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    6.763995] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[    6.764130] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[    6.764179] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[    6.764202] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[    6.766740] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[    6.779751] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[    6.779956] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[    9.078351] kernel: zram: Added device: zram0
+[    9.078482] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    9.078588] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.079114] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    9.079259] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    9.079285] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    9.079298] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    9.079311] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    9.079608] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    9.079622] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    9.082900] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.083505] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    9.083533] kernel: audit: type=1130 audit(1798532297.171:7): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.223235] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    9.222901] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.227050] kernel: audit: type=1130 audit(1798532297.311:12): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.526516] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+the update could not be written into the boot menu: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update could not be written into the boot menu (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4 tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57)
++++ ok: and the full partition was the reason: bootfs requires additional space: 289.5 MB
+Disabling auto-prune optimization; insufficient space left in bootfs
+error: Installing kernel: regfile copy: No space left on device
+uupd.service: exit 0
++++ ok: the update "kernel" is loaded (+kernel | *older | 0.9.0)
++++ ok: with room again the update arrives: no service is started again and again
+with room again the update arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again the update arrives (boot menu: *kernel | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=37ac075b168552fe238a1793548f7b4febd095e68b542e661bc14ac489ad9ca4,34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:a0260b51c13af26446f5f4a5f48af0dfe324facc466d566128d10133f2bdfaef greenboot_next_deployment_id=sha256:a0260b51c13af26446f5f4a5f48af0dfe324facc466d566128d10133f2bdfaef boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)

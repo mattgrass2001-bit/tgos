@@ -1,0 +1,34 @@
+a-players-own-start-options: cases KI-552. VIRTUAL. 2026-12-29 09:04:05Z, seed 1798531515, f7b15820238a6668f456f7b8e8d97a15e042dda8, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the PC runs in Protected Gaming Mode
++++ ok: before: PM-1 and K-6 pass, and nothing is said of the guards: {'K-6': ['pass', {'counted': [], 'not_counted': []}, ''], 'PM-1': ['pass', {'mode': 'protected'}, ''], 'guards': []}
+kernel's line, --delete=module_blacklist=ryzen_smu --delete=proc_mem.force_override=ptrace --append=module_blacklist=i2c_i801 --append=module_blacklist=ryzen_smu: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: the player's word stands in front of TGOS's, and the kernel took the last one: ['module_blacklist=i2c_i801', 'module_blacklist=ryzen_smu'], ryzen_smu
+tgos-keep-blacklist: the kernel keeps only the last module_blacklist= of its command line, so modprobe refuses these drivers instead: i2c_i801
+tgos-keep-blacklist.service: Deactivated successfully.
+Stopped tgos-keep-blacklist.service - TGOS: keep the drivers blocked that an earlier module_blacklist= names.
+blacklist i2c_i801
+install i2c_i801 /usr/bin/false
++++ ok: the start does not load i2c_i801
++++ ok: nor does modprobe
++++ ok: K-6 says that TGOS keeps the driver blocked: ['warn', {'counted': [], 'not_counted': ['module_blacklist=i2c_i801: the kernel keeps only the last module_blacklist= of its line (module_blacklist=ryzen_smu), so it does not refuse i2c_i801 - not counted: no check takes this word as proof that a module stays away'], 'unread_blacklist': ['i2c_i801'], 'kept_blocked': True}, 'TGOS keeps these drivers blocked through modprobe, so nothing needs to be done about them.']
++++ ok: PM-1 names the parameter that is missing: ['warn', {'mode': 'protected', 'missing': ['proc_mem.force_override=ptrace']}, 'The default boot entry has lost proc_mem.force_override=ptrace, and a restart does not bring it back: run ujust tgos-restore-parameters (or sudo rpm-ostree kargs --append-if-missing=proc_mem.force_override=ptrace), then restart.']
+root loads it from its file: 
++++ ok: then K-6 no longer says that it is blocked, and gives a command: The kernel reads only the last list of blocked drivers. Add one that names them all: sudo rpm-ostree kargs --append=module_blacklist=ryzen_smu,i2c_i801, then reboot.
+kernel's line, --append=module_blacklist=ryzen_smu,i2c_i801: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+The protection settings are back. Restart the PC now, then check with: ujust tgos-status
+Created symlink '/etc/systemd/system/tgos-kernel-guards.service' → '/dev/null'.
++++ ok: after K-6's command the kernel's own list has both: ['module_blacklist=i2c_i801', 'module_blacklist=ryzen_smu', 'module_blacklist=ryzen_smu,i2c_i801']
++++ ok: so root does not load it from its file either: insmod: ERROR: could not insert module /lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/i2c/busses/i2c-i801.ko: Operation not permitted
++++ ok: ujust tgos-restore-parameters put the parameter back: ['pass', {'mode': 'protected'}, '']
++++ ok: K-6 passes: ['pass', {'counted': [], 'not_counted': []}, '']
++++ ok: the guard that is switched off is named: ['tgos-kernel-guards.service is masked, so programs without root may reach parts of the kernel that TGOS closes. If nobody did that on purpose: sudo systemctl unmask tgos-kernel-guards.service, then restart the PC.']
+kernel's line, --delete=module_blacklist=i2c_i801 --delete=module_blacklist=ryzen_smu,i2c_i801: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
++++ ok: without the player's word the driver is back: ['module_blacklist=ryzen_smu']
++++ ok: and nothing is said anymore: {'K-6': ['pass', {'counted': [], 'not_counted': []}, ''], 'PM-1': ['pass', {'mode': 'protected'}, ''], 'guards': []}
++++ ok: tgos status: exit 3
+RESULT: PASS (16 checks passed, 0 failed)

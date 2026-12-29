@@ -1,0 +1,37 @@
+a-card-that-comes-back-at-once: cases KI-255. VIRTUAL. 2026-12-29 12:15:44Z, seed 1798546505, f105d7e91c8fa7da7d570d20fd53a18506de75e1, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
+ext4 at once, round 2: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 ext4   labback
+Dec 29 12:17:44.204851 tgos-lab kernel: mmc0: card 4567 removed
+Dec 29 12:17:44.226000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p3205-i800 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 12:17:44.227377 tgos-lab systemd[1]: Started run-p3205-i800.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh remove mmcblk0.
+Dec 29 12:17:44.264711 tgos-lab systemd[1]: run-p3205-i800.service: Deactivated successfully.
+Dec 29 12:17:44.264000 tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p3205-i800 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 12:17:44.939368 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 12:17:44.944129 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 12:17:45.181000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p3364-i13166 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 12:17:45.181626 tgos-lab systemd[1]: Started run-p3364-i13166.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 12:18:04.261304 tgos-lab block-device-event.sh[3516]: e2fsck 1.47.4 (6-Mar-2025)
+Dec 29 12:18:04.261304 tgos-lab block-device-event.sh[3516]: labback: clean, 11/65536 files, 8268/65536 blocks
+Dec 29 12:18:04.285909 tgos-lab block-device-event.sh[3519]: labback: clean, 11/65536 files, 8268/65536 blocks
+Dec 29 12:18:04.311294 tgos-lab udisksd[1074]: Using overridden mount options: errors=remount-ro
+Dec 29 12:18:04.331552 tgos-lab kernel: EXT4-fs (mmcblk0): mounted filesystem 37bded40-ae6b-4b12-a249-dc73425661be r/w with ordered data mode. Quota mode: none.
+Dec 29 12:18:04.881364 tgos-lab block-device-event.sh[3492]: **** Mounted /dev/mmcblk0 at /run/media/tgos/labback ****
+Dec 29 12:18:04.885268 tgos-lab systemd[1]: run-p3364-i13166.service: Deactivated successfully.
+Dec 29 12:18:04.885000 tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p3364-i13166 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+ext4 at once, round 3: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 ext4   labback
+Dec 29 12:18:08.107108 tgos-lab systemd[1]: run-p3743-i5067.service: Deactivated successfully.
+Dec 29 12:18:08.109000 tgos-lab audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p3743-i5067 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 12:18:08.676506 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 12:18:08.681602 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 12:18:08.968000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p3903-i9081 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 12:18:08.971170 tgos-lab systemd[1]: Started run-p3903-i9081.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
++++ FAILED: ext4: put in again at once, the card opened in 13 of 15 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 2
++++ ok: ext4: put in again after two seconds, it opened in 15 of 15 rounds (skipped: 0, without a reason: 0)
++++ ok: btrfs: put in again at once, the card opened in 15 of 15 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 0
++++ ok: btrfs: put in again after two seconds, it opened in 15 of 15 rounds (skipped: 0, without a reason: 0)
++++ ok: nobody locked the screen meanwhile: Class=user LockedHint=no
++++ ok: tgos status: exit 3
+RESULT: FAIL (6 checks passed, 1 failed)

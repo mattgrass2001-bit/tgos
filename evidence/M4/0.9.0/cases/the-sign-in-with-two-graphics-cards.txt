@@ -1,0 +1,20 @@
+the-sign-in-with-two-graphics-cards: cases D-510. VIRTUAL. 2026-12-29 10:15:41Z, seed 1798535394, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+picture: front-16-two-screens.png
+picture: front-16-start-0.png
+picture: front-16-start-1.png
+picture: front-16-start-2.png
+picture: front-16-start-3.png
+picture: front-16-start-4.png
+picture: front-16-start-5.png
+picture: front-16-start-6.png
+picture: front-16-start-7.png
+picture: front-16-start-8.png
+picture: front-16-start-9.png
+picture: front-16-start-10.png
+picture: front-16-start-11.png
+with KDE's own page the first password opens the desktop 4 times of 4
++++ ok: with two screens of different size the first password opens the desktop 8 times of 8
+picture: front-17-restart.png
++++ ok: Restart on TGOS's page restarts the PC with Return: the page stands
+RESULT: PASS (2 checks passed, 0 failed)

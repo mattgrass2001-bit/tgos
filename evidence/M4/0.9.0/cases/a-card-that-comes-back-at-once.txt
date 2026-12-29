@@ -1,0 +1,7 @@
+a-card-that-comes-back-at-once: cases KI-255. VIRTUAL. 2026-12-29 11:14:15Z, seed 1798542118, c78c62b929276281323ff6821e3cffe55b63d782, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: put in again at once, the card opened in 10 of 10 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 0
++++ ok: put in again after two seconds, it opened in 10 of 10 rounds (skipped: 0, without a reason: 0)
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)

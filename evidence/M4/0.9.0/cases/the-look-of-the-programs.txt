@@ -1,0 +1,62 @@
+the-look-of-the-programs: cases D-500. VIRTUAL. 2026-12-29 10:13:51Z, seed 1798535453, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: dark: the desktop itself has loaded the look's style
+picture: apps-01-dolphin-dark.png
+picture: apps-01-konsole-dark.png
+picture: apps-01-kwrite-dark.png
+picture: apps-01-kate-dark.png
+picture: apps-01-ark-dark.png
+picture: apps-01-plasma-systemmonitor-dark.png
+picture: apps-01-kinfocenter-dark.png
+picture: apps-01-systemsettings-dark.png
++++ ok: dark: every program is open and draws with it: {'dolphin': 'TGOS', 'konsole': 'TGOS', 'kwrite': 'TGOS', 'kate': 'TGOS', 'ark': 'TGOS', 'plasma-systemmonitor': 'TGOS', 'kinfocenter': 'TGOS', 'systemsettings': 'TGOS'}
+picture: apps-03-save-dark.png
+picture: apps-03-open-dark.png
+picture: apps-03-question-dark.png
+picture: apps-03-name-dark.png
++++ ok: light: the desktop itself has loaded the look's style
+picture: apps-01-dolphin-light.png
+picture: apps-01-konsole-light.png
+picture: apps-01-kwrite-light.png
+picture: apps-01-kate-light.png
+picture: apps-01-ark-light.png
+picture: apps-01-plasma-systemmonitor-light.png
+picture: apps-01-kinfocenter-light.png
+picture: apps-01-systemsettings-light.png
++++ ok: light: every program is open and draws with it: {'dolphin': 'TGOS', 'konsole': 'TGOS', 'kwrite': 'TGOS', 'kate': 'TGOS', 'ark': 'TGOS', 'plasma-systemmonitor': 'TGOS', 'kinfocenter': 'TGOS', 'systemsettings': 'TGOS'}
+picture: apps-03-save-light.png
+picture: apps-03-open-light.png
+picture: apps-03-question-light.png
+picture: apps-03-name-light.png
+picture: apps-05-password-wrong.png
+picture: apps-05-password-wrong-answered.png
++++ ok: the question for the password is the look's own window: 440 points wide
++++ ok: it says whose password it wants, and no word is cut: {'Enter your password to run “/usr/bin/true” as administrator': False, 'Password of TGOS lab (tgos)': False, 'Show Password': False, "That password didn't work. Try again.": False, 'Details': False, 'Cancel': False, 'OK': False}
++++ ok: and what for, in everyday words: {'Enter your password to run “/usr/bin/true” as administrator': False, 'Password of TGOS lab (tgos)': False, 'Show Password': False, "That password didn't work. Try again.": False, 'Details': False, 'Cancel': False, 'OK': False}
++++ ok: after a wrong password the question stays and says so: asks
++++ ok: Escape says no, and the program stays without the rights: 127
+picture: apps-05-password.png
+picture: apps-05-password-answered.png
++++ ok: the right password lets the program go on: 0
+picture: apps-06-remote-control-english.png
++++ ok: another program asks for remote control (english), and no word is cut: 440 points wide, {'Allow Mozilla Firefox to gain remote control privileges?': False, 'Mozilla Firefox will be able to: - Move the pointer and type keystrokes': False, 'Allow': False, 'Deny': False}
++++ ok: Escape says no: 1
+picture: apps-06-remote-control-german-large-letters.png
++++ ok: another program asks for remote control (german-large-letters), and no word is cut: 440 points wide, {'Mozilla Firefox erlauben, Berechtigungen für Fernsteuerung zu erhalten?': False, 'Mozilla Firefox wird folgendes können: - Den Mauszeiger bewegen und Tastenanschläge eingeben': False, 'OK': False, 'Abbrechen': False}
++++ ok: Escape says no: 1
++++ ok: programs open as fast as with KDE's style, within 1.2 times and 80 ms: dolphin TGOS 320 Breeze 306; konsole TGOS 308 Breeze 305; kwrite TGOS 239 Breeze 238; systemsettings TGOS 1100 Breeze 1178
++++ ok: none of the QML files that the look has changed says an error
++++ ok: no program has crashed
++++ ok: with a style that cannot be loaded: the desktop is open all the same
++++ ok: (the file is not the style)
+picture: apps-08-without-dolphin.png
+picture: apps-08-without-systemsettings.png
+picture: apps-08-without-konsole.png
++++ ok: and everything draws with KDE's: {'dolphin': 'Breeze', 'systemsettings': 'Breeze', 'konsole': 'Breeze', 'plasmashell': 'Breeze'}
++++ ok: the question for the password is KDE's: 630 points wide
+picture: apps-05-password-without.png
+picture: apps-05-password-without-answered.png
++++ ok: and the administrator's password still works: 0
++++ ok: and no program has crashed
+RESULT: PASS (24 checks passed, 0 failed)

@@ -1,0 +1,85 @@
+a-bluetooth-device-is-added: cases D-560. VIRTUAL. 2026-12-29 12:01:23Z, seed 1798544349, 520e24645a30332b649496db0e5cb3ef087c0c59, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the status panel has a line for Bluetooth: Start, Web Browser, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 12:03 PM, Tuesday, December 29, 2026, Back, Pair Device…
+picture: bluetooth-01-panel-dark.png
+picture: bluetooth-02-near-dark.png
++++ ok: “Pair Device…” opens our window, which shows what is near: Put the device in pairing mode, then choose it here., Headset, Keyboard, Controller, Phone, Looking for devices…, Minimize, Maximize, Close
++++ ok: and nothing else: ['Add Bluetooth Device']
+picture: bluetooth-03-pairing-dark.png
++++ ok: headphones: Put the device in pairing mode, then choose it here., Headset, Keyboard, Controller, Phone, Cancel, Minimize, Maximize, Close
+picture: bluetooth-04-connected-dark.png
++++ ok: headphones are connected without a question: Harbor Headphones is connected, From now on it connects by itself., Add Another, Done, Minimize, Maximize, Close
++++ ok: BlueZ keeps them: b true b true b true
+picture: bluetooth-05-code-to-type-dark.png
++++ ok: a keyboard: the code to type on it is there: Type this code, Type it on Lab Keyboard, then press Enter there., 4, 8, 2, 9, 1, 3, Cancel, Minimize, Maximize, Close
++++ ok: and once it was typed there, the keyboard is connected
+picture: bluetooth-06-code-to-compare-dark.png
++++ ok: a phone: the code to compare is there: Do the codes match?, Pair if Mara's Phone shows the same one., 7, 3, 1, 6, 0, 4, Cancel, Pair, Minimize, Maximize, Close
++++ ok: “Cancel” leaves nothing half done: b false b false b false
++++ ok: and the list is there again
+picture: bluetooth-02-near-light.png
++++ ok: the command that Settings uses opens the same window: Put the device in pairing mode, then choose it here., Controller, Phone, Headset, Connected, Keyboard, Looking for devices…, Minimize, Maximize, Close
+picture: bluetooth-07-pin-light.png
++++ ok: an old device asks for its PIN: Enter the PIN, It's in the manual of Old GPS, often 0000 or 1234., Cancel, Pair, Minimize, Maximize, Close
++++ ok: and takes it from the keyboard
+picture: bluetooth-08-no-answer-light.png
++++ ok: a controller that doesn't answer: what to do is said, and it can be tried again: Couldn't add Harbor Pad, It didn't answer. Keep it close, put it in pairing mode again, then try once more., Cancel, Try Again, Minimize, Maximize, Close
++++ ok: the window closes in the middle of it, and its program ends
++++ FAILED: no search goes on without it: 7 begun, 5 ended
+Vulkan: ../src/amd/vulkan/radv_physical_device.c:2686: failed to query GPU info (VK_ERROR_INCOMPATIBLE_DRIVER)
+add-bluetooth-device: Pair: GDBus.Error:org.bluez.Error.ConnectionAttemptFailed: ConnectionAttemptFailed
+lab-add.service: Consumed 5.452s CPU time over 39.071s wall clock time, 156.5M memory peak.
+Started lab-add.service - [systemd-run] /usr/bin/gtk-launch org.kde.bluedevilwizard.
+-rw-r--r--. 1 root root 153 Jan  1  1970 /usr/share/applications/org.kde.bluedevilwizard.desktop
+picture: bluetooth-09-off-light.png
++++ FAILED: Bluetooth is off: one button turns it on: 
++++ FAILED: and the list is there
+picture: bluetooth-10-two-adapters-light.png
++++ ok: two adapters: a controller that only the second one hears is in the list: Put the device in pairing mode, then choose it here., Controller, Headset, Looking for devices…, Minimize, Maximize, Close
+picture: bluetooth-11-paired-elsewhere-light.png
++++ ok: a controller that was paired with another PC since: nothing is forgotten without a question: Pad from before didn't connect, It may be busy. If you've used it with another PC or phone since, pair it again., Pair Again, Try Again, Minimize, Maximize, Close
+picture: bluetooth-12-paired-again-light.png
++++ ok: and it can be paired anew here: Pad from before is connected, From now on it connects by itself., Add Another, Done, Minimize, Maximize, Close
+picture: bluetooth-13-connected-line-light.png
++++ ok: a connected one keeps its line: Put the device in pairing mode, then choose it here., Controller, Connected, Headset, Looking for devices…, Minimize, Maximize, Close
+picture: bluetooth-14-not-connected-light.png
++++ ok: headphones that are paired and busy with a phone: Busy Headphones is paired, but not connected, Turn it off and on, or disconnect it from your phone. Then choose Connect., Done, Connect, Minimize, Maximize, Close
++++ ok: Connect connects them
++++ ok: and a pairing that takes too long can be canceled in the list
+picture: bluetooth-15-none-light.png
++++ ok: a PC without Bluetooth says so: No Bluetooth on this PC, Plug in a Bluetooth adapter to add a device., Close, Minimize, Maximize
++++ ok: Close closes it
++++ FAILED: the window has nothing to complain about: add-bluetooth-device: Pair: GDBus.Error:org.bluez.Error.AuthenticationFailed: AuthenticationFailed
+Received disconnect from 10.0.2.2 port 51718:11: disconnected by user
+Disconnected from user tgos 10.0.2.2 port 51718
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+--
+add-bluetooth-device: Pair: GDBus.Error:org.bluez.Error.ConnectionAttemptFailed: ConnectionAttemptFailed
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+--
+add-bluetooth-device: Connect: GDBus.Error:org.bluez.Error.Failed: le-connection-abort-by-local
+AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: FAIL (28 checks passed, 4 failed)
