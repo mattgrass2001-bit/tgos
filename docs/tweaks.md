@@ -59,7 +59,7 @@ What turns FSR 4 on depends on the version of Proton that a game uses (Steam: Pr
 | MangoHud, vkBasalt, OBS's game capture in every game | They add code to every game, for something that a person asks for in one |
 | Frame generation (LSFG-VK), OptiScaler | Programs of other makers that add delay or exchange files in the game's folder |
 | Experimental driver settings (`RADV_PERFTEST`, `mesa_glthread`), a driver from Mesa's daily work | Measure first. What is ready is on by itself |
-| Cursor drawn by software (`ujust tgos-tweaks software-cursor`) | It costs smoothness, and no list of cards that need it exists ([D-050](decisions.md#d-050)) |
+| Cursor drawn by software (`ujust tgos-tweaks software-cursor`) | A full-screen game loses its direct way to the screen while the pointer shows, and no list of cards that need it exists ([D-050](decisions.md#d-050)) |
 | Hiding a laptop's second graphics card (cardwire) | A hidden card means a slow game or none |
 
 ### Speed, power and memory
