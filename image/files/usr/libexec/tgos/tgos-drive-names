@@ -3,13 +3,14 @@
 # It opens no drive. It reads what udev found already, /sys, /etc/fstab, what is mounted, and prints lines for udev:
 #   TGOS_DRIVE=2 TB SSD         what it is, in the words it is sold with, the same in every language. Files writes it below the name
 #   TGOS_DRIVE_EXTERNAL=1       it can be taken out: on USB, or a memory card
+#   TGOS_DRIVE_FORMAT=1         the menu of it in Files has "Format…". Nothing on a disk that TGOS runs from has it (tgos-drives looks at the drive once more, and asks)
 #   UDISKS_NAME=2 TB SSD        its name in every program, when nobody gave it one. A name that a person gave it stays. A disk with partitions has none: System Monitor keeps
 #                               the speeds of disks by this name, and two of one size and kind would be one there
 #   UDISKS_IGNORE=1 or 0        whether programs leave it out of their lists. Programs for partitions show it in any case
 #
-# usage: tgos-drive-names KERNEL-NAME          SYS, ETC and PROC are other folders in the tests
+# usage: tgos-drive-names KERNEL-NAME          SYS, ETC, PROC and DEV are other folders in the tests
 export LC_ALL=C
-name=$1 sys=${SYS:-/sys} etc=${ETC:-/etc} proc=${PROC:-/proc}
+name=$1 sys=${SYS:-/sys} etc=${ETC:-/etc} proc=${PROC:-/proc} dev=${DEV:-/dev}
 shopt -s nullglob
 
 here=$sys/class/block/$name
@@ -55,6 +56,30 @@ else
 fi
 echo "TGOS_DRIVE=$size $kind"
 [[ ! $external ]] || echo "TGOS_DRIVE_EXTERNAL=1"
+
+# Whether TGOS runs from this disk: from anything on it, also when that is encrypted, in LVM or a RAID, or one file system together with another disk
+runs_from_it() {
+  local todo=("${disk##*/}") all=" " one next as from at list
+  while (( ${#todo[@]} )); do
+    one=${todo[0]} todo=("${todo[@]:1}")
+    [[ $all != *" $one "* ]] || continue
+    all+="$one "
+    [[ ! -r $sys/class/block/$one/dm/name ]] || { read -r as <"$sys/class/block/$one/dm/name"; all+="$as "; }
+    for next in "$sys/class/block/$one"/holders/* "$sys/class/block/$one"/*/partition; do next=${next%/partition}; todo+=("${next##*/}"); done
+    for list in "$sys"/fs/btrfs/*/devices/"$one"; do for next in "${list%/*}"/*; do todo+=("${next##*/}"); done; done
+  done
+  for list in "$proc/self/mounts" "$etc/fstab"; do         # a start partition can be mounted later than this runs. fstab knows of it already
+    [[ -r $list ]] || return 0
+    while read -r from at _; do
+      [[ $at =~ ^/(sysroot|boot|boot/efi|efi|var|home|var/home)?$ ]] || continue
+      [[ $all != *" ${from##*/} "* ]] || return 0
+      from=${from//\"/}; [[ $from == UUID=?* ]] || continue
+      for one in $all; do [[ ! $dev/disk/by-uuid/${from#UUID=} -ef $dev/$one ]] || return 0; done
+    done <"$list"
+  done
+  return 1
+}
+[[ $kind == RAID || ${disk##*/} == dm-* ]] || runs_from_it || echo "TGOS_DRIVE_FORMAT=1"
 
 # What the running system is made of: its own start partition is no drive of a person, and its big one has a name that the installer made up
 mounted() {                                               # mounted KERNEL-NAME: whether a line of the mounts names it

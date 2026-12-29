@@ -11246,7 +11246,7 @@ GLib.MainLoop().run()
 # where in its window something with this name is, the first one: from the left, from the top, how wide, how high
 WHERE = SCREEN_READER[:SCREEN_READER.index("desktop, seen")] + r"""
 for program in (A.get_desktop(0).get_child_at_index(i) for i in range(A.get_desktop(0).get_child_count())):
-    for x in below(program) if program else ():
+    for x in below(program) if program and program.get_process_id() in map(int, sys.argv[2:] or [program.get_process_id()]) else ():
         if x.get_name() == sys.argv[1] and x.get_state_set().contains(A.StateType.SHOWING):
             at = x.get_component_iface().get_extents(A.CoordType.WINDOW)
             print(at.x, at.y, at.width, at.height)
@@ -11497,7 +11497,7 @@ def a_stick_that_is_plugged_in(v: Edge):
 
 
 # the windows of a drive, and the first name in each icon's file, whatever the file is called: the others are those of its menu
-DRIVE_WINDOW, DRIVES_PROGRAM = "[t]gos-drives (open|eject)", "/usr/libexec/tgos/tgos-drives"
+DRIVE_WINDOW, DRIVES_PROGRAM = "[t]gos-drives (open|eject|format)", "/usr/libexec/tgos/tgos-drives"
 ICONS = "for f in ~/Desktop/*; do grep -qs ^X-TGOS-Drive= \"$f\" && grep -m1 ^Name= \"$f\"; done | cut -d= -f2- | LC_ALL=C sort"
 WATCHES = "pgrep -fc '[t]gos-drives watch'"
 
@@ -11586,7 +11586,7 @@ def drives_that_come_and_go(v: Edge):
     keys(v, 0.1, "esc")
     wait(3)
     v.r.check(asks and v.answer("cat /run/media/tgos/*/lab-letter.txt 2>/dev/null") == "hello", "one with a name that is taken replaces nothing: a window asks first")
-    v.out("pkill -x dolphin; cp $(for f in ~/Desktop/*; do grep -qs '^Name=GPARTED' \"$f\" && echo \"$f\"; done | head -1) ~/Desktop/mine; seq 1 40000000 > /run/media/tgos/*/lab-long.txt")
+    v.out("pkill -x dolphin; cp $(for f in ~/Desktop/*; do grep -qs '^Name=GPARTED' \"$f\" && echo \"$f\"; done | head -1) ~/Desktop/mine; seq 1 40000000 > /run/media/tgos/GPARTED/lab-long.txt")
     in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
     now = starts("eject", boot)
     for _ in range(60):
@@ -11608,8 +11608,9 @@ def drives_that_come_and_go(v: Edge):
     v.picture("drives-05-ejected")
     v.r.check(any("can be taken out now" in x for x in now) and left == "2 GB USB", f"“Eject” closes it, and its icon goes, also a copy of it with another name: {words(now)} {left}")
     in_app(v, DRIVE_WINDOW, "Close")
-    there = run("sh", "-c", "strings -n 5 \"$1\" | grep -cxE 'hello|goodbye|[0-9]{7,8}'", "sh", files["boot"]).stdout.strip()
-    v.r.check(there == str(2 + 40000000 - 999999), f"everything is on the stick that was taken out in that moment: {there} lines")
+    there, whole = (run("bash", "-c", f"{{ {what}; }} 2>&1 | sha256sum | cut -c1-16", "bash", f"{files['boot']}@@1M").stdout.strip()
+                    for what in ('for f in letter last long; do mtype -i "$1" "::lab-$f.txt"; done', "echo hello; echo goodbye; seq 1 40000000"))
+    v.r.check(bool(there) and there == whole, f"everything is on the stick that was taken out in that moment: {there} {whole}")
 
     v.out("systemctl --user stop tgos-drives")
     was = v.answer(ICONS)
@@ -11753,6 +11754,143 @@ def a_press_on_a_notice(v: Edge):
     now = pressed("07-after-the-game")
     v.r.check(bool(v.answer(disks)), f"and a press opens Disks: in front is {now}")
     the_desktop_is_well(v, "tgos|notification|devicenotifier")
+
+
+@case("D-592", 35)
+def a_drive_is_formatted(v: Edge):
+    """“Format…” on a PC with several disks. It is offered for none that TGOS runs from, also not for the second one of a system on two disks. The question names the drive, its size and what is lost, and Enter is “Cancel”. A boot stick is
+    formatted, and every other disk stays as it is to the last byte. A program that reads from it, or another stick in its place, stops it. The drive with the key of the updates is named. A disk with another system is refused, and of one
+    that is built in the program Disks formats one partition, after a question of its own."""
+    sizes = {"boot": 4 << 30, "plain": 2 << 30, "blank": 1 << 30, "data": 3 << 30, "other": 5 << 30, "half": 6 << 30}
+    files = {name: v.dir / f"run/{name}.raw" for name in sizes}
+    for name, file in files.items():
+        with file.open("wb") as f:
+            f.truncate(sizes[name])
+    for name, parts, start, label, big in (("boot", "label: gpt\n2048,1048576,U\n", 2048, "GPARTED", 512 << 10), ("plain", "label: dos\n2048,,c\n", 2048, "", 2046 << 10), ("data", "label: gpt\n2048,4194304\n", 2048, "ARCHIVE", 2 << 20),
+                                           ("other", "label: gpt\n2048,1048576,U\n1050624,4194304\n", 1050624, "WORK", 2 << 20), ("half", "label: gpt\n2048,4194304\n4196352,4194304\n", 4196352, "BESIDE", 2 << 20)):
+        run("sfdisk", "-q", files[name], input=parts, check=True)
+        run("mkfs.vfat", "-F", "32", *(["-n", label] if label else []), f"--offset={start}", files[name], big, check=True)
+        run("mcopy", "-i", f"{files[name]}@@{start * 512}", REPO / "LICENSE", "::LICENSE.txt", check=True)
+    more = " ".join(f"-blockdev driver=raw,node-name={name},file.driver=file,file.filename={file}" for name, file in files.items()) + "".join(f" -device nvme,serial={name},drive={name}" for name in ("data", "other", "half"))
+    a_desktop_to_look_at(v, more=f"-global qemu-xhci.p2=8 -global qemu-xhci.p3=8 {more}")
+    programs(v, where=WHERE, app_reader=APP_READER)
+    v.out("gsettings set org.gnome.desktop.interface toolkit-accessibility true")
+    mounted = lambda: v.answer("findmnt -nro TARGET,FSTYPE | grep ^/run/media/ | LC_ALL=C sort").splitlines()
+    device = lambda name: v.answer(f"lsblk -dnrbo NAME,SIZE | awk '$2 == {sizes[name]} && $1 !~ /^vd/ {{ print \"/dev/\" $1 }}'")
+    sha = lambda *names: [run("sha256sum", files[name], check=True).stdout.split()[0] for name in names]
+    offered = lambda: v.answer("for d in $(lsblk -nrpo NAME,TYPE | awk '$2 == \"disk\" || $2 == \"part\" { print $1 }'); do udevadm info -q property $d | grep -q ^TGOS_DRIVE_FORMAT=1 && echo $d; done").split()
+
+    def starts(what: str, on: str) -> dict:
+        in_the_desktop(v, f"lab-{what}", DRIVES_PROGRAM, what, on)
+        return page()
+
+    def page(after: int = 6) -> dict:
+        """What stands in the window, as soon as it is through with what it does."""
+        wait(after)
+        for _ in range(60):
+            if not {"Looking at the drive…", "Formatting…"} & {*(now := in_app(v, DRIVE_WINDOW))}:
+                break
+            wait(1)
+        return now
+
+    def words(now: dict) -> str:
+        return " / ".join(name for name, x in now.items() if x[0] in ("label", "heading", "button", "push button"))
+
+    v.qmp("device_add", driver="usb-storage", id="plain", drive="plain", removable=True)
+    v.qmp("device_add", driver="usb-storage", id="boot", drive="boot", removable=True)
+    wait(10)
+    system = "/dev/" + v.answer("lsblk -nrso NAME,TYPE $(findmnt -nro SOURCE /sysroot | sed 's/\\[.*//') | awk '$2 == \"disk\" { print $1 }' | head -1")
+    boot, plain, data, other, half = map(device, ("boot", "plain", "data", "other", "half"))
+    # `bootc install` made this VM's disk and writes no line for the system into /etc/fstab. TGOS's installer does, and by it the names of the drives know the system's own
+    v.out("echo \"UUID=$(findmnt -nro UUID /sysroot) / btrfs defaults 0 0\" | sudo tee -a /etc/fstab; sudo udevadm trigger --settle --subsystem-match=block")
+    before, now = sha("plain", "data", "other"), offered()
+    v.r.check(not [x for x in now if x.startswith(system)] and {boot + "1", plain + "1", data + "p1", other + "p2", half + "p2"} <= {*now}, f"“Format…” is offered for the drives beside the system's own ({system}): {now}")
+    v.out(f"sudo btrfs device add -f {half}p1 /var && sudo udevadm trigger --settle {half} {half}p1 {half}p2")
+    now = offered()
+    v.r.check(not [x for x in now if x.startswith((system, half))] and data + "p1" in now, f"it goes from all of a disk that the system has spread to: {now}")
+    for on, what in ((system, "the disk of the system"), (half + "p2", "what is beside the system's second half")):
+        now = starts("format", on)
+        v.r.check("TGOS runs from it." in now and "Format" not in now, f"and asked for by hand, {what} ({on}) is refused: {words(now)}")
+        in_app(v, DRIVE_WINDOW, "Close")
+    v.out(f"sudo btrfs device remove {half}p1 /var && sudo udevadm trigger --settle {half} {half}p1 {half}p2")
+
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", v.answer("echo $HOME"))
+    wait(10)
+    in_kwin(v, 'for (const w of workspace.windowList()) if (w.resourceClass == "org.kde.dolphin") w.frameGeometry = {x: 400, y: 20, width: 1200, height: 980};')      # high enough for all of the list
+    wait(2)
+    for name, picture in ((v.answer("udevadm info -q property --value --property=UDISKS_NAME $(findmnt -nro SOURCE /sysroot | sed 's/\\[.*//')"), "00-menu-of-the-system"), ("GPARTED", "01-menu")):
+        at = v.answer(f"python3 -W ignore ~/lab-where.py {shlex.quote(name)} $(pgrep -x dolphin)", 60).split()
+        inside = next((x["inside"] for title, x in windows_of(v).items() if "Files" in title), None)
+        if len(at) != 4 or not inside:
+            v.picture(f"format-{picture}")
+            v.r.check(False, f"Files has a drive with the name {name or 'of the system'}: {names(in_app(v, '[d]olphin'), 'list item')}")
+            now = {} if name != "GPARTED" else starts("format", boot)
+            continue
+        right_click(v, inside[0] + int(at[0]) + 40, inside[1] + int(at[1]) + int(at[3]) // 2)
+        on_the_keys(v, "up*3")                                       # the last two hide the line and the whole group. A screen reader hears nothing of a menu of Files
+        v.picture(f"format-{picture}")
+        on_the_keys(v, "ret")
+        now = page()
+        if name != "GPARTED":
+            v.r.check(not now, f"nothing in the menu of the system's drive ({name}) leads to it: {words(now)}")
+            on_the_keys(v, "esc")                                    # the window with its properties
+    v.picture("format-02-question")
+    v.r.check("Format “GPARTED”?" in now and any("Everything on this 4 GB USB drive is deleted and can't be brought back." in x for x in now), f"“Format…” in the menu of a drive in Files asks first. The question names the drive and its size, and says that everything on it goes: {words(now)}")
+    keys(v, 0.1, "ret")
+    wait(2)
+    there = run("mtype", "-i", f"{files['boot']}@@1M", "::LICENSE.txt").stdout
+    v.r.check(not in_app(v, DRIVE_WINDOW) and not mounted() and there == (REPO / "LICENSE").read_text(), f"Enter is “Cancel”: nothing is deleted, and the stick is closed again: {mounted()}")
+    v.out("systemctl --user stop lab-files; true")
+    starts("open", boot)
+    in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
+    starts("format", boot)
+    in_app(v, DRIVE_WINDOW, "Format")
+    now = page()
+    v.picture("format-03-in-use")
+    v.r.check("“GPARTED” wasn't formatted" in now and "sleep has files on it open" in words(now) and mounted() == ["/run/media/tgos/GPARTED vfat"], f"while a program reads from it nothing is deleted, and the window names the program: {words(now)}")
+    v.out("systemctl --user stop lab-reads")
+    in_app(v, DRIVE_WINDOW, "Try Again")
+    page(2)
+    in_app(v, DRIVE_WINDOW, "Format")
+    wait(15)
+    v.picture("format-04-done")
+    there = mounted()
+    room = v.answer(f"findmnt -nrbo SIZE {there[0].split()[0]}") if len(there) == 1 else ""
+    v.r.check(len(there) == 1 and there[0].endswith(" exfat") and room.isdigit() and int(room) > sizes["boot"] * 0.98, f"then all of it is one empty place for files, open in Files: {there}, {room or 'no'} bytes of {sizes['boot']}")
+    said = v.answer("systemctl --user is-active ntfs-nag.service; journalctl --user -b --no-pager -o cat -u ntfs-nag.service | grep 'new exfat count'")
+    v.r.check(said == "active", f"and no notice calls its file system unsupported (D-593): {said}")
+    v.r.check(before == sha("plain", "data", "other"), "every other disk is the same to the last byte")
+    v.out("pkill -x dolphin; true")
+
+    now = starts("format", other + "p2")
+    v.picture("format-05-another-system")
+    v.r.check(any("another system is installed on this drive" in x for x in now) and "Format" not in now, f"a disk with another system is refused: {words(now)}")
+    in_app(v, DRIVE_WINDOW, "Close")
+    in_the_desktop(v, "lab-format", DRIVES_PROGRAM, "format", data + "p1")
+    wait(12)
+    in_app(v, "[g]nome-disks", "Next")
+    now = in_app(v, "[g]nome-disks")
+    v.picture("format-06-disks")
+    v.r.check(any("all data on the volume will be lost" in x for x in now) and data + "p1" in now and before[1:] == sha("data", "other"), f"of a disk that is built in, Disks asks about the one partition, and nothing is deleted before that: {words(now)}")
+    v.out("pkill -f '[g]nome-disks'; true")
+
+    starts("open", plain)
+    v.out("pkill -x dolphin; mkdir -m 700 \"$(findmnt -nro TARGET " + plain + "1)/TGOS-update-keys\"; sync")
+    now = starts("format", plain)
+    v.picture("format-07-key")
+    v.r.check("Format the drive with the TGOS update key?" in now, f"the drive with the key of the updates is named: {words(now)}")
+    v.qmp("device_del", id="plain")
+    wait(3)
+    v.qmp("device_add", driver="usb-storage", id="blank", drive="blank", removable=True)
+    wait(6)
+    empty, there = sha("plain", "blank"), device("blank")
+    in_app(v, DRIVE_WINDOW, "Format")
+    now = page()
+    v.picture("format-08-another-stick")
+    v.r.check(any("wasn't formatted" in x for x in now) and empty == sha("plain", "blank"), f"the question was about that stick: another one in its place ({plain}, now {there}) isn't formatted: {words(now)}")
+    the_desktop_is_well(v, "devicenotifier|desktopcontainment|tgos")
+    bad = v.answer("sudo journalctl -b --no-pager -o short | grep -E 'tgos-drive|small-window' | grep -E 'avc: |Traceback|SIGSYS|signal=SYS|status=[1-9]|Failed with' | head -20")
+    v.r.check(not bad, "no protection of the system stopped these programs, and none of them failed" + f":\n{bad}" * bool(bad))
 
 
 @case("D-516", 15)

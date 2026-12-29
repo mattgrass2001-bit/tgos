@@ -163,6 +163,7 @@ They have the entries of Windows 10, in its order, with the same word for the sa
 | Where | What stands there besides KDE's own entries | Made by |
 |---|---|---|
 | A file, a folder, several of them (Files, desktop) | Open, Open File Location, Open With as one list, Pin to Start, Pin to Taskbar (a program's icon), Send To (desktop, zip, Bluetooth, Documents, plugged-in drives), Copy as Path, Create Shortcut | `build/filemenu` |
+| A drive (Files, desktop) | Open, Eject, Format… (not on a disk that TGOS runs from) | `build/places`; the icon's file, from `org.tgos.drives.desktop` |
 | Empty space in a folder | View, Sort By, Group By, Refresh, Paste Shortcut, Undo | `build/filemenu` |
 | Empty desktop | View with "Show Desktop Icons" (for each screen by itself), Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes three files of KDE's by their exact text |
 | Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Search, Run (KRunner), Shut Down or Log Out | `main.qml` of the start menu |
