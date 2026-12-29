@@ -2607,7 +2607,7 @@ def x11_programs_and_steam_on_the_desktop(v: Edge):
     servers = lambda: v.answer("pgrep -u tgos -x Xwayland | xargs")
 
     opens_by_itself(v, "tgos")
-    v.out("mkdir -p ~/.config; printf '[Daemon]\nAutolock=false\n' >~/.config/kscreenlockerrc")        # Steam can take longer than the lock waits
+    v.out(f"{WELCOMED}; mkdir -p ~/.config; printf '[Daemon]\\nAutolock=false\\n' >~/.config/kscreenlockerrc")        # Steam can take longer than the lock waits; the welcome would take what is typed
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the desktop is open")
 

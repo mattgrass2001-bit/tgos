@@ -10,4 +10,3 @@
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
 x11-repaired on-this-checkout x11-programs-and-steam-on-the-desktop
-x11-base x11-programs-and-steam-on-the-desktop

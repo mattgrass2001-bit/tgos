@@ -4643,7 +4643,7 @@ def test_the_lab_sees_a_language_that_cannot_be_typed(lacks, late, said, tmp_pat
 
 
 class XPrograms:
-    """The desktop with Xwayland and the X11 programs that the case starts, on a screen of 800x600 points. LACKS: what goes wrong."""
+    """The desktop with Xwayland and the X11 programs that the case starts, on a screen of 800x600 points. A new account's welcome opens over them and takes what is typed. LACKS: what goes wrong."""
 
     SAYS = {"xdpyinfo": "vendor release number:    12401015\nnumber of extensions:    2\n    Composite\n    GLX\n    MIT-SHM\n    Present\n    RANDR\n    RENDER\n    SYNC\n    XFIXES\n    XInputExtension\n    XTEST\n    XWAYLAND",
             "xrandr --query": "Virtual-1 connected primary 800x600+0+0\n   800x600  59.81*+"}
@@ -4651,7 +4651,7 @@ class XPrograms:
              "--wsi xcb --present_mode 0": (250000, "Selected GPU 0: llvmpipe\nended 0"), "--wsi xcb --c": (250000, "Selected GPU 0: llvmpipe\nended 0")}
 
     def __init__(self, v, *lacks):
-        self.lacks, self.window, self.typed, self.steam, self.lab, self.draws = lacks, False, None, False, v.lab, (0, "")
+        self.lacks, self.window, self.typed, self.steam, self.lab, self.draws, self.welcomed = lacks, False, None, False, v.lab, (0, ""), False
         v.lab, v.screen = self.hands, self.screen
 
     def screen(self):
@@ -4659,13 +4659,16 @@ class XPrograms:
         return 800, 600, bytes(3) * self.draws[0] + bytes([90, 90, 90]) * (480000 - self.draws[0])
 
     def hands(self, script, name, *what, **how):
-        if script == "vm-display.py" and self.window and what[:1] == ("type",) and "the keyboard" not in self.lacks:
+        if script == "vm-display.py" and self.window and self.welcomed and what[:1] == ("type",) and "the keyboard" not in self.lacks:
             self.typed = what[1]
         if script == "vm-display.py" and what[:1] == ("key",):
             self.window = False
         return self.lab(script, name, *what, **how)
 
     def ssh(self, command):
+        if "echo done > ~/.local/state/tgos/welcome" in command:
+            self.welcomed = True
+            return 0, ""
         if said := program_in(command)[1]:
             if "kdialog" in said:
                 self.window = "a window" not in self.lacks and "QT_QPA_PLATFORM=xcb" in said
