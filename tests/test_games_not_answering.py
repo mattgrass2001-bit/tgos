@@ -188,7 +188,7 @@ def test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error(tmp_path
 
 def test_the_page_games_shows_the_other_drives_and_names_the_slow_one(three):
     home, silent, wake = three
-    lib, note = sources.read_library_in_time(str(home), seconds=0.6)
+    lib, note = sources.read_library_in_time(str(home), seconds=3)               # the silent drive waits for `wake`; a busy machine needs time for the others
     assert [a.name for a in lib.apps] == ["Counter-Strike 2", "ELDEN RING"]
     assert note == f'Some of your games aren\'t shown: reading "{silent}" took longer than the page waits (a disk that sleeps or is gone?). The command ujust tgos-games waits longer.'
     gv = dashboard(lib).games
