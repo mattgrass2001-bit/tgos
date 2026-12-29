@@ -30,11 +30,42 @@ Four independent reviews, and a search for edge cases that attacked the change, 
 
 ## 3. The repair as it is now, in whole VMs (E-902)
 
-@@LEVEL@@
+Run on 2026-12-29 on GitHub's machines with KVM, on the whole image of commit `3b36b216`, which is the repair joined with `dev` at `598eb3a3`. Each row is a VM that `bootc install` made, with nothing on the kernel's line that names `/boot`, as after TGOS's installer. The rows about the menus of `grub2-mkconfig` and without a count, and the encrypted installation of section 4, are from a second run, of commits `e2b3b06a` and `0942283c`: in the first one the lab's own cases were wrong in three places, and the image was not changed for them.
+
+- The two cases about a menu loaded an update with the kernel and the initramfs of the version before, and expected what an update with new ones does. What such an update does is the last row.
+- The check that a General mode start waits 10 seconds for the chip, and not 90, looked at the length of the whole start. With an encrypted disk that holds the minute until the lab types the password: 83 s, and 80 were allowed. It looks at each part of such a start now.
+
+All other checks passed.
+
+| What happens to the PC | What it did | Output |
+|---|---|---|
+| **The chip gives no answer from one day on**, on a PC with one version | The starts began after 0, 42 and 103 s, and the third one stays: General mode. The first start that isn't recorded is tried once more, with the message for 10 s; the second says for 30 s that TGOS starts in General mode. The next start and the start of an update are General mode at once. `tgos status` says `not met`. Protected Gaming Mode chosen by hand is tried once, and General mode is back at the start 60 s later | [now-silent-chip.txt](now-silent-chip.txt) |
+| **The chip answers again** | One more start in General mode sees it and chooses nothing anymore, and the start after it is Protected Gaming Mode, recorded in the chip | the same |
+| **The chip stops during a start, once** (its program is ended after the start began) | The start ends 23 s later, and nothing of the system ran. The next start is Protected Gaming Mode as usual | [now-refusing-chip.txt](now-refusing-chip.txt) |
+| **The same, twice in a row** | The second start says for 30 s that TGOS starts in General mode, and it does. With a chip that works again the PC is back in Protected Gaming Mode after one General start | the same |
+| **An update whose kernel cannot use the chip** | Its four starts began after 0, 42, 84 and 126 s, each says why it ends, and at 168 s the version before starts, in Protected Gaming Mode and recorded | [now-update.txt](now-update.txt) |
+| **0.1.10 without a chip that answers, kept in General mode by hand, gets its daily update** | The new version's first start in Protected Gaming Mode ends, and the second start, 60 s after the first, is General mode by itself. It stays, and with a chip that answers again the PC goes back to Protected Gaming Mode | [now-from-0.1.10-without-a-chip.txt](now-from-0.1.10-without-a-chip.txt) |
+| **A chip that works, and an update to this version** from 0.1.10, and from the developer builds `dev-ge99f33e` and `dev-g598eb3a` | An ordinary start in Protected Gaming Mode. The update after it, which never starts, gives way after its four starts, and the one after that works | from [0.1.10](now-from-0.1.10.txt), [`e99f33e`](now-from-dev-e99f33e.txt), [`598eb3a`](now-from-dev-598eb3a.txt) |
+| **A chip that works, General mode chosen for one start and taken back** | GRUB's notes are as before, and the next start is protected | [now-general-mode-chosen.txt](now-general-mode-chosen.txt) |
+| **A chip that works, one version, and a check after the start that fails** | One restart by greenboot, then the system stays | [now-failed-check.txt](now-failed-check.txt) |
+| **The older version is picked from the third line of the boot menu**, with a chip that works | Settings, an added package and GRUB's count are as they were, and the note of recorded starts names both versions ([D-430](../../docs/decisions.md#d-430)) | [now-third-line.txt](now-third-line.txt) |
+| **The chip stops for good while an update waits, under a menu of `grub2-mkconfig`** | The update's four starts end, the version before tries once more and then says that TGOS starts in General mode. That is the seventh start, 246 s after the first, and it stays: the choice holds although the count has ended | [now-menu-grub2-mkconfig.txt](now-menu-grub2-mkconfig.txt) |
+| **The same under a menu that does not count starts** | The first start of the update leaves it to the count, the second sees that nothing counted, and the third, 96 s after the first, is General mode and stays | [now-menu-without-a-count.txt](now-menu-without-a-count.txt) |
+| **The same with an update that has the kernel and the initramfs of the version before** | The chip has recorded a start with these files. So the PC tries once more, and the update runs in General mode at the third start, 96 s after the first, under both kinds of menu | [now-same-start-files.txt](now-same-start-files.txt) |
+
+The message on the start picture: [message.png](message.png) (UNIT: the image's start picture and the message's own words in a small VM in which no system starts, made as in [the record of the picture](../start-picture/README.md)). The lab's PCs show the text screen, because their kernel's line names a serial console.
+In a VM `tgos status` never says `met` with a working chip: it says that the chip is virtual (exit 3).
 
 ## 4. New installations with TGOS's installer (E-903)
 
-@@LEVEL@@
+TGOS's installer, made from the same image, on a VM whose chip gives no answer from the installer on. The PC has one version, no recorded start, and the installer's own boot menu.
+
+| Installation | The first starts | The next start | The chip answers |
+|---|---|---|---|
+| [Ordinary](new-installation.txt) | The first start says for 30 s that TGOS starts in General mode, and the second, 61 s after the first, stays in it | General mode at once | One more General start, then Protected Gaming Mode, recorded |
+| [With an encrypted disk](new-encrypted-installation.txt) | The same; the second start begins 102 s after the first, because the lab types the disk's password a minute into each start | the same | the same |
+
+All 53 checks passed: 26 and 27.
 
 ## 5. Every order of starts, updates and choices (E-904, UNIT)
 
