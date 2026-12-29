@@ -1177,7 +1177,7 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     if s.unseen_end and crash.record and crash.at > s.end:
         s.end, s.unseen_end = crash.at, False
     f.checks, f.signal, f.crashed_before, f.shut = checks, crash.signal, crash.earlier, own_log.closed
-    f.desktop, f.desktop_at, f.blind, f.ended = crash.desktop, crash.desktop_at, crash.blind, crash.ended
+    f.desktop, f.desktop_at, f.blind, f.ended = crash.desktop, crash.desktop_at, crash.blind, crash.ended or crash.signal == 0 and by_end_task(s, run)
     if crash.record:
         f.stopping = s.end is not None and crash.at >= min(s.end, s.code_at or s.end) - AFTER       # saving the memory of what crashed then can hold the end up for a while
         f.program = "" if gamelogs.THREADS.fullmatch(crash.record.comm) else gamelogs.quoted(crash.record.comm, 40)
@@ -1197,6 +1197,23 @@ def gather(s: Session, home: Path, entries: list[dict], checks: Checks, run=game
     if s.native and not s.proton:                            # its notes are about the Windows version
         f.known = [f"If it ran through Proton, {x[:1].lower()}{x[1:]}" for x in f.known if s.guessed and "Linux version" in x]
     return f
+
+
+def by_end_task(s: Session, run=gamelogs.run_bounded) -> bool:
+    """Was it ended with "End Task" on the taskbar? That program (packaging/look/files/usr/libexec/tgos/end-task) writes the units and the processes into the journal; the launcher's log can lack the code then,
+    because the process that counts the game's others was ended too."""
+    if s.clock_moved or s.end is None:
+        return False
+    try:
+        told = run(["journalctl", "--quiet", "--no-pager", "--lines=50", "--output=json", "--output-fields=MESSAGE", f"--since=@{int(s.end) - 30}", f"--until=@{int(s.end) + 5}", f"_UID={os.getuid()}", "SYSLOG_IDENTIFIER=tgos-end-task"]).stdout
+        lines = [gamelogs.whole(json.loads(x)["MESSAGE"]) for x in told.splitlines()[:50]]
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError):
+        return False
+    for line in lines:
+        if m := re.fullmatch(r"ended \d+ processes of ([^:]*(?::[^ ][^:]*)*): ([\d ]+)", line[:4096]):
+            if s.launcher == "steam" and any((u := gamelogs.STEAM_UNIT.fullmatch(x)) and u[1] == s.app for x in m[1].split()) or not s.flatpak and s.pids & set(map(int, m[2].split())):
+                return True
+    return False
 
 
 def its_own(s: Session, pid: int, name: str, at: float, end: float) -> bool:

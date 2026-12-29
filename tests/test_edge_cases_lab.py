@@ -5119,7 +5119,7 @@ class Menus:
     """A desktop with the menus of a right click. LACKS: which entry does nothing, or something else."""
 
     def __init__(self, v, monkeypatch, *lacks):
-        self.v, self.lacks, self.typed, self.files, self.icons, self.clip, self.ran, self.asks, self.start = v, lacks, [], set(), True, "", False, False, "one"
+        self.v, self.lacks, self.typed, self.files, self.icons, self.clip, self.ran, self.asks, self.start, self.hangs = v, lacks, [], set(), True, "", False, False, "one", False
         monkeypatch.setattr(ec, "Monitor", lambda path: self)
         monkeypatch.setattr(ec, "keys", lambda v, pause, *names: self.typed.clear())
         monkeypatch.setattr(v, "another_start", lambda old: ec.Edge.another_start(v, old))         # which looks for a new start
@@ -5145,6 +5145,7 @@ class Menus:
         self.clip = "/home/tgos/Lab/notes.txt" if did.endswith("up*5 ret") and "the path" not in self.lacks else self.clip
         if did == "right 1200 down right up ret" and "the icons" not in self.lacks:
             self.icons = not self.icons
+        self.hangs = self.hangs and not (did == "right 1139 up*2 ret" and "End Task" not in self.lacks)
         self.asks, self.start = did == "right 38 down*11 right up*2 ret" and "Restart" not in self.lacks, "another" if did == "ret" and self.asks else self.start
 
     def ssh(self, command):
@@ -5154,12 +5155,15 @@ class Menus:
             return 0, "button|All apps|||" * ("the start menu" not in self.lacks)
         if "kioclient exec" in command:
             self.ran = "Lab/run - Shortcut.desktop" in self.files and "a question" not in self.lacks
+        self.hangs = self.hangs or "pkill -STOP -u tgos -x kwrite" in command
         for part, answer in {"readlink ~/Lab": ("Lab/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "readlink ~/Desktop": ("Desktop/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "test -L ": ("Lab/notes - Shortcut.txt", "there"),
                              "grep ^X-TGOS-Target=": ("stick/letter - Shortcut.desktop", "X-TGOS-Target=file:///var/mnt/lab-stick/letter.txt"), "test -x ~/Desktop/org.kde.konsole": ("Desktop/org.kde.konsole.desktop", "there"),
                              "'Portal (2).desktop'": ("Desktop/Portal (2).desktop", "there"), "cat ~/Desktop/Portal.desktop": ("Desktop/Portal.desktop", 'Exec=kde-open "steam://rungameid/400"')}.items():
             if part in command:
                 return 0, answer[1] if answer[0] in self.files else ""
         for part, answer in {"wl-paste": self.clip, "test -e ~/lab-ran": "ran" * self.ran, "^showIcons=false": str(int(not self.icons)), "coredumpctl -q": "plasmashell" * ("a desktop that stays" in self.lacks), "echo $HOME": "/home/tgos",
+                             "pkill -STOP": "hangs", "pgrep -u tgos -x kwrite": "4711" if self.hangs else "gone", "--failed": "app-org.kde.kwrite@1.service loaded failed failed" * ("a clean list" in self.lacks),
+                             "-t tgos-end-task": "ended 3 processes of app-org.kde.kwrite@1.service: 4711 4712 4713" * ("a line about it" not in self.lacks),
                              "journalctl --user -b": "org.tgos.menus: is not a type" * ("a quiet log" in self.lacks)}.items():
             if part in command:
                 return 0, answer
@@ -5169,7 +5173,8 @@ class Menus:
 @pytest.mark.parametrize("lacks, said", [
     ("Lab/notes - Shortcut.txt", "Create Shortcut makes a link beside a file"), ("the way back", "Ctrl+Z takes the shortcut away"), ("the path", "Copy as Path copies the path"), ("Desktop/notes - Shortcut.txt", "Send To, Desktop"),
     ("Lab/run - Shortcut.desktop", "a shortcut to a program starts it"), ("a question", "a shortcut to a program starts it"), ("stick/letter - Shortcut.desktop", "the shortcut is a starter"), ("the icons", "hides the icons, and shows them again: ['0', '0']"),
-    ("the start menu", "its key opens the start menu"), ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("Desktop/Portal (2).desktop", "a second right click on the same game"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
+    ("the start menu", "its key opens the start menu"), ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("Desktop/Portal (2).desktop", "a second right click on the same game"), ("End Task", "End Task ends it"), ("a clean list", "among what has failed"),
+    ("a line about it", "says who ended it"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
 ])
 def test_a_menu_whose_entry_does_nothing_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

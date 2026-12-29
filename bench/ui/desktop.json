@@ -10,6 +10,7 @@
   {"step": "status panel: close", "ready": "move -197 -34 click sleep .6", "press": "key 1", "moves": 150},
   {"step": "right click: the start button", "ready": "move 38 -34", "press": "right", "moves": 200, "back": "key 1"},
   {"step": "right click: the bar", "ready": "move 1250 -34", "press": "right", "moves": 200, "back": "key 1"},
+  {"step": "right click: an open program on the bar", "ready": "move 800 -34", "press": "right", "moves": 200, "back": "key 1"},
   {"step": "right click: a file in Files", "ready": "key 102 key 57 sleep .1", "press": "key 127", "moves": 200, "back": "key 1"},
   {"step": "right click: the desktop", "before": ["down 125 key 32 up 125 sleep 1"], "ready": "move 1400 300", "press": "right", "moves": 200, "back": "key 1", "after": ["down 125 key 32 up 125 sleep 1"]},
   {"step": "window: maximize", "press": "down 125 ! key 104 up 125", "moves": 200, "back": "down 125 key 104 up 125"},

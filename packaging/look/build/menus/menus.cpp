@@ -13,13 +13,21 @@
 #include <KUrlMimeData>
 
 #include <QAction>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCall>
+#include <QFile>
 #include <QMenu>
 #include <QMetaEnum>
 #include <QMimeData>
+#include <QProcess>
 #include <QQmlExtensionPlugin>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QVariantMap>
 #include <qqml.h>
+
+#include <unistd.h>
 
 //! the folder behind desktop:/, which has no path of its own
 static QString pathOf(const QUrl &folder)
@@ -121,6 +129,48 @@ public:
             job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
             job->start();
         }
+    }
+
+    //! whether PROCESS is one of a program that somebody has opened, and not of the desktop, of the system or of another account. end-task asks the same before it ends anything
+    Q_INVOKABLE bool canEnd(int process) const
+    {
+        const auto read = [process](const char *name) {
+            QFile file(QStringLiteral("/proc/%1/%2").arg(process).arg(QLatin1String(name)));
+            return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+        };
+        static const QRegularExpression owner(QStringLiteral("^Uid:\\s+(\\d+)\\s+\\d+\\s+(\\d+)"), QRegularExpression::MultilineOption);
+        static const QRegularExpression unit(QStringLiteral("^0::/.*/user@\\d+\\.service/(app|user|background)\\.slice/(?:[^/]+\\.slice/)*([^/]+\\.(?:service|scope))(?:/|$)"), QRegularExpression::MultilineOption);
+        static const QRegularExpression desktop(QStringLiteral("^(?:plasma-(?!dolphin\\.)|tgos-|xdg-|dbus-broker|dbus\\.service|dbus-.*org\\.(?:freedesktop\\.impl\\.|kde\\.(?:kwalletd|secret|ksecret|kded|kiod|kioexecd|kssld|kmtpd|kpasswd|LogoutPrompt|KSplash|Shutdown|plasma)))"));
+        const QString me = QString::number(getuid());
+        const auto whose = owner.match(read("status"));
+        const auto its = unit.match(read("cgroup"));
+        return process > 1 && (whose.captured(1) == me || whose.captured(2) == me) && its.hasMatch() && !desktop.match(its.captured(2)).hasMatch()
+            && (its.captured(1) != QLatin1String("background") || its.captured(2).startsWith(QLatin1String("plasma-dolphin.")));
+    }
+
+    //! ends the program NAME at once: all that belongs to the PROCESSES of its windows, and nothing of the OTHERS, which have windows too
+    Q_INVOKABLE void endTask(const QList<int> &processes, const QList<int> &others, const QString &name)
+    {
+        const auto list = [](const QList<int> &numbers) {
+            QStringList out;
+            for (const int number : numbers) {
+                out << QString::number(number);
+            }
+            return out.join(QLatin1Char(','));
+        };
+        auto helper = new QProcess(this);
+        connect(helper, &QProcess::finished, this, [helper, name](int code) {
+            helper->deleteLater();
+            if (code) {
+                // the kernel holds it, for a drive or a graphics card that doesn't answer. A notice, because there is something to do
+                const QString text = Tgos::word(Tgos::Word::NotEnded).arg(name);
+                auto message = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("/org/freedesktop/Notifications"), QStringLiteral("org.freedesktop.Notifications"), QStringLiteral("Notify"));
+                message << QStringLiteral("TGOS") << 0u << QStringLiteral("dialog-warning") << text.section(QLatin1Char('\n'), 0, 0) << text.section(QLatin1Char('\n'), 1) << QStringList()
+                        << QVariantMap{{QStringLiteral("desktop-entry"), QStringLiteral("org.tgos.Dashboard")}} << -1;
+                QDBusConnection::sessionBus().asyncCall(message);
+            }
+        });
+        helper->start(QStringLiteral("/usr/libexec/tgos/end-task"), {list(processes), list(others)});
     }
 
     Q_INVOKABLE void openFolder(const QString &path) const

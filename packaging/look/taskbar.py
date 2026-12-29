@@ -21,6 +21,17 @@ CHANGES = {
         # see `misses` in main.qml
         ("    Keys.onReturnPressed: event => TaskManagerApplet", "    Keys.onReturnPressed: event => tasksRoot.misses(model) || TaskManagerApplet"),
         ("            TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers,", "            tasksRoot.misses(model) || TaskManagerApplet.TaskTools.activateTask(modelIndex(), model, point.modifiers,"),
+        # The menu opens when the button is let go, as on Windows, and the picture answers to the press. KDE opens it with the press: the menu then takes the release, for the bar the button stays
+        # pressed, and the next press or two on the same button of the bar opened nothing
+        ("""        acceptedButtons: Qt.RightButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+        onPressedChanged: if (pressed) contextMenuTimer.start()
+""", """        id: rightTapHandler
+        acceptedButtons: Qt.RightButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad | PointerDevice.Stylus
+        onTapped: contextMenuTimer.start()
+        onLongPressed: contextMenuTimer.start()
+"""),
         # the picture answers to the press, and doesn't turn pale under the pointer
         ("""            anchors.fill: parent
 
@@ -28,7 +39,7 @@ CHANGES = {
             enabled: true
 """, """            anchors.fill: parent
 
-            readonly property bool pressed: (leftTapHandler.pressed || menuTapHandler.pressed) && !dragHandler.active
+            readonly property bool pressed: (leftTapHandler.pressed || rightTapHandler.pressed || menuTapHandler.pressed) && !dragHandler.active
             active: false
             scale: pressed ? 0.92 : 1
             Behavior on scale { NumberAnimation { duration: icon.pressed ? Kirigami.Units.shortDuration / 2 : Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
@@ -105,6 +116,38 @@ CHANGES = {
         # the settings of the bar are in the menu of the bar
         ('        Component.onCompleted: configureAction = Plasmoid.internalAction("configure")\n', ""),
         ('        Component.onCompleted: editModeAction = Plasmoid.containment.internalAction("configure")\n', ""),
+        # "Close" asks the program, and one that hangs doesn't answer (D-583). It stands above "Close", which keeps its place at the end
+        ("""    PlasmaExtras.MenuItem {
+        id: closeWindowItem
+""", """    PlasmaExtras.MenuItem {
+        readonly property var processes: menu.processes()
+        readonly property string app: menu.get(TaskManager.AbstractTasksModel.AppId) ?? ""
+        visible: processes.some(process => tasks.more?.canEnd(process) ?? false)
+
+        text: tasks.more?.word("EndTask") ?? ""
+        icon: "process-stop"
+
+        onClicked: {
+            if (tasks.groupDialog !== null && tasks.groupDialog.visualParent === menu.visualParent) {
+                tasks.groupDialog.visible = false;
+            }
+
+            tasks.endTask(processes, app, menu.get(TaskManager.AbstractTasksModel.AppName));
+        }
+    }
+
+    PlasmaExtras.MenuItem {
+        id: closeWindowItem
+"""),
+        ("    function show(): void {\n", """    // those of its windows: a button can stand for several
+    function processes(): var {
+        const windows = visualParent ? tasksModel.rowCount(modelIndex) : 0;
+        const each = windows > 0 ? Array.from({ length: windows }, (_, i) => tasksModel.makeModelIndex(modelIndex.row, i)) : [modelIndex];
+        return [...new Set(each.map(index => tasksModel.data(index, TaskManager.AbstractTasksModel.AppPid)))].filter(process => process > 1);
+    }
+
+    function show(): void {
+"""),
     ],
     "main.qml": [
         # a program that starts turns a ring for up to 20 s (klaunchrc), and a game is over the whole screen long before
@@ -113,6 +156,39 @@ CHANGES = {
         ("import org.kde.plasma.workspace.dbus as DBus\n", 'import org.kde.plasma.workspace.dbus as DBus\nimport org.tgos.look\nimport "words.js" as Words\n'),
         # the program of a pinned button was taken off the PC: all that is left of its name is that of its file, and a press did nothing and said nothing
         ("    signal requestLayout\n", """    signal requestLayout
+
+    // What the menu of a button cannot do in QML. The bar comes up without this module too, and its menu then has no "End Task"
+    readonly property QtObject more: {
+        try {
+            return Qt.createQmlObject("import org.tgos.menus\\nMenus {}", tasks);
+        } catch (error) {
+            console.warn("tgos taskbar: no \\"End Task\\":", error);
+            return null;
+        }
+    }
+
+    // the bar itself can leave out the windows of another desktop or screen
+    Component {
+        id: everyWindow
+        TaskManager.TasksModel {
+            groupMode: TaskManager.TasksModel.GroupDisabled
+            sortMode: TaskManager.TasksModel.SortDisabled
+        }
+    }
+
+    // Other programs are told apart by their name for the system: a game of Steam's can have several processes with windows, and all of them are the game.
+    // Other launchers give all their Windows games one name
+    function endTask(processes: var, app: string, name: string): void {
+        const all = everyWindow.createObject(tasks), roles = TaskManager.AbstractTasksModel, others = [];
+        for (let i = 0; i < all.rowCount(); ++i) {
+            const index = all.makeModelIndex(i);
+            if (all.data(index, roles.AppPid) > 1 && (!app || app === "steam_app_default" || all.data(index, roles.AppId) !== app)) {
+                others.push(all.data(index, roles.AppPid));
+            }
+        }
+        all.destroy();
+        more.endTask(processes, others, name);
+    }
 
     function misses(model: var): bool {
         const file = String(model.LauncherUrlWithoutIcon).replace(/^applications:/, "");

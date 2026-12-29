@@ -1,0 +1,31 @@
+{
+ "format": "tgos-uiperf/1",
+ "limits": "processor",
+ "refresh_ms": 16.67,
+ "ok": true,
+ "steps": [
+  {
+   "step": "right click: an open program on the bar",
+   "runs": 8,
+   "first_ms": [
+    33.6,
+    49.7
+   ],
+   "gap_ms": [
+    33.3,
+    33.3
+   ],
+   "done_ms": [
+    346.2,
+    358.1
+   ],
+   "frames": 99,
+   "late": 0,
+   "limit": {
+    "first_ms": 100,
+    "gap_ms": 100
+   },
+   "ok": true
+  }
+ ]
+}
