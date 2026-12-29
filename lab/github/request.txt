@@ -11,3 +11,13 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
+up-cuts on-dev-g9a53e15 updates cuts-with-a-good-update cuts-with-a-broken-update general-right-after-the-update a-single-version-that-fails-its-check
+up-back on-dev-g9a53e15 updates neither-version-passes switched-off-at-the-login-after-the-way-back older-version-chosen-while-the-way-back-is-pending network-goes-at-99-percent three-updaters-at-once an-extra-package-does-not-fit
+up-room on-dev-g9a53e15 updates full-disk full-boot-partition a-new-boot-loader-on-a-full-efi-partition an-update-while-the-files-get-fs-verity an-update-is-stopped-while-it-is-loaded
+up-tuesday on-dev-g9a53e15 updates the-worst-possible-tuesday the-ship-of-theseus wrong-clocks power-button-at-every-stage a-slow-disk checks-under-load
+up-packages on-dev-g9a53e15 updates a-failed-update-and-packages-of-ones-own zombie-update a-release-during-a-download sleep-with-a-loaded-update a-restart-past-a-lock the-game-drive-goes
+up-older on-dev-g9a53e15 updates the-older-version-once-and-the-daily-update an-older-version-does-not-come-by-itself two-installations-of-one-version a-restored-backup-is-older-than-the-withdrawal a-damaged-signature-rule
+starts on-dev-g9a53e15 fifty-starts a-start-without-warnings the-picture-of-the-start a-first-look-at-a-build the-system-says-its-own-name
+chip-shutdown on-dev-g9a53e15 updates an-update-that-cannot-use-the-chip an-update-that-cannot-use-the-chip-and-starts-in-general-mode a-security-chip-that-linux-cannot-use a-failed-version-comes-again-at-the-shutdown a-check-beside-a-loaded-update-and-a-sleep a-month-without-the-internet a-crash-with-an-update
+from-0110 from-0.1.10 an-old-version-takes-the-newest an-old-version-loads-one-that-hangs settings-in-the-start-proof-after-an-update the-way-back-and-a-game-that-asks-for-more an-old-version-without-a-chip-gets-the-repair
+installs-1 installs two-equal-disks a-nearly-full-efi-partition the-stick-is-pulled-out bitlocker-on-the-other-disk
