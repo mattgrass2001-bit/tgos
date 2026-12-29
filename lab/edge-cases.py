@@ -10718,16 +10718,16 @@ def a_stick_that_is_plugged_in(v: Edge):
 
 
 # the windows of a drive, and the first name in each icon's file, whatever the file is called: the others are those of its menu
-DRIVE_WINDOW, DRIVES_PROGRAM = "[t]gos-drives (open|erase|eject)", "/usr/libexec/tgos/tgos-drives"
+DRIVE_WINDOW, DRIVES_PROGRAM = "[t]gos-drives (open|eject)", "/usr/libexec/tgos/tgos-drives"
 ICONS = "for f in ~/Desktop/*; do grep -qs ^X-TGOS-Drive= \"$f\" && grep -m1 ^Name= \"$f\"; done | cut -d= -f2- | LC_ALL=C sort"
 WATCHES = "pgrep -fc '[t]gos-drives watch'"
 
 
-@case("D-590 D-591 D-592", 40)
+@case("D-590 D-591", 35)
 def drives_that_come_and_go(v: Edge):
-    """An icon on the desktop for each drive that can be taken out, and gone with it. A boot stick is opened, erased after a question and used, while a stick beside it stays as it is to the last byte. A program that still reads from
-    a stick keeps it from being erased, so does another stick in its place, and the system's own disk is never offered. A stick is taken out in the moment when “Eject” is through, and everything is on it. A blank stick, an encrypted one,
-    a card in a built-in reader. One is pulled out without a word, and the PC is cut off with one in it."""
+    """An icon on the desktop for each drive that can be taken out, and gone with it. A boot stick is opened and used, while a stick beside it stays as it is to the last byte. A program that still reads from it keeps it from
+    being ejected, and is named. It is taken out in the moment when “Eject” is through, and everything is on it. A blank stick, an encrypted one, a card in a built-in reader. One is pulled out without a word, and the PC is cut off
+    with one in it."""
     sizes = {"boot": 4 << 30, "plain": 2 << 30, "blank": 1 << 30, "card": 2 << 30}
     files = {name: v.dir / f"run/{name}.raw" for name in sizes}
     for name, file in files.items():
@@ -10794,38 +10794,7 @@ def drives_that_come_and_go(v: Edge):
     wait(8)
     v.picture("drives-02-opened")
     v.r.check(mounted() == ["/run/media/tgos/GPARTED vfat"] and any("GPARTED" in x for x in windows_of(v)), f"its icon opens it in Files: {mounted()}; {list(windows_of(v))}")
-    offer = "Erase and Set Up…"
-    v.r.check(offer in heard(v), "a notice says that it is a boot drive, and offers to set it up for files")
-    press(v, offer)
-    wait(4)
-    now = in_app(v, DRIVE_WINDOW)
-    v.picture("drives-03-question")
-    v.r.check("Erase “GPARTED”?" in now and any("Everything on this 4 GB USB drive is deleted" in x for x in now), f"the question names the drive and says that everything on it goes: {words(now)}")
-    keys(v, 0.1, "ret")
-    wait(2)
-    v.r.check(not in_app(v, DRIVE_WINDOW) and mounted() == ["/run/media/tgos/GPARTED vfat"], "Enter is “Cancel”: nothing is erased")
-
     boot = device("boot")
-    v.out("pkill -x dolphin; true")
-    in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
-    starts("erase", boot)
-    in_app(v, DRIVE_WINDOW, "Erase")
-    wait(5)
-    now = in_app(v, DRIVE_WINDOW)
-    v.picture("drives-04-in-use")
-    v.r.check("“GPARTED” wasn't erased" in now and "sleep has files on it open" in words(now) and mounted() == ["/run/media/tgos/GPARTED vfat"], f"while a program reads from it nothing is erased, and the window names the program: {words(now)}")
-    v.out("systemctl --user stop lab-reads")
-    in_app(v, DRIVE_WINDOW, "Try Again")
-    wait(2)
-    in_app(v, DRIVE_WINDOW, "Erase")
-    wait(15)
-    v.picture("drives-05-erased")
-    there = mounted()
-    room = v.answer(f"findmnt -nrbo SIZE {there[0].split()[0]}") if len(there) == 1 else ""
-    v.r.check(len(there) == 1 and there[0].endswith(" exfat") and room.isdigit() and int(room) > sizes["boot"] * 0.98, f"then it is erased, and all of it is one empty place for files, open in Files: {there}, {room or 'no'} bytes of {sizes['boot']}")
-    said = icons("2 GB USB", "4 GB USB")
-    v.r.check(not said, "and its icon has the new name" + f": {said}" * bool(said))
-    v.r.check(before == sha("plain"), "the stick beside it is the same to the last byte")
     v.out("echo hello > ~/lab-letter.txt")
     in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", boot, v.answer("echo ~/lab-letter.txt"))
     wait(5)
@@ -10833,61 +10802,50 @@ def drives_that_come_and_go(v: Edge):
     v.out("echo another > ~/lab-letter.txt")
     in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", boot, v.answer("echo ~/lab-letter.txt"))
     wait(6)
-    v.picture("drives-06-name-taken")
+    v.picture("drives-03-name-taken")
     asks = any("Exists" in x for x in windows_of(v))
     keys(v, 0.1, "esc")
     wait(3)
     v.r.check(asks and v.answer("cat /run/media/tgos/*/lab-letter.txt 2>/dev/null") == "hello", "one with a name that is taken replaces nothing: a window asks first")
-    v.out("pkill -x dolphin; cp $(for f in ~/Desktop/*; do grep -qs '^Name=4 GB USB' \"$f\" && echo \"$f\"; done | head -1) ~/Desktop/mine; seq 1 40000000 > /run/media/tgos/*/lab-long.txt")
-    in_the_desktop(v, "lab-eject", DRIVES_PROGRAM, "eject", boot)
-    for _ in range(100):                                             # a third of a gigabyte is still on its way to the stick
+    v.out("pkill -x dolphin; cp $(for f in ~/Desktop/*; do grep -qs '^Name=GPARTED' \"$f\" && echo \"$f\"; done | head -1) ~/Desktop/mine; seq 1 40000000 > /run/media/tgos/*/lab-long.txt")
+    in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
+    now = starts("eject", boot)
+    for _ in range(60):
+        if "Ejecting…" not in now:
+            break
+        wait(1)
         now = in_app(v, DRIVE_WINDOW)
-        if now and "Ejecting…" not in now or not now and v.answer("systemctl --user is-active lab-eject") != "active":
+    v.picture("drives-04-in-use")
+    v.r.check("“GPARTED” is still in use" in now and "sleep has files on it open" in words(now) and mounted() == ["/run/media/tgos/GPARTED vfat"], f"while a program reads from it it isn't ejected, and the window names the program: {words(now)}")
+    v.out("systemctl --user stop lab-reads; echo goodbye > /run/media/tgos/GPARTED/lab-last.txt")
+    in_app(v, DRIVE_WINDOW, "Eject")
+    for _ in range(100):                                             # some of it can still be on its way to the stick
+        now = in_app(v, DRIVE_WINDOW)
+        if "Ejecting…" not in now:
             break
         wait(1)
     left = v.answer(f"{ICONS}; findmnt -nro TARGET | grep ^/run/media/")
     pull("boot")
-    v.picture("drives-07-ejected")
-    v.r.check((not now or any("can be taken out now" in x for x in now)) and left == "2 GB USB", f"“Eject” closes it, and its icon goes, also a copy of it with another name: {words(now)} {left}")
+    v.picture("drives-05-ejected")
+    v.r.check(any("can be taken out now" in x for x in now) and left == "2 GB USB", f"“Eject” closes it, and its icon goes, also a copy of it with another name: {words(now)} {left}")
     in_app(v, DRIVE_WINDOW, "Close")
-    there = run("sh", "-c", "strings -n 5 \"$1\" | grep -cxE 'hello|[0-9]{7,8}'", "sh", files["boot"]).stdout.strip()
-    v.r.check(there == str(1 + 40000000 - 999999), f"everything is on the stick that was taken out in that moment: {there} lines")
-
-    disk = "/dev/" + v.answer("lsblk -nrso NAME,TYPE $(findmnt -nro SOURCE /sysroot | sed 's/\\[.*//') | awk '$2 == \"disk\" { print $1 }' | head -1")
-    now = starts("erase", disk)
-    v.picture("drives-08-the-systems-own")
-    v.r.check(now and "Erase" not in now and offer not in now, f"the disk with the system ({disk}) is not offered for erasing: {words(now)}")
-    in_app(v, DRIVE_WINDOW, "Close")
+    there = run("sh", "-c", "strings -n 5 \"$1\" | grep -cxE 'hello|goodbye|[0-9]{7,8}'", "sh", files["boot"]).stdout.strip()
+    v.r.check(there == str(2 + 40000000 - 999999), f"everything is on the stick that was taken out in that moment: {there} lines")
 
     v.out("systemctl --user stop tgos-drives")
     was = v.answer(ICONS)
     v.out("systemctl --user start tgos-drives")
     said = icons("2 GB USB")
     v.r.check(was == "2 GB USB" and not said, f"an icon stays when the process ends, so that it keeps its place: {was or 'none'} {said}")
-    plain, empty = device("plain"), sha("blank")
-    starts("erase", plain)
     pull("plain")
     said = icons()
-    v.r.check(not said and before == sha("plain"), "a stick that nobody opened is pulled out, and its icon goes" + f": {said}" * bool(said))
+    v.r.check(not said and before == sha("plain"), "a stick that nobody opened is pulled out, its icon goes, and it is the same to the last byte" + f": {said}" * bool(said))
     plug("blank")
     said = icons("1 GB USB")
-    in_app(v, DRIVE_WINDOW, "Erase")
-    wait(5)
-    now = in_app(v, DRIVE_WINDOW)
-    v.picture("drives-09-another-stick")
-    v.r.check("“2 GB USB” wasn't erased" in now and empty == sha("blank"), f"the question was about that stick: another one in its place ({plain}, now {device('blank')}) isn't erased: {words(now)}")
+    empty, now = sha("blank"), starts("open", device("blank"))
+    v.picture("drives-06-blank")
+    v.r.check(not said and "TGOS finds nothing on this 1 GB USB drive" in now and empty == sha("blank"), f"a blank stick has an icon too, and its window says why nothing opens: {said} {words(now)}")
     in_app(v, DRIVE_WINDOW, "Close")
-    now = starts("open", device("blank"))
-    v.picture("drives-10-blank")
-    v.r.check(not said and "TGOS finds nothing on this 1 GB USB drive" in now and offer in now, f"a blank stick has an icon too, and its window says why nothing opens: {said} {words(now)}")
-    keys(v, 0.05, "tab")
-    for _ in range(2):
-        v.qmp("input-send-event", events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": "ret"}}} for down in (True, False)])
-        time.sleep(0.3)
-    wait(4)
-    now = in_app(v, DRIVE_WINDOW)
-    v.r.check(empty == sha("blank") and "Erasing…" not in now, f"two quick presses of Enter on “{offer}” erase nothing: {words(now)}")
-    in_app(v, DRIVE_WINDOW, "Cancel")
     v.out(f"d={device('blank')}; printf holiday | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 $d - && printf holiday | sudo cryptsetup open $d lab-private - && "
           "sudo mkfs.ext4 -q -L PRIVATE -E root_owner=$(id -u):$(id -g) /dev/mapper/lab-private && sudo cryptsetup close lab-private")
     pull("blank")
@@ -10895,7 +10853,7 @@ def drives_that_come_and_go(v: Edge):
     said = icons("1 GB USB")
     in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", device("blank"))
     wait(6)
-    v.picture("drives-11-password")
+    v.picture("drives-07-password")
     keys(v, 0.1, *"wrong", "ret")
     wait(6)
     now = in_app(v, DRIVE_WINDOW)
@@ -10904,10 +10862,10 @@ def drives_that_come_and_go(v: Edge):
     wait(5)
     keys(v, 0.1, *"holiday", "ret")
     wait(8)
-    v.picture("drives-12-unlocked")
+    v.picture("drives-08-unlocked")
     v.r.check(mounted() == ["/run/media/tgos/PRIVATE ext4"] and any("PRIVATE" in x for x in windows_of(v)), f"the right one opens it: {mounted()}; {list(windows_of(v))}")
-    said = icons("1 GB USB")
-    v.r.check(not said, "and it is one drive with one icon" + f": {said}" * bool(said))
+    said = icons("PRIVATE")
+    v.r.check(not said, "and it is one drive with one icon, which has the name of what is in it" + f": {said}" * bool(said))
     pull("blank")
     said = icons()
     v.r.check(not said, "it is pulled out without a word, and its icon goes" + f": {said}" * bool(said))
@@ -10916,12 +10874,10 @@ def drives_that_come_and_go(v: Edge):
     v.qmp("blockdev-insert-medium", id="card", **{"node-name": "card"})
     said = icons("PHOTOS")
     v.r.check(not said, "a card in a built-in reader has an icon" + f": {said}" * bool(said))
-    starts("erase", device("card"))
-    in_app(v, DRIVE_WINDOW, "Erase")
-    wait(12)
-    now, there = in_app(v, DRIVE_WINDOW), mounted()
-    v.picture("drives-13-card")
-    v.r.check(not now and len(there) == 1 and there[0].endswith(" exfat"), f"it is erased without the password of an administrator: {there} {words(now)}")
+    in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", device("card"))
+    wait(6)
+    there = mounted()
+    v.r.check(there == ["/run/media/tgos/PHOTOS vfat"], f"it opens too: {there}")
     v.out("pkill -x dolphin; true")
     now = starts("eject", device("card"))
     v.qmp("blockdev-remove-medium", id="card")
@@ -11830,7 +11786,7 @@ def the_sound_devices_go(v: Edge):
 
 
 # --- the console mode ------------------------------------------------------------------------------------------------------------------------
-ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
+ITS_FILES = "reader.py", "arrow.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
 A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
 STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
 THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
@@ -11954,12 +11910,24 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
     log_in(v)
 
 
+WHERE_THE_ARROW_IS = "timeout 90 python3 ~/lab-console/arrow.py"
+
+
+def the_mouse_moves(v: Edge) -> str:
+    """Where its arrow is then. It goes by itself after three seconds, and a slow PC may take longer for the pictures."""
+    for n in range(6):
+        pointer(v, 700 + 40 * n, 300)
+        if (said := v.answer(WHERE_THE_ARROW_IS)) != "none":
+            break
+    return said
+
+
 @case("12.10 D-450", 60)
 def the_console_mode_with_a_controller(v: Edge):
     """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
     settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
     so this says nothing about speed. No real controller, TV, launcher or game takes part."""
-    couch, hardware = signed_in_with_games(v)
+    couch, hardware = signed_in_with_games(v, "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1")
     router = v.answer(f"echo {base64.b64encode(A_ROUTER.encode()).decode()} | base64 -d | sudo bash -s {PASSWORD} 2>&1 | tail -30")
     has_wifi = router.endswith("active\nactive")
     v.r.check(has_wifi, "a made-up router is in the air" + ("" if has_wifi else f":\n{router}"))
@@ -11979,7 +11947,12 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(any([x[1] for x in seen if x[0] == kind and x[1] in wanted] == wanted for kind in {x[0] for x in seen}), f"the home screen has the games of this PC, the last one played first: {seen}")      # the name of the chosen one is there twice, also as the title
     v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
 
+    v.r.check((said := v.answer(WHERE_THE_ARROW_IS)) == "none", f"the mouse was not touched since it opened, and its arrow is not on the screen: {said}")
+    said = the_mouse_moves(v)
+    v.r.check(re.fullmatch(r"\d+ \d+", said) is not None, f"the mouse moves, and its arrow is there: {said}")
     couch.press("r r")
+    said = v.answer(WHERE_THE_ARROW_IS)
+    v.r.check(said == "none", f"the controller is used, and the arrow is gone: {said}")
     v.r.check(couch.at() == "Celeste", f"right, right: the controller of the PC moves it to the third: {couch.at()!r}")
     couch.press("Y", 2)
     v.picture("console-03-game-page")
@@ -12001,6 +11974,11 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check("Keep playing" in names, f"the center button brings the menu over the game: {names[-14:]}")
     wait(4)
     v.r.check(the_games_life(v)[0] > before, "the game goes on behind it")
+    couch.choose("Desktop", "d", 2)
+    v.picture("console-06-desktop-question-over-the-game")
+    v.r.check(couch.at() == "Stay", f"the way to the desktop is in this menu too, and it asks first: {couch.at()!r}")
+    couch.press("B", 2)
+    v.r.check(couch.at() == "Keep playing", f"B leads back to the menu: {couch.at()!r}")
     couch.press("B", 3)
     v.r.check(the_games_life(v)[1], "B leads back to the game")
     couch.press("l r A u d B", 3)
@@ -12048,6 +12026,16 @@ def the_console_mode_with_a_controller(v: Edge):
         v.picture(f"console-08-{title.split()[0].lower()}-read")
         v.r.check(title not in couch.names() and couch.at() == "Hades", f"A closes {what}, and starts nothing: {couch.at()!r}")
 
+    v.answer("systemd-run --user -q --collect --unit=app-steam@lab python3 $HOME/lab-console/game.py steam small")
+    wait(6)
+    v.answer("systemd-run --user -q --wait --collect tgos-console")                  # brings the console mode to the front, whichever of the two is there
+    wait(2)
+    if couch.choose("Get games", "r", 4) and couch.choose("Steam", "d", 6):
+        v.r.check((asked := v.answer("tail -n 1 ~/lab-console/asked")) == "steam://open/bigpicture", f"Steam is asked for its big screen, also with its small window open: {asked}")
+        couch.press("center", 3)
+        couch.press("X", 2)
+        couch.choose("Quit", "r", 8)
+        v.r.check(v.answer("systemctl --user is-active app-steam@lab || true") != "active", "and closes it")
     if couch.choose("Get games", "r", 4):
         v.picture("console-09-stores")
         if couch.choose("Lutris", "d", 25):
@@ -12138,8 +12126,22 @@ def nothing_is_said(v: Edge) -> None:
 
 
 def the_ways_to_turn_it_off(v: Edge, couch: Couch, hardware: str) -> None:
-    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV."""
+    """Restart and Turn off with the controller alone, while a program on the desktop does not close: KWin asks about that in a notice for a mouse, and the console mode has to put the question on the TV.
+    Before that with an X11 window open, as Steam and most games have: KWin asks none of those to close, so nothing may hold the PC up."""
     couch.plug_in()
+    old = v.answer(BOOT_ID)
+    v.answer("systemd-run --user -q --collect --unit=app-steam-app400-9 -E QT_QPA_PLATFORM=xcb python3 $HOME/lab-console/game.py steam_app_400 small")
+    wait(8)
+    couch.press("center", 3)
+    v.picture("console-24-a-game-from-the-desktop")
+    v.r.check("Portal" in (seen := couch.names()) and "Keep playing" in seen, f"a game that was opened on the desktop is in the menu: {seen[-14:]}")
+    if couch.to("Power", "d") and couch.press("A", 2) is None and couch.choose("Restart", "r", 6):
+        v.r.check(v.ssh("pgrep -u $USER -x kwin_wayland", 20)[0] != 0, "Restart with a game in an X11 window: the session has ended at once")
+        v.another_start(old)
+        log_in(v)
+        desktops_of(v, "tgos")
+        wait(25)
+        couch.plug_in()
     old = v.answer(BOOT_ID)
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small stubborn")
     wait(8)
@@ -12788,6 +12790,144 @@ def hours_at_the_login_screen(v: Edge):
     type_the_password(v)
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0, "the password is typed, and the desktop opens")
     v.runs("older", "after these hours")
+
+
+def right_click(v: Edge, x: int, y: int) -> None:
+    pointer(v, x, y)
+    for down in (True, False):
+        v.qmp("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "right"}}])
+        time.sleep(0.1)
+    wait(2)
+
+
+def on_the_keys(v: Edge, *words: str) -> None:
+    """One key after the other, as a person at a menu does it. "up*4" is four times the same."""
+    for word in words:
+        name, _, times = word.partition("*")
+        for _ in range(int(times or 1)):
+            v.qmp("send-key", keys=[{"type": "qcode", "data": k} for k in name.split("+")])
+            time.sleep(0.3)
+
+
+def menu_of(v: Edge, start_of_its_name: str) -> None:
+    """The menu of a file in the window of Files, by the keyboard alone: its name, then the menu key."""
+    wait(2)
+    on_the_keys(v, "esc", *start_of_its_name)
+    wait(1)
+    on_the_keys(v, "compose")
+    wait(2)
+
+
+@case("D-580", 25)
+def the_menus_of_a_right_click(v: Edge):
+    """The menus with Windows' entries, by the keyboard and by the right button: shortcuts to files, programs, games and on a drive that holds no links, their way back, a path as text, the desktop without its icons,
+    the start button's restart. What an entry does is read from the disk, not from the screen."""
+    monitor, = a_desktop_to_look_at(v)
+    stick = "/var/mnt/lab-stick"
+    script = "printf '#!/bin/sh\\ntouch ~/lab-ran\\n'"
+    v.out(f"mkdir -p ~/Desktop ~/Lab/Saves; echo hello > ~/Lab/notes.txt; {script} > ~/Lab/run.sh; chmod +x ~/Lab/run.sh; truncate -s 64M ~/lab-stick.img; mkfs.vfat ~/lab-stick.img; sudo mkdir -p {stick}; "
+          f"sudo mount -o loop,uid=$(id -u),gid=$(id -g) ~/lab-stick.img {stick}; echo hello > {stick}/letter.txt; mkdir -p ~/.local/share/Steam/steamapps/common/Portal; "
+          f"echo {A_GAME % (400, 'Portal', 1797000400, 'Portal')} > ~/.local/share/Steam/steamapps/appmanifest_400.acf")
+    home = v.answer("echo $HOME")
+    link = "readlink {}".format
+
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", f"{home}/Lab")
+    wait(10)
+    menu_of(v, "notes")
+    v.picture("menus-01-file")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    made = "~/Lab/'notes - Shortcut.txt'"
+    v.r.check(v.answer(link(made)) == f"{home}/Lab/notes.txt", "Create Shortcut makes a link beside a file")
+    on_the_keys(v, "ctrl+z")
+    wait(2)
+    v.r.check(v.answer(f"test -L {made} && echo there") == "", "Ctrl+Z takes the shortcut away")
+    menu_of(v, "notes")
+    on_the_keys(v, "up*5", "ret")
+    wait(2)
+    v.r.check((path := v.answer("WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u) timeout 5 wl-paste -n")) == f"{home}/Lab/notes.txt", f"Copy as Path copies the path: {path}")
+    menu_of(v, "notes")
+    on_the_keys(v, "up*8", "right")
+    wait(1)
+    v.picture("menus-02-send-to")
+    on_the_keys(v, "ret")
+    wait(2)
+    v.r.check(v.answer(link("~/Desktop/'notes - Shortcut.txt'")) == f"{home}/Lab/notes.txt", "Send To, Desktop puts a shortcut on the desktop")
+    menu_of(v, "run")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    v.out("systemd-run --user -q --wait --collect kioclient exec ~/Lab/'run - Shortcut.desktop' || true")
+    wait(4)
+    v.r.check(v.answer("test -e ~/lab-ran && echo ran") == "ran", "a shortcut to a program starts it, without a question")
+    v.out("systemctl --user stop lab-files")
+
+    in_the_desktop(v, "lab-files", "dolphin", "--new-window", stick)
+    wait(8)
+    menu_of(v, "letter")
+    on_the_keys(v, "up*4", "ret")
+    wait(2)
+    v.r.check(v.answer(f"grep ^X-TGOS-Target= {stick}/*.desktop") == f"X-TGOS-Target=file://{stick}/letter.txt", "on a drive that holds no links the shortcut is a starter")
+    v.out("systemctl --user stop lab-files")
+
+    icons = "grep -c '^showIcons=false' ~/.config/plasma-org.kde.plasma.desktop-appletsrc || true"
+    said = []
+    for name in ("menus-03-desktop", "menus-04-desktop-without-icons"):
+        right_click(v, 1200, 400)
+        v.picture(name)
+        on_the_keys(v, "down", "right", "up", "ret")
+        wait(3)
+        said.append(v.answer(icons))
+    v.r.check(said == ["1", "0"], f"View, Show Desktop Icons hides the icons, and shows them again: {said}")
+
+    on_the_keys(v, "meta_l", "esc")                         # the games are read when the menu opens for the first time
+    wait(3)
+    keys(v, 0.1, "meta_l")
+    wait(2)
+    on_the_keys(v, *"konsole")
+    wait(3)
+    on_the_keys(v, "compose")
+    wait(2)
+    v.picture("menus-05-program")
+    on_the_keys(v, "down*3", "ret")
+    wait(2)
+    v.r.check(v.answer("test -x ~/Desktop/org.kde.konsole.desktop && echo there") == "there", "Create Desktop Shortcut puts a program of the start menu on the desktop")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "esc")
+    keys(v, 0.1, "meta_l")
+    wait(3)
+    right_click(v, 100, 620)
+    v.picture("menus-06-game")
+    on_the_keys(v, "down", "ret")
+    wait(2)
+    v.r.check("steam://rungameid/400" in v.answer("cat ~/Desktop/Portal.desktop"), "and a game")
+    right_click(v, 100, 620)                                # the start menu is still open
+    on_the_keys(v, "down", "ret")
+    wait(2)
+    v.r.check(v.answer("test -e ~/Desktop/'Portal (2).desktop' && echo there") == "there", "a second right click on the same game opens the same menu")
+    keys(v, 0.1, "esc")
+
+    choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
+    v.out(choose + LOOKS[1])
+    monitor.size(1280, 720)
+    wait(8)
+    right_click(v, 1200, 640)                               # in points of 1920 by 1080, so at the right edge of any screen
+    v.picture("menus-07-small-and-light")
+    on_the_keys(v, "esc")
+    monitor.size(1920, 1080)
+    v.out(choose + LOOKS[0])
+    wait(8)
+    the_desktop_is_well(v, "filemenu|org.tgos.menus|FolderViewLayer|plasma.kickoff")
+
+    old = v.out(BOOT_ID)
+    right_click(v, 38, 1046)
+    on_the_keys(v, "down*11", "right", "up*2")
+    v.picture("menus-08-start-button")
+    on_the_keys(v, "ret")
+    wait(4)
+    v.picture("menus-09-restart")
+    on_the_keys(v, "ret")
+    v.another_start(old)
+    v.r.check(True, "Restart in the start button's menu restarts the PC")
 
 
 # --- the run --------------------------------------------------------------------------------------------------------------------------

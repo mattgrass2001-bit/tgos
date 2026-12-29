@@ -194,10 +194,9 @@ def test_no_notice_holds_a_name_a_home_directory_or_a_number_of_this_pc(tmp_path
 
 
 def test_every_program_that_shows_a_notice_is_looked_at_here():
-    """tgos-drives names the drive that somebody has just opened, and nothing else: test_drives_on_the_desktop.py looks at its length."""
     told = re.compile(r"notify-send|tgos-show-notice|LoginNotice\(|org\.freedesktop\.Notifications|notice\.show\(")
     found = {str(p.relative_to(REPO)) for top in ("src", "image/files") for p in (REPO / top).rglob("*") if p.is_file() and not p.is_symlink() and p.suffix != ".pyc" and told.search(p.read_text("utf-8", "replace"))}
-    assert found == {"src/tgos/dashboard/notice.py", "src/tgos/whygame.py", "src/tgos/console/app.py", *(f"image/files/usr/libexec/tgos/tgos-{x}" for x in ("disk-health", "drives", "keyboard-notice", "show-notice", "twin-disk"))}
+    assert found == {"src/tgos/dashboard/notice.py", "src/tgos/whygame.py", "src/tgos/console/app.py", *(f"image/files/usr/libexec/tgos/tgos-{x}" for x in ("disk-health", "keyboard-notice", "show-notice", "twin-disk"))}
 
 
 TITLE, BODY, BESIDE_AN_ICON = 95, 345, 280                       # characters that Plasma 6.8.4 shows: three lines of a title, eight of a body; measured on the image's own desktop (E-760)

@@ -4,7 +4,7 @@ Documentation=file:///usr/share/doc/tgos/image-README.md
 # D-591. Starts with the session, and when such a drive is plugged in (85-tgos-drives.rules). It ends by itself when none is there, so a PC without one has no process of it.
 # It writes and removes its own icons in the Desktop folder, and mounts, opens and changes no drive. Console mode has no desktop.
 # Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
-# To switch it off for one user: systemctl --user mask --now tgos-drives.service
+# The icons stay when it ends, so that Plasma keeps their places. To switch it off for one user: systemctl --user mask --now tgos-drives.service; rm -f ~/Desktop/tgos-drive-*.desktop
 PartOf=graphical-session.target
 After=graphical-session.target
 ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE

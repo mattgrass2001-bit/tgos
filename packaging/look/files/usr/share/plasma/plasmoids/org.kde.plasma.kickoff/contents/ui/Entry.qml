@@ -111,12 +111,13 @@ Item {
                 entry.dragged(mouse.x, mouse.y);
             }
         }
-        onPressed: mouse => { from = Qt.point(mouse.x, mouse.y); finger = mouse.source !== Qt.MouseEventNotSynthesized; if (mouse.button === Qt.RightButton) entry.menuWanted(mouse.x, mouse.y) }
+        onPressed: mouse => { from = Qt.point(mouse.x, mouse.y); finger = mouse.source !== Qt.MouseEventNotSynthesized }
         // "clicked" comes right after "released", and not at all after a long press
         function settle(): void { dragging = false }
         onReleased: if (dragging) { entry.dropped(); Qt.callLater(settle) }
         onCanceled: { dragging = false; entry.dropped() }
-        onClicked: mouse => { if (mouse.button === Qt.LeftButton && !dragging) entry.activated() }
-        onPressAndHold: mouse => { if (finger && !dragging) entry.menuWanted(mouse.x, mouse.y) }
+        // the menu comes with the release: one that opens during the press keeps the release, and this place then takes no second press
+        onClicked: mouse => { if (mouse.button === Qt.RightButton) { entry.menuWanted(mouse.x, mouse.y) } else if (!dragging) { entry.activated() } }
+        onPressAndHold: mouse => { if (finger && !dragging) { entry.menuWanted(mouse.x, mouse.y) } else { mouse.accepted = false } }
     }
 }

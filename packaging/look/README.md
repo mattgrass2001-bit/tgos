@@ -30,7 +30,7 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
 | Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
 | Adding a Bluetooth device, in the place of KDE's wizard | `files/usr/libexec/tgos/add-bluetooth-device`, and `files/usr/bin/bluedevil-wizard` and `org.kde.bluedevilwizard.desktop` that lead to it | by hand |
-| The menus of a right click | `build/filemenu`, `build/menus`, `desktop.py`, and the start menu's files ([below](#the-menus-of-a-right-click)) | by hand, two files from KDE's |
+| The menus of a right click | `build/filemenu`, `build/menus`, `desktop.py`, and the start menu's files ([below](#the-menus-of-a-right-click)) | by hand, three files from KDE's |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-first-sign-in.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
 | The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
@@ -59,7 +59,7 @@ A style for Qt's widgets, a frame for windows, a menu that is put in order and t
 | `build/frame` | the frame of windows, `org.kde.kdecoration3/org.tgos.frame.so` | `frame.cpp`, by hand |
 | `build/filemenu` | the menus of files, folders and empty space in Files and on the desktop, `kf6/kfileitemaction/org.tgos.filemenu.so` ([below](#the-menus-of-a-right-click)) | by hand |
 | `build/menus` | the QML module `org.tgos.menus` for the menus of the desktop, the start button, the start menu and the bar. Shortcuts and words are those of `build/filemenu` | by hand |
-| `build/places` | the list of places and drives in Files and in the windows for opening and saving, `libKF6KIOFileWidgets.so.6.33.0`, in the place of the base's file | KDE's KIO 6.33.0 (LGPL-2.0-or-later and others) and our two `patches` ([D-590](../../docs/decisions.md#d-590), [D-592](../../docs/decisions.md#d-592)) |
+| `build/places` | the list of places and drives in Files and in the windows for opening and saving, `libKF6KIOFileWidgets.so.6.33.0`, in the place of the base's file | KDE's KIO 6.33.0 (LGPL-2.0-or-later and others) and our `patches/*.patch` ([D-590](../../docs/decisions.md#d-590)) |
 | `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
 
 The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
@@ -150,19 +150,28 @@ They have the entries of Windows 10, in its order, with the same word for the sa
 
 | Where | What stands there besides KDE's own entries | Made by |
 |---|---|---|
-| A file, a folder, several of them (Files, desktop) | Open, Open File Location, Open With as one list, Pin to Start, Send To (desktop, zip, Bluetooth, Documents, plugged-in drives), Copy as Path, Create Shortcut | `build/filemenu` |
+| A file, a folder, several of them (Files, desktop) | Open, Open File Location, Open With as one list, Pin to Start, Pin to Taskbar (a program's icon), Send To (desktop, zip, Bluetooth, Documents, plugged-in drives), Copy as Path, Create Shortcut | `build/filemenu` |
 | Empty space in a folder | View, Sort By, Group By, Refresh, Paste Shortcut, Undo | `build/filemenu` |
-| Empty desktop | View with "Show Desktop Icons", Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes two files of KDE's by their exact text |
-| Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Shut Down or Sign Out | `main.qml` of the start menu |
+| Empty desktop | View with "Show Desktop Icons" (for each screen by itself), Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes three files of KDE's by their exact text |
+| Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Search, Run (KRunner), Shut Down or Log Out | `main.qml` of the start menu |
 | Bar | Show Desktop, Task Manager, Taskbar Settings | `main.qml` of the start menu |
 | A program in the start menu | Pin to Start, Pin to Taskbar and back, Create Desktop Shortcut, Uninstall (what came from the Store) | `Actions.qml` |
 | A game in the start menu | Create Desktop Shortcut, Open File Location, Don't Show Here, Uninstall (Steam asks first) | `Menu.qml` |
 
 - **An entry that we do not know stays**, between Open and Send To: what a program or KDE Connect adds is not lost. A menu without the entries that every menu of Files and of the desktop has is left as it is.
-- **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter keeps the address in `X-TGOS-Target`.
-  A copy of a starter that KDE would ask about is asked about, too. Ctrl+Z takes a shortcut back.
+- **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter opens the address as a double click would, and keeps it in `X-TGOS-Target`.
+  The copy of a program's own entry has `DBusActivatable=false`, because KDE takes the file's name for the program's address on the bus. Ctrl+Z takes a shortcut back.
+- **A starter from outside stays one.** KDE asks before it starts a `.desktop` file that is not marked as a program, such as a downloaded one. A copy of it is asked about, too, also one that is made from the start menu, and it can be pinned
+  only once somebody has said yes to that question. Only a program of the start menu's own list gets a copy that starts without it.
+- **A tile of the start menu opens its menu when the button is released.** A menu that opens during the press takes the release with it, and Qt then gives the tile no second press.
+  A finger opens the menu of a program or a game by a long press.
+- **What the start menu pins** is a program by the name of its entry (`applications:org.kde.kwrite.desktop`), a starter by its path with the same word before it, everything else as a file. KDE's list changes a bare path of a starter into that form, and nobody finds it again under the old one. `%` and `#` in the path are encoded, as in KDE's own names.
+- **What stands on the bar** only KDE's desktop knows: the menu asks it with a few lines of its scripting (`evaluateScript`), also from Files. One file has several names there: the start menu says `applications:/its/path`, a new pin has an address with `%20`, and the bar writes a blank instead after its next start. So `isLauncherOf` compares files and not texts.
+  A bar whose buttons nobody has changed has no list in its settings. Then the menu starts from KDE's own list, which it reads from the widget's `main.xml`.
+- **The start button's menu has no first group on a low screen** (below 39 lines of text, about 700 points, for example 1920x1080 at 200 %). KDE's menus of the bar don't scroll, and the upper entries would be above the edge.
+  The menu of a folder or a file leaves out, one after another and only as far as it has to, Open Terminal Here, Create New, Add to Places, Open in New Tab and in New Window, and Copy as Path.
 - **Without the compiled parts** the desktop and the start menu come up with KDE's entries. The module is loaded with `Qt.createQmlObject`, because an `import` of what is missing takes the whole file with it.
-- **After a new KDE** `check.py` asks for the names by which `build/filemenu` knows KDE's entries (`MENUS`), and `desktop.py` stops the build when a place that it changes reads otherwise.
+- **After a new KDE** `check.py` asks for the names by which `build/filemenu` knows KDE's entries (`MENUS`), for the programs that shortcuts start (`OPENERS`) and for KDE's list of the bar's buttons, and `desktop.py` stops the build when a place that it changes reads otherwise.
 - KDE's "Assign Tags" and "Move to New Folder" are off at first. All of it can be chosen in Files' settings, "Context Menu".
 
 ## The status panel

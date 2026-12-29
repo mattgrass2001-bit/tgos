@@ -1,4 +1,4 @@
-"""The icons of drives on the desktop, and what tgos-drives does when one is pressed, ejected or erased (D-591, D-592). No drive, no udisks and no GTK here: what it reads is made up."""
+"""The icons of drives on the desktop, and what tgos-drives does when one is pressed or ejected (D-591). No drive, no udisks and no GTK here: what it reads is made up."""
 import concurrent.futures
 import importlib.machinery
 import importlib.util
@@ -30,11 +30,11 @@ class GError(Exception):
 @pytest.fixture
 def m(monkeypatch, tmp_path):
     """The program, with GLib's few functions that it needs without a window."""
-    GLib = types.SimpleNamespace(Error=GError, Variant=lambda kind, value: value, VariantType=str, MAXINT32=2**31 - 1, format_size=lambda n: f"{n / GB:.1f} GB", markup_escape_text=lambda t: t.replace("<", "&lt;"),
+    GLib = types.SimpleNamespace(Error=GError, Variant=lambda kind, value: value, VariantType=str, MAXINT32=2**31 - 1, format_size=lambda n: f"{n / GB:.1f} GB",
                                  UserDirectory=types.SimpleNamespace(DIRECTORY_DESKTOP=0), get_user_special_dir=lambda _: str(tmp_path / "Desktop"), get_user_name=lambda: "player",
-                                 get_user_state_dir=lambda: str(tmp_path / "state"), get_user_runtime_dir=lambda: str(tmp_path / "runtime"))
+                                 get_user_state_dir=lambda: str(tmp_path / "state"))
     repo = types.ModuleType("gi.repository")
-    repo.GLib, repo.Gio, repo.GLibUnix = GLib, types.SimpleNamespace(), types.SimpleNamespace()
+    repo.GLib, repo.Gio = GLib, types.SimpleNamespace()
     gi = types.ModuleType("gi")
     gi.repository = repo
     monkeypatch.setitem(sys.modules, "gi", gi)
@@ -44,14 +44,13 @@ def m(monkeypatch, tmp_path):
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader("tgos_drives", loader))
     monkeypatch.setitem(sys.modules, "tgos_drives", module)
     loader.exec_module(module)
-    for name in "udev", "sys/class/block", "sys/fs/btrfs", "Desktop", "runtime":
+    for name in "udev", "sys/class/block", "Desktop":
         (tmp_path / name).mkdir(parents=True)
-    module.NOTES, module.SYS, module.MOUNTS, module.SWAPS = tmp_path / "udev", tmp_path / "sys", tmp_path / "mountinfo", tmp_path / "swaps"
+    module.NOTES, module.SYS, module.MOUNTS = tmp_path / "udev", tmp_path / "sys", tmp_path / "mountinfo"
     module.MACHINE = tmp_path / "machine-id"
     module.MACHINE.write_text("0123456789abcdef0123456789abcdef\n")
     monkeypatch.setattr(module.time, "sleep", lambda seconds: None)
     module.MOUNTS.write_text("")
-    module.SWAPS.write_text("Filename Type Size Used Priority\n")
     return module
 
 
@@ -74,7 +73,7 @@ class Udisks:
         said = {"TGOS_DRIVE": more.pop("words", "32 GB USB")} | ({"TGOS_DRIVE_EXTERNAL": "1"} if more.pop("outside", True) else {}) | more.pop("notes", {})
         (self.m.NOTES / f"b{os.major(self.number)}:{os.minor(self.number)}").write_text("".join(f"E:{k}={v}\n" for k, v in said.items() if v))
         return {"Device": f"/dev/{name}".encode() + b"\0", "DeviceNumber": self.number, "Drive": f"{TOP}/drives/{drive}", "Size": size, "HintIgnore": False, "HintName": "", "IdLabel": "", "IdUUID": "", "IdType": "",
-                "IdUsage": "", "Configuration": [], "ReadOnly": False, "CryptoBackingDevice": "/"} | more
+                "IdUsage": "", "CryptoBackingDevice": "/"} | more
 
     def disk(self, name, size=32 * GB, stick=True, **more):
         self.objects[f"{TOP}/drives/{name}"] = {f"{U}.Drive": {"MediaRemovable": stick}}
@@ -106,9 +105,9 @@ class Udisks:
     def all(self):
         return self.m.drives(self.objects)
 
-    def call(self, bus, path, face, method, kinds="", *values, answer=None):
+    def call(self, bus, path, face, method):
         name = path.rsplit("/", 1)[1]
-        self.asked.append((method, name, *values))
+        self.asked.append((method, name))
         if self.fails.get(method):
             raise GError(self.fails[method].pop(0) if isinstance(self.fails[method], list) else self.fails[method])
         if method == "Unmount":
@@ -116,12 +115,40 @@ class Udisks:
         if method == "Lock":
             self.objects = {p: o for p, o in self.objects.items() if o.get(f"{U}.Block", {}).get("CryptoBackingDevice") != path}
         self.after.get(method, lambda: None)()
-        return (f"{TOP}/block_devices/{name}1",)
 
 
 @pytest.fixture
 def udisks(m):
     return Udisks(m)
+
+
+class Sys:
+    """What the kernel shows of a drive in /sys."""
+
+    def __init__(self, m):
+        self.m, self.minor = m, 0
+
+    def disk(self, name, on="pci0000:00/usb2/2-3/host6/block", parts=1):
+        disk = self.m.SYS / "devices" / on / name
+        for path in disk, *(disk / f"{name}{'p' if name[-1].isdigit() else ''}{i + 1}" for i in range(parts)):
+            (path / "holders").mkdir(parents=True)
+            self.minor += 1
+            (path / "dev").write_text(f"8:{self.minor}\n")
+            if path == disk:
+                (path / "diskseq").write_text(f"{100 + self.minor}\n")
+            else:
+                (path / "partition").write_text("1\n")
+            (self.m.SYS / "class/block" / path.name).symlink_to(path)
+
+    def turn(self, name):
+        """Another one was plugged in."""
+        file = self.m.SYS / "class/block" / name / "diskseq"
+        file.write_text(f"{int(file.read_text()) + 1}\n")
+
+    def on_top(self, name, of, parts=0):
+        self.disk(name, "virtual/block", parts)
+        (self.m.SYS / "class/block" / of / "holders" / name).symlink_to(self.m.SYS / "class/block" / name)
+
 
 
 # --- what is there -------------------------------------------------------------------------------------------------------------------------
@@ -147,8 +174,17 @@ def test_an_encrypted_drive_is_one_volume_and_is_mounted_where_its_inside_is(udi
     assert [(v.device, v.at) for v in udisks.all()["sdb"].volumes] == [("sdb1", ["/run/media/player/Safe"])] and list(udisks.all()) == ["sdb"]
 
 
+def test_an_open_encrypted_drive_has_the_name_of_what_is_in_it(udisks):
+    """“Backup” is the name that somebody gave it in Disks. Only what is inside has it, and the outside has the name of its size."""
+    udisks.disk("sdb")
+    udisks.part("sdb", 1, fs="crypto_LUKS", HintName="32 GB USB")
+    assert udisks.all()["sdb"].called() == "32 GB USB"
+    udisks.unlocked("sdb1", "dm-0", IdLabel="Backup")
+    assert udisks.all()["sdb"].called() == "Backup"
+
+
 def test_what_tgos_does_not_open_is_known_too(m, udisks):
-    """It decides whether a drive is called empty, and it is in the question before everything is erased."""
+    """It decides whether a drive is called empty."""
     def rest(*parts):
         udisks.objects.clear()
         udisks.disk("sdb")
@@ -170,22 +206,19 @@ def test_what_tgos_does_not_open_is_known_too(m, udisks):
 
 
 def test_a_stick_with_an_installer_is_counted_once(m, udisks):
-    """The image has a file system over the whole stick and a partition table in the same place. “32 GB that TGOS doesn't show” stood in the question, beside the 3 GB that are there."""
+    """The image has a file system over the whole stick and a partition table in the same place."""
     udisks.disk("sdb", IdType="iso9660", IdUsage="filesystem", IdUUID="2026-12-01")
     udisks.part("sdb", 1, IdLabel="Fedora", size=3 * GB, fs="iso9660")
     udisks.part("sdb", 2, size=GB // 100, HintIgnore=True, kind=EFI)
     drive = udisks.all()["sdb"]
-    assert (drive.rest, drive.joined, len(drive.parts)) == (0, "", 3) and m.says("ask", drive)["title"] == "Erase “Fedora”?" and m.what_it_holds(drive) == ""
-    before = udisks.all()["sdb"]
-    udisks.faces("sdb")[f"{U}.Block"]["IdUUID"] = "another image"
-    assert not before.same(udisks.all()["sdb"])
+    assert (drive.rest, drive.joined, len(drive.parts)) == (0, "", 3)
     udisks.disk("sdc", IdUsage="raid", IdType="linux_raid_member")
     udisks.part("sdc", 1, IdLabel="Photos")
     assert (udisks.all()["sdc"].rest, udisks.all()["sdc"].joined) == (0, ""), "the mark of an old RAID behind the table"
 
 
 def test_a_table_that_this_pc_cannot_read_is_not_an_empty_drive(m, udisks, pressed):
-    """A disk that was set up in a case with sectors of 4096 bytes and hangs on another one now: “TGOS finds nothing on this drive”, with the button to erase it."""
+    """A disk that was set up in a case with sectors of 4096 bytes and hangs on another one now: “TGOS finds nothing on this drive”."""
     for kind, page in ("PMBR", "unreadable"), ("mac", "unreadable"), ("dos", "nothing"), ("gpt", "nothing"):
         udisks.disk("sdb")
         udisks.faces("sdb")[f"{U}.PartitionTable"] = {"Type": kind}
@@ -253,12 +286,12 @@ def test_only_what_can_be_taken_out_has_an_icon_and_a_drive_with_nothing_to_open
     assert sorted((x["Name"], x["Icon"], x["Exec"].split()[2].split("@")[0]) for x in icons) == [
         ("64 GB USB", "tgos-drive-usb", "/dev/sdc"), ("A", "tgos-drive-usb", "/dev/sdb1"), ("B", "tgos-drive-usb", "/dev/sdb2"), ("Camera", "tgos-drive-card", "/dev/mmcblk0p1"),
         ("Passport", "tgos-drive", "/dev/sdd1")]
-    assert all("NoDisplay" not in x and x["Actions"] == "eject;erase;" for x in icons)
+    assert all("NoDisplay" not in x and x["Actions"] == "eject;" for x in icons)
     drawn = (ROOT / "packaging/look/draw/icons.py").read_text()
     assert [x for x in ("tgos-drive", "tgos-drive-usb", "tgos-drive-card") if not re.search(rf"\b{x}\b(?!-)", drawn)] == []
 
 
-@pytest.mark.parametrize("label", ["x\nExec=/bin/evil", "x\r[Desktop Action erase]", "DRIVE", "a\\nExec=evil", "$(evil)", "%f %F", " ", "A" * 300, "=;#"])
+@pytest.mark.parametrize("label", ["x\nExec=/bin/evil", "x\r[Desktop Action evil]", "DRIVE", "a\\nExec=evil", "$(evil)", "%f %F", " ", "A" * 300, "=;#"])
 def test_the_name_of_a_stick_is_only_ever_a_name(m, udisks, label):
     """A stick can come from anybody, and its icon may be started."""
     udisks.disk("sdb")
@@ -266,8 +299,8 @@ def test_the_name_of_a_stick_is_only_ever_a_name(m, udisks, label):
     (mark, text), = m.wanted(udisks.all(), ENTRY.read_text()).items()
     plain = keys(text)
     assert plain["Exec"] == f"/usr/libexec/tgos/tgos-drives open /dev/sdb1@{mark} %F" and plain["Type"] == "Application" and 0 < len(plain["Name"]) <= 70
-    assert re.findall(r"^Exec=(.*)", text, re.M) == [plain["Exec"], f"/usr/libexec/tgos/tgos-drives eject /dev/sdb1@{mark}", f"/usr/libexec/tgos/tgos-drives erase /dev/sdb1@{mark}"]
-    assert re.findall(r"^\[.*", text, re.M) == ["[Desktop Entry]", "[Desktop Action eject]", "[Desktop Action erase]"]
+    assert re.findall(r"^Exec=(.*)", text, re.M) == [plain["Exec"], f"/usr/libexec/tgos/tgos-drives eject /dev/sdb1@{mark}"]
+    assert re.findall(r"^\[.*", text, re.M) == ["[Desktop Entry]", "[Desktop Action eject]"]
     assert label != "DRIVE" or plain["Name"] == "DRIVE"
 
 
@@ -484,7 +517,7 @@ def test_the_icons_of_another_pc_are_left_alone(m, udisks, desk):
 
 
 def test_an_icon_means_its_own_drive_and_never_the_next_one_with_that_name(m, udisks, desk, monkeypatch):
-    """The kernel calls the next stick sdb1 again. An icon that somebody moved into a folder opened, ejected and offered to erase that one."""
+    """The kernel calls the next stick sdb1 again. An icon that somebody moved into a folder opened and ejected that one."""
     a_stick(udisks, "sdb", "Photos", "1111-AAAA")
     udisks.disk("sdc")
     texts = m.wanted(udisks.all(), ENTRY.read_text()).values()
@@ -500,17 +533,18 @@ def test_an_icon_means_its_own_drive_and_never_the_next_one_with_that_name(m, ud
         for command in commands:
             assert m.main(["tgos-drives", *command]) == 0
         return did
-    assert all_of_them() == [("open", "sdb", "Photos"), ("eject", "sdb"), ("ask", "sdb"), ("open", "sdc", None), ("eject", "sdc"), ("ask", "sdc")]
+    assert all_of_them() == [("open", "sdb", "Photos"), ("eject", "sdb"), ("open", "sdc", None), ("eject", "sdc")]
     a_stick(udisks, "sdb", "Backup", "2222-BBBB")
     a_stick(udisks, "sdc", "Taxes", "3333-CCCC")
-    assert all_of_them() == [("gone", None)] * 6 and udisks.asked == []
+    assert all_of_them() == [("gone", None)] * 4 and udisks.asked == []
     udisks.objects.clear()
     a_stick(udisks, "sdd", "Photos", "1111-AAAA")
     assert ("open", "sdd", "Photos") in all_of_them(), "it came back under another letter. An icon that was moved into a folder said that it was taken out"
     a_stick(udisks, "sde", "Photos", "1111-AAAA")
-    assert all_of_them() == [("gone", None)] * 6, "with a copy of it beside it nobody knows which one is meant"
+    assert all_of_them() == [("gone", None)] * 4, "with a copy of it beside it nobody knows which one is meant"
     did.clear()
-    assert m.main(["tgos-drives", "erase", "/dev/sdd1"]) == 0 and did == [("ask", "sdd")], "Files hands over the name alone"
+    assert m.main(["tgos-drives", "open", "/dev/sdd1"]) == 0 and did == [("open", "sdd", "Photos")], "a notice hands over the name alone"
+    assert m.main(["tgos-drives", "erase", "/dev/sdd1"]) == 2
 
 
 def test_the_service_waits_for_udisks_and_can_be_ended_at_any_time(m, udisks, desk, monkeypatch, capsys):
@@ -681,8 +715,20 @@ def test_one_btrfs_on_two_drives_is_open_on_both(m, udisks, kde):
     assert not udisks.all()["sdb"].open(), "two copies of one stick"
 
 
-def test_a_drive_that_another_account_has_open_is_said_to_be_that(m, udisks, kde, tmp_path):
-    """Nothing blamed the other account: Files showed an empty window, “Eject” spoke of a program and “Erase” of TGOS."""
+def test_one_btrfs_on_two_drives_is_always_opened_through_the_first(m, udisks, kde):
+    """udisks closes it for a person only through the drive that it was opened through, and shows the folder on the one with the lowest name. Opened through the other icon, neither of the two could eject it."""
+    for disk in "sdb", "sdc":
+        udisks.disk(disk)
+        udisks.part(disk, 1, fs="btrfs", IdUUID="GAMES", notes={"ID_FS_UUID_SUB": disk})
+    kde.does = lambda: udisks.part("sdb", 1, fs="btrfs", IdUUID="GAMES", notes={"ID_FS_UUID_SUB": "sdb"}, at=["/run/media/player/GAMES"])
+    drive = udisks.all()["sdc"]
+    assert m.mount(None, drive, drive.volumes[0]) == "/run/media/player/GAMES" and [x[2][-4:] for x in kde.ran] == ["sdb1"]
+    said = m.still_used(udisks.all()["sdc"])
+    assert "belongs together with other drives" in said and "program" not in said
+
+
+def test_a_drive_that_another_account_has_open_is_said_to_be_that(m, udisks, kde):
+    """Nothing blamed the other account: Files showed an empty window, “Eject” spoke of a program."""
     Sys(m).disk("sdb")
     udisks.disk("sdb")
     udisks.part("sdb", 1, at=["/run/media/sister/A"])
@@ -692,48 +738,32 @@ def test_a_drive_that_another_account_has_open_is_said_to_be_that(m, udisks, kde
     page, reason = m.put_out(None, drive)
     assert page == "in use" and reason.startswith("Another account")
     assert kde.ran == [], "KDE would ask for an administrator's password and close it there"
-    m.MOUNTS.write_text(mounted("8:2", "/run/media/sister/A", "/dev/sdb1"))
-    assert m.taken(drive).startswith("Another account")
     drive.volumes[0].at = ["/run/media/player2/A"]
     assert m.still_used(drive).startswith("Another account"), "a name that begins like this person's is somebody else's"
 
 
 @pytest.fixture
 def pressed(m, udisks, monkeypatch):
-    """A stick that is mounted when somebody asks, and what tgos-drives starts, shows and offers. `answer` is whether the button of the notice is pressed, `reason` why not everything was copied."""
-    seen = types.SimpleNamespace(ran=[], windows=[], offers=[], answer=False, folder="/run/media/player/GPARTED", copied=[], reason="")
+    """A stick that is mounted when somebody asks, and what tgos-drives starts and shows. `reason` is why not everything was copied."""
+    seen = types.SimpleNamespace(ran=[], windows=[], folder="/run/media/player/GPARTED", copied=[], reason="")
     monkeypatch.setattr(m, "mount", lambda bus, drive, volume: seen.folder)
     monkeypatch.setattr(m, "copied", lambda files, folder: seen.copied.append((files, folder)) or seen.reason)
     monkeypatch.setattr(m, "window", lambda bus, drive, page, *more, **_: seen.windows.append((page, *more)) or 0)
-    monkeypatch.setattr(m, "offered", lambda drive, *words: seen.offers.append(words) or seen.answer)
     monkeypatch.setattr(m.subprocess, "run", lambda argv, **k: seen.ran.append(argv))
     return seen
 
 
-def test_a_press_opens_the_drive_and_a_boot_stick_is_offered_to_be_set_up(m, udisks, pressed):
+def test_a_press_opens_the_drive_and_dropped_files_go_onto_it(m, udisks, pressed):
     udisks.disk("sdb")
     udisks.part("sdb", 1, size=GB, kind=EFI, IdLabel="GPARTED")
-    drive = udisks.all()["sdb"]
+    drive, files = udisks.all()["sdb"], ["/tmp/a b.txt", "/tmp/c"]
     m.open_(None, drive, drive.volumes[0], [])
-    assert pressed.ran == [["kde-open", "/run/media/player/GPARTED"]] and pressed.windows == [], "the notice alone changes nothing"
-    ((title, text, button),) = pressed.offers
-    assert title == "“GPARTED” is a boot drive" and "1.0 GB of this 32 GB USB drive" in text and button == "Erase and Set Up…"
-    pressed.answer = True
-    m.open_(None, drive, drive.volumes[0], [])
-    assert pressed.windows == [("ask",)], "the button asks first"
-
-
-@pytest.mark.parametrize("size, kind, outside, files", [(30 * GB, EFI, True, []), (GB, DATA, True, []), (GB, EFI, False, []), (GB, EFI, True, ["/tmp/a b.txt", "/tmp/c"])])
-def test_nothing_is_offered_for_any_other_drive_or_when_files_are_dropped(m, udisks, pressed, size, kind, outside, files):
-    udisks.disk("sdb", outside=outside)
-    udisks.part("sdb", 1, size=size, kind=kind, outside=outside)
-    drive = udisks.all()["sdb"]
+    assert pressed.ran == [["kde-open", "/run/media/player/GPARTED"]] and pressed.windows == pressed.copied == []
     m.open_(None, drive, drive.volumes[0], files)
-    assert pressed.offers == pressed.windows == []
-    assert (pressed.ran, pressed.copied) == (([], [(files, "/run/media/player/GPARTED")]) if files else ([["kde-open", "/run/media/player/GPARTED"]], []))
+    assert len(pressed.ran) == 1 and pressed.copied == [(files, "/run/media/player/GPARTED")] and pressed.windows == []
     pressed.reason = "Why."
     m.open_(None, drive, drive.volumes[0], files)
-    assert pressed.windows == [("not copied", drive.volumes[0].name, "Why.")] * bool(files)
+    assert pressed.windows == [("not copied", "GPARTED", "Why.")]
     assert m.says("not copied", drive, "A", "Why.")["title"] == "Not everything was copied to “A”"
 
 
@@ -744,7 +774,7 @@ def test_what_did_not_get_onto_the_drive_is_said(m, kde, tmp_path, monkeypatch):
         x.mkdir(parents=True)
     film.write_text("x" * 3000)
     (folder / "2025/1.jpg").write_text("x" * 5000)
-    m.MOUNTS.write_text(mounted("8:17", str(drive).replace(" ", "\\040"), "/dev/sdb1").replace(" - ext4", " - vfat"))
+    m.MOUNTS.write_text(f"30 1 8:17 / {str(drive).replace(' ', chr(92) + '040')} rw,relatime shared:1 - vfat /dev/sdb1 rw\n")
     room = types.SimpleNamespace(f_bavail=4, f_frsize=1000)
     monkeypatch.setattr(m.os, "statvfs", lambda at: room)
     monkeypatch.setattr(m.GLib, "format_size", lambda n: f"{n} bytes")
@@ -765,64 +795,6 @@ def test_what_did_not_get_onto_the_drive_is_said(m, kde, tmp_path, monkeypatch):
     assert m.copied(files, str(drive)) == ""
     monkeypatch.setattr(m.os, "statvfs", lambda at: (_ for _ in ()).throw(OSError(5, "Input/output error")))
     assert m.copied(files, str(drive)).startswith("It doesn't answer anymore")
-
-
-class Notices:
-    """The desktop's program for notices. `script` is what happens while one is shown."""
-    def __init__(self, m, monkeypatch):
-        self.sent, self.closed, self.hears, self.script, self.ends, self.limits = [], [], None, lambda: None, 0, []
-        seen = self
-        class Loop:
-            def run(self):
-                seen.script()
-                assert seen.ends or seen.limits, "it would wait forever"
-            def quit(self):
-                seen.ends += 1
-        monkeypatch.setattr(m.GLib, "MainLoop", Loop, raising=False)
-        monkeypatch.setattr(m.GLib, "timeout_add", lambda ms, what: seen.limits.append(ms), raising=False)
-        monkeypatch.setattr(m.Gio, "BusType", types.SimpleNamespace(SESSION="session"), raising=False)
-        monkeypatch.setattr(m.Gio, "bus_get_sync", lambda which: self, raising=False)
-
-    def signal_subscribe(self, _from, _face, _what, _path, _first, _flags, hears):
-        self.hears = hears
-
-    def call_sync(self, _to, _path, _face, method, given, *_):
-        (self.sent if method == "Notify" else self.closed).append(given)
-        return types.SimpleNamespace(unpack=lambda: (7,))
-
-    def says(self, what, *given):
-        self.hears(None, "", "", "", what, types.SimpleNamespace(unpack=lambda: given))
-
-
-def test_the_notice_comes_once_and_its_button_works_for_as_long_as_it_is_there(m, udisks, monkeypatch):
-    udisks.disk("sdb")
-    Sys(m).disk("sdb")
-    drive, notices = udisks.all()["sdb"], Notices(m, monkeypatch)
-    monkeypatch.delenv("XDG_ACTIVATION_TOKEN", raising=False)
-    def pressed():
-        notices.says("ActionInvoked", 6, "do")
-        notices.says("NotificationClosed", 6, 1)
-        assert not notices.ends, "another program's"
-        notices.says("ActivationToken", 7, "token")
-        assert not notices.ends
-        notices.says("ActionInvoked", 7, "do")
-    notices.script = pressed
-    assert m.offered(drive, "Title", "a < b", "Do It…") is True and notices.ends == 1 and notices.closed == []
-    ((name, _, sign, title, text, buttons, hints, time),) = notices.sent
-    assert (name, sign, title, text, buttons, time) == ("Drives", "tgos-drive-usb", "Title", "a &lt; b", ["do", "Do It…"], 30000)
-    assert hints["transient"] is True and hints["desktop-entry"] == "org.tgos.drives", "in the list of old notices its button would do nothing"
-    assert m.os.environ["XDG_ACTIVATION_TOKEN"] == "token", "without it the window can stay behind the others"
-    assert notices.limits[0] >= 300000, "under the pointer it stays for longer than its half minute, and its button was gone by then"
-    assert m.offered(drive, "Title", "text", "Do It…") is False and len(notices.sent) == 1, "once for each time that it is plugged in"
-    drive.turn += 1
-    notices.script = lambda: notices.says("NotificationClosed", 7, 1)
-    assert m.offered(drive, "Title", "text", "Do It…") is False and len(notices.sent) == 2
-    drive.turn += 1
-    notices.script, notices.closed = lambda: None, []
-    assert m.offered(drive, "Title", "text", "Do It…") is False and notices.closed == [(7,)], "after the longest time it goes, and doesn't stay with a button that does nothing"
-    drive.turn += 1
-    monkeypatch.setattr(m.Gio, "bus_get_sync", lambda which: (_ for _ in ()).throw(GError("no bus")))
-    assert m.offered(drive, "Title", "text", "Do It…") is False
 
 
 def test_what_does_not_open_says_why_and_a_password_that_nobody_gives_is_no_fault(m, udisks, pressed, monkeypatch):
@@ -856,24 +828,20 @@ def test_a_drive_that_may_hold_files_is_never_called_empty(m, udisks, pressed, n
     said = m.says(page, drive)
     words = f"{said['title']} {said['text']}"
     if page == "unreadable":
-        assert "Files may still be on it" in words and "right-click its icon to erase it" in words and said["main"] is None and not re.search("(?i)empty|no files", words), words
+        assert "Files may still be on it" in words and not re.search("(?i)empty|no files|format it", words), words
         assert ("group of drives" in words) == bool(drive.joined)
-    else:
-        assert said["main"] == ("Erase and Set Up…", "ask")
+    assert said["main"] is None and said["other"] == ("Close", "close"), "nothing here deletes anything"
     assert page != "nothing" or "If files should be on it" in words
 
 
-def test_the_longest_words_fit_into_a_notice_and_are_everyday_ones(m, udisks, pressed):
-    """95 characters of a title and 280 of a text is what Plasma shows beside an icon (E-760)."""
-    udisks.disk("sdb", words="999.9 GB USB")
-    udisks.part("sdb", 1, size=GB, kind=EFI, IdLabel="W" * 90)
+def test_the_words_are_everyday_ones(m, udisks):
+    udisks.disk("sdb")
+    udisks.part("sdb", 1, IdLabel="Photos")
     drive = udisks.all()["sdb"]
-    m.open_(None, drive, drive.volumes[0], [])
-    ((title, text, _),) = pressed.offers
-    assert len(title) <= 95 and len(text) <= 280
-    pages = [m.says(x, drive, "", "Why.") for x in ("ask", "nothing", "unreadable", "hidden", "failed", "in use", "ejecting", "out", "early", "lost", "not copied", "refused", "working", "not done", "kept")] + [m.says("gone", None)]
-    for words in (title, text, m.ANOTHER, m.HELD, m.OURS, *(x[k] for x in pages for k in ("title", "text")), *(means for _, means in m.REASONS)):
+    pages = [m.says(x, drive, "", "Why.") for x in ("nothing", "unreadable", "hidden", "failed", "in use", "ejecting", "out", "early", "lost", "not copied")] + [m.says("gone", None)]
+    for words in (m.ANOTHER, m.HELD, m.OURS, *(x[k] for x in pages for k in ("title", "text")), *(means for _, means in m.REASONS)):
         assert not re.search(r"(?i)\b(is|are|was|does|do|has) not\b|\bcannot\b|\b(it|that) is\b", words), words
+    assert {b[1] for x in pages for b in (x["main"], x["other"]) if b} == {"open", "eject", "close"}
 
 
 def test_what_uses_a_drive_is_named(m, udisks, tmp_path):
@@ -898,7 +866,7 @@ def test_what_uses_a_drive_is_named(m, udisks, tmp_path):
 
 
 def test_a_program_whose_name_is_cut_in_the_middle_of_a_letter_is_named(m, tmp_path):
-    """The kernel keeps 15 bytes of it. “Eject” ended without a window, and “Erase” said that everything may be gone."""
+    """The kernel keeps 15 bytes of it. “Eject” ended without a window."""
     name = "Фотоальбом-просмотр"
     (tmp_path / name).symlink_to("/bin/sleep")
     (folder := tmp_path / "stick").mkdir()
@@ -984,8 +952,8 @@ def test_an_icon_only_goes_when_the_drive_can_go(m, udisks, kde, desk, said, sta
 
 
 def test_what_no_list_shows_is_closed_too(m, udisks, kde, desk):
-    """Bazzite mounts everything on a card, also a start partition. The card could neither be ejected nor erased, ever: “Something still uses it.”"""
-    Sys(m).disk("mmcblk0", type="SD", parts=2)
+    """Bazzite mounts everything on a card, also a start partition. The card could never be ejected: “Something still uses it.”"""
+    Sys(m).disk("mmcblk0", parts=2)
     udisks.disk("mmcblk0", words="64 GB SD")
     udisks.part("mmcblk0", 1, IdLabel="Ventoy", at=["/run/media/player/Ventoy"])
     udisks.part("mmcblk0", 2, IdLabel="VTOYEFI", HintIgnore=True, kind=EFI, size=GB // 30, at=["/run/media/player/VTOYEFI"])
@@ -993,9 +961,6 @@ def test_what_no_list_shows_is_closed_too(m, udisks, kde, desk):
     assert [v.name for v in drive.volumes] == ["Ventoy"] and len(m.marks(udisks.all())) == 1
     kde.does = lambda: closes(udisks)(kde.ran[-1])
     assert m.put_out(None, drive) == ("", "") and [x[:2] for x in udisks.asked] == [("Unmount", "mmcblk0p2"), ("Eject", "mmcblk0")] and [x[2][-9:] for x in kde.ran] == ["mmcblk0p1"]
-    udisks.asked.clear()
-    udisks.faces("mmcblk0p2")[f"{U}.Filesystem"]["MountPoints"] = [b"/run/media/player/VTOYEFI\0"]
-    assert m.ready(None, udisks.all()["mmcblk0"]).device == "mmcblk0" and [x[:2] for x in udisks.asked] == [("Unmount", "mmcblk0p2")]
     udisks.faces("mmcblk0p2")[f"{U}.Filesystem"]["MountPoints"] = [b"/run/media/player/VTOYEFI\0"]
     udisks.fails["Unmount"] = "target is busy"
     assert m.put_out(None, udisks.all()["mmcblk0"]) == ("in use", "A program has files on it open. Close it and try again.")
@@ -1066,6 +1031,16 @@ def test_the_drive_that_tgos_runs_from_has_no_icon_and_is_not_closed(m, udisks, 
     assert m.marks(udisks.all()) == {} and m.put_out(None, drive) == ("in use", "TGOS runs from it.") and kde.ran == udisks.asked == []
 
 
+def test_the_other_half_of_the_system_is_not_closed_either(m, udisks, kde):
+    """TGOS on two drives, one of them on USB. udisks shows the folders of the system on the first one only."""
+    udisks.disk("sda", outside=False)
+    udisks.part("sda", 1, fs="btrfs", IdUUID="TGOS", notes={"ID_FS_UUID_SUB": "one"}, at=["/etc", "/var/home"], outside=False)
+    udisks.disk("sdb")
+    udisks.part("sdb", 1, fs="btrfs", IdUUID="TGOS", notes={"ID_FS_UUID_SUB": "two"}, HintIgnore=True)
+    drive = udisks.all()["sdb"]
+    assert m.marks(udisks.all()) == {} and m.put_out(None, drive) == ("in use", "TGOS runs from it.") and kde.ran == udisks.asked == []
+
+
 def test_when_udisks_ends_in_the_middle_the_icon_stays(m, udisks, kde, desk):
     udisks.disk("sdb")
     udisks.part("sdb", 1, IdLabel="A", at=["/run/media/player/A"])
@@ -1075,16 +1050,14 @@ def test_when_udisks_ends_in_the_middle_the_icon_stays(m, udisks, kde, desk):
     assert page == "in use" and reason and len(desk.names()) == 1
 
 
-def test_udisks_is_asked_without_a_question_for_a_password_and_without_an_end(m, tmp_path):
-    """An erased drive of 4 TB takes longer than the 25 seconds that the bus waits by itself."""
+def test_udisks_is_asked_without_a_question_for_a_password_and_without_an_end(m):
+    """A slow stick takes longer than the 25 seconds that the bus waits by itself."""
     fresh = importlib.util.module_from_spec(m.__spec__)
     m.__spec__.loader.exec_module(fresh)
     asked = []
-    bus = types.SimpleNamespace(call_sync=lambda *args: asked.append(args) or types.SimpleNamespace(unpack=lambda: ("/new",)))
-    fresh.call(bus, "/x", "Filesystem", "Unmount")
-    assert fresh.call(bus, "/x", "Block", "Format", "(sa{sv})", "dos", {}, answer="(o)") == ("/new",)
-    for (to, path, face, method, given, _, _, wait, _), (name, what) in zip(asked, (("Filesystem", ({},)), ("Block", ("dos", {})))):
-        assert (to, path, face, wait) == (U, "/x", f"{U}.{name}", 2**31 - 1) and given[-1] == {"auth.no_user_interaction": True} and given[:-1] == what[:-1]
+    fresh.call(types.SimpleNamespace(call_sync=lambda *args: asked.append(args)), "/x", "Filesystem", "Unmount")
+    ((to, path, face, method, given, _, _, wait, _),) = asked
+    assert (to, path, face, method, given, wait) == (U, "/x", f"{U}.Filesystem", "Unmount", ({"auth.no_user_interaction": True},), 2**31 - 1)
 
 
 def test_a_drive_with_a_running_raid_is_not_ejected_under_it(m, udisks, kde):
@@ -1119,218 +1092,6 @@ def test_ejecting_has_a_window_as_soon_as_it_takes_longer(m, udisks, monkeypatch
     m.eject(None, drive)
     assert shown == [("in use", "Why.", False), ("ejecting", "", True), ("ejecting", "", True)], "the window also says it when the work ended in an error"
     assert "being written" in m.says("ejecting", drive)["text"] and "Leave the 32 GB USB drive plugged in" in m.says("ejecting", drive)["text"]
-
-
-# --- erase ---------------------------------------------------------------------------------------------------------------------------------
-class Sys:
-    def __init__(self, m):
-        self.m, self.minor = m, 0
-
-    def disk(self, name, on="pci0000:00/usb2/2-3/host6/block", parts=1, type=""):
-        disk = self.m.SYS / "devices" / on / name
-        for path in disk, *(disk / f"{name}{'p' if name[-1].isdigit() else ''}{i + 1}" for i in range(parts)):
-            (path / "holders").mkdir(parents=True)
-            self.minor += 1
-            (path / "dev").write_text(f"8:{self.minor}\n")
-            if path == disk:
-                (path / "diskseq").write_text(f"{100 + self.minor}\n")
-            else:
-                (path / "partition").write_text("1\n")
-            (self.m.SYS / "class/block" / path.name).symlink_to(path)
-        if type:
-            (disk / "device").mkdir()
-            (disk / "device/type").write_text(type + "\n")
-
-    def turn(self, name):
-        """Another one was plugged in."""
-        file = self.m.SYS / "class/block" / name / "diskseq"
-        file.write_text(f"{int(file.read_text()) + 1}\n")
-
-    def on_top(self, name, of, parts=0):
-        self.disk(name, "virtual/block", parts)
-        (self.m.SYS / "class/block" / of / "holders" / name).symlink_to(self.m.SYS / "class/block" / name)
-
-    def number(self, name):
-        return (self.m.SYS / "class/block" / name / "dev").read_text().strip()
-
-
-def mounted(number, at, source):
-    return f"30 1 {number} / {at} rw,relatime shared:1 - ext4 {source} rw\n"
-
-
-HERE = "/dev/sdb1"
-
-
-@pytest.mark.parametrize("name, uses, why", [
-    ("a stick", lambda m, s: s.disk("sdb"), ""),
-    ("a built-in drive", lambda m, s: s.disk("sdb", "pci0000:00/ata1/host0/block"), "built into"),
-    ("a built-in drive in a folder that has usb in its name", lambda m, s: s.disk("sdb", "pci0000:00/usbish2/ata1/block"), "built into"),
-    ("nothing known of it", lambda m, s: None, "can't tell"),
-    ("the kernel has no number for it", lambda m, s: (s.disk("sdb"), (m.SYS / "class/block/sdb/diskseq").unlink()), "can't tell"),
-    ("the person has it open", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/run/media/player/A", HERE))), ""),
-    ("somebody else has it open", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/run/media/other/A", HERE))), "Another account"),
-    ("somebody whose name begins alike", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/run/media/player2/A", HERE))), "Another account"),
-    ("the person mounted it by hand", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/var/mnt/my\\040stick", HERE))), "in use as /var/mnt/my stick"),
-    ("in a folder of the person", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/var/home/player/stick", HERE))), "in use as /var/home/player/stick"),
-    ("a home folder is on it", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/var/home/player", HERE))), "TGOS runs from it"),
-    ("the system starts from it", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted(s.number("sdb1"), "/boot", HERE))), "TGOS runs from it"),
-    ("the system runs from it", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted("0:33", "/", HERE))), "TGOS runs from it"),
-    ("the system's btrfs is on it", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text(mounted("0:33", "/var", HERE))), "TGOS runs from it"),
-    ("the system is in an encrypted part of it", lambda m, s: (s.disk("sdb"), s.on_top("dm-0", "sdb1"), m.MOUNTS.write_text(mounted(s.number("dm-0"), "/", "/dev/mapper/luks"))), "TGOS runs from it"),
-    ("and in LVM behind that", lambda m, s: (s.disk("sdb"), s.on_top("dm-0", "sdb1"), s.on_top("dm-1", "dm-0"), m.MOUNTS.write_text(mounted(s.number("dm-1"), "/", "/dev/mapper/lv"))), "TGOS runs from it"),
-    ("and in Btrfs behind that, whose number no device has", lambda m, s: (s.disk("sdb"), s.on_top("dm-0", "sdb1"), (m.SYS / "luks-1").symlink_to(m.SYS / "class/block/dm-0"),
-                                                                          m.MOUNTS.write_text(mounted("0:33", "/sysroot", "/dev/mapper/luks-1"))), "TGOS runs from it"),
-    ("in a partition of a RAID", lambda m, s: (s.disk("sdb"), s.on_top("md0", "sdb1", parts=1), m.MOUNTS.write_text(mounted(s.number("md0p1"), "/var/home", "/dev/md0p1"))), "TGOS runs from it"),
-    ("swap is on it", lambda m, s: (s.disk("sdb"), m.SWAPS.write_text("Filename\n/dev/sdb1 partition 1 0 -2\n")), "swap"),
-    ("a file system goes on over a second drive", lambda m, s: (s.disk("sdb"), [(m.SYS / "fs/btrfs/x/devices" / d).mkdir(parents=True) for d in ("sdb1", "sda3")]), "together with other drives"),
-    ("a btrfs of its own", lambda m, s: (s.disk("sdb"), (m.SYS / "fs/btrfs/x/devices/sdb1").mkdir(parents=True)), ""),
-    ("a folder of another drive with a name in an old character set", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_bytes(b"30 1 0:77 / /mnt/b\xfc\xe2\x80\xa8ro rw - cifs //nas/b\xfcro rw\n")), ""),
-    ("a list that ends in the middle", lambda m, s: (s.disk("sdb"), m.MOUNTS.write_text("30 1 0:77 / /mnt rw\n")), "can't tell"),
-    ("no list", lambda m, s: (s.disk("sdb"), m.MOUNTS.unlink()), "can't tell"),
-])
-def test_what_the_system_uses_is_known(m, udisks, monkeypatch, name, uses, why):
-    uses(m, Sys(m))
-    real = os.path.realpath
-    monkeypatch.setattr(m.os.path, "realpath", lambda x: "/dev/dm-0" if str(x) == "/dev/mapper/luks-1" else real(x))
-    udisks.disk("sdb")
-    udisks.part("sdb", 1)
-    said = m.taken(udisks.all()["sdb"])
-    assert why in said and bool(why) == bool(said), said
-
-
-def test_a_card_can_be_erased_and_the_built_in_chip_of_a_handheld_cannot(m, udisks):
-    for name, type in ("mmcblk0", "SD"), ("mmcblk1", "MMC"):
-        Sys(m).disk(name, f"pci0000:00/mmc_host/{name}/block", type=type)
-        udisks.disk(name)
-    assert [bool(m.taken(udisks.all()[x])) for x in ("mmcblk0", "mmcblk1")] == [False, True]
-
-
-def test_a_drive_that_fstab_names_is_the_systems(m, udisks):
-    system = Sys(m)
-    system.disk("sdb")
-    system.on_top("dm-0", "sdb1")
-    udisks.disk("sdb")
-    udisks.part("sdb", 1, Configuration=[("fstab", {})])
-    assert "/etc/fstab" in m.taken(udisks.all()["sdb"])
-    udisks.part("sdb", 1, fs="crypto_LUKS")
-    udisks.unlocked("sdb1", "dm-0")
-    assert m.taken(udisks.all()["sdb"]) == ""
-    udisks.unlocked("sdb1", "dm-0", Configuration=[("fstab", {})])
-    assert "/etc/fstab" in m.taken(udisks.all()["sdb"]), "the line can be for what is inside of an encrypted one"
-
-
-@pytest.mark.parametrize("size, table", [(32 * GB, "dos"), (4000 * GB, "gpt")])
-def test_erasing_closes_the_drive_and_leaves_one_empty_partition(m, udisks, monkeypatch, size, table):
-    system = Sys(m)
-    system.disk("sdb", parts=2)
-    system.on_top("dm-0", "sdb2")
-    udisks.disk("sdb", size=size)
-    udisks.part("sdb", 1, kind=EFI, at=["/run/media/player/A"])
-    udisks.part("sdb", 2, fs="crypto_LUKS")
-    udisks.unlocked("sdb2", "dm-0", at=["/run/media/player/Safe"])
-    udisks.after["Lock"] = (m.SYS / "class/block/sdb2/holders/dm-0").unlink
-    monkeypatch.setattr(m, "mount", lambda bus, drive, volume: f"mounted {volume.path}")
-    monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: pytest.fail("KDE's own way turns the drive off after closing it"))
-    assert m.set_up(None, udisks.all()["sdb"]) == f"mounted {TOP}/block_devices/sdb1"
-    assert udisks.asked == [("Unmount", "sdb1"), ("Unmount", "dm-0"), ("Lock", "sdb2"), ("Format", "sdb", table, {}),
-                            ("CreatePartitionAndFormat", "sdb", 2**20, 0, "", "", {}, "exfat", {"update-partition-type": True})], "“tear-down” would ask for an administrator's password, and nobody could erase anything"
-
-
-def change(udisks, system):
-    """What can happen to a drive while somebody reads the question."""
-    block = udisks.faces("sdb")[f"{U}.Block"]
-    return {
-        "another stick of the same make has its place": lambda: system.turn("sdb"), "it was taken out": udisks.objects.clear, "another size": lambda: block.update(Size=block["Size"] + 512),
-        "it was erased in another window": lambda: udisks.faces("sdb1")[f"{U}.Block"].update(IdUUID="new"), "a partition more": lambda: udisks.part("sdb", 2), "a partition less": lambda: udisks.pull("sdb1"),
-    }
-
-
-@pytest.mark.parametrize("what", ["another stick of the same make has its place", "it was taken out", "another size", "it was erased in another window", "a partition more", "a partition less"])
-@pytest.mark.parametrize("when", ["while the question is there", "while it is closed"])
-def test_erasing_stops_when_the_drive_is_not_the_one_that_was_asked_about(m, udisks, what, when):
-    system = Sys(m)
-    system.disk("sdb", parts=2)
-    udisks.disk("sdb")
-    udisks.part("sdb", 1, IdUUID="old", at=["/run/media/player/A"])
-    asked_about = udisks.all()["sdb"]
-    if when == "while the question is there":
-        change(udisks, system)[what]()
-    else:
-        udisks.after["Unmount"] = change(udisks, system)[what]
-    with pytest.raises(m.Kept, match="It was taken out, or something on it has changed since"):
-        m.set_up(None, asked_about)
-    assert [x[0] for x in udisks.asked] == ["Unmount"] * (when != "while the question is there")
-
-
-def test_erasing_never_starts_on_a_drive_of_the_system_or_a_busy_one(m, udisks):
-    system = Sys(m)
-    system.disk("sdb")
-    udisks.disk("sdb")
-    udisks.part("sdb", 1)
-    asked_about = udisks.all()["sdb"]
-    udisks.faces("sdb1")[f"{U}.Block"]["Configuration"] = [("crypttab", {})]          # since the question
-    with pytest.raises(m.Kept, match="/etc/crypttab"):
-        m.set_up(None, asked_about)
-    assert udisks.asked == []
-    udisks.faces("sdb1")[f"{U}.Block"]["Configuration"] = []
-    udisks.faces("sdb1")[f"{U}.Filesystem"]["MountPoints"] = [b"/run/media/player/A\0"]
-    udisks.fails["Unmount"] = "Error unmounting /dev/sdb1: target is busy"
-    with pytest.raises(m.Kept, match="has files on it open"):
-        m.set_up(None, asked_about)
-    assert [x[0] for x in udisks.asked] == ["Unmount"], "nothing is written while it is open"
-    udisks.faces("sdb1")[f"{U}.Filesystem"]["MountPoints"] = []
-    udisks.asked.clear()
-    for udisks.fails["Format"], means in (("Error wiping device: Failed to open the device '/dev/sdb': Device or resource busy", "Something still uses it"), ("Not authorized to perform operation", "Your account may not")):
-        with pytest.raises(m.Kept, match=means):
-            m.set_up(None, asked_about)
-    system.on_top("dm-0", "sdb1")
-    with pytest.raises(m.Kept, match="LVM or RAID volume that's active"):
-        m.set_up(None, asked_about)
-    assert [x[0] for x in udisks.asked] == ["Format", "Format"]
-
-
-def test_an_old_raid_behind_the_table_needs_no_second_press(m, udisks, monkeypatch):
-    Sys(m).disk("sdb")
-    udisks.disk("sdb")
-    monkeypatch.setattr(m, "mount", lambda bus, drive, volume: "/run/media/player/X")
-    udisks.fails["Format"] = ["Error synchronizing after initial wipe: Timed out waiting for object"]
-    calls = [True, False]
-    def call(*args, **more):
-        if args[3] == "Format" and not calls.pop(0):
-            udisks.fails.clear()
-        return Udisks.call(udisks, *args, **more)
-    m.call = call
-    assert m.set_up(None, udisks.all()["sdb"]) == "/run/media/player/X" and [x[0] for x in udisks.asked] == ["Format", "Format", "CreatePartitionAndFormat"]
-    m.call = udisks.call
-    udisks.fails["Format"] = "Error synchronizing after initial wipe: Timed out waiting for object"
-    udisks.asked.clear()
-    assert m.erase(None, udisks.all()["sdb"])[0] == "not done" and len(udisks.asked) == 2
-    udisks.fails["Format"] = ["Error synchronizing after initial wipe: Timed out waiting for object", "Error wiping device: Device or resource busy"]
-    page, reason = m.erase(None, udisks.all()["sdb"])
-    assert page == "not done" and "still uses it" in reason, "the first try has written already"
-
-
-def test_a_drive_that_was_not_touched_is_not_said_to_be_lost(m, udisks):
-    Sys(m).disk("sdb")
-    udisks.disk("sdb")
-    drive = udisks.all()["sdb"]
-    m.ask = lambda bus: (_ for _ in ()).throw(GError("Timeout was reached"))
-    assert m.erase(None, drive) == ("kept", "Timeout was reached.") and udisks.asked == []
-
-
-@pytest.mark.parametrize("method, said, page, reason", [
-    ("Format", "Error wiping device: Input/output error", "not done", "It doesn't answer anymore."),
-    ("CreatePartitionAndFormat", "Error creating file system: Command-line mkfs.exfat -n '' '/dev/sdb1' exited with non-zero exit status 1: stdout: 'x' stderr: 'write failed(errno : 5)'", "not done", "may be worn out."),
-    ("Format", "Error wiping device: Operation not permitted", "not done", "may be worn out."),
-    ("Format", "GDBus.Error:org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain: Not authorized to perform operation", "kept", "Your account may not"),
-])
-def test_a_failure_is_said_in_plain_words(m, udisks, capsys, method, said, page, reason):
-    Sys(m).disk("sdb")
-    udisks.disk("sdb")
-    udisks.fails[method] = said
-    now = m.erase(None, udisks.all()["sdb"])
-    assert now[0] == page and reason in now[1] and not re.search("exit status|mkfs|password|GDBus", now[1]) and said.split(": ", 1)[1][:30] in capsys.readouterr().err
-    assert ("What was on it may be gone" in m.says(page, udisks.all()["sdb"], "", now[1])["text"]) == (page == "not done")
 
 
 # --- the window ----------------------------------------------------------------------------------------------------------------------------
@@ -1372,8 +1133,8 @@ class Pages(list):
 
 @pytest.fixture
 def screen(m, monkeypatch):
-    """The window without GTK. Its pages are real, a press goes to the action of the button if that is enabled, `pass_()` is the time that goes by, and `work` is what later() was given."""
-    now = types.SimpleNamespace(app=None, timers=[], idle=[], ran=[], work=None, script=lambda: None)
+    """The window without GTK. Its pages are real, a press goes to the action of the button if that is enabled, and `work` is what later() was given."""
+    now = types.SimpleNamespace(app=None, idle=[], ran=[], work=None, script=lambda: None)
 
     class SmallWindow:
         def __init__(self, app, *_):
@@ -1422,11 +1183,6 @@ def screen(m, monkeypatch):
         if view.sensitive and action.enabled:
             action.what()
 
-    def pass_():
-        timers, now.timers = now.timers, []
-        for what, *args in timers:
-            what(*args)
-
     def finish(*result):
         """What works beside the window is through."""
         does, given, done = now.work
@@ -1444,12 +1200,11 @@ def screen(m, monkeypatch):
     repo = sys.modules["gi.repository"]
     monkeypatch.setattr(repo, "Adw", types.SimpleNamespace(Application=Application, Spinner=lambda **_: "wheel"), raising=False)
     m.Gio.ApplicationFlags, m.Gio.SimpleAction = types.SimpleNamespace(NON_UNIQUE=1), types.SimpleNamespace(new=lambda name, _: Action(name))
-    monkeypatch.setattr(m.GLib, "timeout_add", lambda ms, *what: now.timers.append(what) or len(now.timers), raising=False)
     monkeypatch.setattr(m.GLib, "idle_add", lambda *what: now.idle.append(what), raising=False)
     monkeypatch.setattr(m, "small_window", lambda: types.SimpleNamespace(SmallWindow=SmallWindow, page=lambda icon, title, text, main, other, wheel: (View(title, text, main, other), None)))
     monkeypatch.setattr(m, "later", later)
     monkeypatch.setattr(m.subprocess, "Popen", lambda argv, **_: now.ran.append(argv))
-    now.page, now.press, now.pass_, now.finish, now.later = page, press, pass_, finish, later
+    now.page, now.press, now.finish, now.later = page, press, finish, later
     return now
 
 
@@ -1466,110 +1221,6 @@ def stick(m, udisks):
 def opened(m, udisks, screen, page, script, **more):
     screen.script = script
     m.window(None, udisks.all().get("sdb"), page, **more)
-
-
-def test_nothing_is_erased_before_the_question_was_there_and_answered(m, stick, screen):
-    """A click on “Erase and Set Up…” or “Try Again” brought the question with the focus on “Erase”, so that Enter erased, and the second half of a double click erased as well."""
-    def script():
-        view = screen.page()
-        assert view.title == "Erase “Photos”?" and view.focus == "Cancel" and [b.word for b in view.buttons] == ["Cancel", "Erase"]
-        screen.press("Erase")
-        assert screen.work is None, "nobody has read it yet"
-        screen.pass_()
-        screen.press("Erase")
-        assert screen.work[0] is m.erase and screen.page().title == "Erasing…" and screen.page().buttons == []
-        screen.finish("kept", "Why.")
-        assert screen.page().title == "“Photos” wasn't erased" and "Why." in screen.page().text and screen.page().focus == "Close"
-        screen.work, before = None, screen.page()
-        screen.press("Try Again")
-        assert not before.sensitive
-        screen.press("Try Again", before)                            # a double click: the old page is still there while it fades out
-        screen.press("Erase")
-        screen.press("Erase", view)
-        assert screen.work is None and screen.page().title == "Erase “Photos”?" and screen.page().focus == "Cancel"
-        screen.press("Cancel")
-        assert screen.window.gone and screen.work is None
-    opened(m, stick, screen, "ask", script)
-    assert stick.asked == []
-
-
-@pytest.mark.parametrize("page", ["nothing", "hidden", "not done", "kept"])
-def test_every_way_to_erasing_goes_through_the_question(m, stick, screen, page):
-    def script():
-        assert screen.page().focus == "Close"
-        word, = [b.word for b in screen.page().buttons if b.step == "ask"]
-        screen.press(word)
-        assert screen.work is None and screen.page().title == "Erase “Photos”?" and screen.page().focus == "Cancel"
-        screen.press("Erase")
-        assert screen.work is None
-    opened(m, stick, screen, page, script, reason="Why.")
-
-
-def test_a_question_whose_page_is_gone_is_never_answered_by_an_old_timer(m, stick, screen):
-    def script():
-        screen.app.show("kept", "", "Why.")
-        screen.pass_()
-        assert not screen.app.actions["erase"].enabled
-    opened(m, stick, screen, "ask", script)
-
-
-def test_the_question_is_about_what_is_plugged_in_now(m, stick, screen):
-    """After the drive was taken out and put back, “Try Again” asked about the old one forever."""
-    def script():
-        stick.system.turn("sdb")                                     # taken out and put back
-        screen.pass_()
-        screen.press("Erase")
-        screen.finish()
-        assert screen.page().title == "“Photos” wasn't erased" and "taken out" in screen.page().text and stick.asked == []
-        screen.press("Try Again")
-        screen.pass_()
-        screen.press("Erase")
-        assert screen.work[1][1].turn == stick.all()["sdb"].turn, "now it is this one"
-        screen.finish("kept", "Why.")
-        stick.faces("sdb1")[f"{U}.Block"]["IdLabel"] = "Taxes"
-        screen.press("Try Again")
-        assert screen.page().title == "Erase “Taxes”?"
-        screen.app.show("kept", "", "Why.")
-        stick.pull("sdb")
-        screen.press("Try Again")
-        assert screen.page().title == "This drive isn't there" and [b.word for b in screen.page().buttons] == ["Close"]
-    opened(m, stick, screen, "ask", script)
-
-
-def test_a_drive_that_may_not_be_erased_gets_no_question(m, stick, screen, monkeypatch):
-    def refused(why):
-        def script():
-            assert screen.page().title == "This drive can't be erased" and why in screen.page().text and [b.word for b in screen.page().buttons] == ["Close"], screen.page().text
-        return script
-    m.MOUNTS.write_text(mounted("8:2", "/boot", "/dev/sdb1"))
-    opened(m, stick, screen, "ask", refused("TGOS runs from it."))
-    m.MOUNTS.write_text("")
-    stick.faces("sdb")[f"{U}.Block"]["ReadOnly"] = True
-    opened(m, stick, screen, "ask", refused("small switch"))
-    drive = stick.all()["sdb"]
-    m.ask = lambda bus: (_ for _ in ()).throw(GError("Timeout was reached"))
-    screen.script = refused("Timeout was reached.")
-    m.window(None, drive, "ask")
-
-
-def test_closing_the_window_while_it_erases_hides_it_and_a_failure_brings_it_back(m, stick, screen):
-    def until_erasing():
-        screen.pass_()
-        screen.press("Erase")
-        screen.window.close()
-        assert not screen.window.visible and not screen.window.gone, "it goes on out of sight"
-    def fails():
-        until_erasing()
-        screen.finish("not done", "Why.")
-        assert screen.window.visible and "isn't set up" in screen.page().title
-        screen.press("Close")
-        assert screen.window.gone
-    opened(m, stick, screen, "ask", fails)
-    def works():
-        until_erasing()
-        screen.finish("", "")
-        assert screen.window.gone
-    opened(m, stick, screen, "ask", works)
 
 
 def test_the_window_answers_while_a_drive_is_ejected(m, stick, screen):
@@ -1599,80 +1250,11 @@ def test_an_error_of_our_own_has_a_page_with_a_button(m, stick, screen):
         screen.finish()
         assert screen.page().title == "“Photos” is still in use" and m.OURS in screen.page().text and screen.page().focus == "Close"
     opened(m, stick, screen, "ejecting", script, work=screen.later(fails))
-    def erases():
-        screen.pass_()
-        m.erase = fails
-        screen.press("Erase")
-        screen.finish()
-        assert screen.page().title == "“Photos” isn't set up" and m.OURS in screen.page().text and "may be gone" in screen.page().text
-    opened(m, stick, screen, "ask", erases)
 
 
 def test_try_again_opens_the_same_volume(m, stick, screen):
     opened(m, stick, screen, "failed", lambda: screen.press("Try Again"), name="Photos", reason="Why.", again="/the/volume")
     assert screen.ran == [["/usr/libexec/tgos/tgos-drives", "open", "/the/volume"]] and screen.window.gone
-
-
-def test_erasing_opens_the_empty_drive(m, stick, monkeypatch):
-    ran = []
-    monkeypatch.setattr(m, "set_up", lambda bus, drive: "/run/media/player/X")
-    monkeypatch.setattr(m.subprocess, "run", lambda argv, **_: ran.append(argv))
-    assert m.erase(None, stick.all()["sdb"]) == ("", "") and ran == [["kde-open", "/run/media/player/X"]]
-
-
-def test_the_window_asks_before_it_erases_and_says_what_goes(m, udisks):
-    udisks.disk("sdb")
-    udisks.part("sdb", 1, IdLabel="GPARTED")
-    drive = udisks.all()["sdb"]
-    for page in "nothing", "unreadable", "hidden", "failed", "in use", "ejecting", "out", "early", "lost", "not copied", "refused", "working", "not done", "kept", "gone":
-        said = m.says(page, drive, "", "Why.")
-        assert "erase" not in [b[1] for b in (said["main"], said["other"]) if b], page
-    said = m.says("ask", drive, "", "", " That includes “GPARTED” with 1 GB.")
-    assert said["title"] == "Erase “GPARTED”?" and "Everything on this 32 GB USB drive is deleted and can't be brought back. That includes “GPARTED” with 1 GB. Then it's empty" in said["text"]
-    assert said["main"] == ("Erase", "erase") and said["other"] == ("Cancel", "close")
-    udisks.disk("sdc", words="64 GB USB")
-    assert m.says("ask", udisks.all()["sdc"])["title"] == "Erase this 64 GB USB drive?"
-    assert m.says("failed", drive, "A", "Why.")["main"] == ("Try Again", "open"), "a drive that can't be read may still hold somebody's files: the window doesn't propose to erase it"
-    small = (ROOT / "packaging/apps/files/usr/libexec/tgos/small-window").read_text()
-    assert "for button in other, main:" in small and small.index("box.append(row)") > small.index("box.append(extra)"), "the first button of the last row is Cancel"
-    udisks.disk("sda", outside=False)
-    assert m.says("nothing", udisks.all()["sda"])["main"] is None and "right-click" not in m.says("unreadable", udisks.all()["sda"])["text"]
-
-
-def test_the_games_on_a_drive_are_named_before_they_go(m, udisks, tmp_path):
-    (tmp_path / "stick/SteamLibrary/steamapps").mkdir(parents=True)
-    udisks.disk("sdb")
-    udisks.part("sdb", 1, IdLabel="Games", at=[str(tmp_path / "stick")])
-    assert re.fullmatch(r" That includes “Games” with [\d.]+ GB and games from Steam\.", m.what_it_holds(udisks.all()["sdb"]))
-
-
-def test_everything_on_the_drive_is_in_the_question(m, udisks, tmp_path):
-    """“Erase…” on the icon of the nearly empty “Backup” said how little is on it, and nothing of the full “Photos” beside it."""
-    udisks.disk("sdb", size=1000 * GB)
-    udisks.part("sdb", 1, size=100 * GB, IdLabel="Backup", at=[str(tmp_path)])
-    udisks.part("sdb", 2, size=900 * GB, IdLabel="Photos")
-    drive = udisks.all()["sdb"]
-    said = m.says("ask", drive, "", "", m.what_it_holds(drive))
-    assert said["title"] == "Erase this 32 GB USB drive?" and re.search(r"That includes “Backup” with [\d.]+ GB, and “Photos” \(900\.0 GB, not open\)\.", said["text"]), said
-    assert m.says("in use", drive)["title"] == "This 32 GB USB drive is still in use"
-    for number in range(3, 9):
-        udisks.part("sdb", number, size=2 * GB, IdLabel=f"Part {number}")
-    udisks.part("sdb", 9, size=60 * GB, fs="LVM2_member", opens=False, IdUsage="raid")
-    assert m.what_it_holds(udisks.all()["sdb"]).endswith("“Part 4” (2.0 GB, not open), 4 more, and 60.0 GB that TGOS doesn't show. It may belong to a group of drives, such as a RAID: files on the others can be lost too.")
-    udisks.part("sdb", 3, fs="btrfs", notes={"ID_BTRFS_READY": "0"})
-    assert m.what_it_holds(udisks.all()["sdb"]).endswith(" It belongs to a group of drives: files on the others are lost too."), "that is certain"
-    udisks.objects.clear()
-    udisks.disk("sdb")
-    udisks.part("sdb", 1, IdLabel="boot", size=GB)
-    udisks.part("sdb", 2, size=60 * GB, fs="")
-    said = m.says("ask", udisks.all()["sdb"], "", "", m.what_it_holds(udisks.all()["sdb"]))
-    assert said["title"] == "Erase this 32 GB USB drive?" and "“boot” (1.0 GB, not open), and 60.0 GB that TGOS doesn't show" in said["text"]
-
-
-def test_a_drive_that_goes_while_the_window_is_made_doesnt_stop_it(m, udisks, tmp_path):
-    udisks.disk("sdb")
-    udisks.part("sdb", 1, IdLabel="GPARTED", at=[str(tmp_path / "gone")])
-    assert m.what_it_holds(udisks.all()["sdb"]) == ""
 
 
 # --- how it starts -------------------------------------------------------------------------------------------------------------------------
@@ -1684,7 +1266,6 @@ def test_it_starts_with_the_desktop_and_when_a_drive_comes():
 
 def test_the_words_of_the_menu_are_there_in_every_language():
     text = ENTRY.read_text()
-    for action in "eject", "erase":
-        group = text.split(f"[Desktop Action {action}]")[1].split("\n[")[0]
-        assert [x for x in test_look.check.LANGUAGES if f"\nName[{x}]=" not in group] == [] and f"\nExec=/usr/libexec/tgos/tgos-drives {action} DRIVE" in group
+    group = text.split("[Desktop Action eject]")[1]
+    assert "\n[" not in group and [x for x in test_look.check.LANGUAGES if f"\nName[{x}]=" not in group] == [] and "\nExec=/usr/libexec/tgos/tgos-drives eject DRIVE" in group
     assert "\nNoDisplay=true\n" in text and "\nExec=/usr/libexec/tgos/tgos-drives open DRIVE %F\n" in text

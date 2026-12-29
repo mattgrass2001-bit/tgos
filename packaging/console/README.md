@@ -11,6 +11,7 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | `qml/Settings.qml`, `*Page.qml`, `Page.qml` | The settings, a file for each page |
 | `qml/Windows.qml`, `Pad.qml`, `Service.qml`, `Sound.qml`, `Session.qml`, `Calm.qml` | The ways to the system: KDE's list of windows, the controller, our service, sound, power, reduced motion. Each is loaded on its own, so one that fails takes nothing else along |
 | `qml/Look.qml`, `lines.js`, `Line.qml` | Colors and corners, and the line drawings ([Lucide](https://lucide.dev), `LICENSE.lucide`) |
+| `qml/Pointer.qml` | The arrow of the mouse: there only while the mouse is used |
 | `qml/Spring.qml`, `Nudge.qml` | The movements. A spring can turn around at any moment and keeps its speed at every refresh rate; a nudge answers a press that leads nowhere |
 | `launcher.py.in` | `/usr/bin/tgos-console` and the service's program |
 | `org.tgos.ConsoleService.service`, `tgos-console.service` | The session bus starts the service when the screens ask for it |
@@ -19,4 +20,4 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 To look at it on an installed TGOS: `tgos-console`, or with the screens of a checkout, `TGOS_CONSOLE_SCREENS=$PWD/packaging/console/qml/Main.qml tgos-console`. With `list=file:///absolute/path/games.json` it shows that list instead of this PC's games
 (`PYTHONPATH=src python3 -m tgos.console.library > games.json` writes one, and `QML_XHR_ALLOW_FILE_READ=1` has to be set). The arrow keys, Enter, Escape, X, Y and M stand for the controller.
 
-Its tests: `tests/test_console.py`, `tests/test_pad.py`, `tests/test_library.py`; `bench/consoleperf.py` for speed, on the PC it runs on; and the lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode` and `the-console-mode-answers-at-once` ([`lab/edge-cases.py`](../../lab/edge-cases.py)) for the installed system.
+Its tests: `tests/test_console.py`, `tests/test_console_service.py`, `tests/test_console_screens.py`, `tests/test_pad.py`, `tests/test_library.py`; `bench/consoleperf.py` for speed, on the PC it runs on; and the lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode` and `the-console-mode-answers-at-once` ([`lab/edge-cases.py`](../../lab/edge-cases.py)) for the installed system.

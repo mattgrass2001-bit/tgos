@@ -515,7 +515,17 @@ def base(installed, tmp_path):
     # what the menus of a right click know KDE's entries by, and the programs in the menu of the start button
     for file, names in check.MENUS.items():
         (root / file).parent.mkdir(parents=True, exist_ok=True)
-        (root / file).write_text("".join(f"{name}\0" for name in names.split()))
+        with (root / file).open("ab") as program:                # the desktop's own program is among them, and other checks read it too
+            program.write("".join(f"\0\0{name}\0" for name in names.split()).encode())
+    (root / check.KRUNNER).parent.mkdir(parents=True, exist_ok=True)
+    (root / check.KRUNNER).write_text("[D-BUS Service]\n")
+    for opener in check.OPENERS:
+        (root / opener).parent.mkdir(parents=True, exist_ok=True)
+        (root / opener).write_text("#!/bin/sh\n")
+    (root / check.TASKBAR[0] / "contents/config/main.xml").write_text('<kcfg><entry name="launchers" type="StringList"><default>preferred://browser</default></entry></kcfg>')
+    layer = root / check.PACKAGES / "org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
+    layer.parent.mkdir(parents=True, exist_ok=True)
+    layer.write_text("import org.tgos.menus")
     for name in re.findall(r"the program ([\w.-]+), for the menu of the start button", "\n".join(check.right_click(root))):
         (root / f"usr/share/applications/{name}.desktop").write_text(PROGRAM)
     with_what_a_notice_opens(root)
@@ -1871,6 +1881,18 @@ runpy.run_path({str(LOOK / 'files/usr/libexec/tgos/recent-games')!r}, run_name="
     started = time.monotonic()
     done = subprocess.run([sys.executable, tmp_path / "stuck.py"], env={"HOME": str(tmp_path), "XDG_DATA_DIRS": str(tmp_path / "none"), "PATH": os.environ["PATH"]}, capture_output=True, text=True, timeout=30)
     assert [g["name"] for g in json.loads(done.stdout)] == ["Heroic's"] and done.returncode == 0 and time.monotonic() - started < 6
+
+
+def test_a_drive_that_does_not_answer_when_asked_for_a_games_folder_costs_no_game(recent, tmp_path, monkeypatch):
+    for app, name in (11, "Quail"), (12, "Heron"):
+        steam_game(tmp_path, app, name)
+        (tmp_path / ".local/share/Steam/steamapps/common" / name).mkdir(parents=True)
+        listed = tmp_path / f".local/share/Steam/steamapps/appmanifest_{app}.acf"
+        listed.write_text(listed.read_text().replace('"StateFlags"', f'"installdir"\t"{name}"\n\t"StateFlags"'))
+    asked = os.path.realpath
+    monkeypatch.setattr(os.path, "realpath", lambda path, **more: time.sleep(8) if str(path).endswith("common/Quail") else asked(path, **more))
+    started = time.monotonic()
+    assert {g["name"]: Path(g["folder"]).name for g in recent.recent(tmp_path)} == {"Quail": "", "Heron": "Heron"} and time.monotonic() - started < 4
 
 
 def test_an_account_without_games(recent, tmp_path, capsys):
