@@ -3,7 +3,7 @@
 Console mode is a second interface for the whole PC, made for a television and a controller, with the look of the desktop and the same games. It takes the desktop's place: while it is open there is no desktop, no bar and no start menu behind it, and leaving it brings
 them back. It is optional: it opens from the start menu, or in place of the desktop after signing in when somebody switches that on, and one folder leaves it out of a version.
 
-**State on 2026-12-29: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-459](decisions.md#d-459)).** It has run in containers with the real base (UNIT), and not yet on an installed system in a virtual PC. On a real PC it was
+**State on 2026-12-29: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-459](decisions.md#d-459)).** It has run in containers with the real base (UNIT), and on 2026-12-29 on an installed system in a virtual PC (VIRTUAL, [E-890](../evidence/console-mode/README.md#the-installed-system-e-890)). On a real PC it was
 [opened once](../evidence/console-mode/README.md#the-first-use-on-a-real-pc-e-899), with a controller, before the switcher was there and when the desktop still ran on behind it. Nothing here was seen with a television or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
 
 How we know what is written here: **read** means read in the base 45.20261221 (Plasma and KWin 6.8.4, Qt 6.12.1, SDL 3.4.22), in the sources of these versions or on a page that is linked. **Tried** means run, with the level in
@@ -97,7 +97,7 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 
 | What | Level | Result |
 |---|---|---|
-| The installed system: start menu, home, a game that starts, runs, hangs and quits, a program beside it, notices, stores, every settings page, a Wi-Fi with a wrong and a right password, a new resolution, the lock, starting in console mode after signing in, a crash, a hang, a desktop that can't start, restarting and turning off | VIRTUAL, E-890 | not run yet |
+| The installed system: start menu, home, a game that starts, runs, hangs and quits, a program beside it, notices, stores, every settings page, a Wi-Fi with a wrong and a right password, a new resolution, the lock, starting in console mode after signing in, a crash, a hang, a desktop that can't start, restarting and turning off | VIRTUAL, E-890 | as described here, but for a new resolution, which was not tried yet. One small fault: a screen reader finds nothing in the switcher ([KI-534](known-issues.md)) |
 | The exchange with the desktop in a whole session of the base: systemd, Plasma's own start, KWin and the desktop | UNIT, in a container, E-1140 | as described here. Killed, hung or with broken parts, one of the two was there each time |
 | Quitting and turning off with the base's real KWin and Plasma, other programs open | UNIT, in a container, E-891 | as described here |
 | Thousands of presses at random, in every screen | UNIT in a container, VIRTUAL on the installed system, E-892 | six runs of 3,500 presses found one fault, which is repaired; three more with the repair found nothing. The installed system: not run yet |

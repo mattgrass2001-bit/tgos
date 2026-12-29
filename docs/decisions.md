@@ -401,12 +401,12 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-29 |
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 
 ## Records
 
@@ -10979,7 +10979,7 @@ does (2026-12-22)**
 
 **The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; UNIT and VIRTUAL.
 - **Context:** every X11 program and every Proton game draws through Xwayland. The base ships a release candidate of it, 26.0.99.903 of October 2026, without the repairs of X.Org's advisory of November 10, 2026 ([KI-735](known-issues.md)). Bazzite takes the package with
   the highest number out of Terra's repository, and Terra went back to the 24.1 series, whose numbers are lower. So the flawed version stays until one of the two changes something.
 - **Decision:**
@@ -11063,7 +11063,7 @@ does (2026-12-22)**
 
 **A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL for the notice and the press (E-1137), UNIT for how it takes the place of the system's own.
 - **Context:** Plasma shows "USB Device Detected" in the corner as soon as a device is there. About a second later, when the drive can be read, its item in the tray closes that notice and opens its panel. The look had a small card at
   the bar in place of the panel, so that nobody loses the keyboard (D-516). The thing to press on still moved from one corner of the screen to another, and looked different there.
 - **Decision:** the item in the tray shows nothing by itself. It sends a notice with the name that Files has for the drive, in the place of the system's own, and remembers which drive each notice is about. A press on it opens that drive, on the
@@ -11073,4 +11073,4 @@ does (2026-12-22)**
 - **Rejected:** (1) To keep the system's notice and only make it open the drive: it doesn't say which drive it is, and an SD card or a disc has none. (2) An action of the notice, as programs offer one: Plasma takes it away when the notice
   leaves the screen, and in the list a press would do nothing. (3) To open the drive by itself: somebody who plays loses the game's window.
 - **Consequences:** a stick with two partitions has two notices, one for each, a second apart when both have the same name. While notices are held back, by a game or by Do Not Disturb, the drive is in the list and its sign in the bar.
-- **Evidence:** E-1135, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.
+- **Evidence:** E-1135, E-1137, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.

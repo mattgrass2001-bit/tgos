@@ -1,7 +1,7 @@
 # A press on a notice opens what it is about
 
-Decisions [D-595](../../docs/decisions.md#d-595), [D-596](../../docs/decisions.md#d-596) and [D-597](../../docs/decisions.md#d-597), experiments E-1133 to E-1136, 2026-12-29. Level UNIT: the KWin, Plasma 6.8.4 and Files of the pinned base ran in a container
-without a graphics card, with TGOS's look, and automated input pressed on the notices. Nothing here was seen on a real PC or with a real flash drive.
+Decisions [D-595](../../docs/decisions.md#d-595), [D-596](../../docs/decisions.md#d-596) and [D-597](../../docs/decisions.md#d-597), experiments E-1133 to E-1137, 2026-12-29. Level UNIT up to E-1136: the KWin, Plasma 6.8.4 and Files of the pinned base ran in a container
+without a graphics card, with TGOS's look, and automated input pressed on the notices. [E-1137](#on-a-whole-virtual-pc-e-1137) is VIRTUAL: the developer build `dev-g9a53e15` on a whole virtual PC. Nothing here was seen on a real PC or with a real flash drive.
 
 ## What was tried (E-1133)
 
@@ -99,7 +99,7 @@ hold them, and every case of the table ran again with the final version.
 **A click that was lost:** in one run of `k1` a press opened nothing. The card had the pointer and heard of no button: [fake.py](../edge-case-rounds/plasma-without-a-vm/fake.py), which moves the pointer and presses, creates the session's first pointer, and a press right after it reaches no window. With 1 ms between them
 three of four first presses were lost, and none of four when the pointer had been there for a second (`k13`, with a card that wrote each press into a log). The script waits 200 ms since.
 
-**Not shown:** two drives that change places in KDE's list between a press and the opening (the press is forgotten then, by reading only), a real drive, an SD card, a disc, an encrypted drive, and a whole PC, virtual or real ([KI-749](../../docs/known-issues.md#defects-in-tgos)).
+**Not shown:** two drives that change places in KDE's list between a press and the opening (the press is forgotten then, by reading only), a real drive, an SD card, a disc, an encrypted drive, and a real PC ([KI-749](../../docs/known-issues.md#defects-in-tgos)).
 
 ## A search for faults (E-1136)
 
@@ -121,3 +121,32 @@ An independent search read the part as it was in `598eb3a3` and found thirteen f
 While repairing them one more was found: Files, when it was open already, only asked for attention in the bar. It comes to the front now.
 
 **Not shown:** a press on a notice with a half typed reply in the list behind the clock.
+
+## On a whole virtual PC (E-1137)
+
+The lab cases `a-stick-that-is-plugged-in` and `a-press-on-a-notice` ran on the developer build `dev-g9a53e15`, installed on a virtual PC. The stick is a USB drive of the virtual machine, so the kernel, udisks and Plasma find it as they find a real
+one. Automated input pressed on the notice. In the second case the stick's only partition is one to start a PC from (an EFI partition), which nothing opens by itself:
+
+![The notice of the drive HOLIDAY at the upper right of the desktop, and after a press the folder of the drive in Files](drive-vm.webp)
+
+| What was seen | Case |
+|---|---|
+| One notice with the name of the drive, no panel, and the keyboard stays with the window in which somebody writes | `a-stick-that-is-plugged-in` |
+| A press opens the folder of the drive in Files, also for a stick that has only a partition to start from | both |
+| The panel says how much room there is, and names the program that still reads from the drive | `a-stick-that-is-plugged-in` |
+| Pulled out without a word: no folder is left, and the drive goes from the list | `a-stick-that-is-plugged-in` |
+| A warning of TGOS opens its page, one about a disk opens Disks, and a question gets no answer from a press | `a-press-on-a-notice` |
+| An urgent notice covers a window that fills the screen, is gone from it after a while, and is there again when that window closes | `a-press-on-a-notice` |
+
+**The first run failed at 4 of 28 checks** (run 52465743917, [output](vm/a-stick-that-is-plugged-in-first-run.txt) and [output](vm/a-press-on-a-notice-first-run.txt)). In each the image did the right thing, and the check asked wrongly:
+
+| Failed check | Why | Repair of the case |
+|---|---|---|
+| "then it can go, and the line says so" | The line "This device can now be safely removed." stands for about five seconds, and the check read it after seven. In the container it stood from the press until between 3.8 and 4.9 seconds after it ([`k16`](logs/k16.log)) | It reads right after the press |
+| "the message goes by itself" | The notice had gone. The icon of the drive on the desktop, which is new, has the same name | It looks for a notice with the name |
+| "a keyboard was plugged in" | No notice came. By reading, KDE tells only of a device at a port that the kernel calls removable, which the firmware of a PC says | The case sends the notice with KDE's words and hints, and prints what the kernel says of the ports |
+| "a warning of TGOS opens the page that it is about" | The page was in front. Its window is called "Security" since #421, and the check wanted "TGOS Security" | It wants "Security" |
+
+The next run of the repaired cases is owed. Each of the four checks passes against stand-ins that behave as the image did, and the old cases fail against them (`tests/test_edge_cases_lab.py`).
+
+**Not shown:** "USB Device Detected" and how it makes room for the drive's own notice, which only the container showed (E-1135), because the virtual PC has no such port; a real drive and a real PC (KI-749).
