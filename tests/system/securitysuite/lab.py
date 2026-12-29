@@ -97,17 +97,25 @@ class Lab:
                 raise LabError(f"guest did not come back within {up_timeout}s after: {cmd}")
             return (f"in-guest reboot: {cmd}  (scheduled via systemd-run; ssh back after {round(time.time() - t0)}s; "
                     f"system state {self.wait_boot_finished()})")
-        end = t0 + down_timeout + up_timeout
+        if self.wait_new_boot(old, down_timeout + up_timeout):
+            return (f"in-guest reboot: {cmd}  (scheduled via systemd-run; ssh back with a new boot_id after "
+                    f"{round(time.time() - t0)}s; system state {self.wait_boot_finished()})")
+        if not self.running():
+            raise LabError(f"VM stopped instead of rebooting after: {cmd}")
+        raise LabError(f"guest did not come back with a new boot_id within {down_timeout + up_timeout}s after: {cmd}")
+
+    def wait_new_boot(self, old: str, timeout: int) -> bool:
+        """Wait until SSH answers from another boot than OLD (a boot_id). False: not within TIMEOUT, or the VM has stopped."""
+        end = time.time() + timeout
         while time.time() < end:
             rc, out, _ = self.ssh("cat /proc/sys/kernel/random/boot_id", timeout=8)
             new = out.strip()
             if rc == 0 and new and new != old:
-                return (f"in-guest reboot: {cmd}  (scheduled via systemd-run; ssh back with a new boot_id after "
-                        f"{round(time.time() - t0)}s; system state {self.wait_boot_finished()})")
+                return True
             if rc != 0 and not self.running():
-                raise LabError(f"VM stopped instead of rebooting after: {cmd}")
+                return False
             time.sleep(3)
-        raise LabError(f"guest did not come back with a new boot_id within {down_timeout + up_timeout}s after: {cmd}")
+        return False
 
     def serial_offset(self) -> int:
         f = self.vm_dir / "logs" / "serial.log"
