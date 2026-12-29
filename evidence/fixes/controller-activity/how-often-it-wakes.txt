@@ -8,8 +8,8 @@ ten minutes with a flick of 200 ms every 1.37 s: 15008 waits, 14892 reads, 121 c
 ten minutes with a flick of 240 ms every 1.37 s: 17633 waits, 17520 reads, 121 calls
 ten minutes with a flick of 300 ms every 1.37 s: 22018 waits, 21900 reads, 121 calls
 200 evenings of random play: 0 with a press that was told too late, or a call without a reason
-30 s of real time, a stick goes in circles: 7.11 % of a processor core, 999.3 wakes a second, 6 calls
-30 s of real time, the sticks tremble: 6.51 % of a processor core, 999.5 wakes a second, 0 calls
+30 s of real time, a stick goes in circles: 4.79 % of a processor core, 974.4 wakes a second, 6 calls
+30 s of real time, the sticks tremble: 4.81 % of a processor core, 976.2 wakes a second, 0 calls
 == the version of D-484
 a minute, a stick goes in circles: 42 waits, 17 reads, 12 calls
 a minute, the sticks tremble: 486 waits, 485 reads, 0 calls
@@ -20,5 +20,5 @@ ten minutes with a flick of 200 ms every 1.37 s: 440 waits, 219 reads, 110 calls
 ten minutes with a flick of 240 ms every 1.37 s: 440 waits, 219 reads, 110 calls
 ten minutes with a flick of 300 ms every 1.37 s: 440 waits, 219 reads, 110 calls
 200 evenings of random play: 0 with a press that was told too late, or a call without a reason
-30 s of real time, a stick goes in circles: 0.12 % of a processor core, 1.0 wakes a second, 6 calls
-30 s of real time, the sticks tremble: 0.17 % of a processor core, 8.2 wakes a second, 0 calls
+30 s of real time, a stick goes in circles: 0.11 % of a processor core, 1.1 wakes a second, 6 calls
+30 s of real time, the sticks tremble: 0.12 % of a processor core, 8.1 wakes a second, 0 calls
