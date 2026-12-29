@@ -25,7 +25,7 @@ An installed TGOS in a VM on one of GitHub's machines, on 2026-12-29 (VIRTUAL): 
 | Case | Result |
 |---|---|
 | `the-console-mode-in-the-desktops-place`: there and back three times, a crash, a hang, a desktop that can't start, the lock with a typed password, signing in straight into it, a crash there, the sign-in after that, and to the desktop | [all 24 checks passed](vm/place-2.txt). One of the two was there each time, and the program that was open stayed open. [The run before](vm/place-1.txt) passed 22 of 24: once the desktop had not come within the 8 seconds that the case gave it then, and nobody saw how long it took. The case waits for it now, and prints the time |
-| `the-console-mode-with-a-controller`: the start menu, a game that starts, hangs and quits, a program beside it, notices, stores, all pages of the settings, a Wi-Fi with a wrong and a right password, the lock, signing in straight into it on a 4K screen, restarting and turning off with a program that doesn't close | [70 checks passed, 6 failed](vm/controller.txt); with the case repaired [71 passed, 5 failed](vm/controller-2.txt) (E-1139) |
+| `the-console-mode-with-a-controller`: the start menu, a game that starts, hangs and quits, a program beside it, notices, stores, all pages of the settings, a Wi-Fi with a wrong and a right password, the lock, signing in straight into it on a 4K screen, restarting and turning off with a program that doesn't close | [70 checks passed, 6 failed](vm/controller.txt); with the case repaired [71 passed, 5 failed](vm/controller-2.txt), and with its last repair [75 passed, 4 failed](vm/controller-3.txt) (E-1139). The four are the switcher's |
 | `random-presses-in-the-console-mode`: three orders of 4,000 presses, with games and a program that open and close (E-1139) | [11 checks passed, 1 failed](vm/presses.txt). B led home each time, and nothing crashed or got stuck. In the second order the log has one error |
 | `the-console-mode-answers-at-once`: nine steps, each fifteen times (E-1139) | [15 checks passed, 1 failed](vm/speed.txt). Closing the menu took 100.3 ms at worst until the first picture, and the limit is 100 ms. Its median is 67 ms, and the eight other steps are within the limits |
 
@@ -33,7 +33,7 @@ The six of the first run with a controller:
 
 - **Four come from one fault of console mode**, a small one: a screen reader doesn't find what stands in the switcher, because the cards have no height for it ([KI-534](../../docs/known-issues.md)). The pictures of the run show the switcher as it should be, and the controller's presses did what they should.
   The case reads the screen as a screen reader does, so these four fail until that is repaired. They also looked for "Dolphin", which is called "Files".
-- The case knew no resolution that the VM's screen has. It takes one that is offered now. In the second run it still knew none, because it asked for the list outside of the session, where there is no screen. Repaired after that run, so a new resolution was not tried there yet.
+- The case knew no resolution that the VM's screen has. It takes one that is offered now. In the second run it still knew none, because it asked for the list outside of the session, where there is no screen. Repaired after that run. In the third one the new resolution was there with the question whether it can be seen; nobody answered, and the old one came back; the second time it was confirmed, and it stayed.
 - The case took a harmless line of Qt about the desktop portal for an error. It leaves that line out now.
 
 Two faults were found by these runs, and both are repaired after `dev-g9a53e15`, seen in a container (UNIT) and not on an installed system yet:
@@ -262,7 +262,6 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 
 - Whether a game hears the buttons that are meant for our menu ([KI-525](../../docs/known-issues.md)), and whether Steam's own menu comes with ours ([KI-526](../../docs/known-issues.md)).
 - The exchange with the desktop with a graphics card. On an installed system in a VM it was seen (E-890).
-- A new resolution on an installed system.
 - How smooth it is on a graphics card, at 120 Hz, and at 4K.
 - HDR and variable refresh rate: the switches were tried with a made-up TV.
 - Heroic, Lutris and Epic's launcher with a real game.
