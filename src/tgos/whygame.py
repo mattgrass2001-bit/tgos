@@ -365,7 +365,7 @@ def checks_section(c: Checks, note: str = "", todo: dict[str, str] | None = None
     if own := [i for i in c.own if i in c.failed and i not in unproven]:
         lines.append(f"Only TGOS asks for this: {words(own)}.")
     if c.at:
-        lines.append(f"Measured at {dt.datetime.fromtimestamp(c.at).strftime('%H:%M on %Y-%m-%d')}.")
+        lines.append(f"Measured on {problems.local_time(problems.utc(c.at))}.")
     return Section("Security checks of this PC", [*lines, *([note] if note else [])])
 
 
@@ -409,7 +409,7 @@ def before_that(f: Facts, at: float) -> str:
 
 
 def clock(at: float) -> str:
-    return time.strftime("%H:%M:%S", time.localtime(at))
+    return problems.clock(at, True)
 
 
 def upper(text: str) -> str:
@@ -434,8 +434,7 @@ def day(text: object) -> str:
         d = dt.date.fromisoformat(str(text))
     except ValueError:
         return clean(str(text), 20)
-    from .dashboard.notice import MONTHS
-    return f"{MONTHS[d.month - 1]} {d.day}, {d.year}"
+    return f"{problems.MONTHS[d.month - 1]} {d.day}, {d.year}"
 
 
 def one_kind(entries: list[dict]) -> str:
@@ -1963,12 +1962,12 @@ def _in_a_line(f: Facts, w: Why) -> str:
     if w.cause == "stopped":
         memory = (s.exit_code == 137 or s.signal == 9) and not f.memory             # systemd-oomd ends programs too, and the kernel's log doesn't say so (KI-426)
         return f"It was stopped from outside, for example with {'Steam' if s.launcher == 'steam' else 'its launcher'}'s Stop button" + (", or by the system because the memory was full." if memory else ".") + (
-            f" One of its processes had crashed at {problems.local_time(problems.utc(f.crashed_before))}." if f.crashed_before else "") + said
+            f" One of its processes had crashed on {problems.local_time(problems.utc(f.crashed_before))}." if f.crashed_before else "") + said
     if f.shut:
-        left = f" A process that was left over crashed at {problems.local_time(problems.utc(f.crashed_after))}, after the game had closed." if f.crashed_after else ""
+        left = f" A process that was left over crashed on {problems.local_time(problems.utc(f.crashed_after))}, after the game had closed." if f.crashed_after else ""
         return f"Its own log says that it shut down normally.{left}{said}"
     if f.crashed_before:
-        return f"One of its processes had crashed at {problems.local_time(problems.utc(f.crashed_before))}. That can have been a helper that the game doesn't need.{said}"
+        return f"One of its processes had crashed on {problems.local_time(problems.utc(f.crashed_before))}. That can have been a helper that the game doesn't need.{said}"
     if s.clock_moved:
         return "The PC's clock changed while it ran, so there's no telling whether it crashed." + said
     if f.signal is None:
@@ -2009,8 +2008,8 @@ def no_end(s: Session, name: str) -> str:
     """A start without an end in the launcher's log."""
     start, launcher = problems.local_time(problems.utc(s.start)), "Steam" if s.launcher == "steam" else "Epic's launcher"
     if _started_before(s):                                       # it cannot be running
-        return f"{name} started at {start} and was still open when the PC or {launcher} went off. If the PC crashed, `ujust tgos-why list` shows the report."
-    return f"{name} started at {start} and is still running. If it isn't, {launcher} closed before the game did."
+        return f"{name} started on {start} and was still open when the PC or {launcher} went off. If the PC crashed, `ujust tgos-why list` shows the report."
+    return f"{name} started on {start} and is still running. If it isn't, {launcher} closed before the game did."
 
 
 @contextlib.contextmanager
@@ -2096,5 +2095,5 @@ def _what_ended_last(args, home: Path) -> int:
     if w.title:
         print(problems.as_text(p), end="")
     else:
-        print(f"{f.name} closed{length(f)}, at {problems.local_time(problems.utc(f.shut or s.end or s.start))}. {in_a_line(f, w)}")
+        print(f"{f.name} closed{length(f)}, on {problems.local_time(problems.utc(f.shut or s.end or s.start))}. {in_a_line(f, w)}")
     return 0

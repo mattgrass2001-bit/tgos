@@ -891,7 +891,7 @@ def test_a_pull_request_runs_the_image_builds_checks_and_gets_nothing_else():
     assert "secrets." not in json.dumps(check) and "github.token" not in json.dumps(check) and "TOKEN" not in json.dumps(check)
     assert job["strategy"]["matrix"] == JOBS["build"]["strategy"]["matrix"]
     runs = [s.get("run") for s in job["steps"]]
-    assert runs == [s.get("run") for s in JOBS["build"]["steps"] if "upload.sh" not in s.get("run", "")] + ["bash .github/scripts/window.sh"]                       # E-981: the dashboard's window
+    assert runs == [s.get("run") for s in JOBS["build"]["steps"] if "upload.sh" not in s.get("run", "")] + ["bash .github/scripts/window.sh", "bash .github/scripts/console.sh"]      # E-981: the dashboard's window; the screens of console mode
     build = next(s for s in job["steps"] if "build.sh" in s.get("run", ""))
     assert job["steps"][0] == JOBS["build"]["steps"][0] and build["env"]["MUST_MATCH"] == "0" and build["env"]["DEV"] == "0"
     assert check["concurrency"]["group"].startswith("tgos-image-check-") and check["concurrency"]["cancel-in-progress"] is True

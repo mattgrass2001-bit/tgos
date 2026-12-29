@@ -1,0 +1,980 @@
+--- a/org/kde/elisa/qml/AbstractBrowserDelegate.qml
++++ b/org/kde/elisa/qml/AbstractBrowserDelegate.qml
+@@ -47,7 +47,7 @@
+         },
+         Kirigami.Action {
+             text: KI18n.i18nc("@action:button", "Play next")
+-            icon.name: "media-playlist-append-next-symbolic"
++            icon.name: "media-playlist-append"
+             onTriggered: dataEntry.playNext()
+         },
+         Kirigami.Action {
+--- a/org/kde/elisa/qml/AbstractDataView.qml
++++ b/org/kde/elisa/qml/AbstractDataView.qml
+@@ -205,7 +205,7 @@
+ 
+         sourceComponent: Kirigami.PlaceholderMessage {
+             anchors.centerIn: parent
+-            icon.name: "edit-none"
++            icon.name: "view-media-track"
+             text: navigationBar.filterText.length > 0 ? KI18n.i18nc("@info:placeholder", "No matches") : KI18n.i18nc("@info:placeholder", "Nothing to display")
+         }
+     }
+--- a/org/kde/elisa/qml/BasicPlayListAlbumHeader.qml
++++ b/org/kde/elisa/qml/BasicPlayListAlbumHeader.qml
+@@ -25,7 +25,7 @@
+ 
+     implicitHeight: contentLayout.height + contentLayout.anchors.topMargin * 2
+ 
+-    color: simpleMode ? "transparent" : palette.window
++    color: "transparent"
+ 
+     RowLayout {
+         id: contentLayout
+@@ -51,7 +51,7 @@
+             Layout.preferredHeight: Theme.coverArtSize
+ 
+             readonly property url image: root.imageUrl
+-            source: (image === "" || image === Qt.url("") || image === undefined || image === null) ? "not-an-icon" : image
++            source: (image === "" || image === Qt.url("") || image === undefined || image === null) ? Theme.defaultAlbumImage : image
+             fallback: Theme.defaultAlbumImage
+             roundToIconSize: false
+         }
+@@ -78,6 +78,7 @@
+                 Layout.fillWidth: true
+                 Layout.alignment: Qt.AlignTop | Qt.AlignLeft
+ 
++                visible: text !== ""
+                 text: root.albumArtist
+                 type: Kirigami.Heading.Type.Secondary
+             }
+--- a/org/kde/elisa/qml/ContentView.qml
++++ b/org/kde/elisa/qml/ContentView.qml
+@@ -37,7 +37,7 @@
+     }
+ 
+     function openAlbum(album, artist, image, albumID) {
+-        image = !image ? Theme.defaultAlbumImage : image;
++        image = !image ? "image://icon/" + Theme.defaultAlbumImage : image;
+         viewManager.openAlbumView(album, artist, albumID, image);
+     }
+ 
+@@ -281,7 +281,7 @@
+                 when: mainWindow.isWideScreen && contentViewContainer.showPlaylist
+                 PropertyChanges {
+                     playListContainer.visible: true
+-                    playListContainer.SplitView.minimumWidth: 10 * Kirigami.Units.gridUnit
++                    playListContainer.SplitView.minimumWidth: 14 * Kirigami.Units.gridUnit
+                     playListContainer.SplitView.preferredWidth: playListContainer.hiddenCachedWidth
+                     playListContainer.preferredWidth: playListContainer.SplitView.preferredWidth
+                     playList.width: playListContainer.width
+--- a/org/kde/elisa/qml/ContextView.qml
++++ b/org/kde/elisa/qml/ContextView.qml
+@@ -58,14 +58,13 @@
+         sourceModel: metaDataModel
+     }
+ 
++    Kirigami.Theme.colorSet: Kirigami.Theme.View
++    Kirigami.Theme.inherit: false
++
+     // Header with title and actions
+     globalToolBarStyle: Kirigami.ApplicationHeaderStyle.None
+     header: ToolBar {
+-        // Override color to use standard window colors, not header colors
+-        // TODO: remove this if the HeaderBar component is ever removed or moved
+-        // to the bottom of the window such that this toolbar touches the window
+-        // titlebar
+-        Kirigami.Theme.colorSet: Kirigami.Theme.Window
++        Kirigami.Theme.colorSet: Kirigami.Theme.Header
+         Kirigami.Theme.inherit: false
+ 
+         RowLayout {
+@@ -122,7 +121,7 @@
+                 checkable: true
+                 checked: persistentSettings.nowPlayingPreferLyric
+                 display: topItem.isWidescreen ? AbstractButton.TextBesideIcon : AbstractButton.IconOnly
+-                icon.name: "view-media-lyrics"
++                icon.name: "view-list-text"
+                 text: KI18n.i18nc("@option:radio One of the 'now playing' views", "Lyrics")
+                 visible: !contentLayout.wideMode
+             }
+@@ -285,7 +284,7 @@
+                                 required property int type
+                                 required property bool hasData
+ 
+-                                Kirigami.FormData.label: "<b>" + name + ":</b>"
++                                Kirigami.FormData.label: name + ":"
+                                 implicitWidth: childrenRect.width
+                                 implicitHeight: childrenRect.height
+                                 visible: hasData
+--- a/org/kde/elisa/qml/ElisaMainWindow.qml
++++ b/org/kde/elisa/qml/ElisaMainWindow.qml
+@@ -141,13 +141,11 @@
+     contextDrawer: Kirigami.ContextDrawer {
+         id: playlistDrawer
+         handleClosedIcon.name: "view-media-playlist"
+-        // force same color as header text; always has dark background
+-        handleClosedIcon.color: Theme.headerForegroundColor
+         handleOpenIcon.name: "view-right-close"
+         handleClosedToolTip: KI18n.i18nc("@action:button", "Show playlist drawer")
+         handleOpenToolTip: KI18n.i18nc("@action:button", "Hide playlist drawer")
+ 
+-        handleVisible: !Kirigami.Settings.isMobile && (drawerOpen || mainWindow.spaceForPlayListIconInHeader)
++        handleVisible: !Kirigami.Settings.isMobile && (drawerOpen || mainWindow.spaceForPlayListIconInHeader && !mainWindow.inPartyMode)
+ 
+         // Don't allow dragging it on non-mobile as the UX is not so great; see
+         // https://bugs.kde.org/show_bug.cgi?id=468211 and
+@@ -237,7 +235,7 @@
+     LayoutMirroring.enabled: Application.layoutDirection === Qt.RightToLeft
+     LayoutMirroring.childrenInherit: true
+ 
+-    width: Kirigami.Units.gridUnit * 50
++    width: Kirigami.Units.gridUnit * 58
+     height: Kirigami.Units.gridUnit * 36
+ 
+     title: ElisaApplication.manageHeaderBar.title ? KI18n.i18nc("@title:window", "%1 — Elisa", ElisaApplication.manageHeaderBar.title) : KI18n.i18nc("@title:window", "Elisa")
+@@ -349,7 +347,7 @@
+         property var audioPlayerState
+ 
+         property var contentViewState
+-        property real playListPreferredWidth
++        property real playListPreferredWidth: Kirigami.Units.gridUnit * 18
+ 
+         property double playControlItemVolume : 100.0
+         property bool playControlItemMuted : false
+@@ -495,7 +493,7 @@
+                 visible: active
+ 
+                 Layout.minimumHeight: persistentSettings.isMaximized ? Layout.maximumHeight : toolBarHeight
+-                Layout.maximumHeight: persistentSettings.isMaximized ? Layout.maximumHeight : Math.round(mainWindow.height * 0.2 + toolBarHeight)
++                Layout.maximumHeight: persistentSettings.isMaximized ? Layout.maximumHeight : Math.round(Math.min(mainWindow.height * 0.2, Kirigami.Units.gridUnit * 6) + toolBarHeight)
+                 Layout.fillWidth: true
+                 Layout.preferredHeight: status === Loader.Ready ? (item as HeaderBar).handlePosition : normalHeight
+ 
+--- a/org/kde/elisa/qml/GridBrowserDelegate.qml
++++ b/org/kde/elisa/qml/GridBrowserDelegate.qml
+@@ -40,18 +40,11 @@
+             id: coverImage
+             property var imageSource
+ 
+-            source: (imageSource === "" || imageSource === Qt.url("") || imageSource === undefined || imageSource === null) ? "not-an-icon" : imageSource
+-            fallback: gridEntry.imageFallbackUrl
++            source: (imageSource === "" || imageSource === Qt.url("") || imageSource === undefined || imageSource === null) ? Theme.sign(gridEntry.imageFallbackUrl) : imageSource
++            fallback: Theme.defaultAlbumImage
++            color: Kirigami.Theme.disabledTextColor
+ 
+             roundToIconSize: false
+-
+-            readonly property bool usingFallback: source === fallback 
+-            layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software && !usingFallback && !Kirigami.Settings.isMobile // don't use drop shadow on mobile
+-            layer.effect: FX.MultiEffect {
+-                shadowBlur: 0.8
+-                shadowEnabled: true
+-                shadowColor: palette.shadow
+-            }
+         }
+ 
+         Component {
+@@ -173,8 +166,7 @@
+                     visible: gridEntry.displaySecondaryText
+                     text: gridEntry.secondaryText
+ 
+-                    opacity: Theme.subtitleOpacity
+-                    color: gridEntry.textColor
++                    type: Kirigami.Heading.Type.Secondary
+ 
+                     // FIXME: Center-aligned text looks better overall, but
+                     // sometimes results in font kerning issues
+--- a/org/kde/elisa/qml/HeaderBar.qml
++++ b/org/kde/elisa/qml/HeaderBar.qml
+@@ -31,10 +31,22 @@
+     property alias isMaximized: playControlItem.isMaximized
+     property int imageSourceSize: 512
+ 
++    // the picture of the music lies behind the big player only. Above the pages the head is plain, like the one of any other window
++    readonly property bool pictured: isMaximized && image !== ""
++
++    Kirigami.Theme.colorSet: Kirigami.Theme.Header
++    Kirigami.Theme.inherit: false
++
++    Rectangle {
++        anchors.fill: parent
++        color: Kirigami.Theme.backgroundColor
++    }
++
+     property bool portrait: (contentZone.height/contentZone.width) > 0.7
+     property bool transitionsEnabled: true
+ 
+-    property double smallerDimension: Math.min(contentZone.height, contentZone.width) - 4 * Kirigami.Units.largeSpacing
++    property double smallerDimension: Math.min(contentZone.height, contentZone.width) - (isMaximized ? 4 : 3) * Kirigami.Units.largeSpacing
++    readonly property int edge: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
+ 
+     property int handlePosition: implicitHeight
+ 
+@@ -116,8 +128,7 @@
+             "opacity": 0,
+         });
+         images.pendingImageIncubator = mainIconComponent.incubateObject(images, {
+-            //Kirigami.Icon resolves an empty url as truthy, so it loads nothing for some reason. So load some garbage data instead
+-            "source": (image === "" || image === Qt.url("") || image === undefined || image === null) ? "not-an-icon" : image,
++            "source": (image === "" || image === Qt.url("") || image === undefined || image === null) ? Theme.defaultAlbumImage : image,
+             "opacity": 0,
+         });
+     }
+@@ -157,7 +168,13 @@
+             }
+         }
+ 
+-        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
++        opacity: headerBar.pictured ? 1 : 0
++        Behavior on opacity {
++            enabled: headerBar.transitionsEnabled
++            NumberAnimation { duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
++        }
++
++        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software && opacity > 0
+         layer.effect: FX.MultiEffect {
+             autoPaddingEnabled: false
+             blurEnabled: true
+@@ -211,6 +228,9 @@
+     Item {
+         id: headerBarHeaderContainer
+ 
++        Kirigami.Theme.colorSet: contentZone.Kirigami.Theme.colorSet
++        Kirigami.Theme.inherit: false
++
+         readonly property int handleVisible: mainWindow.contextDrawer.handleVisible
+         readonly property int handleMargin: Kirigami.Units.smallSpacing
+         readonly property int handleWidth: (handleMargin * 2) + mainWindow.contextDrawer.handle.width
+@@ -218,8 +238,7 @@
+         anchors.top: parent.top
+         anchors.left: parent.left
+         anchors.right: parent.right
+-        anchors.topMargin: handleVisible ? handleMargin : 0
+-
++        anchors.topMargin: handleMargin
+ 
+         RowLayout {
+             anchors.top: parent.top
+@@ -236,8 +255,6 @@
+                 text: KI18n.i18nc("@action:inmenu", "Playlist")
+                 icon.name: "view-media-playlist"
+                 display: AbstractButton.TextBesideIcon
+-                icon.color: Theme.headerForegroundColor
+-                Kirigami.Theme.textColor: Theme.headerForegroundColor
+ 
+                 checkable: true
+                 checked: !headerBar.lyricsVisible
+@@ -251,10 +268,8 @@
+                 visible: headerBar.isMaximized
+ 
+                 text: KI18n.i18nc("@action:button", "Lyrics")
+-                icon.name: "view-media-lyrics"
++                icon.name: "view-list-text"
+                 display: AbstractButton.TextBesideIcon
+-                icon.color: Theme.headerForegroundColor
+-                Kirigami.Theme.textColor: Theme.headerForegroundColor
+ 
+                 checkable: true
+                 checked: headerBar.lyricsVisible
+@@ -268,17 +283,15 @@
+ 
+             anchors.top: parent.top
+             anchors.right: parent.right
+-            anchors.rightMargin: headerBarHeaderContainer.handleVisible ? headerBarHeaderContainer.handleWidth : 0
++            anchors.rightMargin: headerBarHeaderContainer.handleVisible ? headerBarHeaderContainer.handleWidth : headerBarHeaderContainer.handleMargin
+ 
+             visible: headerBar.isMaximized
+ 
+             text: isFullScreen
+                 ? KI18n.i18nc("@action:button", "Exit Full Screen")
+                 : KI18n.i18nc("@action:button", "Enter Full Screen")
+-            icon.name: "view-restore"
++            icon.name: "view-fullscreen"
+             display: AbstractButton.TextBesideIcon
+-            icon.color: Theme.headerForegroundColor
+-            Kirigami.Theme.textColor: Theme.headerForegroundColor
+ 
+             onClicked: isFullScreen ? mainWindow.restorePreviousStateBeforeFullScreen() : mainWindow.goFullScreen()
+         }
+@@ -313,10 +326,9 @@
+ 
+         spacing: 0
+ 
+-        // Hardcoded because the headerbar blur always makes a dark-ish
+-        // background, so we don't want to use a color scheme color that
+-        // might also be dark.
+-        Kirigami.Theme.textColor: Theme.headerForegroundColor
++        // light letters where the blurred picture is behind them
++        Kirigami.Theme.colorSet: headerBar.pictured ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
++        Kirigami.Theme.inherit: false
+ 
+ 
+         GridLayout {
+@@ -325,22 +337,22 @@
+ 
+             columns: headerBar.portrait ? 1: 2
+ 
+-            columnSpacing: Kirigami.Units.largeSpacing * (headerBar.isMaximized ? 4 : 1)
++            columnSpacing: headerBar.isMaximized ? Kirigami.Units.largeSpacing * 4 : headerBar.edge
+             rowSpacing: Kirigami.Units.largeSpacing
+ 
+             Layout.alignment: Qt.AlignVCenter
+             Layout.fillWidth: true
+             Layout.fillHeight: true
+-            Layout.rightMargin: (LayoutMirroring.enabled && !headerBar.portrait && !headerBar.isMaximized)? contentZone.width * 0.15: 4 * Kirigami.Units.largeSpacing
+-            Layout.leftMargin: (!LayoutMirroring.enabled && !headerBar.portrait && !headerBar.isMaximized)? contentZone.width * 0.15: 4 * Kirigami.Units.largeSpacing
++            Layout.rightMargin: !headerBar.portrait && !headerBar.isMaximized ? headerBar.edge : 4 * Kirigami.Units.largeSpacing
++            Layout.leftMargin: !headerBar.portrait && !headerBar.isMaximized ? headerBar.edge : 4 * Kirigami.Units.largeSpacing
+             Layout.topMargin: headerBar.isMaximized? 4 * Kirigami.Units.largeSpacing : 0
+             Layout.bottomMargin: headerBar.isMaximized? 4 * Kirigami.Units.largeSpacing : 0
+-            Layout.maximumWidth: contentZone.width - 2 * ((!headerBar.portrait && !headerBar.isMaximized) ? contentZone.width * 0.15 : 4 * Kirigami.Units.largeSpacing)
++            Layout.maximumWidth: contentZone.width - 2 * (!headerBar.portrait && !headerBar.isMaximized ? headerBar.edge : 4 * Kirigami.Units.largeSpacing)
+ 
+             Behavior on Layout.topMargin {
+                 enabled: headerBar.transitionsEnabled
+                 NumberAnimation {
+-                    easing.type: Easing.InOutQuad
++                    easing.type: Easing.OutCubic
+                     duration: Kirigami.Units.shortDuration
+                 }
+             }
+@@ -348,7 +360,7 @@
+             Behavior on Layout.leftMargin {
+                 enabled: headerBar.transitionsEnabled
+                 NumberAnimation {
+-                    easing.type: Easing.InOutQuad
++                    easing.type: Easing.OutCubic
+                     duration: Kirigami.Units.shortDuration
+                 }
+             }
+@@ -356,7 +368,7 @@
+             StackView {
+                 id: images
+                 Layout.alignment: Qt.AlignVCenter | Qt.AlignHCenter
+-                property double imageSize: Math.min(headerBar.smallerDimension * 0.9, headerBar.portrait ? gridLayoutContent.height/3 : gridLayoutContent.width/2)
++                property double imageSize: Math.min(headerBar.smallerDimension * (headerBar.isMaximized ? 0.9 : 1), headerBar.portrait ? gridLayoutContent.height/3 : gridLayoutContent.width/2)
+                 property var pendingImageIncubator
+ 
+                 Layout.preferredHeight: imageSize
+@@ -403,7 +415,7 @@
+ 
+             ColumnLayout {
+                 Layout.fillHeight: true
+-                Layout.alignment: Qt.AlignTop
++                Layout.alignment: headerBar.isMaximized ? Qt.AlignTop : Qt.AlignVCenter
+                 GridLayout {
+                     // Part of HeaderBar that shows track information. Depending on it's size, that information is
+                     // shown in a Column, Row or completely hidden (visibility handled in parent).
+@@ -412,13 +424,13 @@
+                     rows: 4
+                     columns: 1
+ 
+-                    rowSpacing: Kirigami.Units.largeSpacing
++                    rowSpacing: headerBar.isMaximized ? Kirigami.Units.largeSpacing : Kirigami.Units.smallSpacing
+                     columnSpacing: Kirigami.Units.largeSpacing * 6
+-                    Layout.alignment:  (headerBar.portrait && headerBar.isMaximized ? Qt.AlignHCenter: Qt.AlignLeft) | Qt.AlignTop
++                    Layout.alignment: (headerBar.portrait && headerBar.isMaximized ? Qt.AlignHCenter : Qt.AlignLeft) | (headerBar.isMaximized ? Qt.AlignTop : Qt.AlignVCenter)
+                     Layout.fillWidth: true
+                     Layout.fillHeight: false
+                     Layout.maximumHeight: {
+-                        const h = headerBar.height - playControlItem.height - 8 * Kirigami.Units.largeSpacing
++                        const h = headerBar.height - playControlItem.height - (headerBar.isMaximized ? 8 : 2) * Kirigami.Units.largeSpacing
+                         if (h < gridLayoutContent.height)
+                             return h
+                         return gridLayoutContent.height + 8
+@@ -447,7 +459,6 @@
+                         Layout.fillWidth: true
+                         horizontalAlignment: headerBar.portrait? Text.AlignHCenter : Text.AlignLeft
+                         level: 1
+-                        font.bold: true
+ 
+                         states: State {
+                             name: "mainLabelLeftToRight"
+@@ -487,7 +498,7 @@
+                         visible: headerBar.artist
+                         Layout.fillWidth: true
+                         horizontalAlignment: headerBar.portrait? Text.AlignHCenter : Text.AlignLeft
+-                        level: 3
++                        type: Kirigami.Heading.Type.Secondary
+ 
+                         states: State {
+                             name: "authorLabelLeftToRight"
+@@ -527,7 +538,7 @@
+                         visible: headerBar.album
+                         Layout.fillWidth: true
+                         horizontalAlignment: headerBar.portrait ? Text.AlignHCenter : Text.AlignLeft
+-                        level: 3
++                        type: Kirigami.Heading.Type.Secondary
+ 
+                         states: State {
+                             name: "albumLabelLeftToRight"
+--- a/org/kde/elisa/qml/ListBrowserDelegate.qml
++++ b/org/kde/elisa/qml/ListBrowserDelegate.qml
+@@ -55,21 +55,11 @@
+                     id: coverImageElement
+ 
+                     readonly property url image: listEntry.imageUrl
+-                    source: (image === "" || image === Qt.url("") || image === undefined || image === null) ? "not-an-icon" : image
+-                    fallback: listEntry.imageFallbackUrl
++                    source: (image === "" || image === Qt.url("") || image === undefined || image === null) ? Theme.sign(listEntry.imageFallbackUrl) : image
++                    fallback: Theme.defaultAlbumImage
++                    color: Kirigami.Theme.disabledTextColor
+ 
+                     roundToIconSize: false
+-
+-                    readonly property bool usingFallback: source === fallback
+-                    layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software && !usingFallback && !Kirigami.Settings.isMobile // disable drop shadow for mobile
+-
+-                    layer.effect: FX.MultiEffect {
+-                        source: coverImageElement
+-
+-                        blurMax: 8
+-                        shadowEnabled: true
+-                        shadowColor: palette.shadow
+-                    }
+                 }
+             }
+ 
+@@ -95,14 +85,13 @@
+                     Layout.fillWidth: true
+ 
+                     visible: listEntry.displaySecondaryText && text.length > 0
+-                    opacity: Theme.subtitleOpacity
+ 
+                     text: listEntry.secondaryText
+                     horizontalAlignment: Text.AlignLeft
+                     textFormat: Text.PlainText
+                     elide: Text.ElideRight
+                     font: Kirigami.Theme.smallFont
+-                    color: listEntry.textColor
++                    color: Kirigami.Theme.disabledTextColor
+                 }
+             }
+ 
+--- a/org/kde/elisa/qml/LyricsView.qml
++++ b/org/kde/elisa/qml/LyricsView.qml
+@@ -93,7 +93,7 @@
+                 text: lyric
+                 width: lyricsView.width
+                 wrapMode: Text.WordWrap
+-                font.bold: isHighlighted
++                font.weight: isHighlighted ? Font.DemiBold : Font.Normal
+                 font.pointSize: lyricItem.pointSize
+ 
+                 horizontalAlignment: lyricItem.alignLeft ? Text.AlignLeft : Text.AlignHCenter
+@@ -160,7 +160,7 @@
+ 
+         sourceComponent: Kirigami.PlaceholderMessage {
+             text: KI18n.i18nc("@info:placeholder", "No lyrics found")
+-            icon.name: "view-media-lyrics"
++            icon.name: "view-list-text"
+         }
+     }
+ }
+--- a/org/kde/elisa/qml/MediaPlayListView.qml
++++ b/org/kde/elisa/qml/MediaPlayListView.qml
+@@ -42,11 +42,7 @@
+         leftPadding: mirrored ? undefined : Kirigami.Units.largeSpacing
+         rightPadding: mirrored ? Kirigami.Units.largeSpacing : undefined
+ 
+-        // Override color to use standard window colors, not header colors
+-        // TODO: remove this if the HeaderBar component is ever removed or moved
+-        // to the bottom of the window such that this toolbar touches the window
+-        // titlebar
+-        Kirigami.Theme.colorSet: Kirigami.Theme.Window
++        Kirigami.Theme.colorSet: Kirigami.Theme.Header
+         Kirigami.Theme.inherit: false
+ 
+         RowLayout {
+@@ -70,7 +66,7 @@
+                 actions: [
+                     Kirigami.Action {
+                         text: KI18n.i18nc("@action:button Show current track in playlist", "Show Current")
+-                        icon.name: 'media-track-show-active'
++                        icon.name: 'crosshairs'
+                         displayHint: Kirigami.DisplayHint.KeepVisible
+                         enabled: ElisaApplication.mediaPlayListProxyModel ? ElisaApplication.mediaPlayListProxyModel.tracksCount > 0 : false
+                         onTriggered: {
+@@ -472,7 +468,7 @@
+             // TODO: Make duration values locale-aware
+             TextMetrics {
+                 id: longText
+-                font.family: durationLabel.font.family
++                font: durationLabel.font
+                 text: {
+                     const nTracks = KI18n.i18ncp("@info:status %2 is always bigger than 1", "%1/%2 tracks remaining", "%1/%2 tracks remaining", ElisaApplication.mediaPlayListProxyModel.remainingTracks, ElisaApplication.mediaPlayListProxyModel.tracksCount)
+                     const nDuration = KI18n.i18nc("@info:status %1 and %2 are formatted like hh:mm:ss or mm:ss", "%1 remaining, %2 total", durationLeftIndicator.progressDuration, totalDurationIndicator.progressDuration);
+@@ -481,7 +477,7 @@
+             }
+             TextMetrics {
+                 id: middleText
+-                font.family: durationLabel.font.family
++                font: durationLabel.font
+                 text: {
+                     const nTracks = KI18n.i18ncp("@info:status %2 is always bigger than 1", "%1/%2 tracks remaining", "%1/%2 tracks remaining", ElisaApplication.mediaPlayListProxyModel.remainingTracks, ElisaApplication.mediaPlayListProxyModel.tracksCount)
+                     const nDuration = KI18n.i18nc("@info:status %1 and %2 are formatted like hh:mm:ss or mm:ss", "%1/%2 remaining", durationLeftIndicator.progressDuration, totalDurationIndicator.progressDuration);
+@@ -490,7 +486,7 @@
+             }
+             TextMetrics {
+                 id: shortText
+-                font.family: durationLabel.font.family
++                font: durationLabel.font
+                 text: {
+                     const nTracks = KI18n.i18ncp("@info:status %2 is always bigger than 1", "%1/%2 tracks", "%1/%2 tracks", ElisaApplication.mediaPlayListProxyModel.remainingTracks, ElisaApplication.mediaPlayListProxyModel.tracksCount)
+                     const nDuration = KI18n.i18nc("@info:status %1 and %2 are formatted like hh:mm:ss or mm:ss", "%1/%2 remaining", durationLeftIndicator.progressDuration, totalDurationIndicator.progressDuration);
+@@ -499,7 +495,9 @@
+             }
+ 
+             text: {
+-                if (ElisaApplication.mediaPlayListProxyModel.radioCount !== 0) {
++                if (ElisaApplication.mediaPlayListProxyModel.tracksCount === 0) {
++                    return "";
++                } else if (ElisaApplication.mediaPlayListProxyModel.radioCount !== 0) {
+                     // the current track is a radio -> duration remaining is therefore infinite -> it isn't displayed
+                     const nTracks = KI18n.i18ncp("@info:status %1 is the total number of tracks of the playlist", "%1 track", "%1 tracks", ElisaApplication.mediaPlayListProxyModel.tracksCount)
+                     const nRadios = KI18n.i18ncp("@info:status %1 is the total number of radios of the playlist", "%1 radio", "%1 radios", ElisaApplication.mediaPlayListProxyModel.radioCount)
+@@ -508,10 +506,10 @@
+                     // track or playlist is on repeat: only show total tracks and duration, since remaining is infinite
+                     return KI18n.i18ncp("@info:status %1 is the total tracks of the playlist. %2 is the total duration formatted like hh:mm:ss or mm:ss", "%1 track, %2 total","%1 tracks, %2 total", ElisaApplication.mediaPlayListProxyModel.tracksCount, totalDurationIndicator.progressDuration);
+                 } else if (ElisaApplication.mediaPlayListProxyModel.tracksCount === 1) {
+-                    return KI18n.i18nc("@info:status %1 is the remaining duration of the playlist. It is formatted like hh:mm:ss or mm:ss", "1 track, %1min remaining", durationLeftIndicator.progressDuration);
+-                } else if (durationLabel.width >= longText.boundingRect.width) {
++                    return KI18n.i18nc("@info:status %1 is the remaining duration of the playlist. It is formatted like hh:mm:ss or mm:ss", "1 track, %1min remaining", durationLeftIndicator.progressDuration).replace(/min remaining$/, " remaining");
++                } else if (durationLabel.width >= longText.advanceWidth + 2) {
+                     return longText.text;
+-                } else if (durationLabel.width >= middleText.boundingRect.width) {
++                } else if (durationLabel.width >= middleText.advanceWidth + 2) {
+                     return middleText.text;
+                 } else {
+                     return shortText.text;
+--- a/org/kde/elisa/qml/MediaPlayerControl.qml
++++ b/org/kde/elisa/qml/MediaPlayerControl.qml
+@@ -36,11 +36,12 @@
+ 
+     onIsMaximizedChanged: musicWidget.isMaximized ? maximize() : minimize()
+ 
++    Kirigami.Theme.colorSet: Kirigami.Theme.Header
++    Kirigami.Theme.inherit: false
++
+     Rectangle {
+         anchors.fill: parent
+-
+-        color: palette.midlight
+-        opacity: Theme.mediaPlayerControlOpacity
++        color: Kirigami.Theme.backgroundColor
+     }
+ 
+     ToolBar {
+@@ -181,9 +182,9 @@
+                         }
+                         icon.name: {
+                             const map = {
+-                                [MediaPlayListProxyModel.NoShuffle]: "media-playlist-no-shuffle-symbolic",
++                                [MediaPlayListProxyModel.NoShuffle]: "media-playlist-shuffle",
+                                 [MediaPlayListProxyModel.Track]: "media-playlist-shuffle",
+-                                [MediaPlayListProxyModel.Album]: "media-random-albums-amarok",
++                                [MediaPlayListProxyModel.Album]: "media-optical-audio",
+                             }
+                             return map[ElisaApplication.mediaPlayListProxyModel.shuffleMode]
+                         }
+@@ -218,17 +219,6 @@
+                                 mode: MediaPlayListProxyModel.NoShuffle
+                             }
+                         }
+-
+-                        Kirigami.Icon {
+-                            anchors {
+-                                right: parent.right
+-                                bottom: parent.bottom
+-                                margins: Kirigami.Units.smallSpacing
+-                            }
+-                            width: Math.round(Kirigami.Units.iconSizes.small / 2)
+-                            height: Math.round(Kirigami.Units.iconSizes.small / 2)
+-                            source: "arrow-down"
+-                        }
+                     }
+ 
+                     FlatButtonWithToolTip {
+@@ -243,9 +233,9 @@
+                         }
+                         icon.name: {
+                             const map = {
+-                                [MediaPlayListProxyModel.None]: "media-repeat-none",
+-                                [MediaPlayListProxyModel.One]: "media-repeat-single",
+-                                [MediaPlayListProxyModel.Playlist]: "media-repeat-all",
++                                [MediaPlayListProxyModel.None]: "media-playlist-repeat",
++                                [MediaPlayListProxyModel.One]: "media-playlist-repeat-song",
++                                [MediaPlayListProxyModel.Playlist]: "media-playlist-repeat",
+                             }
+                             return map[ElisaApplication.mediaPlayListProxyModel.repeatMode]
+                         }
+@@ -279,17 +269,6 @@
+                                 mode: MediaPlayListProxyModel.None
+                             }
+                         }
+-
+-                        Kirigami.Icon {
+-                            anchors {
+-                                right: parent.right
+-                                bottom: parent.bottom
+-                                margins: Kirigami.Units.smallSpacing
+-                            }
+-                            width: Math.round(Kirigami.Units.iconSizes.small / 2)
+-                            height: Math.round(Kirigami.Units.iconSizes.small / 2)
+-                            source: "arrow-down"
+-                        }
+                     }
+ 
+                     FlatButtonWithToolTip {
+@@ -346,6 +325,6 @@
+             right: parent.right
+             bottom: parent.bottom
+         }
+-        visible: !musicWidget.isTranslucent
++        visible: !musicWidget.isMaximized
+     }
+ }
+--- a/org/kde/elisa/qml/NavigationActionBar.qml
++++ b/org/kde/elisa/qml/NavigationActionBar.qml
+@@ -102,7 +102,7 @@
+     Component {
+         id: createRadioButton
+         FlatButtonWithToolTip {
+-            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+             Kirigami.Theme.inherit: false
+             objectName: "createRadioButton"
+             text: KI18n.i18nc("@action:button", "Add Radio")
+@@ -115,7 +115,7 @@
+     Component {
+         id: enqueueButton
+         FlatButtonWithToolTip {
+-            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+             Kirigami.Theme.inherit: false
+             objectName: "enqueueButton"
+             text: KI18n.i18nc("@action:button", "Add to Playlist")
+@@ -129,7 +129,7 @@
+     Component {
+         id: replaceAndPlayButton
+         FlatButtonWithToolTip {
+-            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+             Kirigami.Theme.inherit: false
+             objectName: "replaceAndPlayButton"
+             text: KI18n.i18nc("@action:button", "Play Now, Replacing Current Playlist")
+@@ -143,11 +143,11 @@
+     Component {
+         id: playNextButton
+         FlatButtonWithToolTip {
+-            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+             Kirigami.Theme.inherit: false
+             text: KI18n.i18nc("@action:button Add as the next track(s) in the playlist", "Play Next")
+             ToolTip.text: KI18n.i18nc("@info:tooltip", "Play next in playlist")
+-            icon.name: "media-playlist-append-next"
++            icon.name: "media-playlist-append"
+             display: Kirigami.Settings.isMobile && navigationBar.isWidescreen ? AbstractButton.TextBesideIcon : AbstractButton.IconOnly
+             onClicked: navigationBar.playNext()
+         }
+@@ -155,7 +155,7 @@
+     Component {
+         id: showArtistButton
+         FlatButtonWithToolTip {
+-            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+             Kirigami.Theme.inherit: false
+             objectName: "showArtistButton"
+             text: KI18n.i18nc("@action:button navigate to the view for artist of this album", "Display Artist")
+@@ -168,7 +168,7 @@
+     Component {
+         id: showPlaylistButton
+         FlatButtonWithToolTip {
+-            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+             Kirigami.Theme.inherit: false
+             action: ElisaActions.togglePlayList
+             text: KI18n.i18nc("@action:button", "Show Playlist")
+@@ -180,7 +180,7 @@
+     Component {
+         id: toggleViewStyleButton
+         FlatButtonWithToolTip {
+-            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++            Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+             Kirigami.Theme.inherit: false
+             text: navigationBar.viewStyle === ViewManager.ListStyle
+                 ? KI18n.i18nc("@action:button", "View as Icon Grid")
+@@ -215,7 +215,7 @@
+     Component {
+         id: headerThemeIcon
+         Kirigami.Icon {
+-            source: navigationBar.image
++            source: Theme.sign(navigationBar.image)
+         }
+     }
+ 
+@@ -238,9 +238,11 @@
+         anchors.left: parent.left
+         anchors.right: parent.right
+         anchors.top: parent.top
++        topPadding: Kirigami.Units.largeSpacing
++        bottomPadding: filterRow.visible ? Kirigami.Units.largeSpacing : 0
+ 
+         // on mobile, the header is translucent
+-        Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++        Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+         Kirigami.Theme.inherit: false
+ 
+         Binding {
+@@ -309,7 +311,7 @@
+                         Layout.fillWidth: true
+ 
+                         visible: navigationBar.secondaryTitle !== ""
+-                        opacity: Theme.subtitleOpacity
++                        type: Kirigami.Heading.Type.Secondary
+ 
+                         text: navigationBar.secondaryTitle
+                         elide: Text.ElideRight
+@@ -348,7 +350,7 @@
+                     active: !Kirigami.Settings.isMobile && navigationBar.canToggleViewStyle
+                 }
+                 FlatButtonWithToolTip {
+-                    Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Window
++                    Kirigami.Theme.colorSet: Kirigami.Settings.isMobile ? Kirigami.Theme.Complementary : Kirigami.Theme.Header
+                     Kirigami.Theme.inherit: false
+                     objectName: "showFilterButton"
+                     text: !navigationBar.expandedFilterView
+--- a/org/kde/elisa/qml/PlayListEntry.qml
++++ b/org/kde/elisa/qml/PlayListEntry.qml
+@@ -20,6 +20,8 @@
+     id: playListEntry
+ 
+     property bool editingRating: false
++    // in a narrow list the button with the three dots stands in the place of the length while the pointer is there, so there is room for the name of the song
++    readonly property bool menuShown: !wideMode && (hovered || hasActiveFocus || menuLoader.menuVisible)
+     // wideMode means there is enough room for the button row
+     // otherwise display a menu button
+     readonly property bool wideMode: width >= Theme.playListEntryMinWidth
+@@ -107,7 +109,7 @@
+             }
+             property var ratingAction: Kirigami.Action {
+                 text: KI18n.i18nc("@action:button", "Set track rating")
+-                icon.name: "view-media-favorite"
++                icon.name: "starred"
+                 visible: !ElisaApplication.useFavoriteStyleRatings
+                 enabled: playListEntry.isValid
+ 
+@@ -178,7 +180,7 @@
+ 
+                     readonly property url imageUrl: playListEntry.imageUrl
+                     sourceComponent: Kirigami.Icon {
+-                        source: (imageUrl === "" || imageUrl === Qt.url("") || imageUrl === undefined || imageUrl === null) ? "not-an-icon" : imageUrl
++                        source: (imageUrl === "" || imageUrl === Qt.url("") || imageUrl === undefined || imageUrl === null) ? Theme.defaultAlbumImage : imageUrl
+                         fallback: Theme.defaultAlbumImage
+ 
+                         roundToIconSize: false
+@@ -225,7 +227,7 @@
+                             }
+                         }
+                         textFormat: Text.PlainText
+-                        font.weight: (playListEntry.isPlaying ? Font.Bold : Font.Normal)
++                        font.weight: (playListEntry.isPlaying ? Font.DemiBold : Font.Normal)
+                         font.features: Object.assign({}, Kirigami.Theme.defaultFont.features, { "tnum": 1 })
+                         color: playListEntry.textColor
+                     }
+@@ -238,7 +240,7 @@
+ 
+                 LabelWithToolTip {
+                     text: playListEntry.title
+-                    font.weight: playListEntry.isPlaying ? Font.Bold : Font.Normal
++                    font.weight: playListEntry.isPlaying ? Font.DemiBold : Font.Normal
+                     visible: playListEntry.isValid
+                     Layout.fillWidth: true
+                     color: playListEntry.textColor
+@@ -251,7 +253,6 @@
+                     sourceComponent: LabelWithToolTip {
+                         text: [playListEntry.artist, playListEntry.album].filter(Boolean).join(" - ")
+                         type: Kirigami.Heading.Type.Secondary
+-                        color: playListEntry.textColor
+                     }
+                 }
+             }
+@@ -349,8 +350,11 @@
+ 
+             LabelWithToolTip {
+                 id: durationLabel
++                visible: !playListEntry.menuShown
++                Layout.minimumWidth: Theme.toolButtonHeight
++                horizontalAlignment: Text.AlignRight
+                 text: playListEntry.duration
+-                font.weight: playListEntry.isPlaying ? Font.Bold : Font.Normal
++                font.weight: playListEntry.isPlaying ? Font.DemiBold : Font.Normal
+                 font.features: Object.assign({}, Kirigami.Theme.defaultFont.features, { "tnum": 1 })
+                 color: playListEntry.textColor
+             }
+@@ -358,7 +362,8 @@
+             Loader {
+                 id: menuButtonLoader
+                 active: !playListEntry.wideMode || Kirigami.Settings.hasTransientTouchInput
+-                visible: active
++                visible: active && (playListEntry.menuShown || Kirigami.Settings.hasTransientTouchInput)
++                Layout.minimumWidth: durationLabel.implicitWidth
+                 sourceComponent: FlatButtonWithToolTip {
+                     id: menuButton
+ 
+--- a/org/kde/elisa/qml/RatingStar.qml
++++ b/org/kde/elisa/qml/RatingStar.qml
+@@ -99,12 +99,10 @@
+                     }
+ 
+                     animated: false
+-                    source: (control.starRating >= delegate.ratingThreshold || control.hoveredRating >= delegate.ratingThreshold)
+-                        ? "starred"
+-                        : "non-starred"
++                    source: "starred"
+ 
+                     opacity: (control.starRating >= delegate.ratingThreshold || control.hoveredRating >= delegate.ratingThreshold)
+-                        ? 1 : 0.7
++                        ? 1 : 0.3
+ 
+                     selected: control.highlighted
+                     color: control.iconColor
+--- a/org/kde/elisa/qml/Theme.qml
++++ b/org/kde/elisa/qml/Theme.qml
+@@ -15,7 +15,16 @@
+ Item {
+     id: root
+ 
+-    readonly property string defaultAlbumImage: 'media-default-album'
++    // a quiet cover for music without one, in the colors of the scheme (packaging/apps), and line signs for Breeze's filled ones
++    readonly property string defaultAlbumImage: 'tgos-no-cover'
++    readonly property var signs: ({
++        "media-default-album": defaultAlbumImage, "view-media-lyrics": "mediacontrol", "media-playlist-play": "document-open-recent", "view-media-playcount": "office-chart-line",
++        "view-media-album-cover": "media-optical-audio", "view-media-artist": "user", "view-media-genre": "tag"
++    })
++    function sign(image: url): string {
++        const name = image.toString().replace("image://icon/", "");
++        return signs[name] ?? name;
++    }
+     readonly property string defaultBackgroundImage: 'qrc:/qt/qml/org/kde/elisa/background.png'
+ 
+     readonly property string folderIcon: 'image://icon/document-open-folder'
+@@ -46,11 +55,6 @@
+     readonly property int playListEntryMinWidth: button.width * 6 + duration.width + trackNumber.width * 2
+     readonly property int coverArtSize: Kirigami.Units.gridUnit * 2
+ 
+-    // Color to use for elements in the HeaderBar. As the nackground image
+-    // is always dark-ish, light theme colors might be hard to see.
+-    // This is the text color of Breeze Dark
+-    readonly property string headerForegroundColor: "#eff0f1"
+-
+     readonly property real subtitleOpacity: 0.75
+ 
+     // get height of buttons inside loaders
+--- a/org/kde/elisa/qml/TrackBrowserDelegate.qml
++++ b/org/kde/elisa/qml/TrackBrowserDelegate.qml
+@@ -85,7 +85,7 @@
+         },
+         Kirigami.Action {
+             text: KI18n.i18nc("@action:button", "Play next")
+-            icon.name: "media-playlist-append-next-symbolic"
++            icon.name: "media-playlist-append"
+             onTriggered: mediaTrack.playNext()
+         },
+         Kirigami.Action {
+@@ -95,7 +95,7 @@
+         },
+         Kirigami.Action {
+             text: KI18n.i18nc("@action:button", "Set track rating")
+-            icon.name: "view-media-favorite"
++            icon.name: "starred"
+             onTriggered: {
+                 mediaTrack.editingRating = true;
+             }
+@@ -155,19 +155,10 @@
+                     id: coverImageElement
+ 
+                     readonly property url image: mediaTrack.imageUrl
+-                    source: (image === "" || image === Qt.url("") || image === undefined || image === null) ? "not-an-icon" : image
++                    source: (image === "" || image === Qt.url("") || image === undefined || image === null) ? Theme.defaultAlbumImage : image
+                     fallback: Theme.defaultAlbumImage
+ 
+                     roundToIconSize: false
+-
+-                    readonly property bool usingFallback: source === fallback
+-                    layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software && !usingFallback && !Kirigami.Settings.isMobile // disable drop shadow for mobile
+-
+-                    layer.effect: FX.MultiEffect {
+-                        blurMax: 8
+-                        shadowEnabled: true
+-                        shadowColor: palette.shadow
+-                    }
+                 }
+             }
+ 
+@@ -254,12 +245,11 @@
+                     horizontalAlignment: Text.AlignLeft
+ 
+                     visible: text.length > 0 && (Kirigami.Settings.isMobile || mediaTrack.detailedView)
+-                    opacity: Theme.subtitleOpacity
+                     textFormat: Text.PlainText
+ 
+                     elide: Text.ElideRight
+                     font: Kirigami.Theme.smallFont
+-                    color: mediaTrack.textColor
++                    color: Kirigami.Theme.disabledTextColor
+                 }
+             }
+ 
+--- a/org/kde/elisa/qml/TracksDiscHeader.qml
++++ b/org/kde/elisa/qml/TracksDiscHeader.qml
+@@ -22,7 +22,7 @@
+ 
+         text: KI18n.i18nc("@title:row disc header text when showing an album", "Disc %1", root.discNumber)
+ 
+-        font.weight: Font.Bold
++        font.weight: Font.DemiBold
+         font.italic: true
+         color: palette.text
+ 
+--- a/org/kde/elisa/qml/ViewSelector.qml
++++ b/org/kde/elisa/qml/ViewSelector.qml
+@@ -19,18 +19,27 @@
+     property alias model: viewModeView.model
+ 
+     property alias viewIndex: viewModeView.currentIndex
+-    readonly property int wideWidth: Kirigami.Units.gridUnit * 12
++    readonly property int wideWidth: Kirigami.Units.gridUnit * 11
+     readonly property real iconsOnlyMinWidth: viewModeView.iconsOnlyWidth + (ScrollBar.vertical.visible ? ScrollBar.vertical.implicitWidth : 0)
+     readonly property real iconsOnlyMaxWidth: viewModeView.iconsOnlyWidth + ScrollBar.vertical.implicitWidth
+ 
+     signal switchView(int viewIndex)
+ 
++    // the list of places is gray and the page beside it white, as in Files
++    Kirigami.Theme.colorSet: Kirigami.Theme.Window
++    Kirigami.Theme.inherit: false
++    background: Rectangle {
++        color: Kirigami.Theme.backgroundColor
++    }
++
+     // HACK: workaround for https://bugreports.qt.io/browse/QTBUG-83890
+     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+ 
+     contentItem: ListView {
+         id: viewModeView
+ 
++        topMargin: Kirigami.Units.smallSpacing
++        bottomMargin: Kirigami.Units.smallSpacing
+         readonly property int iconsOnlyWidth: Kirigami.Units.iconSizes.smallMedium + 2 * Kirigami.Units.largeSpacing
+ 
+         reuseItems: true
+@@ -55,7 +64,7 @@
+             // applies the correct color when the delegate is highlighted.
+             // HACK: the images provided by the model are in the form "image://icon/view-media-genre"
+             // remove the "image://icon/" in order to use icons.
+-            icon.name: usingThemeIcon ? delegate.image.toString().substring(13) : ""
++            icon.name: usingThemeIcon ? Theme.sign(delegate.image) : ""
+             icon.source: image
+             text: title
+             highlighted: index === scrollView.displayedViewIndex

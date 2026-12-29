@@ -537,7 +537,7 @@ index d8976c2..9d4c94f 100644
      contentItem: GridLayout {
          LayoutMirroring.enabled: controlRoot.mirrored
 diff --git a/org/kde/desktop/ScrollBar.qml b/org/kde/desktop/ScrollBar.qml
-index 6642c6e..eab5fe0 100644
+index 6642c6e..0dd763b 100644
 --- a/org/kde/desktop/ScrollBar.qml
 +++ b/org/kde/desktop/ScrollBar.qml
 @@ -34,7 +34,20 @@ T.ScrollBar {
@@ -545,7 +545,7 @@ index 6642c6e..eab5fe0 100644
      bottomPadding: style.bottomScrollbarPadding
  
 +    // somebody scrolls, points at the list, or holds the mark
-+    readonly property bool __shown: controlRoot.active || controlRoot.pressed || mouseArea.containsMouse || pointer.hovered || lately.running || controlRoot.policy === T.ScrollBar.AlwaysOn
++    readonly property bool __shown: controlRoot.active || controlRoot.pressed || mouseArea.containsMouse || (pointer?.hovered ?? false) || lately.running || controlRoot.policy === T.ScrollBar.AlwaysOn
 +    Timer {
 +        id: lately
 +        interval: 1000
@@ -1184,6 +1184,18 @@ index 7b1b2b5..643e38a 100644
  
      Behavior on leftPadding {
          enabled: Platform.Units.longDuration > 0
+diff --git a/org/kde/kirigami/controls/GlobalDrawer.qml b/org/kde/kirigami/controls/GlobalDrawer.qml
+index 72503b4..fa53d12 100644
+--- a/org/kde/kirigami/controls/GlobalDrawer.qml
++++ b/org/kde/kirigami/controls/GlobalDrawer.qml
+@@ -662,6 +662,7 @@ KC.OverlayDrawer {
+                         property KP.ActionsMenu openSubMenu
+ 
+                         clip: true
++                        Layout.topMargin: 6         // and 2 of the first line: 8, as in every list
+                         Layout.fillWidth: true
+                         Layout.minimumHeight: currentItem ? currentItem.implicitHeight : 0
+                         Layout.maximumHeight: Layout.minimumHeight
 diff --git a/org/kde/kirigami/controls/Heading.qml b/org/kde/kirigami/controls/Heading.qml
 index 7ec9bbb..ad6bf48 100644
 --- a/org/kde/kirigami/controls/Heading.qml
@@ -1449,6 +1461,74 @@ index 069d92f..a379106 100644
 -        z: -1
 -    }
  }
+diff --git a/org/kde/kirigami/controls/private/GlobalDrawerActionItem.qml b/org/kde/kirigami/controls/private/GlobalDrawerActionItem.qml
+index 73e2a09..df222b5 100644
+--- a/org/kde/kirigami/controls/private/GlobalDrawerActionItem.qml
++++ b/org/kde/kirigami/controls/private/GlobalDrawerActionItem.qml
+@@ -37,14 +37,14 @@ QQC2.ItemDelegate {
+     activeFocusOnTab: !isSeparator
+ 
+     contentItem: RowLayout {
+-        spacing: Platform.Units.largeSpacing
++        spacing: 12
+ 
+         Primitives.Icon {
+             id: iconItem
+             color: listItem.tAction.icon.color
+             source: listItem.tAction.icon.name || listItem.tAction.icon.source
+ 
+-            readonly property int size: Platform.Units.iconSizes.smallMedium
++            readonly property int size: Platform.Units.iconSizes.small
+             Layout.minimumHeight: size
+             Layout.maximumHeight: size
+             Layout.minimumWidth: size
+diff --git a/org/kde/kirigami/controls/private/PassiveNotificationsManager.qml b/org/kde/kirigami/controls/private/PassiveNotificationsManager.qml
+index 4835124..a7625ce 100644
+--- a/org/kde/kirigami/controls/private/PassiveNotificationsManager.qml
++++ b/org/kde/kirigami/controls/private/PassiveNotificationsManager.qml
+@@ -248,6 +248,9 @@ Item {
+                     id: actionButton
+                     text: delegate.actionButtonText
+                     visible: text.length > 0
++                    // the box is dark in the light look too, and our button has no ground of its own
++                    Platform.Theme.inherit: false
++                    Platform.Theme.colorSet: root.Platform.Theme.colorSet
+                     Layout.alignment: Qt.AlignVCenter
+                     onClicked: {
+                         const callBack = delegate.callBackWrapper.callBack
+@@ -262,13 +265,14 @@ Item {
+                 Platform.Theme.inherit: false
+                 Platform.Theme.colorSet: root.Platform.Theme.colorSet
+                 shadow {
+-                    size: Platform.Units.gridUnit/2
+-                    color: Qt.rgba(0, 0, 0, 0.4)
+-                    yOffset: 2
++                    size: 24
++                    color: Qt.rgba(0, 0, 0, 0.18)
++                    yOffset: 4
+                 }
+                 radius: Platform.Units.cornerRadius
+-                color: Platform.Theme.backgroundColor
+-                opacity: 0.9
++                color: Platform.Theme.backgroundColor // solid: the message lies over the last line of a page
++                border.width: 1
++                border.color: Platform.ColorUtils.linearInterpolation(color, Platform.Theme.textColor, 0.1)
+             }
+         }
+     }
+diff --git a/org/kde/kirigami/delegates/IconTitleSubtitle.qml b/org/kde/kirigami/delegates/IconTitleSubtitle.qml
+index b51734b..7d74737 100644
+--- a/org/kde/kirigami/delegates/IconTitleSubtitle.qml
++++ b/org/kde/kirigami/delegates/IconTitleSubtitle.qml
+@@ -183,7 +183,7 @@ Item {
+ 
+         anchors {
+             left: iconItem.right
+-            leftMargin: root.icon.width > 0 ? Platform.Units.mediumSpacing : 0
++            leftMargin: root.icon.width > 0 ? 12 : 0
+             top: parent.top
+             bottom: parent.bottom
+             right: parent.right
 diff --git a/org/kde/kirigami/forms/private/flat/FormGroup.qml b/org/kde/kirigami/forms/private/flat/FormGroup.qml
 index 6d5dbf6..08f871c 100644
 --- a/org/kde/kirigami/forms/private/flat/FormGroup.qml
@@ -1461,3 +1541,62 @@ index 6d5dbf6..08f871c 100644
              Layout.topMargin: root.__formSpacing
              Layout.bottomMargin: root.__formSpacing
          }
+diff --git a/org/kde/kirigami/forms/private/templates/Form.qml b/org/kde/kirigami/forms/private/templates/Form.qml
+index 5f668da..49ec846 100644
+--- a/org/kde/kirigami/forms/private/templates/Form.qml
++++ b/org/kde/kirigami/forms/private/templates/Form.qml
+@@ -69,7 +69,7 @@ Item {
+     Accessible.role: Accessible.Form
+ 
+     implicitWidth: layout.implicitWidth + Platform.Units.smallSpacing * 2
+-    implicitHeight: layout.implicitHeight + Platform.Units.smallSpacing * 2
++    implicitHeight: layout.implicitHeight + 16
+ 
+     // Internal, don't document
+     property bool __collapsed: false
+@@ -131,6 +131,7 @@ Item {
+         }
+         anchors {
+             top: parent.top
++            topMargin: 8
+             horizontalCenter: parent.horizontalCenter
+         }
+ 
+diff --git a/org/kde/kirigamiaddons/formcard/FormCardPage.qml b/org/kde/kirigamiaddons/formcard/FormCardPage.qml
+index 8841f60..263cf2c 100644
+--- a/org/kde/kirigamiaddons/formcard/FormCardPage.qml
++++ b/org/kde/kirigamiaddons/formcard/FormCardPage.qml
+@@ -23,14 +23,7 @@ Kirigami.ScrollablePage {
+         Kirigami.Theme.colorSet: Kirigami.Theme.Window
+         Kirigami.Theme.inherit: false
+ 
+-        Item {
+-            id: view
+-
+-            Kirigami.Theme.colorSet: Kirigami.Theme.View
+-            Kirigami.Theme.inherit: false
+-        }
+-
+-        color: Kirigami.ColorUtils.linearInterpolation(Kirigami.Theme.backgroundColor, view.Kirigami.Theme.backgroundColor, 0.5);
++        color: Kirigami.Theme.backgroundColor // like any other page, not a color between
+     }
+ 
+     default property alias cards: internalLayout.data
+diff --git a/org/kde/kirigamiaddons/formcard/private/FormCardBackground.qml b/org/kde/kirigamiaddons/formcard/private/FormCardBackground.qml
+index 481bffe..7d8710d 100644
+--- a/org/kde/kirigamiaddons/formcard/private/FormCardBackground.qml
++++ b/org/kde/kirigamiaddons/formcard/private/FormCardBackground.qml
+@@ -18,11 +18,9 @@ Kirigami.ShadowedRectangle {
+     readonly property color _darkerBackground: Qt.darker(_backgroundColor, 1)
+     readonly property real _backgroundDarkness: 1 - (0.299 * _darkerBackground.r + 0.587 * _darkerBackground.g + 0.114 * _darkerBackground.b)
+     readonly property bool isDarkColor: _darkerBackground.a > 0 && _backgroundDarkness >= 0.4
+-    readonly property color _borderColor: isDarkColor
+-        ? Qt.darker(_backgroundColor, 1.2)
+-        : Kirigami.ColorUtils.linearInterpolation(_backgroundColor, _textColor, 0.15)
++    readonly property color _borderColor: Kirigami.ColorUtils.linearInterpolation(_backgroundColor, _textColor, 0.1)
+     readonly property color _shadowColor: Qt.alpha(_textColor, 0.10)
+-    readonly property real _shadowSize: isDarkColor ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
++    readonly property real _shadowSize: 0 // a card lies flat on its page, as in System Monitor
+     readonly property real _radius: rounded ? Kirigami.Units.cornerRadius : 0
+ 
+     Kirigami.Theme.colorSet: Kirigami.Theme.View

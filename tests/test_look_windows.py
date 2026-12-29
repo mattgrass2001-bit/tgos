@@ -40,7 +40,7 @@ def test_the_frame_has_the_measures_of_the_rest_of_the_look():
 def test_the_frame_only_draws():
     """It runs inside the program that shows every window and every game: it opens no file but KDE's settings, starts nothing and talks to nobody."""
     assert set(re.findall(r"#include <(?:KDecoration3/)?(\w+)>", SOURCE)) == {
-        "KConfigGroup", "DecoratedWindow", "Decoration", "DecorationButton", "DecorationSettings", "DecorationShadow", "ScaleHelpers", "KPluginFactory", "KSharedConfig",
+        "KConfigGroup", "DecoratedWindow", "Decoration", "DecorationButton", "DecorationSettings", "DecorationShadow", "DecorationThemeProvider", "ScaleHelpers", "KPluginFactory", "KSharedConfig",
         "QFontInfo", "QFontMetricsF", "QGuiApplication", "QPainter", "QPainterPath", "QTimer", "QVariantAnimation", "array", "cmath"}
     assert not re.search(r"\b(QFile|QProcess|QLibrary|QDBus\w*|QNetwork\w*|QThread|getenv|qgetenv|system|dlopen|dlsym|writeEntry|setenv)\b", CODE)
     libraries = re.search(r"(?m)^LIBS=\(([^)]*)\)", (FRAME / "build.sh").read_text())[1].split()

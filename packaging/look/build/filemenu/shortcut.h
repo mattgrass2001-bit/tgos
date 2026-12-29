@@ -29,6 +29,9 @@ QString targetOf(const QString &path);
 bool isWindowsProgram(const KFileItem &item);
 
 //! the icon of a plugged-in drive, which goes when the drive does: a copy of it would stay and lead nowhere
+//! whether LAUNCHER, a line in the settings of the bar's buttons, is the program that the start menu calls ID ("applications:org.kde.dolphin.desktop")
+bool isLauncherOf(const QString &launcher, const QString &id);
+
 bool isDrive(const KFileItem &item);
 
 //! a place where files can be made
@@ -37,18 +40,12 @@ bool takesFiles(const QString &folder);
 //! a word on the screen, as with the volume: an answer to a press whose result is behind a window
 void say(const QString &icon, const QString &text);
 
-//! a shortcut on the desktop to an installed program, whose entry in the start menu is ENTRY
-void makeProgramShortcut(const QString &entry, const Done &done);
+//! a shortcut on the desktop to a program of the start menu, whose entry is ENTRY. Not TRUSTED: KDE asks before it starts the copy, as it would ask about the entry
+void makeProgramShortcut(const QString &entry, bool trusted, const Done &done);
 
-//! a shortcut on the desktop to a game: PICTURE is the file of its cover or empty, EXEC the line that starts it
-void makeGameShortcut(const QString &name, const QString &exec, const QUrl &address, const QString &picture, const Done &done);
+//! a shortcut on the desktop to a game: OPEN is its address, or "app:NAME" with the launcher that has it, and PICTURE the file of its cover or empty
+void makeGameShortcut(const QString &name, const QString &open, const QString &picture, const Done &done);
 
 //! NAME with ENDING, or with (2), (3), ... before the ending as long as FOLDER has it
 QString freeName(const QString &folder, QString name, const QString &ending, QSet<QString> *taken = nullptr);
-
-//! the text of a starter
-QByteArray starter(const QString &name, const QString &exec, const QString &icon, const QString &folder, const QUrl &target);
-
-//! a word of the line Exec=
-QString quoted(const QString &word);
 }

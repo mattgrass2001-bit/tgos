@@ -2,6 +2,6 @@
 # The desktop's own service. It opens windows of its own only to ask for a password: of a Wi-Fi, a VPN or an encrypted disk. This gives them a name and a picture in the bar.
 Type=Application
 Name=TGOS
-Icon=kwalletmanager
+Icon=tgos-permission
 NoDisplay=true
 StartupNotify=false

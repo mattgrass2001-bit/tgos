@@ -293,6 +293,7 @@ if __name__ == "__main__":
     from gi.repository import Adw, Gdk, Gio, GLib, GLibUnix, GObject, Gtk, Pango
 
 BASH = ["bash", "--noprofile", "--norc", "-lc"]
+ROW = 44                                                  # the height of the second row of the window's bar, which has the search and the name of the page
 LIMIT, FRESH = 10, 60                                     # seconds: for the answer of a status script, and before it is asked again
 WAIT_FOR_TERMINAL = 30
 IN_TERMINAL, AGAIN = "Running in the terminal", "It didn't work. Press again to see why in the terminal."
@@ -340,8 +341,11 @@ def layout():
     return re.sub(r"\b(?:icon|menu)\b,?", "", Gtk.Settings.get_default().get_property("gtk-decoration-layout") or ":minimize,maximize,close")
 
 
-def window_buttons(side, **more):
-    return Gtk.WindowControls(side=side, decoration_layout=layout(), **more)
+def title_bar():
+    """The bar at the top as KDE's programs have it: the name at the left. libadwaita would put it into the middle."""
+    bar = Adw.HeaderBar(show_title=False, decoration_layout=layout())
+    bar.pack_start(label(NAME, "title", ellipsize=Pango.EllipsizeMode.END))
+    return bar
 
 
 def spinner():
@@ -509,11 +513,11 @@ class Portal:
         page = Adw.StatusPage(icon_name="dialog-warning-symbolic", title="The list of actions can't be read", vexpand=True,
                               description=GLib.markup_escape_text(f"Restart this PC, then open {NAME} again.\n\n{file}\n{trouble[:300]}"))
         view = Adw.ToolbarView(content=page)
-        view.add_top_bar(Adw.HeaderBar(show_title=False, decoration_layout=layout()))
+        view.add_top_bar(title_bar())
         self.window.set_content(view)
 
     def build(self):
-        self.search = Gtk.SearchEntry(placeholder_text="Search", hexpand=True)
+        self.search = Gtk.SearchEntry(placeholder_text="Search", hexpand=True, valign=Gtk.Align.CENTER)
         named(self.search, "Search all sections")
         self.search.set_key_capture_widget(self.window)
         self.search.connect("search-changed", self.searched)
@@ -526,13 +530,14 @@ class Portal:
         self.side.connect("activated", self.chosen)
         self.side.connect("notify::selected", lambda *_: self.chosen(self.side, self.side.get_selected()))
         left = Adw.ToolbarView(content=self.side)
-        left.add_top_bar(Gtk.WindowHandle(child=box(spacing=8, margin_top=8, margin_bottom=8, margin_start=8, margin_end=8,
-                                                    children=[window_buttons(Gtk.PackType.START), self.search])))
+        left.add_top_bar(Gtk.WindowHandle(child=box(height_request=ROW, margin_start=8, margin_end=8, children=[self.search])))
         self.pages = Adw.NavigationView(animate_transitions=False)
         self.pages.connect("popped", self.back)
         self.split = Adw.NavigationSplitView(min_sidebar_width=208, max_sidebar_width=240, sidebar=Adw.NavigationPage(title=NAME, child=left),
                                              content=Adw.NavigationPage(title=NAME, child=self.pages))
-        self.window.set_content(self.split)
+        view = Adw.ToolbarView(content=self.split, css_classes=["two-rows"])             # as in Settings, the search and the name of the page are a second row of the bar
+        view.add_top_bar(title_bar())
+        self.window.set_content(view)
         narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 620sp"))
         narrow.add_setter(self.split, "collapsed", True)
         narrow.add_setter(self.side, "mode", Adw.SidebarMode.PAGE)
@@ -548,23 +553,21 @@ class Portal:
 
     # ---- pages
     def page(self, name, parts, motion):
-        """A page with its name on the line of the window's buttons. Name and cards share one column, so they stay in line in a wide window too."""
+        """A page with its name on the line of the search. Name and cards share one column, so they stay in line in a wide window too."""
         back = Gtk.Button(icon_name="go-previous-symbolic", css_classes=["flat"], tooltip_text="Back", margin_end=6)
         if motion == "from-the-side":
             back.connect("clicked", lambda _: self.pages.pop())
         else:
             back.connect("clicked", lambda _: self.split.set_show_content(False))
             self.split.bind_property("collapsed", back, "visible", GObject.BindingFlags.SYNC_CREATE)
-        title = box(margin_start=16 if motion == "from-the-side" else 24, margin_end=24, height_request=48, children=[back, label(name, "title-2", hexpand=True, ellipsize=Pango.EllipsizeMode.END, margin_end=88)])
+        title = box(margin_start=16 if motion == "from-the-side" else 24, margin_end=24, height_request=ROW, children=[back, label(name, "title-2", hexpand=True, ellipsize=Pango.EllipsizeMode.END)])
         back.set_valign(Gtk.Align.CENTER)
         self.redrawn = not self.redrawn
         if self.redrawn:                                  # nobody sees it. With letters of 14 points, GTK left the topmost pixels of the last page's name standing there
             title.add_css_class("redrawn")
-        bar = Gtk.Overlay(child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=title))
-        bar.add_overlay(window_buttons(Gtk.PackType.END, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, margin_end=8))
-        column = box(vertical=True, spacing=16, margin_top=8, margin_bottom=24, margin_start=24, margin_end=24, children=parts, css_classes=[motion] if motion else [])
+        column = box(vertical=True, spacing=16, margin_top=16, margin_bottom=24, margin_start=24, margin_end=24, children=parts, css_classes=[motion] if motion else [])
         view = Adw.ToolbarView(content=Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=column)))
-        view.add_top_bar(Gtk.WindowHandle(child=bar))
+        view.add_top_bar(Gtk.WindowHandle(child=Adw.Clamp(maximum_size=928, tightening_threshold=928, child=title)))
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self.arrows)
         column.add_controller(keys)

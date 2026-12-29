@@ -12,4 +12,5 @@ Slide 1.0 Slide.qml
 singleton Fonts 1.0 Fonts.qml
 singleton Say 1.0 Say.qml
 singleton Standing 1.0 Standing.qml
+Tile 1.0 Tile.qml
 Title 1.0 Title.qml
