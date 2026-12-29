@@ -5,6 +5,7 @@ And what the finished initramfs lacks of the start's picture: python3 check.py i
 The look names parts of KDE that are nobody's promise: modules of its panels, fonts, a window switcher, and the file that Plasma reads before a login. A new base that has renamed one
 would give a desktop with a hole in it, and nothing would say so before somebody logs in. So install.sh asks here before it changes something and at its end, and the build stops.
 A folder without Plasma, as in the unit tests, has nothing to be asked for. With "compiled" the compiled parts have to be there too, wherever it is."""
+import collections
 import gettext
 import hashlib
 import importlib.machinery
@@ -160,8 +161,10 @@ def borrowed(files: list[Path]) -> set[tuple[str, str, str]]:
 
 
 def untranslated(root: Path, files: list[Path]) -> list[str]:
-    """What KDE says in English to somebody who reads another of our languages. A text that KDE has changed is English for everybody, and nothing else would show it."""
+    """What KDE says in English to somebody who reads another of our languages. A text that KDE has changed is English for everybody, and nothing else would show it.
+    A text that ours only compare with KDE's own line is not read by anybody: where one language lacks it, KDE's line is English there too. It has to be in some language, though."""
     gone, texts = [], borrowed(files)
+    compared = {words for f in files for words in re.findall(r'[!=]== i18nd\("([^"]+)", "([^"]+)"\)', f.read_text())}
     named = {(context, text) for f in files if f.name == "words.js" for _, context, text in borrowed([f])}        # our own table has these languages
     ours = {}
     for lang, words in (found for f in files if f.name in ("Say.qml", "Gaps.qml") for found in re.findall(r'(?s)"(\w+)": \{(.*?)\}', f.read_text())):
@@ -173,8 +176,9 @@ def untranslated(root: Path, files: list[Path]) -> list[str]:
             for _, context, text in sorted(t for t in texts if t[0] == catalog):
                 key = f"{context}\x04{text}" if context else text
                 if not (said.get(key) or said.get((key, 0))) and text not in ours.get(language, ()) and (context, text) not in named:
-                    gone.append(f'"{text}" of {catalog} in {language}')
-    return gone
+                    gone.append((catalog, text, language))
+    lacking = collections.Counter((catalog, text) for catalog, text, _ in gone)
+    return [f'"{text}" of {catalog} in {language}' for catalog, text, language in gone if (catalog, text) not in compared or lacking[catalog, text] == len(LANGUAGES)]
 
 
 def nowhere(root: Path) -> list[str]:

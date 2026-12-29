@@ -384,6 +384,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-592](#d-592) | A drive that can be taken out can be erased from its menu, and nothing else can | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
 
@@ -10543,6 +10546,49 @@ does (2026-12-22)**
 - **Rejected:** (1) Files and the desktop as our own build of KDE's source: two large programs to rebuild with each repair of KDE's. (2) Entries added at the end only: "Create Shortcut" below "Properties", and KDE's order around it.
 - **Consequences:** two more compiled parts that follow the base ([D-501](#d-501)).
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
+
+### D-590
+
+**Files lists the drives that a person has, each with a plain name, and not the parts of the system (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the list beside Files had "/", the system's own partition under its label, the start partition of TGOS, and "931.5 GiB Internal Drive", and none of them said where a person's files are. A flash
+  drive made for starting a PC (Ventoy, GParted, an installer) was not in the list at all: udisks hides every start partition, and such a drive has nothing else.
+- **Decision:** a udev rule (`85-tgos-drives.rules`, `tgos-drive-names`) tells udisks which partitions belong to the system or to a start and gives each drive the name that is on its box: "2 TB SSD", "1 TB HDD", "32 GB USB". A
+  name that somebody gave a drive stays. A drive that can be taken out and holds nothing but a start partition is listed. In Files and in the windows for opening and saving, the drive that the system is on opens the home folder, and each
+  drive has a second line with its kind and its free space. That part is KDE's library `KIOFileWidgets`, built with two patches in the compile step of the look ([D-501](#d-501)).
+- **Consequences:** the library has to be the base's version. `run.sh` stops the build when it is not, or when a function is gone that the base's library gives to programs. Start, reserved and recovery partitions of Windows stay hidden in Files, and
+  programs for partitions show everything as before. The rule opens no drive and changes nothing on one.
+- **Rejected:** (1) To hide entries in each account's own list of places: a new drive would come with its old name, and an update of KDE writes the list anew. (2) To give drives a label: it would be a change on somebody's drive. (3) To replace KDE's
+  library Solid, which has a fault that keeps the name out of other lists ([KI-742](known-issues.md)): the whole desktop and the sign-in load it.
+- **Evidence:** E-1128, [record](../evidence/clear-drives/README.md), `tests/test_drive_names.py`, `tests/test_look_build.py`.
+
+### D-591
+
+**A drive that can be taken out has an icon on the desktop for as long as it is plugged in (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** the card of KDE that comes with a drive goes after a few seconds. After that, nothing in sight said that a drive is there or how to open it.
+- **Decision:** `tgos-drives watch`, a service of the signed-in person, puts a file for each such drive into the Desktop folder and takes it away with the drive. The icon opens the drive, takes files that are dropped on it, and has
+  "Eject" and "Erase…" in its menu. A drive without anything that opens has an icon too, and a press on it says why. Showing an icon mounts nothing. The service ends when no such drive is there, and udev starts it with the next one.
+- **Consequences:** the icons are in the Desktop folder in Files as well. An icon that was thrown away stays away until the drive is plugged in again, and the drive itself is untouched. Icons that a power cut left behind go at the next sign-in. Console
+  mode has none. The name of a drive comes from whoever made it: it stands in the file as a name only, and the program refuses to write through a link.
+- **Rejected:** (1) A widget on the desktop: it lies above the icons, and one more part of Plasma runs all the time. (2) A folder link to the place where the drive is mounted: every drive would have to be mounted when it comes, also one that nobody trusts.
+- **Evidence:** E-1129, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
+
+### D-592
+
+**A drive that can be taken out can be erased from its menu, and nothing else can (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** a flash drive that was made for starting a PC has room for files only in a small part of it. To use all of it, somebody needed a program for partitions, in which the PC's own drives stand beside the flash drive.
+- **Decision:** "Erase…" in the menu of such a drive opens a window that names the drive, says that everything on it goes and how much that is as far as it is known, and has Cancel under the Enter key. Then udisks writes a new partition table and one
+  exFAT partition over the whole drive, which TGOS, Windows and macOS read, and the empty drive opens. Before the first write the program looks at everything anew: the drive has to be the one that the question was about (the same time
+  of plugging in, the same size), be on USB or be a card, and nothing of the running system may be on it: no mount outside of the person's own, no swap, no encrypted or joined volume in use, no line in `fstab` or `crypttab`. In doubt it refuses. A drive
+  with a file open is not erased, and the window names the program.
+- **Consequences:** built-in drives cannot be erased this way; the program for partitions is still there for that. It never asks for the administrator's password: what needs one is refused. A drive that cannot be read is not offered to be erased, because somebody's files may still be on it.
+- **Rejected:** (1) To propose erasing as soon as a drive cannot be read, as Windows does. (2) FAT32: no file above 4 GB. NTFS: a Mac only reads it.
+- **Evidence:** E-1129, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
 
 ### D-595
 

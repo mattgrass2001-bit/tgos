@@ -242,6 +242,15 @@ Words in quotation marks where a game's name belongs are the name that a file on
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
 
+## "The files on my USB drive aren't there"
+
+From version 0.9 on, each USB drive and card has an icon on the desktop while it is plugged in. It opens the drive, and a right click has **Eject** and **Erase…**.
+
+- **"No files on this 32 GB USB drive"**: the drive is empty, or it was set up for another system. **Erase and Set Up…** deletes everything on it and makes all of it usable for files in TGOS, Windows and macOS.
+- **The drive opens, but most of its size is missing**: it was made for starting a PC, for example as an installer. Only a small part of it holds files until you erase it.
+- **"can't be opened"**: the drive is damaged, or its format is one that TGOS does not read, such as a Mac's. Try another port and another PC before you erase it, because your files may still be on it.
+- **No icon at all**: plug it into another port. Drives plugged in while the PC is locked appear when you unlock it.
+
 ## "The games on my other drive are gone"
 
 Steam and `tgos games` see the games on a drive only while the drive is open. A USB drive stays closed after the login until something opens it.

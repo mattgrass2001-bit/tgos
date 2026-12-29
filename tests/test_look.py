@@ -574,6 +574,19 @@ def test_the_build_stops_when_kde_has_no_words_for_a_text_that_we_borrow(base):
     assert len(check.after(base)) >= 5, "a catalog that has gone"
 
 
+def test_a_text_that_is_only_compared_may_lack_a_language_and_not_all(base):
+    """KDE's "Unknown error type" has no words in Portuguese. Nobody reads ours: it is compared with KDE's own line, which is English there too."""
+    name = "plasma_applet_org.kde.plasma.devicenotifier"
+    def forget(language):
+        file = base / f"usr/share/locale/{language}/LC_MESSAGES/{name}.mo"
+        file.write_bytes(file.read_bytes().replace(b"\0Unknown error type", b"\0Unknown error kind"))
+    forget("pt")
+    assert check.after(base) == []
+    for language in check.LANGUAGES:
+        forget(language)
+    assert check.after(base) == [f'"Unknown error type" of {name} in {language}' for language in check.LANGUAGES], "KDE has changed it, and the comparison finds nothing any more"
+
+
 def test_our_own_words_stand_where_kde_has_none(base):
     """Say.it() is around exactly the texts that Say.qml has words for."""
     every = sorted(LOOK.rglob("*.qml"))
