@@ -1,4 +1,4 @@
-"""Holding the center button of a controller for five seconds on the desktop (tgos.console.button). What the kernel makes of it, with a made-up controller: evidence/console-mode."""
+"""Holding the center button of a controller for three seconds on the desktop (tgos.console.button). What the kernel makes of it, with a made-up controller: evidence/console-mode."""
 import inspect
 import os
 import re
@@ -22,8 +22,8 @@ class Desk(Room):
 
     def __init__(self, count=1, locked=False, takes=True):
         super().__init__(count)
-        self.opened, self.asked = 0, []
-        self.buttons = B.Buttons(self, self, self.opens, lambda: self.now, self.mask)
+        self.opened, self.asked, self.notices = 0, [], []
+        self.buttons = B.Buttons(self, self, self.opens, lambda: self.now, self.mask, shows=lambda rest: self.notices.append(round(rest, 3)), hides=lambda seconds: self.notices.append(f"after {seconds:.2f}"))
         self.takes = takes
         if not locked:
             assert self.buttons.lock(False)
@@ -58,10 +58,10 @@ class Desk(Room):
 DOWN, UP = (KEY, CENTER, 1), (KEY, CENTER, 0)
 
 
-def test_console_mode_opens_after_five_seconds_and_once():
+def test_console_mode_opens_after_three_seconds_and_once():
     desk = Desk()
     desk.tell(0, DOWN)
-    desk.goes_on(4.99)
+    desk.goes_on(2.99)
     assert desk.opened == 0
     desk.goes_on(0.01)
     assert desk.opened == 1
@@ -70,11 +70,58 @@ def test_console_mode_opens_after_five_seconds_and_once():
     assert desk.opened == 1 and desk.buttons.wait() == B.NEVER                 # nothing more until it is let go, and nobody has to wake up for it
     desk.tell(0, UP)
     desk.tell(0, DOWN)
-    desk.goes_on(5)
+    desk.goes_on(3)
     assert desk.opened == 2
 
 
-@pytest.mark.parametrize("seconds", [0.08, 0.5, 3, 4.9])
+def test_the_notice_comes_after_half_a_second_and_goes_when_the_button_is_let_go():
+    desk = Desk()
+    desk.tell(0, DOWN)
+    desk.goes_on(0.49)
+    desk.tell(0, UP)                                    # a press that is meant for Steam
+    assert desk.notices == []
+    desk.tell(0, DOWN)
+    desk.goes_on(0.5)
+    assert desk.notices == [2.5]
+    desk.goes_on(1.6)
+    desk.tell(0, UP)
+    assert desk.notices == [2.5, "after 2.10"] and desk.opened == 0
+    desk.goes_on(1)
+    desk.tell(0, DOWN)
+    desk.goes_on(3)
+    desk.tell(0, UP)
+    assert desk.notices == [2.5, "after 2.10", 2.5] and desk.opened == 1        # a full one is not taken away: the ring of console mode comes over it
+
+
+def test_the_notice_goes_with_the_controller_and_with_the_lock_and_begins_anew_when_events_were_lost():
+    desk = Desk(2)
+    desk.tell(0, DOWN)
+    desk.goes_on(1)
+    os.close(desk.ends[0])
+    desk.buttons.read("/dev/input/event0")
+    assert desk.notices == [2.5, "after 1.00"]
+    desk.tell(1, DOWN)
+    desk.goes_on(1)
+    desk.tell(1, DROPPED)
+    desk.goes_on(0.5)
+    assert desk.notices[2:] == [2.5, "after 1.00", 2.5]
+    desk.buttons.lock(True)
+    assert desk.notices[5:] == ["after 0.50"] and not desk.buttons.told
+
+
+def test_a_controller_that_the_system_shows_twice_has_one_notice():
+    desk = Desk(2)
+    desk.tell(0, DOWN)
+    desk.goes_on(0.01)
+    desk.tell(1, DOWN)
+    desk.goes_on(1)
+    desk.tell(0, UP)
+    assert desk.notices == [2.5]
+    desk.tell(1, UP)
+    assert desk.notices == [2.5, "after 1.00"]
+
+
+@pytest.mark.parametrize("seconds", [0.08, 0.5, 2, 2.9])
 def test_a_shorter_press_does_nothing(seconds):
     desk = Desk()
     for _ in range(3):                                  # and several of them are not one long one
@@ -127,21 +174,22 @@ def test_one_that_was_let_go_unnoticed_does_not_open_anything():
     desk.goes_on(9)
     assert desk.opened == 0 and desk.buttons.wait() == B.NEVER
     desk.tell(0, DOWN)
-    desk.now += 5
-    desk.only(0, UP)                                    # it waits to be read when the five seconds are over
+    desk.goes_on(1)
+    desk.now += 2
+    desk.only(0, UP)                                    # it waits to be read when the three seconds are over
     desk.only(0, DOWN)
     desk.buttons.held()
     assert desk.opened == 0
-    desk.goes_on(5)
+    desk.goes_on(3)
     assert desk.opened == 1
 
 
-def test_when_the_kernel_dropped_events_the_five_seconds_begin_anew():
+def test_when_the_kernel_dropped_events_the_time_begins_anew():
     desk = Desk()
     desk.tell(0, DOWN)
-    desk.goes_on(4)
+    desk.goes_on(2)
     desk.tell(0, DROPPED)
-    desk.goes_on(4)
+    desk.goes_on(2)
     assert desk.opened == 0
     desk.goes_on(1)
     assert desk.opened == 1
@@ -156,7 +204,7 @@ def test_when_the_kernel_dropped_events_the_five_seconds_begin_anew():
 def test_a_controller_that_goes_away_while_it_is_held_opens_nothing():
     desk = Desk(2)
     desk.tell(0, DOWN)
-    desk.goes_on(3)
+    desk.goes_on(2)
     os.close(desk.ends[0])
     desk.buttons.read("/dev/input/event0")
     desk.goes_on(9)
@@ -177,7 +225,7 @@ def test_a_controller_that_comes_later_counts_and_one_that_is_held_when_it_comes
     desk.tell(0, UP)
     assert desk.opened == 0
     desk.tell(0, DOWN)
-    desk.goes_on(5)
+    desk.goes_on(3)
     assert desk.opened == 1
 
 
@@ -188,7 +236,7 @@ def test_nothing_is_open_while_the_pc_is_locked_and_a_lock_ends_what_is_held():
     assert desk.buttons.lock(False)
     desk.buttons.scan()
     desk.tell(0, DOWN)
-    desk.goes_on(3)
+    desk.goes_on(2)
     assert not desk.buttons.lock(True)
     assert not desk.devices and not desk.buttons.codes
     desk.goes_on(9)
@@ -201,10 +249,15 @@ class Session:
     """What the session bus and systemd's logind say."""
 
     def __init__(self, locked=False, front=True, ends=False):
-        self.says, self.front, self.ends = locked, front, ends
+        self.says, self.front, self.ends, self.notice = locked, front, ends, None
 
     def locked(self): return self.says
     def in_front(self): return self.front
+    def show(self, rest): self.notice = rest
+
+    def hide(self):
+        was, self.notice = self.notice, None
+        return was is not None
 
     def yes(self, *what):
         assert what == B.SESSION_ENDS
@@ -234,8 +287,29 @@ def test_the_persons_systemd_starts_console_mode(pc, mode, ends, capsys):
     *((Session(), {shell.UNIT: is_}, "console mode is open") for is_ in ("activating", "active", "deactivating", ""))])
 def test_and_when_nothing_opens(pc, session, units, why, capsys):
     pc.units |= units
+    B.shows(session, 2.5)
+    assert session.notice is None                       # and then there's no notice that says so
+    B.hides(session, 1.2)
+    assert capsys.readouterr().err == ""
+    session.show(2.5)                                   # it was locked since then
     B.opens(session)
-    assert starts(pc) == [] and why in capsys.readouterr().err
+    assert starts(pc) == [] and session.notice is None and why in capsys.readouterr().err
+
+
+def test_a_button_that_is_let_go_too_early_is_written_down(pc, capsys):
+    session = Session()
+    B.shows(session, 2.5)
+    assert session.notice == 2.5
+    B.hides(session, 2.13)
+    assert session.notice is None and capsys.readouterr().err == "the center button was let go after 2.1 seconds: nothing opens, it takes 3\n"
+
+
+def test_the_notice_goes_when_systemd_refuses(pc, monkeypatch):
+    monkeypatch.setattr(B, "systemctl", lambda *a: (1, "no"))
+    session = Session()
+    session.show(2.5)
+    B.opens(session)
+    assert session.notice is None
 
 
 def test_not_while_a_sign_in_leads_to_console_mode(pc):
@@ -274,7 +348,7 @@ class Lock(Session):
 @pytest.fixture
 def program(monkeypatch):
     """serve() itself, fifty times as fast, until the test is over."""
-    for name, seconds in (("HOLD", 0.1), ("SOON", 0.003), ("LATER", 0.04), ("ASKS_AGAIN", 0.2), ("LOOKS_AGAIN", 0.3)):
+    for name, seconds in (("HOLD", 0.1), ("SHOWS", 0.02), ("SOON", 0.003), ("LATER", 0.04), ("ASKS_AGAIN", 0.2), ("LOOKS_AGAIN", 0.3)):
         monkeypatch.setattr(B, name, seconds)
     ends = []
 

@@ -56,14 +56,33 @@ def test_the_diagonal_does_not_jump_between_two_directions():
 
 
 @pytest.mark.parametrize("driver, yes, no, more, other", [("xpad", 0x130, 0x131, 0x134, 0x133), ("microsoft", 0x130, 0x131, 0x134, 0x133),
-                                                          ("playstation", 0x130, 0x131, 0x133, 0x134), ("nintendo", 0x131, 0x130, 0x133, 0x134)])
+                                                          ("playstation", 0x130, 0x131, 0x133, 0x134), ("nintendo", 0x131, 0x130, 0x133, 0x134),
+                                                          ("hid-steam", 0x130, 0x131, 0x134, 0x133)])
 def test_the_buttons_of_each_maker(driver, yes, no, more, other):
     pad = one(driver=driver)
     assert pad.event(KEY, yes, 1, 0) == [("press", True)] and pad.event(KEY, yes, 2, 0) == [] and pad.event(KEY, yes, 0, 0) == [("press", False)]
     assert pad.event(KEY, no, 1, 0) == [("key", "back")] and pad.event(KEY, no, 0, 0) == []
     assert pad.event(KEY, more, 1, 0) == [("key", "more")] and pad.event(KEY, other, 1, 0) == [("key", "x")]
     assert pad.event(KEY, CENTER, 1, 0) == [] and pad.event(KEY, CENTER, 0, 0.1) == [("key", "center")] and pad.event(KEY, START, 1, 0) == [("key", "start")]
-    assert pad.kind == {"playstation": "playstation", "nintendo": "nintendo"}.get(driver, "xbox")
+    assert pad.kind == {"playstation": "playstation", "nintendo": "nintendo", "hid-steam": "steam"}.get(driver, "xbox")
+
+
+# what drivers/hid/hid-steam.c of Linux 7.3 gives each of Valve's controllers: BTN_THUMB and BTN_THUMB2 are a finger on a pad, and the "hats" are where it lies there
+VALVE = {*range(0x130, 0x132), 0x133, 0x134, *range(0x136, 0x13f), *range(0x220, 0x224), 0x121, 0x122, 0x2c0, 0x2c1}
+
+
+@pytest.mark.parametrize("product, kind", [(0x1102, "steam-2015"), (0x1142, "steam-2015"), (0x1205, "steam"), (0x1302, "steam"), (0x1303, "steam"), (0x1304, "steam"), (0x1305, "steam")])
+@pytest.mark.parametrize("listed", [True, False])
+def test_valves_own_controllers(product, kind, listed, known):
+    axes = {code: [-32767, 32767, 0, 0] for code in (0x00, 0x01, 0x03, 0x04, 0x10, 0x11, 0x12, 0x13)}
+    its = T.layout("hid-steam", VALVE, axes, T.Number(3, 0x28de, product, 0x111, b"Steam Controller"), known if listed else None)
+    assert (its.kind, its.does) == (kind, {0x130: "yes", 0x131: "back", 0x133: "x", 0x134: "more", START: "start", CENTER: "center"}) and its.sure
+    pad = P.Pad(axes, its)
+    pad.rest(axes)
+    assert pad.event(ABS, 0x10, 9000, 0) == [] == pad.event(ABS, 0x11, -32767, 0)           # a thumb rests on the left pad
+    assert pad.event(KEY, 0x223, 1, 0) == [("go", 1, 0)] and pad.event(KEY, 0x223, 0, 0) == []        # and presses it down
+    assert pad.event(ABS, 0, 32767, 1) == [("go", 1, 0)]
+    assert not {0x10, 0x11} & pad.wanted(True)[1] and pad.wanted(False) == ({CENTER}, set())
 
 
 def test_what_was_held_before_we_listen_does_not_count():

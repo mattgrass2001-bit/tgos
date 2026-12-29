@@ -1,8 +1,10 @@
-"""Opens console mode when somebody holds the center button of a controller (Xbox, PS, home) for five seconds on the desktop, also with a game in front.
+"""Opens console mode when somebody holds the center button of a controller (Xbox, PS, home) for three seconds on the desktop, also with a game in front.
 
 tgos-console-button.service runs it for as long as the desktop session is there. It opens the controllers as pad.py does and by the same tests, and has the kernel hand over the center button and
 nothing else: a stick that moves in a game doesn't even wake it up. While the PC is locked, or nobody can say whether it is, no controller is open. It writes nothing to one, takes nothing away
 from anybody, and does nothing about a shorter press: that one is Steam's.
+
+From half a second on, a notice in the corner of the screen shows how much is left (Holding.qml of the look). It says that the button is heard, and it goes when the button is let go too early.
 
 Console mode is started by the person's systemd and is no child of this program. To switch it off: Settings, Console Mode, which masks the unit, and then none of this runs (facts.py).
 
@@ -22,7 +24,10 @@ from .buttons import Known
 from .devices import EV_KEY, EV_SYN, GONE, HELPER, LOCK, READ, SYN_DROPPED, are_down, centers, helper, its_layout, mask, waiting
 from .shell import SESSION, UNIT, first, state, systemctl
 
-HOLD = 5.0                      # seconds
+HOLD = 3.0                      # seconds
+SHOWS = 0.5                     # seconds until the notice comes: a press that was meant for Steam is over by then
+STAYS = 4.0                     # seconds that the notice may stay when it is full. It leaves by itself as soon as console mode has a window (Popup.qml of the look)
+NOTICES = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
 SESSION_ENDS = ("org.kde.ksmserver", "/KSMServer", "org.kde.KSMServerInterface", "isShuttingDown")
 INPUT = Path("/dev/input")
 SOON, LATER = 0.15, 2.0         # seconds after something has changed there: a new controller is no controller yet until udev has written down what it is
@@ -34,8 +39,10 @@ NEVER = math.inf
 class Buttons:
     """The center button of every controller, and since when it is down."""
 
-    def __init__(self, devices, about, opens, clock=time.monotonic, masks=mask, known: Known | None = None):
+    def __init__(self, devices, about, opens, clock=time.monotonic, masks=mask, known: Known | None = None, shows=lambda rest: None, hides=lambda seconds: None):
         self.devices, self.about, self.opens, self.clock, self.masks, self.known = devices, about, opens, clock, masks, known        # devices: a Watcher of the helper, about: the helper
+        self.shows, self.hides = shows, hides                   # the notice, with the seconds that are left, and that the button was let go, after how many seconds
+        self.told = False                                       # the notice was asked for
         self.codes: dict[str, tuple[int, set[int]]] = {}        # controller -> its file, and which codes its center button has
         self.since: dict[str, float] = {}                       # those that are held, and since when. The clock stands still while the PC sleeps
         self.spent: set[str] = set()                            # those that have been held for long enough already. Nothing more comes of them until they are let go
@@ -47,8 +54,8 @@ class Buttons:
         if locked:
             for node in list(self.devices.devices):
                 self.devices.close(node)
-            for each in (self.codes, self.since, self.spent):
-                each.clear()
+            for node in list(self.codes):
+                self.gone(node)
         return was and not locked
 
     def scan(self) -> None:
@@ -71,8 +78,11 @@ class Buttons:
         self.up(node)
 
     def up(self, node: str) -> None:
-        self.since.pop(node, None)
+        since = self.since.pop(node, None)
         self.spent.discard(node)
+        if self.told and self.first() == NEVER:
+            self.told = False
+            self.hides(self.clock() - since if since is not None else 0.0)
 
     def read(self, node: str) -> None:
         fd, codes = self.codes[node]
@@ -84,7 +94,8 @@ class Buttons:
             elif got is READ:
                 if lost and not are_down(self.devices, fd, self.about) & codes:
                     self.up(node)
-                elif lost and node not in self.spent:           # the kernel threw something away. It may have been let go and pressed again, so the five seconds begin anew
+                elif lost and node not in self.spent:           # the kernel threw something away. It may have been let go and pressed again, so the time begins anew
+                    self.up(node)
                     self.since[node] = self.clock()
             elif got[:2] == (EV_SYN, SYN_DROPPED):
                 lost = True
@@ -93,23 +104,36 @@ class Buttons:
                 if got[2]:
                     self.since[node] = self.clock()
 
-    def wait(self) -> float:
-        """Seconds until a button has been held for long enough."""
-        return max(0.0, min((since for node, since in self.since.items() if node not in self.spent), default=NEVER) + HOLD - self.clock())
+    def first(self) -> float:
+        """Since when a button is down that nothing has come of yet."""
+        return min((since for node, since in self.since.items() if node not in self.spent), default=NEVER)
 
-    def held(self) -> None:
-        """Once for all that are down by now: Steam shows a controller a second time, and that one says the same."""
+    def wait(self) -> float:
+        """Seconds until a button has been held for long enough, for the notice or for console mode."""
+        return max(0.0, self.first() + (HOLD if self.told else SHOWS) - self.clock())
+
+    def held(self) -> bool:
+        """Once for all that are down by now: Steam shows a controller a second time, and that one says the same. True: something came of it."""
+        mark = HOLD if self.told else SHOWS
+
         def due(node):
-            return node in self.since and node not in self.spent and self.clock() >= self.since[node] + HOLD
+            return node in self.since and node not in self.spent and self.clock() >= self.since[node] + mark
         for node in [node for node in self.since if due(node)]:
             self.read(node)                                     # what came meanwhile, for example that it was let go
             if due(node):
                 fd, codes = self.codes[node]
                 if not are_down(self.devices, fd, self.about) & codes:
                     self.up(node)
-        if any(due(node) for node in self.since):
+        if not any(due(node) for node in self.since):
+            return False
+        if mark == HOLD:
+            self.told = False
             self.spent |= set(self.since)
             self.opens()
+        else:
+            self.told = True
+            self.shows(max(0.0, self.first() + HOLD - self.clock()))
+        return True
 
 
 class Bus:
@@ -117,6 +141,7 @@ class Bus:
 
     def __init__(self):
         self.lib, self.libc, self.bus = ctypes.CDLL("libsystemd.so.0"), ctypes.CDLL(None), ctypes.c_void_p()
+        self.asked, self.number, self.wanted = 0, 0, False      # of the notice: which answer has its number, that number, and whether it still has something to say
         self.must("the session bus", self.lib.sd_bus_open_user(ctypes.byref(self.bus)))
         name, path, face = LOCK
         self.listen(f"type='signal',sender='{name}',path='{path}',interface='{face}',member='ActiveChanged'")
@@ -143,6 +168,7 @@ class Bus:
                 return some
             if message:
                 some = some or any(self.lib.sd_bus_message_is_signal(message, None, member) > 0 for member in (b"ActiveChanged", b"NameOwnerChanged"))
+                self.heard(message)
                 self.lib.sd_bus_message_unref(message)
 
     def yes(self, name: str, path: str, face: str, method: str, seconds: float = 2.0) -> bool | None:
@@ -159,6 +185,42 @@ class Bus:
 
     def locked(self) -> bool | None:
         return self.yes(*LOCK, "GetActive")
+
+    def tell(self, method: str, types: str, *values, answer: bool = False) -> int:
+        """Says something to the notices and doesn't wait: the button is what counts, and a desktop that hangs must not stop the clock. The number that its answer will have."""
+        says, cookie = ctypes.c_void_p(), ctypes.c_uint64()
+        try:
+            if (self.lib.sd_bus_message_new_method_call(self.bus, ctypes.byref(says), *(word.encode() for word in (*NOTICES, method))) < 0 or self.lib.sd_bus_message_set_auto_start(says, 0) < 0
+                    or self.lib.sd_bus_message_append(says, types.encode(), *(value.encode() if isinstance(value, str) else ctypes.c_int(value) for value in values)) < 0
+                    or self.lib.sd_bus_send(self.bus, says, ctypes.byref(cookie) if answer else None) < 0):
+                return 0
+            return cookie.value
+        finally:
+            self.lib.sd_bus_message_unref(says)
+
+    def show(self, rest: float) -> None:
+        """The notice that fills up while the button is held. It comes over a game and with "Do not disturb" on, because somebody asks for it right now, and it's in no list afterwards."""
+        hints = ("urgency", "y", 2, "transient", "b", 1, "desktop-entry", "s", "org.tgos.Console", "x-tgos-hold", "i", int(rest * 1000))
+        self.number, self.wanted = 0, True
+        self.asked = self.tell("Notify", "susssasa{sv}i", "Console mode", 0, "org.tgos.Console", "Console mode", "Keep holding to open", 0, len(hints) // 3, *hints, int((rest + STAYS) * 1000), answer=True)
+
+    def heard(self, message) -> None:
+        """The number of our notice. The button may have been let go before it came."""
+        cookie, number = ctypes.c_uint64(), ctypes.c_uint32()
+        if self.asked and self.lib.sd_bus_message_get_reply_cookie(message, ctypes.byref(cookie)) >= 0 and cookie.value == self.asked:
+            self.asked = 0
+            if self.lib.sd_bus_message_read_basic(message, ctypes.c_char(b"u"), ctypes.byref(number)) > 0:
+                self.number = number.value
+                if not self.wanted:
+                    self.hide()
+
+    def hide(self) -> bool:
+        """False: there was none."""
+        was, self.wanted = self.wanted, False
+        if self.number:
+            self.tell("CloseNotification", "u", self.number)
+            self.number = 0
+        return was
 
     def in_front(self) -> bool:
         """Whether this person's desktop is the one on the screen, by what systemd knows of it. Another person can be signed in at the same time."""
@@ -184,10 +246,22 @@ def why_not(bus) -> str:
     return ""
 
 
+def shows(bus, rest: float) -> None:
+    if not why_not(bus):
+        bus.show(rest)
+
+
+def hides(bus, seconds: float) -> None:
+    if bus.hide():
+        print(f"the center button was let go after {seconds:.1f} seconds: nothing opens, it takes {HOLD:g}", file=sys.stderr, flush=True)
+
+
 def opens(bus) -> None:
-    """As the start menu does it: systemd starts console mode, and brings the desktop back when it doesn't open. We don't wait for it."""
+    """As the start menu does it: systemd starts console mode, and brings the desktop back when it doesn't open. We don't wait for it. The notice stays until the first picture lies over it."""
     why = why_not(bus)
     code, said = (0, "") if why else systemctl("start", "--no-block", UNIT)
+    if why or code:
+        bus.hide()
     print(f"the center button was held for {HOLD:g} seconds: " + (f"nothing opens, {why}" if why else f"systemctl: {said}" if code else "console mode opens"), file=sys.stderr, flush=True)
 
 
@@ -215,7 +289,8 @@ def serve(bus, buttons: Buttons, sees: int | None, clock=time.monotonic, going=l
         if clock() >= min(soon, later):
             soon, later = NEVER, later if clock() < later else NEVER if sees is not None else clock() + LOOKS_AGAIN
             buttons.scan()
-        buttons.held()
+        if buttons.held():
+            continue                                            # the bus was asked for something, and what else it said meanwhile is here already: no poll would tell
         waits = select.poll()
         for fd in (bus.fileno(), *(() if sees is None else (sees,)), *(fd for fd, _codes in buttons.codes.values())):
             waits.register(fd, select.POLLIN)
@@ -232,7 +307,7 @@ def serve(bus, buttons: Buttons, sees: int | None, clock=time.monotonic, going=l
 def main() -> int:
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
     bus = Bus()
-    serve(bus, Buttons(about.Watcher(poke=lambda: (True, "")), about, lambda: opens(bus), known=Known()), eye())
+    serve(bus, Buttons(about.Watcher(poke=lambda: (True, "")), about, lambda: opens(bus), known=Known(), shows=lambda rest: shows(bus, rest), hides=lambda seconds: hides(bus, seconds)), eye())
     return 0
 
 

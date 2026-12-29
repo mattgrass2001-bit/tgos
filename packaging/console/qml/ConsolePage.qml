@@ -8,7 +8,7 @@ Page {
     wait: !start || !button || !password
     rows: wait ? [] : [
         { key: "start", text: qsTr("Start in console mode after signing in"), icon: "tv", toggled: start.on ? 1 : 0, act: () => turn("start") },
-        { key: "button", text: qsTr("Hold the center button to open it"), about: qsTr("5 seconds, on the desktop"), icon: "gamepad-2", toggled: button.on ? 1 : 0, act: () => turn("button") },
+        { key: "button", text: qsTr("Hold the center button to open it"), about: qsTr("3 seconds, on the desktop"), icon: "gamepad-2", toggled: button.on ? 1 : 0, act: () => turn("button") },
         ...password.fixed ? [] : [{ key: "password", text: qsTr("Ask for your password after sleep and breaks"), icon: "lock", toggled: password.on ? 1 : 0, act: () => password.on ? sure() : turn("password") }],
         { key: "desktop", text: qsTr("Go to the desktop"), icon: "monitor", act: () => host.desktop() }]
     function turn(what: string): void { ask(what, { on: !page[what].on }, answer => { if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert") } else { page[what] = answer } }) }

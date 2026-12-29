@@ -759,8 +759,18 @@ def test_text_is_big_enough_for_a_couch_and_has_four_sizes_and_two_weights():
     assert [int(re.search(rf"readonly property int {name}: (\d+)", look)[1]) for name in ("small", "plain", "large", "title")] == [28, 32, 44, 56]
     for f in QML:
         text = f.read_text()
-        assert f.name in ("Name.qml", "Sign.qml", "Plate.qml", "Dial.qml") or not [size for size in re.findall(r"pixelSize: ([^;}\n]*)", text) if re.search(r"\d{2}", size)], f.name        # a game's name, the letter in the round sign of a button, a name in place of a picture and the ring have their own
-        assert set(re.findall(r"weight: Font\.(\w+)", text)) <= {"DemiBold", "Bold"} and ("Font.Bold" not in text or f.name == "Name.qml"), f.name
+        sizes = [found[1] for part in re.split(r"\bWords \{", text)[1:] if (found := re.search(r"\bsize: ([^;}\n]*)", part))]
+        assert f.name in ("Name.qml", "Sign.qml", "Plate.qml", "Dial.qml") or not [size for size in sizes if re.search(r"\d{2}", size)], f.name        # a game's name, the letter in the round sign of a button, a name in place of a picture and the ring have their own
+        assert set(re.findall(r"weight: Font\.(\w+)", text)) <= {"DemiBold", "Bold"} or f.name == "Words.qml", f.name
+        assert "Font.Bold" not in text or f.name == "Name.qml", f.name
+
+
+def test_every_text_is_one_of_ours():
+    """Words.qml draws letters for the dots of the screen. One text that Qt draws by itself is stretched with the sheet, and looks ragged once KDE's part for icons has been loaded (E-1168)."""
+    for f in QML:
+        text = re.sub(r"//.*", "", f.read_text())
+        assert f.name == "Words.qml" or not re.search(r"(?:^|[\s;{])(?:Text|TextEdit|TextInput|Label) \{|renderType|pixelSize|pointSize", text), f.name
+    assert not re.search(r"setTextRenderType|setDefaultTextRenderType", (ROOT / "src/tgos/console/app.py").read_text())           # says it for the whole program, and that part says something else later
 
 
 # --- the ring on the way in and out ----------------------------------------------------------------------------------------------------------------------------------------

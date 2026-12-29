@@ -5,6 +5,7 @@ Item {
     id: hints
     property var list: []                // [{button, text}]; the page that has the buttons says them
     property bool calm: false
+    property bool grounded: false        // a program can be seen behind it, which may be white
     property var shown: []
     readonly property string now: JSON.stringify(list)
     height: 44
@@ -16,6 +17,14 @@ Item {
         NumberAnimation { target: line; property: "opacity"; to: 0; duration: 80 }
         ScriptAction { script: hints.shown = hints.list }
         NumberAnimation { target: line; property: "opacity"; to: 1; duration: 140 }
+    }
+    Rectangle {
+        anchors { fill: line; leftMargin: -30; rightMargin: -30; topMargin: -10; bottomMargin: -10 }
+        radius: height / 2
+        color: Look.panel
+        border { width: 1; color: Look.edge }
+        opacity: hints.grounded ? 0.94 * line.opacity : 0
+        visible: opacity > 0 && line.width > 0
     }
     Row {
         id: line

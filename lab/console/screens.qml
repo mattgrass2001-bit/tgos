@@ -1331,7 +1331,7 @@ QtObject {
             yield ["the lines", () => m.top.ready && list().rows.length === 3];
             is("the lines", shown(), [["start", 0], ["button", 1]]);
             const line = list().rows[1];
-            is("the words", [line.text, line.about], ["Hold the center button to open it", "5 seconds, on the desktop"]);
+            is("the words", [line.text, line.about], ["Hold the center button to open it", "3 seconds, on the desktop"]);
             press("rdA");
             yield ["the second one is off", () => !pc.button && shown()[1][1] === 0];
             is("only that one", [shown(), pc], [[["start", 0], ["button", 0]], { start: false, button: false }]);
@@ -1605,7 +1605,7 @@ QtObject {
             yield ["the ring over the home screen", () => m.stage === 1];
             is("the ring lies over it", [m.floors.visible, pages.opacity, rings()[0].back, Pc.of("intro")], [true, 1, false, []]);
             yield ["it opens", () => m.stage === 2];
-            is("not before it was seen", Date.now() - Look.began >= 1040, true);
+            is("not before it was seen", Date.now() - Look.began >= Look.lit - 10, true);
             is("the first window is gone", [Look.intro, Pc.of("intro")], [null, [["closed"]]]);
             press("r");
             is("from now on a press counts", m.top.index, 1);
@@ -1615,8 +1615,10 @@ QtObject {
             m.asks.desktop();
             yield* answer("go");
             ends = 1;
+            const since = Date.now();
             is("the ring on the way back", [rings().length, rings()[0]?.back, rings()[0]?.word], [1, true, "Desktop"]);
-            yield ["the end of console mode", () => { pass(1); return quits === 1 }];
+            yield ["the end of console mode", () => quits === 1];
+            is("not before the ring is out, also when the desktop is there at once", Date.now() - since >= Look.cooled, true);
         },
         "the first window's ring stands still when that window is gone": function* () {
             const part = Qt.createComponent("Intro.qml"), first = part.createObject(all, { pictures: 4 }), ring = first.contentItem.children[0];
