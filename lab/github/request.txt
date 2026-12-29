@@ -11,8 +11,5 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
-cards-6 on-dev-g9a53e15 a-card-that-comes-back-at-once --rounds 15
-cards-7 on-dev-g9a53e15 a-card-that-comes-back-at-once --rounds 15
-cards-old-5 on-0.1.10 a-card-that-comes-back-at-once --rounds 15
-memory-alone on-dev-g9a53e15 a-program-takes-all-the-memory --rounds 3
-memory-alone-2 on-dev-g9a53e15 a-program-takes-all-the-memory --rounds 3
+cards-8 on-dev-g9a53e15 a-card-that-comes-back-at-once --rounds 9
+cards-old-6 on-0.1.10 a-card-that-comes-back-at-once --rounds 3
