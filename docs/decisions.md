@@ -10650,7 +10650,7 @@ does (2026-12-22)**
 
 **The other pop-ups are our own files over KDE's programs (2026-12-25)**
 
-- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
+- **Status:** accepted, with D-515. VIRTUAL (E-458).
 - **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
 - **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
   icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
@@ -10878,7 +10878,7 @@ does (2026-12-22)**
 
 **"Pair Device…" opens a window of our own in the place of KDE's wizard (2026-12-28)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** the status panel and Settings lead to `bluedevil-wizard`: a page of text, a plain list and "Next", in English of another kind than the rest. It is a compiled program with its pages inside, so no file of ours can stand in their place, and the style changes only their colors.
 - **Decision:** a small GTK window, `add-bluetooth-device`, like the ones for the browser and for installers. It shows what is near, controllers, headsets and keyboards first, and one press on a device pairs, trusts and connects it. It answers BlueZ's questions (a code to compare, to type there or here) only for the device
   that was pressed in it, and it stops the search and takes back a half-finished pairing when it closes. A program of ours stands before KDE's command in the image, and an entry of the same name before KDE's.
@@ -10890,7 +10890,7 @@ does (2026-12-22)**
 
 **KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English (2026-12-28)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** the window comes from a plug-in of `kded6` and said "Provide the secrets for the VPN connection". KDE's translations can't change an English text, and the plug-in has its texts inside.
 - **Decision:** the style, which is loaded in that program anyway, changes four texts of this one window right before it is drawn, when they are word for word KDE's English ones. An entry `org.kde.kded6.desktop` of ours, in the place of KDE's, gives the bar a picture for it.
 - **Rejected:** (1) An agent of our own for NetworkManager's passwords: whatever sits there sees every one of them, and it would have to know each kind of VPN. (2) A changed copy of the plug-in: it has to follow every version of KDE. (3) To leave it: the words are the first that somebody reads after a mistyped password.
@@ -10901,7 +10901,7 @@ does (2026-12-22)**
 
 **A program that is made with QML is redrawn by patches of its own files, which our style brings along (2026-12-29)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** Music, Photos, Videos, Calculator and System Updater draw their windows with QML files that are compiled into the program. The style reaches their buttons and fields, but not a gradient, a round button or a word that stands in such a file.
 - **Decision:** `packaging/look/build/style/qml/programs/PACKAGE.patch` changes files of one program. The build takes the originals out of the very program that goes into the image (`originals.py`), applies the patch without any tolerance, and puts the result into our style, which Qt asks before the program's own copy. A patch that doesn't fit stops
   the build and names the file.
@@ -10924,7 +10924,7 @@ does (2026-12-22)**
 
 **Qt no longer thickens bold letters by itself, in the whole session (2026-12-29)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** Qt 6.12.1 thickens the bold letters of a font that has every weight in one file a second time: a third more ink, measured ([record](../evidence/the-look/side-by-side.md#bold-letters-that-were-thickened-twice)). The look's font is such a file, and so is most of Noto.
 - **Decision:** `QT_NO_SYNTHESIZED_BOLD=1` for the session, in `/usr/lib/environment.d/60-tgos-bold-letters.conf`.
 - **Rejected:** (1) The font as one file for each weight: only our own font would be right, not Noto. (2) A changed Qt: its updates would wait for us. (3) Weight 600 everywhere: KDE's programs ask for 700 themselves.

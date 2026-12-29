@@ -4722,7 +4722,7 @@ def a_card_that_comes_back_at_once(v: Edge):
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
     # once a second, for a round in which the card stays closed: who is at work on devices, and whether udev has something left to do
-    look = ("(for i in $(seq {}); do echo \"$(cut -d' ' -f1 /proc/uptime) udev has work: $([ -e /run/udev/queue ] && echo yes || echo no); $(ps -eo pid,ppid,etimes,stat,wchan:18,args | "
+    look = ("(for i in $(seq {}); do echo \"$(cut -d' ' -f1 /proc/uptime) udev has work: $([ -e /run/udev/queue ] && echo yes || echo no); fs-verity: $(systemctl is-active tgos-verity-migrate.service); $(cut -d' ' -f2-4 /proc/pressure/io | xargs); $(ps -eo pid,ppid,etimes,stat,wchan:18,args | "
             "grep -E '[u]dev-worker|[u]devadm|[b]lock-device-event|[m]ount |[m]odprobe|[f]sck' | cut -c1-150 | sort | uniq | head -12 | tr -s ' ' | paste -sd ';')\"; sleep 1; done >/tmp/lab-udev 2>&1 &); ").format
     skipped = lambda: int(v.answer("journalctl -b --no-pager -o cat | grep -c 'Failed to obtain lock for /dev/mmcblk0$'") or 0)
 
@@ -4736,6 +4736,8 @@ def a_card_that_comes_back_at_once(v: Edge):
             if there := v.answer(look(20) + "for i in $(seq 100); do findmnt -nro TARGET -S LABEL=labback && echo $((i / 5)) && break; sleep 0.2; done").split():
                 opened += 1
                 took.append(int(there[-1]))
+                if took[-1] > 3:
+                    v.r.say(f"{kind}{pause or ' at once'}, round {n}: {took[-1]} seconds\n" + v.answer("cat /tmp/lab-udev"))
             else:
                 by_lock, silent = (by_lock + 1, silent) if skipped() > before else (by_lock, silent + 1)
                 v.r.say(f"{kind}{pause or ' at once'}, round {n}: the card stays closed. " + v.answer(f"lsblk -o NAME,FSTYPE,LABEL /dev/mmcblk0; journalctl -b --no-pager -o short-precise -S @{since or 0} | grep -E 'mmc|automount|block-device|card|udisks|run-[pru0-9]+' | tail -n 40; cat /tmp/lab-udev"))
@@ -12188,7 +12190,7 @@ def a_bluetooth_device_is_added(v: Edge):
     in_app(v, window, "Close")
     wait(1)
     v.r.check(ADDING not in windows_of(v), "Close closes it")
-    said = v.answer("journalctl --user -b --no-pager -o cat | grep -v 'add-bluetooth-device: Pair: GDBus.Error:org.bluez.Error' | grep -A12 -E '^Traceback|add-bluetooth-device: .*Error' | head -30")   # it writes down each pairing that BlueZ refused
+    said = v.answer("journalctl --user -b --no-pager -o cat | grep -vE 'add-bluetooth-device: (Pair|Connect): GDBus.Error:org.bluez.Error' | grep -A12 -E '^Traceback|add-bluetooth-device: .*Error' | head -30")   # it writes down each time that BlueZ refused
     v.r.check(not said, "the window has nothing to complain about" + (f": {said}" if said else ""))
     the_desktop_is_well(v, "tgos|bluetooth|bluedevil")
 

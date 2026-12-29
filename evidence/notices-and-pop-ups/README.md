@@ -54,5 +54,7 @@ build's own check (`check.py`) found every name and every text in twenty languag
 first was not marked; Delete that is held took out one entry after another; a stick stayed "safe to remove" while another part of it was opened; and with Meta+P one Enter turned a screen off when the program could not tell how the screens stand. The clipboard's four were tried again in the container
 afterward, and the choice of screens starts without a marked line there. The stick was only read.
 
-**Not shown:** any of it on a real start. The run on a virtual PC is still owed ([KI-477](../../docs/known-issues.md#defects-in-tgos)) and has to pass before a release: tray menus of real programs, a disk that is plugged in and taken out, a second screen, the clipboard with a password manager,
-the on-screen keyboard with a touch screen, and what the sounds are like.
+**On whole virtual PCs** all of them ran on 2026-12-29 with the candidate of version 0.9.0: the menu of a program in the bar, a stick that is plugged in and taken out, a second screen, the clipboard with a password that a password manager has marked, and the on-screen keyboard with a touch device
+([record](../look-on-a-test-pc/README.md#the-candidate-of-version-090-e-458-virtual)). One small fault came of it ([KI-259](../../docs/known-issues.md)).
+
+**Not shown:** real screens, sticks and touch screens, and what the sounds are like.

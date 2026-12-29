@@ -3,7 +3,7 @@
 **In short:** a second reader laid about 300 pictures of one developer build beside each other, in light and in dark, and looked for what doesn't belong together. The desktop itself (bar, start menu, panels, notices, sign-in, lock, Files, window frames) held together.
 The programs behind it didn't yet: 40 findings. The table says what became of each. What is repaired was looked at in light and dark in the real KWin and Plasma of the pinned base in a container without a graphics card (UNIT), with the parts compiled as the image build does it.
 Another reader then tried to break the repairs. The question for a password had changed a command that holds quotes or the words "as the super user", System Updater was only told how to end when the start menu started it, and a folder called "Saves - Dolphin" lost half of its name; all three are repaired and were looked at again.
-A run on a whole virtual PC is still owed ([KI-477](../../docs/known-issues.md)), and nobody has seen any of it on a real PC.
+The look with these repairs passed its cases on whole virtual PCs on 2026-12-29 ([record](../look-on-a-test-pc/README.md#the-candidate-of-version-090-e-458-virtual)); the single rows were not repeated there, and nobody has recorded any of it on a real PC.
 
 The pictures came from the lab runs of [E-1100](../look-on-a-test-pc/README.md) (developer build `dev-g1177982`).
 
