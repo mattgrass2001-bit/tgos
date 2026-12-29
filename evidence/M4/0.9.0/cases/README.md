@@ -5,7 +5,7 @@
 **The version:** the developer build `dev-g9a53e15`, built from commit `9a53e158`: `tgos-dev@sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1` and `tgos-nvidia-dev@sha256:a98e1e3ab4942d68ea58c9c764a3d57052573db5c31af058db8e1bf5860f7f2f`.
 Each output names the build that its PC ran. 0.9.0 itself will be a later build: what changed after this one runs again on it, with the release run ([rule 3](../../../../docs/release-criteria-0.9.md#when-testing-ends)).
 
-**The result:** 240 results of cases, with 4,841 of 4,935 checks passed. In 205 every check passed, and 35 had a failed one. Each of those was read, with its log and its pictures, and the table says what it was. **None is a loss of data, a PC that
+**The result:** 241 results of cases, with 4,895 of 4,991 checks passed. In 205 every check passed, and 36 had a failed one. Each of those was read, with its log and its pictures, and the table says what it was. **None is a loss of data, a PC that
 does not start or a security check that passes wrongly**, so none holds the release ([rule 4](../../../../docs/release-criteria-0.9.md#when-testing-ends)). Faults of TGOS or of what it is built on stand in [known-issues.md](../../../../docs/known-issues.md); faults of a case were repaired in `lab/edge-cases.py`,
 and the case ran again.
 
@@ -76,15 +76,17 @@ The release run's test of the way back asks the log of the shutdown why a versio
 memory was ended and no other, and the desktop stayed. The game lost more than in [the runs of 2026-12-23](../../../fixes/memory-shortage/README.md) (0 to 0.9 s), and the third run wrote down why: once the welcome window is done, the real Steam opens with the desktop. It read 1.5 to 1.9 GB beside the
 stand-ins, on four processor cores and without a graphics card. In the round with 18.6 s it was setting itself up for the first time, and pictures of the stand-ins came late already with 5 GB still free; its partner with 0.1.10's settings ran before Steam was there.
 
-So the case ran again with the real Steam kept closed ([fourth run](a-program-takes-all-the-memory-memory-alone.txt)), and every check passed:
+So the case ran again with the real Steam kept closed, on two machines ([fourth](a-program-takes-all-the-memory-memory-alone.txt) and [fifth run](a-program-takes-all-the-memory-memory-alone-2.txt)). On the first every check passed. On the second the same rounds took about twice as long. The game went over the limit in one of three, and in another one KDE's window manager answered after 1.15 s, where the limit is 1 s:
 
 | Round | 0.1.10's settings: lost, longest frame | This version's: lost, longest frame |
 |---|---|---|
-| 1 | 12.3 s, 353 ms | 0.2 s, 106 ms |
-| 2 | 3.5 s, 228 ms | 0.1 s, 87 ms |
-| 3 | 2.9 s, 363 ms | 0.2 s, 130 ms |
+| 1 | 12.3 s, 353 ms / 17.6 s, 408 ms | 0.2 s, 106 ms / 4.4 s, 202 ms |
+| 2 | 3.5 s, 228 ms / 13.3 s, 1392 ms | 0.1 s, 87 ms / 1.0 s, 252 ms |
+| 3 | 2.9 s, 363 ms / 44.6 s, 1604 ms | 0.2 s, 130 ms / 0.9 s, 145 ms |
 
-What stays: when a second large program starts beside a game while the memory runs out, the game can still lose some seconds ([KI-328](../../../../docs/known-issues.md) (a)). 0.1.10 itself lost 3.7, 5.8 and 5.3 s in [three rounds of the same case](a-program-takes-all-the-memory-memory-old.txt), without the real Steam, and up to 732 MiB of the game went into the swap.
+So the real Steam explains most of what the first three runs lost, and not all of it. In 18 of the 19 pairs of rounds the game lost less with this version's settings.
+
+What stays: when a second large program starts beside a game while the memory runs out, or on a slow PC, the game can still lose some seconds ([KI-328](../../../../docs/known-issues.md) (a)). 0.1.10 itself lost 3.7, 5.8 and 5.3 s in [three rounds of the same case](a-program-takes-all-the-memory-memory-old.txt), without the real Steam, and up to 732 MiB of the game went into the swap.
 
 ## The results
 
@@ -167,6 +169,7 @@ What stays: when a second large program starts beside a game while the memory ru
 | [`a-players-own-start-options`](a-players-own-start-options.txt) | KI-552 | 16 of 16 | …3734, `locked-passwords` |
 | [`a-program-takes-all-the-memory-memory-again`](a-program-takes-all-the-memory-memory-again.txt) | 12.3, KI-325 | 79 of 83. The same again, see below | …1508, `memory-again` |
 | [`a-program-takes-all-the-memory-memory-alone`](a-program-takes-all-the-memory-memory-alone.txt) | 12.3, KI-325 | 56 of 56 | …9730, `memory-alone` |
+| [`a-program-takes-all-the-memory-memory-alone-2`](a-program-takes-all-the-memory-memory-alone-2.txt) | 12.3, KI-325 | 54 of 56. The same on a slower machine: KI-328 (a) and (c), [above](#a-game-while-a-program-takes-all-the-memory) | …9730, `memory-alone-2` |
 | [`a-program-takes-all-the-memory-memory-old`](a-program-takes-all-the-memory-memory-old.txt) | 12.3, KI-325 | 29 of 56. 0.1.10 for a comparison: it doesn't have this protection, and the failed checks say so | …0457, `memory-old` |
 | [`a-program-takes-all-the-memory-memory-why`](a-program-takes-all-the-memory-memory-why.txt) | 12.3, KI-325 | 53 of 56. KI-328 (a), and the real Steam beside the stand-ins: [above](#a-game-while-a-program-takes-all-the-memory) | …0457, `memory-why` |
 | [`a-program-takes-all-the-memory`](a-program-takes-all-the-memory.txt) | 12.3, KI-325 | 79 of 83. In four of five rounds the game lost 3.6 to 7.4 s, and the limit is 1.5; with 0.1.10's settings it lost 17 to 33 s in the same rounds, see below | …2906, `sleeps-memory` |
