@@ -15,8 +15,9 @@ Each build has a file named after its commit, and a second one, with the package
 | `dev-g598eb3a`, the first with the console mode that was looked at to the end (digest `sha256:d528b95076ef...`) | `dev-ge99f33e` | [PASS, 28 checks](dev-g598eb3a-after-ge99f33e.txt) | |
 | `dev-g6a26392`, with the console mode's repairs, the right-click menus and the second reading of the look (digest `sha256:a8c727b13455...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g6a26392-after-g598eb3a.txt) | [PASS, 30 checks](dev-g6a26392-cowsay-after-g598eb3a.txt) |
 | `dev-g9a53e15`, the candidate for 0.9.0: the console mode in the desktop's place, and the first build signed with the new update keys (digest `sha256:22be61f6c772...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g9a53e15-after-g598eb3a.txt) | [PASS, 30 checks](dev-g9a53e15-cowsay-after-g598eb3a.txt) |
+| `dev-g07d02b7`, with the finished console mode, "Format…" and "End Task" (digest `sha256:689ab80aec8a...`) | `dev-g9a53e15` | [PASS, 31 checks](dev-g07d02b7-after-g9a53e15.txt) | [PASS, 31 checks](dev-g07d02b7-cowsay-after-g9a53e15.txt) |
 
-The last three were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
+The last four were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
 opened and photographed: the bar, the start menu, Files, the window for opening a file, Settings, System Updater, the console mode and the way out of it, and the lock screen three times. The way back was not run with them.
 
 What the long run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
@@ -84,3 +85,20 @@ The console mode was opened once: about 1.3 s until it stood there and the deskt
 where the bar would be; and the switcher goes to the home screen first, in place of lying over the program. On the way back Plasma wrote that it could not register its notifications for sandboxed programs, which no start before had. So this build does not become 0.9.0, and a second candidate follows.
 
 **Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen of the candidate, how smooth games run, and a way back from a build that runs.
+
+## The build with the finished console mode, `dev-g07d02b7` (E-1160)
+
+The changes of this build had no run on a whole image of their own before, so images of its branch were built and tried in VMs before they went into `dev`, and the build itself after that (VIRTUAL, 2026-12-29):
+
+| Case | On | Result |
+|---|---|---|
+| `the-menus-of-a-right-click`, with "End Task" above "Close" | a whole image of the branch, [run 52562926020](https://github.com/mattgrass2001-bit/tgos/actions/runs/52562926020) | 19 of 19 checks |
+| `drives-that-come-and-go`, `a-drive-is-formatted` | the same | 28 of 28, 19 of 19 |
+| `the-look-on-the-desktop` | the same | 38 of 38 |
+| `the-console-mode-over-other-programs`, `the-center-button-opens-the-console-mode` | a later one, with the finished console mode, [run 52578082445](https://github.com/mattgrass2001-bit/tgos/actions/runs/52578082445) | 19 of 19, 36 of 36 |
+| `the-console-mode-in-the-desktops-place` | the same | 36 of 38. A program beside the made-up game wrote the same line into the log, and the case took it for the game's. Repaired: [38 of 38](../console-mode/vm/place-6.txt), with console mode's files on the build before |
+| `the-console-mode-with-a-controller` | the same, [run 52578086351](https://github.com/mattgrass2001-bit/tgos/actions/runs/52578086351) | 77 of 78. The case asked five seconds after "Desktop" whether console mode was gone. Repaired: [78 of 78](../console-mode/vm/controller-7.txt), in the same way |
+| `a-first-look-at-a-build`, twice, as an update from `dev-g9a53e15` | `dev-g07d02b7` itself | 31 of 31 each, see the table above. The pictures were looked at |
+
+**How fast the desktop answers depends on the machine that GitHub gives, and the case did not say so.** `the-look-answers-at-once` had asked for a screen of 1920x1080 and closed the connection at once, and in some runs the screen stayed at 1280x800, with less than half the points to draw. It keeps the connection now and fails on another size. At
+1920x1080 `dev-g9a53e15` failed 7 of 25 checks on one machine ([run 52582832725](https://github.com/mattgrass2001-bit/tgos/actions/runs/52582832725)) and passed all 25 on another ([run 52590971446](https://github.com/mattgrass2001-bit/tgos/actions/runs/52590971446)). An image of the new branch failed 4 of 25, each a little over its limit ([run 52582855097](https://github.com/mattgrass2001-bit/tgos/actions/runs/52582855097)). In the slow runs System Monitor opened during the steps, and it draws twice a second.
