@@ -48,6 +48,7 @@ things: dict[str, dict[str, dict]] = {}                          # path -> inter
 numbers: dict[str, list[int]] = {}
 waiting: dict[str, Gio.DBusMethodInvocation] = {}                # who waits for the end of a pairing
 met: set[str] = set()
+searches: dict[tuple[str, str], int] = {}                         # (who searches, with which adapter) -> the number of the watch that hears when it has gone
 
 
 def typed(face: str, values: dict) -> dict:
@@ -79,6 +80,8 @@ def comes(n: int) -> bool:
     before = name == MOVED and name not in met
     met.add(name)
     adapter = STICK if name == "Far Pad" else HCI
+    if f"{adapter}/dev_02_00_00_00_00_{n:02X}" in things:       # two searches right after each other
+        return False
     add(f"{adapter}/dev_02_00_00_00_00_{n:02X}", device=dict(Address=f"02:00:00:00:00:{n:02X}", AddressType="public", Name=name, Alias=name, Class=kind, Icon=icon, Paired=before, Bonded=before, Trusted=False,
         Blocked=False, LegacyPairing=False, RSSI=-40 - 5 * n, Connected=False, UUIDs=["0000110b-0000-1000-8000-00805f9b34fb"], Adapter=adapter, ServicesResolved=False, forgets=before))
     return False
@@ -120,6 +123,16 @@ def pair(path: str, reply, by: str) -> None:
         GLib.timeout_add(2500, ends, name != "Harbor Pad", "ConnectionAttemptFailed")
 
 
+def ends_its_search(sender: str, path: str, why: str = "") -> None:
+    if (number := searches.pop((sender, path), None)) is None:
+        return
+    Gio.bus_unwatch_name(number)
+    if why:
+        print(path.rsplit("/", 1)[-1], why, flush=True)
+    if not any(place == path for _, place in searches):
+        tell(path, ADAPTER, Discovering=False)
+
+
 def called(_bus, sender, path, face, method, values, reply) -> None:
     what = values.unpack()
     print(path.rsplit("/", 1)[-1] or "/", method, *what, flush=True)
@@ -143,11 +156,12 @@ def called(_bus, sender, path, face, method, values, reply) -> None:
         agents.append((sender, what[0]))
     elif method == "StartDiscovery":
         tell(path, ADAPTER, Discovering=True)
+        searches[sender, path] = Gio.bus_watch_name_on_connection(bus, sender, 0, None, lambda *_: ends_its_search(sender, path, "StopDiscovery: its program has gone"))      # BlueZ does the same
         for n in range(len(NEAR)):
             if path == (STICK if NEAR[n][0] == "Far Pad" else HCI) and f"{path}/dev_02_00_00_00_00_{n:02X}" not in things:
                 GLib.timeout_add(700 * (n + 1), comes, n)
     elif method == "StopDiscovery":
-        tell(path, ADAPTER, Discovering=False)
+        ends_its_search(sender, path)
     elif method == "CancelPairing" and path in waiting:
         waiting.pop(path).return_dbus_error("org.bluez.Error.AuthenticationCanceled", "Authentication Canceled")
     elif method == "RemoveDevice":

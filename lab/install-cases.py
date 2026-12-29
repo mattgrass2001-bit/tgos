@@ -691,7 +691,8 @@ def the_first_week_without_the_internet(v: Pc):
     v.start(day(8))
     v.healthy("the first day with the internet")
     said = v.out("sudo timeout 600 bootc upgrade --check 2>&1; echo exit $?", 900)
-    v.r.check(said.endswith("exit 0"), f"it finds the server of the updates: {said[-300:]}")
+    # Until `stable` is a version with the new keys, a PC on 0.9 refuses what it offers (D-362). It has asked the server for it all the same.
+    v.r.check(said.endswith("exit 0") or "cryptographic signature verification failed: invalid signature" in said, f"it finds the server of the updates: {said[-300:]}")
 
 
 @case("9.12")
