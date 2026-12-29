@@ -260,10 +260,10 @@ def test_every_word_that_takes_a_sysctl_back_is_named_with_its_command(tmp_path,
     line.write_text(" ".join(["rw", *own, *later]) + "\n")
     real = mode.status
     monkeypatch.setattr(mode, "status", lambda boot, sysroot: real(boot, sysroot, line, root))
-    mode.cli_main(types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, ask_first=False, action="status", json=False))
+    mode.cli_main(types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, after_check=False, ask_first=False, action="status", json=False))
     assert f"Run: {'; '.join(commands)}, then restart." in capsys.readouterr().out
     line.write_text(" ".join(["rw", *own, f'"{YAMA}=0 x"']) + "\n")                    # the kernel reads the 0 and stops at the space; a shell must not
-    mode.cli_main(types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, ask_first=False, action="status", json=False))
+    mode.cli_main(types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, after_check=False, ask_first=False, action="status", json=False))
     assert f"Run: sudo rpm-ostree kargs --delete='{YAMA}=0 x', then restart." in capsys.readouterr().out
 
 
@@ -315,7 +315,7 @@ def test_mode_status_names_the_missing_settings(tmp_path, monkeypatch, capsys, g
     line.write_text(" ".join(["rw", "quiet", *(w for w in own if w not in gone)]) + "\n")
     real = mode.status
     monkeypatch.setattr(mode, "status", lambda boot, sysroot: real(boot, sysroot, line, root))
-    args = types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, ask_first=False, action="status", json=False)
+    args = types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, after_check=False, ask_first=False, action="status", json=False)
     assert mode.cli_main(args) == 0
     out = capsys.readouterr().out
     assert out.startswith("Current boot: protected\n")
@@ -340,7 +340,7 @@ def test_mode_status_says_which_word_has_to_go(tmp_path, monkeypatch, capsys, go
     line.write_text(" ".join(["rw", *(w for w in own if w not in gone), later]) + "\n")
     real = mode.status
     monkeypatch.setattr(mode, "status", lambda boot, sysroot: real(boot, sysroot, line, root))
-    assert mode.cli_main(types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, ask_first=False, action="status", json=False)) == 0
+    assert mode.cli_main(types.SimpleNamespace(boot=str(tmp_path / "boot"), sysroot=str(tmp_path / "sysroot"), boot_sync=False, after_check=False, ask_first=False, action="status", json=False)) == 0
     out = capsys.readouterr().out
     assert f"{YAMA}=1" in out and f"Run: sudo rpm-ostree kargs --delete={later}{'; ujust tgos-restore-parameters' if gone else ''}, then restart." in out
 
