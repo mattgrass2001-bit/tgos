@@ -333,7 +333,12 @@ build_one() {  # build_one NAME TYPE CONFIG RESULT_RELPATH FINAL_NAME [extra bib
   mv -f "$dir/$rel" "$OUT/$final"
   if [[ "$name" == iso-interactive ]]; then        # without this Anaconda preselects every disk of the PC (see the script)
     rm -f "$OUT/$final.bib"; mv "$OUT/$final" "$OUT/$final.bib"
-    "$REPO/lab/iso-interactive-finish.sh" "$OUT/$final.bib" "$OUT/$final" 2>&1 | tee "$EVID/iso-interactive-finish.txt"
+    local font=()
+    if [[ -d "$REPO/packaging/look" ]]; then       # the installer shows the desktop's letters
+      font=("$dir/AdwaitaSans-Regular.ttf")
+      podman run --rm --pull=never --network=none "$IMAGE" cat /usr/share/fonts/adwaita-sans-fonts/AdwaitaSans-Regular.ttf >"${font[0]}" || die "$IMAGE has no Adwaita Sans for the installer's look"
+    fi
+    "$REPO/lab/iso-interactive-finish.sh" "$OUT/$final.bib" "$OUT/$final" "${font[@]}" 2>&1 | tee "$EVID/iso-interactive-finish.txt"
     rm -f "$OUT/$final.bib"
   fi
   [[ "$type" != anaconda-iso ]] || check_installer_firmware "$name" "$OUT/$final" "$logf"

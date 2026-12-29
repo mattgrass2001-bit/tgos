@@ -586,7 +586,7 @@ class Anaconda:
         outer = self
 
         class StandaloneSpoke:
-            window, builder, main_window = outer.window, outer.builder, mock.Mock(get_size=lambda: (1920, 1080))
+            window, builder, main_window = outer.window, outer.builder, mock.Mock(spec=["get_size"], get_size=lambda: (1920, 1080))
 
             def __init__(self, *args):
                 self.closed, self.drawn = False, 0

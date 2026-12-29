@@ -27,7 +27,7 @@ Disks left unselected here will not be touched.	Disks that you don't pick aren't
 Local Standard Disks	Disks in this PC
 Specialized & Network Disks	Network disks
 Storage Configuration	How the disk is divided
-GUI|Storage	Advanced Custom (_Blivet-GUI)	Advanced
+GUI|Storage	Advanced Custom (_Blivet-GUI)	Ad_vanced
 %s timezone	%s
 GUI|User	Add ad_ministrative privileges to this user account (wheel group membership)	Ad_ministrator\nCan change settings for the whole PC
 GUI|Date and Time	Configure _NTP ...	Time _servers...

@@ -15,6 +15,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 SCRIPT = REPO / "lab" / "iso-interactive-finish.sh"
 PRODUCT = REPO / "image" / "installer" / "product"                  # more files for the running installer, each at its place there
+LOOK = REPO / "packaging" / "look"                                  # and TGOS's look, which can be left out
 TOOLS = ("bash", "xorriso", "cpio", "implantisomd5", "checkisomd5", "mformat", "mmd", "mcopy", "sfdisk", "sha256sum")
 pytestmark = pytest.mark.skipif(any(shutil.which(t) is None for t in TOOLS), reason="needs " + ", ".join(TOOLS))
 
@@ -68,10 +69,10 @@ def medium(tmp: Path, ks: str = KS, base: str = BASE, menu: str = MENU) -> Path:
     return iso
 
 
-def finish(iso: Path, stand_ins: Path | None = None, script: Path = SCRIPT) -> tuple[subprocess.CompletedProcess, Path]:
+def finish(iso: Path, stand_ins: Path | None = None, script: Path = SCRIPT, *more: Path) -> tuple[subprocess.CompletedProcess, Path]:
     out = iso.with_name("out.iso")
     env = dict(os.environ) | ({"PATH": f"{stand_ins}:{os.environ['PATH']}"} if stand_ins else {})
-    return subprocess.run(["bash", "-c", 'umask 077; exec bash "$0" "$@"', str(script), str(iso), str(out)], capture_output=True, text=True, env=env), out
+    return subprocess.run(["bash", "-c", 'umask 077; exec bash "$0" "$@"', str(script), str(iso), str(out), *map(str, more)], capture_output=True, text=True, env=env), out
 
 
 def extract(iso: Path, name: str) -> bytes:
@@ -95,7 +96,8 @@ def nothing_left(out: Path) -> bool:
 
 def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     iso = medium(tmp_path)
-    r, out = finish(iso)
+    (tmp_path / "letters.ttf").write_bytes(b"letters")
+    r, out = finish(iso, None, SCRIPT, *([tmp_path / "letters.ttf"] if LOOK.exists() else []))
     assert r.returncode == 0, r.stderr
     for name in ("/EFI/BOOT/grub.cfg", "/boot/grub2/grub.cfg"):
         text = extract(out, name).decode()
@@ -109,6 +111,11 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
     tree = defaults(out)
     more = {str(p.relative_to(PRODUCT)): p.read_bytes() for p in PRODUCT.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
     assert {"etc/anaconda/conf.d/90-tgos.conf", "usr/share/anaconda/addons/org_tgos_kernel_key/kernel_key.py"} <= set(more)
+    if LOOK.exists():
+        run(sys.executable, "-I", "-B", LOOK / "draw/installer.py", tmp_path / "look", "dark", tmp_path / "letters.ttf")
+        look = {str(p.relative_to(tmp_path / "look")): p.read_bytes() for p in (tmp_path / "look").rglob("*") if p.is_file()}
+        assert {"usr/share/anaconda/addons/org_tgos_look/look.py", "usr/share/fonts/tgos/AdwaitaSans-Regular.ttf"} <= set(look) and not set(look) & set(more)
+        more |= look
     found = {str(p.relative_to(tree)): p.read_bytes() for p in tree.rglob("*") if p.is_file()}
     assert found == more | {DEFAULTS: found[DEFAULTS]}                                                               # every file at its place, and nothing else
     assert {oct(p.stat().st_mode & 0o7777) for p in tree.rglob("*") if p.is_dir()} == {"0o755"}                      # unpacking gives /usr and /usr/share these rights
@@ -121,7 +128,8 @@ def test_the_defaults_take_the_place_of_the_kickstart_file(tmp_path):
 
 
 def test_the_files_for_the_installer_get_the_rights_of_a_system_and_nothing_strange_comes_along(tmp_path):
-    """A checkout with other rights, or the leftovers of a test run, must not reach the medium; a link would point to something on the build PC."""
+    """A checkout with other rights, or the leftovers of a test run, must not reach the medium; a link would point to something on the build PC. This checkout has no packaging/look: the installer is
+    built without it."""
     repo = tmp_path / "repo"
     (repo / "lab").mkdir(parents=True)
     shutil.copy(SCRIPT, repo / "lab")
@@ -134,6 +142,7 @@ def test_the_files_for_the_installer_get_the_rights_of_a_system_and_nothing_stra
     r, out = finish(medium(tmp_path), script=repo / "lab" / SCRIPT.name)
     assert r.returncode == 0, r.stderr
     tree = defaults(out)
+    assert not list(tree.rglob("*tgos_look*")) and "without a look" in r.stdout
     assert not list(tree.rglob("__pycache__")) and (tree / "etc/anaconda/conf.d/90-tgos.conf").is_file()
     assert {oct(p.stat().st_mode & 0o7777) for p in tree.rglob("*")} == {"0o755", "0o644"}
     out.unlink()
