@@ -519,6 +519,10 @@ def base(installed, tmp_path):
             program.write("".join(f"\0\0{name}\0" for name in names.split()).encode())
     (root / check.KRUNNER).parent.mkdir(parents=True, exist_ok=True)
     (root / check.KRUNNER).write_text("[D-BUS Service]\n")
+    for opener in check.OPENERS:
+        (root / opener).parent.mkdir(parents=True, exist_ok=True)
+        (root / opener).write_text("#!/bin/sh\n")
+    (root / check.TASKBAR[0] / "contents/config/main.xml").write_text('<kcfg><entry name="launchers" type="StringList"><default>preferred://browser</default></entry></kcfg>')
     layer = root / check.PACKAGES / "org.kde.desktopcontainment/contents/ui/FolderViewLayer.qml"
     layer.parent.mkdir(parents=True, exist_ok=True)
     layer.write_text("import org.tgos.menus")
