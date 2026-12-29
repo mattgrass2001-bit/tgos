@@ -41,7 +41,7 @@ Window {
         if (over === "menu" && visiting) { over = ""; visiting = false; if (!windows.item.back(last)) { front() } }
         else if (over === "keep") { kept(false) }
         else if (over === "notice") { told() }
-        else if (over === "leaving") { if (leaving.long) { over = "" } else { leaving.refuse() } }
+        else if (over === "leaving") { if (leaving.long) { asked = false; over = "" } else { leaving.refuse() } }
         else if (over === "sure") { sure.chosen("stay") }
         else if (over === "choice" || over === "typing") { over = "" }
         else if (over) { over = over !== "menu" && (over === "power" || !wanted) ? "menu" : "" }
@@ -61,7 +61,10 @@ Window {
     function begin(): void { release(false); if (over === "typing") { typing.finish() } else if (!over || over === "menu") { center() } else { top.refuse() } }        // Start
     function center(): void {
         release(false);
-        if (over === "keep" || over === "leaving") { top.refuse(); return }
+        if (over === "keep" || over === "leaving" || over === "sure" && sure.request.held) {       // it stays until it has its answer
+            if (active) { top.refuse() } else { requestActivate(); windows.item?.front() }
+            return;
+        }
         if (active) { if (over === "menu") { back() } else { visiting = false; over = "menu" } return }
         const list = windows.item, seen = list?.active();
         visiting = !!seen && !list.system.includes(seen.name);
@@ -140,17 +143,21 @@ Window {
     // KWin asks every window to close before the PC turns off, ours too. As long as another program has not closed, ours stays: behind it there is a desktop, on which nothing can be answered with a controller.
     property string going                // off or restart
     property bool asked: false
+    property int answered: -1            // the question of KWin's that has its answer
     readonly property var others: windows.item?.others ?? []
     readonly property bool alone: asked && !others.length
     onClosing: close => { if (over === "leaving" && others.length) { close.accepted = false; asked = true } }
     onAloneChanged: if (alone) { Qt.quit() }
     readonly property var held: notices.item?.held ?? null
-    onHeldChanged: {
-        if (!held) { if (over === "sure" && sure.request.held) { over = "leaving" } return }
-        if (over !== "leaving") { return }
+    onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { over = "leaving" }
+    onOverChanged: if (held) { Qt.callLater(hold) }        // whatever took its place: as long as nobody has answered, the PC goes off all the same
+    function hold(): void {
+        if (!held || held.id === answered || !going || over === "sure" && sure.request.held) { return }
         const one = others.length === 1, off = going === "off", text = one ? qsTr("It may be asking you to save.") : qsTr("%1 and %2 may be asking you to save.").arg(others.slice(0, -1).join(", ")).arg(others.slice(-1)[0]);
         host.question({ held: true, title: one ? qsTr("%1 isn’t closing").arg(others[0]) : qsTr("Some programs aren’t closing"), text: text + " " + (off ? qsTr("In 2 minutes your PC turns off anyway.") : qsTr("In 2 minutes your PC restarts anyway.")),
-            stay: qsTr("Go back"), go: off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: off ? "power" : "rotate-ccw" }, () => { over = "leaving"; notices.item.go(true) }, () => { asked = false; notices.item.go(false); windows.item.show() });
+            stay: qsTr("Go back"), go: off ? qsTr("Turn off anyway") : qsTr("Restart anyway"), icon: off ? "power" : "rotate-ccw" }, () => { over = "leaving"; answered = held?.id ?? -1; notices.item.go(true) }, () => { asked = false; answered = held?.id ?? -1; notices.item.go(false); windows.item.show() });
+        requestActivate();               // the program's own question may lie over ours, and it needs a mouse
+        windows.item?.front();
     }
     function choose(what: string): void {
         const act = {
