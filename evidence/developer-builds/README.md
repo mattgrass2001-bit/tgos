@@ -84,6 +84,15 @@ is `NetworkManager-wait-online` with 4.3 s, which greenboot's check waits for. T
 The console mode was opened once: about 1.3 s until it stood there and the desktop had ended, and back again without an error of its own. **Three faults were seen in it there:** its text is not sharp on this screen (3840x2160 at 175%, with HDR); a window that was open on the desktop before leaves the home screen visible
 where the bar would be; and the switcher goes to the home screen first, in place of lying over the program. On the way back Plasma wrote that it could not register its notifications for sandboxed programs, which no start before had. So this build does not become 0.9.0, and a second candidate follows.
 
+`dev-g07d02b7` was loaded there from the running `dev-g9a53e15` on 2026-12-29, 19:37:20 to 19:39:08 UTC, and the PC started it at 20:03 UTC (E-1161), once. Read in the ten minutes after that, without a game: it is held to its digest, with the added packages, the changed file and all 30 kernel parameters; `dev-g9a53e15` and the pinned
+0.1.10 are in the boot menu. `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; TGOS's sign-in page came and opened the desktop at the first try; no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart by themselves. The start took 43.7 s against 41.5 s;
+`NetworkManager-wait-online` took 6.2 s of it, 1.9 s more than before. The first ten minutes had 186 warnings or worse, 80 of them errors, against 214 and 82.
+
+The console mode was opened twice in that time: once by its entry in the start menu, and **once by holding the center button of a real controller for five seconds**. It stood there after 1.4 s and 0.9 s, the desktop was back after 1.2 s and 0.9 s, and neither way wrote an error. The line about notifications for sandboxed programs
+did not come again. The service that waits for the button used 45 ms of processor time and 10.5 MB in ten minutes. The log does not say at which size the console mode draws, so whether its text is sharp there is for a person to say.
+
+One other service, which runs in a Flatpak sandbox, failed at its first try, and systemd started it again in the same second ([KI-757](../../docs/known-issues.md)).
+
 **Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen of the candidate, how smooth games run, and a way back from a build that runs.
 
 ## The build with the finished console mode, `dev-g07d02b7` (E-1160)
