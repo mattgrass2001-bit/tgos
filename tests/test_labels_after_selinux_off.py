@@ -29,12 +29,12 @@ def pc(tmp_path):
 
     def run(half, on=True, label=GOOD, restorecon="exit 0", find=""):
         for name, body in {"selinuxenabled": f"exit {0 if on else 1}", "stat": f"echo {label}", "plymouth": f'echo "plymouth $*" >> {calls}',
-                           "find": f'{find}\necho "$*" >> {calls}; printf "x\\0"', "restorecon": f'[[ "$*" == "-0 -f -" && $(tr "\\0" "+") == *x+ ]] || exit 9\n{restorecon}'}.items():
+                           "find": f'{find}\necho "$*" >> {calls}; printf "x\\0"', "restorecon": f'names=$(tr "\\0" "+")\necho "$names" >>{calls}.names\n[[ "$*" == "-0 -f -" && $names == *x+ ]] || exit 9\n{restorecon}'}.items():
             (tools / name).write_text(f"#!/bin/bash\n{body}\n")
             (tools / name).chmod(0o755)
         calls.write_text("")
         r = subprocess.run(["bash", program, half], capture_output=True, text=True, env={**os.environ, "PATH": f"{tools}:{os.environ['PATH']}"})
-        assert not r.stderr or "Terminated" in r.stderr, r.stderr
+        assert not r.stderr or "Terminated" in r.stderr or "/nowhere" in str(note.with_name("home-without-labels").readlink()), r.stderr
         return [c for c in calls.read_text().splitlines() if not c.startswith("plymouth")], r
 
     run.note, run.rest, run.home, run.calls = note, note.with_name("home-without-labels"), home, calls
@@ -69,6 +69,23 @@ def test_the_first_start_with_selinux_sets_the_labels_accounts_first(pc):
 def test_it_was_off_in_a_version_that_did_not_note_it(pc):
     done, _ = pc("start", label=NONE)
     assert done == pc.halves[0] and pc.rest.exists()
+
+
+def test_a_name_with_brackets_names_only_itself(pc):
+    """restorecon takes a name for a pattern: `a[1].txt` stayed without a label, and `a1.txt` beside it lost the one that a person had set."""
+    pc("start", on=False)
+    pc("start", find=r"printf '%s\0' 'a[1].txt' '{x,y}' 'who?*' 'back\slash' 'one two'")
+    assert (pc.calls.parent / "calls.names").read_text().splitlines()[0] == r"a\[1\].txt+\{x,y\}+who\?\*+back\\slash+one two+x+"
+
+
+def test_without_room_for_the_second_note_the_first_one_stays(pc):
+    """On a full disk both notes were gone, and people's files stayed without labels for good."""
+    pc("start", on=False)
+    pc.rest.symlink_to("/nowhere/at/all")                   # it can't be written
+    _, r = pc("start")
+    assert r.returncode == 0 and pc.note.exists() and "could not be written" in r.stdout
+    pc.rest.unlink()
+    assert pc("start")[0] == pc.halves[0] and not pc.note.exists() and pc.rest.exists()
 
 
 @pytest.mark.parametrize("ended", [{"restorecon": "kill -15 $$"}, {"find": "kill -15 $$"}], ids=["restorecon", "find"])

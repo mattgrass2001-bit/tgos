@@ -15,12 +15,17 @@ file() {                                                    # file LABEL PATH...
 }
 two=/var/home/two
 file unlabeled_t /etc/{passwd,shadow,group,gshadow} $two/ $two/.ssh/ $two/.ssh/authorized_keys $two/.local/ $two/.local/share/ $two/game/save /var/srv/new /var/lib/flatpak/app
+file unlabeled_t "$two/a[1].txt" "$two/{x,y}"             # names that restorecon takes for patterns, and the files that these would name:
+file samba_share_t $two/a1.txt $two/x
 file samba_share_t /var/home/one/Shared/; file public_content_rw_t /var/srv/shared/
 show() {
   local p
-  for p in /etc/{passwd,shadow} /var/home/one/Shared $two{,/.ssh/authorized_keys,/.local/share,/game/save} /var/srv/{new,shared} /var/lib/flatpak/app; do
+  for p in /etc/{passwd,shadow} /var/home/one/Shared $two{,/.ssh/authorized_keys,/.local/share,/game/save} "$two/a[1].txt" $two/a1.txt "$two/{x,y}" $two/x /var/srv/{new,shared} /var/lib/flatpak/app; do
     printf '  %-36s %s\n' "$p" "$(getfattr --only-values -n security.selinux "$at/pc$p" 2>/dev/null | cut -d: -f3)"
   done
 }
 labels() { echo "\$ tgos-labels $1"; chroot "$at/pc" env LD_PRELOAD=/usr/lib64/on.so /usr/libexec/tgos-labels "$1"; show; echo "  notes: $(ls "$at/pc/var/lib/tgos")"; }
 echo "before"; show; labels start; labels rest
+# The second note can't be written (a full disk): the first one stays, and the next start does both halves
+file unlabeled_t $two/game/save; touch "$at/pc/var/lib/tgos/selinux-was-off"; mount -t tmpfs -o size=4k,nr_inodes=2 none "$at/pc/var/lib/tgos"; touch "$at/pc/var/lib/tgos/selinux-was-off"
+echo "without room for the second note"; labels start; umount "$at/pc/var/lib/tgos"; echo "with room again"; labels start; labels rest

@@ -307,6 +307,16 @@ def test_going_back_to_a_version_that_did_not_start_is_not_offered(desk, capsys,
     assert desk.main(["x", "back-now", BAD, "a" * 64 + ".0"]) == 1 and listed(desk) == []
 
 
+def test_when_the_boot_menu_could_not_be_changed_the_page_says_what_the_next_start_does(desk, capsys):
+    """A full /boot: the version that gave up is still the first line, and the page read as if all was settled."""
+    on(desk, PC([dep(OLD, GOOD), dep(NEW, BAD, booted=True)]))
+    desk.keep_left("told:running:" + GOOD)
+    view, _ = question(desk, capsys)
+    assert view.back == "none" and view.back_text == ("The older version, 0.1.9, didn't start properly here several times in a row, but the PC still tries it first at every restart. To start 0.1.10 "
+                                                      f"right away, run `sudo {desk.SELF} put-first` in Terminal.")
+    assert desk.main(["x", "back"]) == 1 and "it still starts next" in capsys.readouterr().out
+
+
 def test_a_choice_in_the_boot_menu_does_not_say_that_a_version_never_starts(desk, capsys):
     """`settle` writes the plain name also when somebody only took the other line of the menu."""
     on(desk, PC([dep(NEW, BAD, booted=True), dep(OLD, GOOD)]))

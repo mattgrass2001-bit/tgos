@@ -1109,6 +1109,93 @@ def test_only_a_new_environment_takes_the_name_from_the_copy(env, kept, want):
     assert pc.fu.left_from_copy(dict(env)).get("tgos_left") == pc.env.get("tgos_left") == want
 
 
+@pytest.mark.parametrize("kind", BROKEN)
+def test_the_copy_also_holds_when_the_environment_is_made_anew_in_a_session(kind):
+    """`grub2-editenv create`, the usual advice for "invalid environment block": `arm-next` wrote the empty name over the copy at the shutdown."""
+    pc = after_update(kind)
+    while pc.start() != "healthy":
+        pass
+    pc.env = {}
+    pc.shut_down()
+    assert pc.kept == pc.env["tgos_left"] == digest("N")
+    for _ in range(9):
+        cut_off(pc, 0)
+    assert pc.start() == "healthy" and pc.booted == "A"
+
+
+# --- a store without an answer (KI-609, D-565) ---------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("saves_success", [True, False])
+@pytest.mark.parametrize("kind", ("dies", "fails"))
+def test_without_an_answer_the_end_of_the_count_stays_so_that_the_update_does_not_come_back(kind, saves_success):
+    """The power loss that broke the update also damaged the store. The start-up check passes without an answer, and greenboot removes the count: the broken update got every second start or all of them."""
+    pc = PC({"A": "ok", "O": "ok", "N": kind}, ["A", "O"], saves_success=saves_success)
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    pc.store_silent = True
+    for _ in range(12):
+        if pc.start() == "healthy":
+            break
+    for _ in range(6):
+        assert pc.booted == "A" and pc.env[COUNT] == "-1"
+        pc.shut_down()
+        assert pc.start() == "healthy"
+    pc.store_silent = False                                 # `ujust tgos-updates repair`
+    pc.shut_down()
+    assert pc.start() == "healthy" and pc.booted == "A" and pc.menu == ["A", "N"]
+    assert [e["digest"] for e in pc.listed] == [digest("N")]
+
+
+def test_without_an_answer_a_choice_in_the_boot_menu_leaves_the_first_line_its_count():
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    pc.store_silent = True
+    assert pc.start() == "dies" and pc.start(choice=1) == "healthy" and pc.booted == "A"
+    assert int(pc.env[COUNT]) > 0
+    pc.shut_down()
+    for _ in range(4):
+        if pc.start() == "healthy":
+            break
+    assert pc.booted == "A"
+
+
+@pytest.mark.parametrize("counting", ["after an update", "an ordinary start"])
+def test_without_an_answer_the_first_line_that_starts_ends_its_count(counting):
+    """KI-715 the other way around: the good version must not be left because it is counted on."""
+    pc = PC({"A": "ok", "O": "ok", "N": "ok"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N" if counting == "after an update" else None)
+    first = pc.menu[0]
+    pc.store_silent = True
+    for _ in range(9):
+        assert pc.start() == "healthy" and pc.booted == first and COUNT not in pc.env
+        pc.shut_down()
+
+
+def test_without_an_answer_and_without_ostrees_files_only_an_ended_count_is_kept():
+    pc = PC({"A": "ok", "N": "dies"}, ["A"])
+    assert pc.start() == "healthy"
+    pc.shut_down("N")
+    pc.store_silent = pc.entries_misses = True
+    while pc.start() != "healthy":
+        pass
+    assert pc.booted == "A" and pc.env[COUNT] == "-1"
+
+
+def test_an_update_that_nobody_could_name_does_not_come_back_either():
+    pc = PC({"A": "ok", "O": "ok", "N": "dies"}, ["A", "O"])
+    assert pc.start() == "healthy"
+    pc.names_updates, pc.bootc_silent = False, True         # neither greenboot nor bootc named it at the shutdown (KI-186)
+    pc.shut_down("N")
+    pc.store_silent = True
+    while pc.start() != "healthy":
+        pass
+    for _ in range(3):
+        assert pc.booted == "A" and pc.env[COUNT] == "-1"
+        pc.shut_down()
+        assert pc.start() == "healthy"
+
+
 def test_the_copy_is_a_whole_file_or_none(tmp_path):
     fu, said = program(), []
     fu.STATE, fu.log = tmp_path / "tgos/failed-updates.json", lambda *a: said.append(a)

@@ -24,7 +24,8 @@ note() { [[ -e $1 ]] || { mkdir -p "${1%/*}" && : > "$1"; } || echo "<3>$1 could
 labels() {                                                  # labels NAME FOLDER... TESTS: the files there without a label get theirs, on the same file system
   local at=$SECONDS name=$1 ended
   shift
-  find "$@" -context '*:unlabeled_t:*' -print0 2>/dev/null | restorecon -0 -f -
+  # restorecon takes each name for a pattern: "a[1].txt" would name "a1.txt", whose own label would go
+  find "$@" -context '*:unlabeled_t:*' -print0 2>/dev/null | sed -z 's/[][\\*?{}]/\\&/g' | restorecon -0 -f -
   for ended in "${PIPESTATUS[@]}"; do (( ended <= 128 || ended == 255 )) || exit 1; done            # ended from outside: the note stays
   echo "<5>labels for $name are set, after $((SECONDS - at)) s"
 }
@@ -46,7 +47,7 @@ start)
   for d in "${LATER[@]}"; do skip+=(-path "$d" -prune -o); done
   labels /var /var -xdev "${skip[@]}"
   note "$REST"
-  rm -f "$NOTE"
+  [[ ! -e $REST ]] || rm -f "$NOTE"                         # without room for the second note this half runs once more at the next start
   ;;
 rest)
   labels "people's files" "${LATER[@]}" -xdev

@@ -570,6 +570,44 @@ def test_a_store_that_stays_damaged_is_told(change, bad, tmp_path, monkeypatch):
     assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
 
 
+class NeverLeft(DamagedStore):
+    """The same PC with an update that never starts. COUNTS False: once nothing answers, that update comes again at every second start. AFTER False: nothing counts its starts right after the repair."""
+
+    def __init__(self, v, monkeypatch, counts=True, after=True):
+        super().__init__(v)
+        self.counts, self.after, self.good, self.lost = counts, after, "older", False
+        monkeypatch.setattr(v, "until_login", self.until_login)
+
+    def until_login(self, *a, **kw):
+        if not self.after and not self.broken and not self.lost:
+            raise ec.Failed("more than 9 starts stopped")
+        again, self.broken = self.broken and self.counts, self.lost
+        self.v.now = self.v.next = self.v.last = self.good
+        return ["login"] if again else ["stopped"] * 4 + ["login"]
+
+    def ssh(self, command):
+        if command == ec.LOSES_AT_THE_SHUTDOWN:
+            self.lost = True
+            return 0, "active"
+        if self.v.now not in ("hang", "older"):
+            self.good = self.v.now
+        said = super().ssh(command)
+        if "printf 'y" in command and "tgos-updates repair" in command:
+            self.lost, self.v.next = False, self.v.now                      # the switch before it stopped at the same record
+        return said
+
+
+@pytest.mark.parametrize("name, change, bad", [
+    ("an-update-that-never-starts-and-a-damaged-store", {}, ()), ("an-update-that-never-starts-and-a-damaged-store", {"counts": False}, ("start 1 after that is the version before again, at once",)),
+    ("a-damaged-update-store", {}, ()), ("a-damaged-update-store", {"after": False}, ("more than 9 starts stopped",))])
+def test_an_update_that_comes_again_and_again_is_told(name, change, bad, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = NeverLeft(v, monkeypatch, **change)
+    found = failures(v, name)
+    assert all(any(b in x for x in found) for b in bad) and bool(found) == bool(bad), found
+
+
 def test_starts_are_cut_at_grub_and_not_at_an_older_text_on_the_console(tmp_path, monkeypatch):
     """The first run cut the shutdown before the first start, because "Booting" of the start before stood in the log, and so one start of four was missing."""
     without_a_vm(tmp_path, monkeypatch)
@@ -4413,7 +4451,7 @@ def healthy(name, tmp_path, monkeypatch):
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
                "selinux-off-a-new-password-and-on-again": lambda: SelinuxOff(v, monkeypatch), "a-grub-that-the-list-does-not-know": lambda: StuckMenu(v, monkeypatch),
-               "a-damaged-update-store": lambda: DamagedStore(v), "a-damaged-update-store-and-a-watchdog": lambda: RestartsWithoutAnAnswer(v, monkeypatch), "a-setting-that-keeps-the-desktop-away": lambda: StuckDesktop(v, monkeypatch),
+               "a-damaged-update-store": lambda: NeverLeft(v, monkeypatch), "an-update-that-never-starts-and-a-damaged-store": lambda: NeverLeft(v, monkeypatch), "a-damaged-update-store-and-a-watchdog": lambda: RestartsWithoutAnAnswer(v, monkeypatch), "a-setting-that-keeps-the-desktop-away": lambda: StuckDesktop(v, monkeypatch),
                "four-bad-starts-after-a-lost-boot-memory": lambda: LostMemory(v, monkeypatch), "an-account-made-after-the-update-comes-along": lambda: LostAccount(v, monkeypatch), "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch), "a-disk-that-stopped-saving-is-told-after-the-restart": lambda: DiskStops(v, monkeypatch),

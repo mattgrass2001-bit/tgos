@@ -107,6 +107,22 @@ def digest_of(row):
     return row["container-image-reference-digest"]
 
 
+class Note:
+    """A small file in /run, in memory."""
+
+    def __init__(self):
+        self.text = None
+
+    def exists(self):
+        return self.text is not None
+
+    def read_text(self):
+        return self.text
+
+    def write_text(self, text):
+        self.text = text
+
+
 class PC:
     """kinds: what a version does at a start:
          ok      starts, and greenboot's check passes
@@ -125,6 +141,8 @@ class PC:
         self.listed, self.rolled_back = [dict(e) for e in listed], rolled_back
         self.names_updates = True                           # greenboot can ask rpm-ostree at a shutdown (not with layered packages: KI-186)
         self.bootc_silent = False                           # bootc does not answer while the PC shuts down
+        self.store_silent = False                           # the store is damaged: neither bootc nor rpm-ostree gives an answer or changes anything (KI-609)
+        self.held = Note()                                  # `held_count`, in /run
         self.bootc_misses = 0                               # nor on this many questions of the next start
         self.record_silent = False                          # `record` gets no answer from rpm-ostree, so this start has no note that its check passed
         self.entries_misses = False                         # ostree's files in the boot menu cannot be read
@@ -150,6 +168,7 @@ class PC:
         fu.unchecked_file = lambda: Mark()
         fu.GRUBENV, fu.kept_left, fu.keep_left = Environment(self), lambda: self.kept, self.keep_copy
         fu.take_along, fu.note_ends, fu.only_general = lambda *a: None, lambda env: None, lambda now: False      # tests/test_after_going_back.py
+        fu.held_count, fu.BEFORE = lambda: self.held, types.SimpleNamespace(mkdir=lambda *a, **kw: None)
         if notes is None:                                       # this machine's own /var/lib/tgos is not read
             fu.ran_before, fu.tries = lambda: "", lambda: {}
             fu.updated_from = lambda deps, now: None            # the notice after an update (E-311) writes nothing that a start reads
@@ -160,6 +179,7 @@ class PC:
     def off(self):
         self.booted = self.staged = None
         self.stops = False                                  # a shutdown is under way
+        self.held = Note()
         self.last_said = "", ""                             # the journals of the start before and of those before it, as far as greenboot writes them
         self.checked, self.journal, self.logged, self.told = False, [], [], []
 
@@ -227,6 +247,8 @@ class PC:
                 self.set(**dict(kv.split("=", 1) for kv in cmd[3:]))
             return ""
         if cmd[:2] == ["bootc", "status"]:
+            if self.store_silent:
+                raise subprocess.CalledProcessError(1, cmd, stderr="error: Listing deployment manifests: No such metadata object")
             if self.bootc_silent and self.stops or self.bootc_misses:
                 self.bootc_misses = max(0, self.bootc_misses - 1)
                 raise subprocess.TimeoutExpired(cmd, timeout)
@@ -241,6 +263,8 @@ class PC:
             self.rollback()
             return ""
         if cmd[:2] == ["rpm-ostree", "status"]:
+            if self.store_silent:
+                raise subprocess.CalledProcessError(1, cmd, stderr="error: Loading sysroot: exit status: 1")
             row = lambda v, staged: {"booted": v == self.booted and not staged, "staged": staged, "checksum": checksum(v),
                                      "container-image-reference": "ostree-image-signed:docker://registry/tgos:stable",
                                      "container-image-reference-digest": digest(v), "version": f"45.1-tgos.0.1.{NUMBER.get(v[0], 0)}",
@@ -278,7 +302,7 @@ class PC:
 
     # --- a start --------------------------------------------------------------------------------------------------------------------
     def rollback(self):
-        if len(self.menu) < 2 or self.rollback_fails:
+        if len(self.menu) < 2 or self.rollback_fails or self.store_silent:
             raise subprocess.CalledProcessError(1, ["bootc", "rollback"])
         self.write()
         self.menu.insert(0, self.menu.pop(self.menu.index(self.booted) or 1))
@@ -342,7 +366,7 @@ class PC:
             self.tgos_if_there("rest")
             return "unchecked"
         if self.kinds[self.booted] == "ok":
-            self.checked = not self.record_silent
+            self.checked = not (self.record_silent or self.store_silent)
             if self.checked:
                 self.tgos("record")                                                       # green.d
             self.set(**{SUCCESS: "1"})

@@ -10,18 +10,23 @@ rescue stick (MX-02, 04, 06, 07, 18, 23, 26, 27, 30) and one is about the update
 | [accounts.sh](accounts.sh), [output](accounts-with-the-bases-programs.txt) | accounts that come along to the version before (KI-601), with the base's own `useradd`, `usermod`, `chage`, `chpasswd` and `groupadd` |
 | [labels.sh](labels.sh), [output](labels-with-the-bases-programs.txt) | labels after SELinux was off (KI-605), with the base's own policy, `find` and `restorecon` |
 | [damaged-disk.sh](damaged-disk.sh), [output](a-damaged-disk-in-the-container.txt) | `tgos-files`, the program on the installer stick, with a real btrfs disk whose root list is damaged (KI-606) |
-| [update-store.sh](update-store.sh), [small-registry.py](small-registry.py), [output](update-store-with-the-bases-programs.txt) | `ujust tgos-updates repair` (KI-609), with the base's own ostree, bootc and skopeo, a small registry, and a store with eight kinds of damage |
+| [update-store.sh](update-store.sh), [small-registry.py](small-registry.py), [output](update-store-with-the-bases-programs.txt) | `ujust tgos-updates repair` (KI-609), with the base's own ostree, bootc and skopeo, a small registry, a store with nine kinds of damage, and one that isn't damaged |
 
 **What the four show (UNIT: the base's programs in a container, no whole PC).**
 
 - **Accounts.** Going back as up to 0.1.10, the second of two new accounts got the number of the lost one and read its private file. With `take_along` all six accounts are back with their numbers, groups, numbers for
   containers and the same lines in `/etc/shadow`, the locked one and the one that ran out too. A run that ends half-way is finished at the next start; a number that belongs to somebody else is told; the three commands
   of the help page give an account made again by hand its files.
-- **Labels.** Only files without a label got one. Labels that a person set on purpose (`samba_share_t`, `public_content_rw_t`) stayed. The first half has all that a login reads; people's folders come in the background.
+- **Labels.** Only files without a label got one. Labels that a person set on purpose (`samba_share_t`, `public_content_rw_t`) stayed, also beside a file with brackets in its name, which `restorecon` takes for a pattern (found in the second review). Without room for the note on the second half the first note stays, and the next start does both. The first half has all that a login reads; people's folders come in the background.
 - **The stick.** The ordinary mount refuses the disk, `tgos-files` reads it, copies the folders and leaves the disk byte for byte as it was.
 - **The update system's store.** With a record gone or damaged, bootc gives no answer, and `bootc switch`, which was thought to be the way out, stops at the same record. With a list of a folder gone, bootc answers, and the next
   update stops. After the repair all of them answer, load the next version and pass `ostree fsck`. Another version stays when it is whole. Writing this test showed that an earlier form of the program cost bootc its
-  notes on a whole other version, so that it gave no answer again: repaired. A second review found two more faults, which the last two kinds of damage show. (1) ostree takes a folder's list without content for an empty folder and reports nothing. The
+  notes on a whole other version, so that it gave no answer again: repaired. A second review found more faults, which the last cases show. (1) ostree takes a folder's list without content for an empty folder and reports nothing. The
   program said "Done" with such a list, the next version came with 0 of the 2 files of that folder, and ostree tidied files away that the running version uses. It now removes every list and record whose content doesn't fit its name (SHA-256) before it
-  loads the version again. (2) When one of three versions was damaged, it removed the whole one too. A plain update with such an empty list still loses that folder: only the repair looks for it. No fault of a disk that leaves one behind was seen.
+  loads the version again. (2) When one of three versions was damaged, it removed the whole one too. (3) It removed the other version before it loaded the running one again. `ostree admin undeploy` tidies the store, and with the running version's
+  record and a layer's gone it deleted 3 of that version's 11 files, which came back only with the load. Now a version goes only after the load, and all 11 files are there at every moment, also when the load breaks off.
+  (4) When only rpm-ostree stopped, for a reason outside the store, every other version went. Now none does, and the program names the way back. (5) On a PC without damage a load that broke off left bootc without an
+  answer, because the program had deleted the notes on every layer. Now only the notes of damaged layers go. (6) After the repair nothing counted the starts of the next update until the next restart; one that never starts would
+  have stayed for good. The repair now notes this start as a good one when its check has passed.
+  A plain update with an empty list still loses that folder: only the repair looks for it. No fault of a disk that leaves one behind was seen.
 

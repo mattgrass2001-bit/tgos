@@ -1,4 +1,5 @@
-"""A registry for update-store.sh, for reading only: the folder of its first argument holds one OCI folder for each version, and `tgos:VERSION` or `tgos@DIGEST` is served from it."""
+"""A registry for update-store.sh, for reading only: the folder of its first argument holds one OCI folder for each version, and `tgos:VERSION` or `tgos@DIGEST` is served from it.
+Without the layers that the file `missing` in that folder names: a load that breaks off."""
 import http.server
 import json
 import re
@@ -12,7 +13,8 @@ class Registry(http.server.BaseHTTPRequestHandler):
     def do_GET(self, body=True):
         what, kind = self.path.rsplit("/", 1)[1], "application/octet-stream"
         if what.startswith("sha256:"):
-            path = next(iter(IMAGES.glob(f"*/blobs/sha256/{what[7:]}")), None)
+            missing = IMAGES / "missing"
+            path = None if missing.exists() and what in missing.read_text() else next(iter(IMAGES.glob(f"*/blobs/sha256/{what[7:]}")), None)
         else:
             what = "0.9.1" if what == "stable" else what
             index = IMAGES / what / "index.json"

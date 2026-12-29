@@ -1542,6 +1542,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     (gave_up("error: Pulling: None of the signatures were accepted, reasons: Signature for identity x is not accepted; y\n"), "exit-code", "couldn't be verified", "Restart the PC."),
     (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
     (gave_up("error: Reading deployment 0: No such metadata object 3f0a.commit"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
+    (gave_up("error: Upgrading: Missing base image ref ostree/container/blob/sha256_3A_1f"), "exit-code", "update system is damaged", "ujust tgos-updates repair"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])
 def test_the_notice_and_the_page_say_the_same_reason_and_step(desk, days, capsys, said, result, why, step):
@@ -1788,7 +1789,7 @@ def no_rpm_ostree(desk, days, tmp_path, monkeypatch):
     (tmp_path / "sysroot/ostree/boot.1").symlink_to("boot.1.0")
     (tmp_path / "sysroot/ostree/boot.1/default/55bb/0").symlink_to("../../../deploy/default/deploy/77aa.0")
     (tmp_path / "cmdline").write_text("BOOT_IMAGE=(hd0,gpt2)/x root=UUID=1 rw ostree=/ostree/boot.1/default/55bb/0 quiet\n")
-    (tmp_path / "os-release").write_text(f"NAME=TGOS\nOSTREE_VERSION='{v('0.1.9')}'\n")
+    (tmp_path / "os-release").write_text(f'NAME="TGOS"\nOSTREE_VERSION="{v("0.1.9")}"\n')             # with the quotes that image/build/branding.py writes
     monkeypatch.setattr(desk, "CMDLINE", tmp_path / "cmdline")
     monkeypatch.setattr(desk, "SYSROOT", str(tmp_path / "sysroot"))
     monkeypatch.setattr(desk, "OS_RELEASE", tmp_path / "os-release")

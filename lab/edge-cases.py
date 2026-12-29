@@ -10807,7 +10807,7 @@ def repaired(v: Edge) -> bool:
     return v.r.check("Done: the update system answers again." in said and store_answers(v), "`ujust tgos-updates repair` brings the update system back, without a restart")
 
 
-@case("KI-609", 60)
+@case("KI-609", 75)
 def a_damaged_update_store(v: Edge):
     """ostree's record of a version on this PC is gone: rpm-ostree gives no answer in any start, and no update comes. After two weeks the login has to say so, and `ujust tgos-updates repair` has to bring the updates
     back. First it is the record of the older version, then that of the running one."""
@@ -10830,7 +10830,13 @@ def a_damaged_update_store(v: Edge):
         v.r.check(note.startswith("no_updates | 2 | ") and "update system is damaged" in note and "ujust tgos-updates repair" in note, f"the next login says so, and what to do: {note}")
         if not repaired(v):
             break
-        v.restart()
+        if place:
+            v.restart()
+        else:                                                # in the start of the repair itself, whose own check had no answer
+            v.update("hang")
+            v.ssh("sudo systemctl reboot --no-block", 30)
+            starts = v.until_login()
+            v.r.check(starts == ["stopped"] * 4 + ["login"], f"an update right after the repair that never starts is tried four times, then the PC goes back by itself ({starts})")
         v.r.check(store_answers(v), "and after a restart it still does")
         v.runs("good", f"after the repair of a store without the {whose} record")
         v.r.say(v.out("sudo ostree admin status; sudo ostree refs --repo=/ostree/repo | grep container/image; sudo ostree fsck --repo=/ostree/repo --quiet 2>&1 | tail -n 3; df -h /sysroot | tail -n 1", 900))
@@ -10838,6 +10844,37 @@ def a_damaged_update_store(v: Edge):
     v.restart()
     v.runs("kernel", "and the next daily update arrives")
     v.verdict()
+
+
+# A unit that stops at the shutdown, once ostree has written the loaded update into the boot menu, and takes the update's record away.
+LOSES_AT_THE_SHUTDOWN = """commit=$(rpm-ostree status --json | jq -r '.deployments[0].checksum')
+printf '%s\\n' "mount -o remount,rw /sysroot && rm /sysroot/ostree/repo/objects/${commit:0:2}/${commit:2}.commit; sync" | sudo tee /etc/tgos-lab-loses.sh
+printf '%s\\n' '[Unit]' DefaultDependencies=no 'Before=ostree-finalize-staged.service final.target' After=local-fs.target Conflicts=final.target 'RequiresMountsFor=/sysroot /etc' '[Service]' Type=oneshot RemainAfterExit=yes \
+  PrivateMounts=yes ExecStart=/usr/bin/true 'ExecStop=/bin/bash /etc/tgos-lab-loses.sh' | sudo tee /etc/systemd/system/tgos-lab-loses.service
+sudo systemctl daemon-reload; sudo systemctl start tgos-lab-loses.service; systemctl is-active tgos-lab-loses.service"""
+
+
+@case("KI-609 KI-715", 45)
+def an_update_that_never_starts_and_a_damaged_store(v: Edge):
+    """An update never starts, and its record is gone from ostree's store: one power loss can do both. After four starts the PC goes back to the version before by itself, and rpm-ostree gives no answer there. It has to
+    stay in that version: greenboot ends GRUB's count in every good start, and TGOS, which got no answer about the versions, once left it at that. Then the update came again at every second start."""
+    v.update("hang")
+    v.r.check(v.out(LOSES_AT_THE_SHUTDOWN).endswith("active"), "the update's record goes at the shutdown")
+    v.ssh("sudo systemctl reboot --no-block", 30)
+    starts = v.until_login()
+    v.r.check(starts == ["stopped"] * 4 + ["login"], f"the update stops at each of its four starts, then the version before starts by itself ({starts})")
+    v.r.check(not store_answers(v), "rpm-ostree gives no answer in it")
+    for n in (1, 2, 3):
+        v.r.say(v.out("sudo grub2-editenv - list; journalctl -b -o cat --no-pager -u 'tgos-count*' | tail -n 20; sudo ostree admin status"))
+        v.ssh("sudo systemctl reboot --no-block", 30)
+        starts = v.until_login()
+        v.r.check(starts == ["login"], f"start {n} after that is the version before again, at once ({starts})")
+    if repaired(v):
+        v.runs("older", "after the repair")
+        v.update("good")
+        v.restart()
+        v.runs("good", "and the next update arrives")
+        v.verdict()
 
 
 @case("KI-715", 30)

@@ -16,7 +16,7 @@ printf '[[registry]]\nlocation = "127.0.0.1:5055"\ninsecure = true\n' >"$pc/etc/
 small() {
   local r=$pc/tmp/root-$1; mkdir -p "$r"/{usr/{bin,sbin,libexec,etc/containers,share/{tgos,all},lib64,lib/{modules/6.0.0,ostree}},sysroot,var,boot,proc,dev,sys,run,tmp,home,root}
   ln -s usr/bin "$r/bin"; ln -s usr/lib "$r/lib"; ln -s usr/lib64 "$r/lib64"; ln -s usr/sbin "$r/sbin"; ln -s sysroot/ostree "$r/ostree"
-  echo kernel >"$r/usr/lib/modules/6.0.0/vmlinuz"; echo initrd >"$r/usr/lib/modules/6.0.0/initramfs.img"; printf 'NAME=TGOS\nID=fedora\nVERSION_ID=45\n' >"$r/usr/lib/os-release"
+  echo kernel >"$r/usr/lib/modules/6.0.0/vmlinuz"; echo initrd >"$r/usr/lib/modules/6.0.0/initramfs.img"; printf 'NAME=TGOS\nID=fedora\nVERSION_ID=45\nOSTREE_VERSION=45.1-tgos.%s\n' $1 >"$r/usr/lib/os-release"
   printf '[composefs]\nenabled = no\n' >"$r/usr/lib/ostree/prepare-root.conf"; echo 'root:x:0:0::/root:/bin/bash' >"$r/usr/etc/passwd"; cp "$pc"/etc/containers/* "$r/usr/etc/containers/"
   echo "{\"tgos_version\": \"$1\"}" >"$r/usr/share/tgos/image-info.json"; head -c 20000 /dev/urandom >"$r/usr/share/tgos/a-file"; echo a >"$r/usr/share/all/a"; echo b >"$r/usr/share/all/b"
   chroot "$pc" bash -c "cd /tmp; [[ -d repo ]] || ostree init --mode=bare-user --repo=repo; ostree commit --repo=repo -b v$1 --owner-uid=0 --owner-gid=0 --add-metadata-string=version=$1 --bootable root-$1
@@ -37,8 +37,8 @@ disk() {                                                    # a new disk, on whi
   mount --bind "$base/usr/lib64" "$at/runs/usr/lib64"; mount --bind "$base/usr/libexec" "$at/runs/usr/libexec"; mount --rbind /dev "$at/runs/dev"; mount -t sysfs none "$at/runs/sys"; mount -t cgroup2 none "$at/runs/sys/fs/cgroup"
   mount --bind "$at/run" "$at/runs/run"; touch "$at/runs/run/ostree-booted"; mount --bind "$pc/sys2/ostree/deploy/default/var" "$at/runs/var"; mount --bind "$pc/sys2/boot" "$at/runs/boot"
   mkdir -p "$at"/runs/var/{tmp,lib/tgos,lib/containers}; echo "rw ostree=$link quiet" >"$at/run/cmdline"
-  digest=$(chroot "$pc" skopeo inspect --no-tags --format '{{.Digest}}' docker://$address:0.9.0); echo "{\"digest\": \"$digest\"}" >"$at/runs/var/lib/tgos/last-start.json"
-  mkdir -p "$at/run/tools"; printf '#!/bin/bash\n[[ $1 != is-active ]] || { echo inactive; exit 3; }\n' >"$at/run/tools/systemctl"; printf '#!/bin/bash\nexec bootc status >/dev/null\n' >"$at/run/tools/rpm-ostree"
+  digest=$(chroot "$pc" skopeo inspect --no-tags --format '{{.Digest}}' docker://$address:0.9.0); echo "{\"digest\": \"$digest\", \"version\": \"45.1-tgos.0.9.0\"}" >"$at/runs/var/lib/tgos/last-start.json"
+  mkdir -p "$at/run/tools"; printf '#!/bin/bash\n[[ $1 != is-active ]] || { [[ $2 == -q ]] || echo inactive; exit 3; }\n' >"$at/run/tools/systemctl"; printf '#!/bin/bash\nexec bootc status >/dev/null\n' >"$at/run/tools/rpm-ostree"
   cp image/files/usr/libexec/tgos/tgos-repair-updates "$at/run/tools/repair"; chmod +x "$at"/run/tools/*
   mount -o remount,bind,ro "$at/runs/sysroot"
 }
@@ -50,11 +50,16 @@ asks() {                                                    # whether bootc answ
 
 for damage in "the other version's record is gone" "the running version's record is gone" "the running version's record is damaged" "a list of a folder of the running version is gone" \
     "a file of the running version is gone" "a list of a folder of the other version is gone" "a list of a folder of the other version is gone, and a third version is kept" \
-    "a list of a folder that all versions share is empty"; do
+    "a list of a folder that all versions share is empty" "the records of both versions and of a layer are gone, and the load breaks off" "nothing is damaged, but rpm-ostree stops"; do
   if [[ $damage == *kept ]]; then disk 0.7.0; else disk; fi; echo; echo "== $damage =="
   of=$runs; [[ $damage != *other* ]] || of=$other
   at_() { record "$(chroot "$pc" ostree --repo=/sys2/ostree/repo ls "$@" | awk '{print $5}')"; }
+  files=$(chroot "$pc" ostree --repo=/sys2/ostree/repo ls -R -C "$runs" / | awk '$1 ~ /^-/ {print $5}')
   case $damage in
+  *"breaks off")
+    layer=$(jq -r '.layers | max_by(.size).digest' "$pc/images/0.9.0/blobs/sha256/${digest#*:}"); echo "$layer" >"$pc/images/missing"
+    rm "$(record "$(chroot "$pc" ostree --repo=/sys2/ostree/repo rev-parse "ostree/container/blob/${layer/:/_3A_}")").commit" "$(record "$runs").commit" "$(record "$other").commit" ;;
+  *stops) printf '#!/bin/bash\necho "error: a fatal signal was delivered" >&2; exit 1\n' >"$at/run/tools/rpm-ostree" ;;
   *"record is gone") rm "$(record "$of").commit" ;;
   *"is damaged") rm "$(record "$of").commit"; echo junk >"$(record "$of").commit" ;;
   *empty) : >"$(at_ -d -C "$of" /usr/share/all).dirtree" ;;
@@ -64,7 +69,11 @@ for damage in "the other version's record is gone" "the running version's record
   asks
   as "ostree admin undeploy 0 2>&1 | grep -m 1 pending; true" >/dev/null       # what the switch loaded, where it worked
   echo '$ ujust tgos-updates repair'
-  as "echo y | repair" | grep -vE '^  Wrote:' || true
+  as "echo y | repair" | grep -vE '^  (Wrote:|layers already)' || true
+  if [[ $damage == *"breaks off" ]]; then
+    count() { local f n=0; for f in $files; do [[ ! -e $(record "$f").file ]] || n=$((n + 1)); done; echo "  files of the running version in the store: $n of $(wc -w <<<"$files")"; }
+    count; rm "$pc/images/missing"; echo '$ ujust tgos-updates repair        (the server is back)'; as "echo y | repair" | grep -vE '^  (Wrote:|layers already)' || true; count
+  fi
   asks
   [[ $damage != *empty ]] || for v in "$pc"/sys2/ostree/deploy/default/deploy/*.0; do echo "  $(jq -r .tgos_version "$v/usr/share/tgos/image-info.json"): $(ls "$v/usr/share/all" | wc -l) of 2 files in that folder"; done
   as "ostree admin status | grep -E '\.[0-9]+( |$)'; ostree fsck --quiet 2>&1 | tail -n 1"
