@@ -7589,7 +7589,7 @@ class Crashing(Told):
         elif command.startswith(ec.OF_KWINS_UNIT):
             return 0, "1.0 x\n2.0 x\n3"
         elif "pkill -SEGV -u tgos -x kwrite" in command:
-            self.crash("kwrite", 11, -6, title="Editor crashed" if self.wrong_editor else "Text Editor crashed")
+            self.crash("kwrite", 11, -6, title="Editor crashed" if self.wrong_editor else "Text Editor (KWrite) crashed")
         elif who == "lab-second":
             assert "lab-tool crashes" in text
             self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)
