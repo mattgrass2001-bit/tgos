@@ -845,8 +845,10 @@ def an_update_while_the_files_get_fs_verity(v: Edge):
     """After an update from a version without D-115, tgos-verity-migrate gives every file fs-verity. A restart stops it halfway, and in the next session an update that works is
     loaded before it runs again, by an ostree that still has the setting of 0.1.9 and 0.1.10. The update has to start at once, and to be pinned once the rest is done (KI-254). The next update is looked at while it waits for its restart, so its
     first start is pinned (D-214)."""
-    fs_verity(v)
-    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do systemctl is-active -q tgos-verity-migrate.service && break; sleep 0.1; done; sleep 3; "
+    # The PC of the cases is ready before a case begins: its versions have the mark by then, and the program would find nothing to do.
+    v.out("sudo unshare -m sh -c 'mount -o remount,rw /sysroot && chmod -t /sysroot/ostree/deploy/default/deploy/*/.ostree.cfs'")
+    v.r.check("mark: True" not in fs_verity(v), "no version has the mark when the walk begins")
+    v.out("sudo systemctl start --no-block tgos-verity-migrate.service; for i in $(seq 600); do systemctl is-active -q tgos-verity-migrate.service && break; sleep 0.1; done; sleep 1; "
           "sudo systemctl stop tgos-verity-migrate.service")                # as a restart does; SIGKILL could end the btrfs too (KI-284)
     v.r.check("setting: no" in fs_verity(v), "it has begun, and ostree switches fs-verity on for nothing")
     said = v.out("sudo journalctl -b -o cat --no-pager -u tgos-verity-migrate.service")

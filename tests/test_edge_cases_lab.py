@@ -5809,6 +5809,24 @@ def test_the_lab_notices_a_start_that_does_not_set_ostree_right(what, says, tmp_
     assert len(failed) == v.r.bad == 1 and says in failed[0], failed
 
 
+def test_the_case_about_the_files_takes_the_marks_away_before_its_walk(tmp_path, monkeypatch):
+    """The preparation of the lab's PC lasts longer than the walk, so every version has its mark when the case begins, and the program would say that it has nothing to do."""
+    without_a_vm(tmp_path, monkeypatch)
+    v, marked = Dry(tmp_path), [True]
+    ssh = v.ssh
+
+    def answer(command, timeout=900):
+        if "chmod -t /sysroot/ostree/deploy/" in command:
+            marked[0] = False
+        code, said = ssh(command, timeout)
+        if marked[0] and "journalctl -b -o cat --no-pager -u tgos-verity-migrate.service" in command:
+            said = "tgos-verity-migrate: the files of every deployment have fs-verity already"
+        return code, said
+    v.ssh = answer
+    ec.CASES["an-update-while-the-files-get-fs-verity"][0](v)
+    assert not marked[0] and v.r.bad == 0, (tmp_path / "case.txt").read_text()
+
+
 @pytest.mark.parametrize("order", ["0\n12000001\n80000000\n75000000", "42000000\n12000001\n60000000\n43000000"], ids=["TuneD gave up", "TuneD waited"])
 def test_the_lab_notices_a_tuned_that_waited_for_the_way_back(order, tmp_path, monkeypatch):
     """KI-281: a TuneD that waits and does not give up counts too, because the login waited with it."""
