@@ -1,0 +1,83 @@
+on the line                                                                                         the kernel has  PM-1      
+sysctl.kernel.yama.ptrace_scope=1                                                                   1               there     
+sysctl.kernel.kptr_restrict=1                                                                       1               there     
+sysctl.kernel.dmesg_restrict=1                                                                      1               there     
+sysctl.kernel.perf_event_paranoid=2                                                                 2               there     
+sysctl.kernel.unprivileged_bpf_disabled=1                                                           1               there     
+sysctl.kernel.kexec_load_disabled=1                                                                 1               there     
+module.sig_enforce=1                                                                                1               there     
+iommu.strict=1                                                                                      1               there     
+iommu.passthrough=0                                                                                 0               there     
+sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.yama.ptrace_scope=0                                 0               missing   
+sysctl.kernel.kptr_restrict=2 sysctl.kernel.kptr_restrict=0                                         0               missing   
+sysctl.kernel.dmesg_restrict=1 sysctl.kernel.dmesg_restrict=0x0                                     0               missing   
+sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.perf_event_paranoid=-1                            -1              missing   
+sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.unprivileged_bpf_disabled=0                 1               there     
+sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.kexec_load_disabled=0                             1               there     
+module.sig_enforce                                                                                  1               there     
+iommu.strict=y                                                                                      1               there     
+iommu.passthrough=n                                                                                 0               there     
+sysctl.kernel.yama.ptrace_scope=3 sysctl.kernel.yama.ptrace_scope=0                                 3               there     
+sysctl.kernel.kptr_restrict=1 sysctl.kernel.kptr_restrict=7                                         1               there     
+sysctl.kernel.dmesg_restrict=1 sysctl.kernel.dmesg_restrict=5                                       1               there     
+sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.perf_event_paranoid=x                             2               there     
+sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.unprivileged_bpf_disabled=2                 1               there     
+sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.kexec_load_disabled=7                             1               there     
+module.sig_enforce=Y                                                                                1               there     
+iommu.strict=1|x                                                                                    1               there     
+iommu.passthrough=off                                                                               0               there     
+sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.yama.ptrace_scope=-1                                1               there     
+sysctl.kernel.kptr_restrict=0 sysctl.kernel.kptr_restrict=2                                         2               there     
+sysctl.kernel.dmesg_restrict=0 sysctl.kernel.dmesg_restrict=1                                       1               there     
+sysctl.kernel.perf_event_paranoid=3                                                                 3               there     
+sysctl.kernel.unprivileged_bpf_disabled=2                                                           2               missing   
+sysctl.kernel.kexec_load_disabled=0                                                                 0               missing   
+module.sig_enforce=                                                                                 0               missing   
+iommu.strict                                                                                        0               missing   
+iommu.passthrough=x                                                                                 1               missing   
+sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.yama.ptrace_scope=0z                                1               there     
+sysctl.kernel.kptr_restrict=01 sysctl.kernel.kptr_restrict                                          1               there     
+sysctl.kernel.dmesg_restrict=1 sysctl.kernel.dmesg_restrict=                                        1               there     
+sysctl.kernel.perf_event_paranoid=-1 sysctl.kernel.perf_event_paranoid=2                            2               there     
+sysctl.kernel.unprivileged_bpf_disabled=0 sysctl.kernel.unprivileged_bpf_disabled=1                 1               there     
+sysctl.kernel.kexec_load_disabled=0 sysctl.kernel.kexec_load_disabled=1                             1               there     
+module.sig_enforce=0                                                                                0               missing   
+iommu.strict=n                                                                                      0               missing   
+iommu.passthrough=1                                                                                 1               missing   
+sysctl.kernel.yama.ptrace_scope=7 sysctl.kernel.yama.ptrace_scope=2 sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.yama.ptrace_scope=00               missing   
+sysctl.kernel.kptr_restrict=1 sysctl/kernel/kptr_restrict=0                                         0               missing   
+sysctl.kernel.dmesg_restrict=1 sysctl.kernel.dmesg_restrict=0 sysctl.kernel.dmesg_restrict=1        1               there     
+sysctl.kernel.perf_event_paranoid=0x2                                                               2               there     
+sysctl.kernel.unprivileged_bpf_disabled=0                                                           0               missing   
+sysctl.kernel.kexec_load_disabled=1                                                                 1               there     
+module.sig-enforce=t                                                                                1               there     
+iommu.strict=on                                                                                     1               there     
+iommu.passthrough=0                                                                                 0               there     
+sysctl.kernel.yama.ptrace_scope=0 sysctl.kernel.yama.ptrace_scope=0x0x1                             0               missing   
+sysctl.kernel.kptr_restrict=0 sysctl.kernel.kptr_restrict=000000000000000000001                     0               missing   
+sysctl.kernel.dmesg_restrict=1 sysctl.kernel.dmesg_restrict=0x0x0                                   1               there     
+sysctl.kernel.perf_event_paranoid=-1 sysctl.kernel.perf_event_paranoid=00000000000000000002         2               there     
+sysctl/kernel/unprivileged_bpf_disabled=1                                                           1               there     
+sysctl/kernel/kexec_load_disabled=0x1                                                               1               there     
+module.sig_enforce=on                                                                               1               there     
+iommu.strict=1                                                                                      1               there     
+iommu.passthrough=0                                                                                 0               there     
+sysctl.kernel.yama.ptrace_scope=1 lsm=lockdown,yama,bpf lsm=lockdown,bpf                            none            missing   
+sysctl.kernel.kptr_restrict=1 sysctl.kernel.kptr_restrict=000000000000000000000                     1               there     
+sysctl.kernel.dmesg_restrict=08 sysctl.kernel.dmesg_restrict=01                                     1               there     
+sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.perf_event_paranoid=-0000000000000000001          -1              missing   
+sysctl.kernel.unprivileged_bpf_disabled=2 sysctl.kernel.unprivileged_bpf_disabled=01                1               there     
+sysctl.kernel.kexec_load_disabled=01                                                                1               there     
+module.sig_enforce=1                                                                                1               there     
+iommu.strict=1                                                                                      1               there     
+iommu.passthrough=0                                                                                 0               there     
+sysctl.kernel.yama.ptrace_scope=1 lsm=lockdown,bpf lsm=lockdown,yama,bpf lsm                        1               there     
+sysctl.kernel.kptr_restrict=1 sysctl.kernel.kptr_restrict=0,1                                       1               there     
+sysctl.kernel.dmesg_restrict=1 sysctl.kernel.dmesg_restrict=0.1                                     1               there     
+sysctl.kernel.perf_event_paranoid=2 sysctl.kernel.perf_event_paranoid=-00000000000000000001         2               there     
+sysctl.kernel.unprivileged_bpf_disabled=1                                                           1               there     
+sysctl.kernel.kexec_load_disabled=1                                                                 1               there     
+module.sig_enforce=1                                                                                1               there     
+iommu.strict=1                                                                                      1               there     
+iommu.passthrough=0                                                                                 0               there     
+The kernel and PM-1 agree.

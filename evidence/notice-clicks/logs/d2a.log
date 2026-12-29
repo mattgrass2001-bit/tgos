@@ -1,0 +1,6 @@
+== press on the card
+org.kde.dolphin|HOLIDAY — Dolphin|geo=850,415.4166666666667,760,590|window|active=true
+== out
+== in again, somebody else mounts it, press during that
+s "/run/media/player/HOLIDAY"
+org.kde.dolphin|HOLIDAY — Dolphin|geo=850,415.4166666666667,760,590|window|active=true

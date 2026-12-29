@@ -1,0 +1,103 @@
+==> evidence/edge-cases-1.0/vm/the-everyday-programs-of-a-new-pc.txt <==
+the-everyday-programs-of-a-new-pc: cases D-530. VIRTUAL. 2026-12-28 23:20:29Z, seed 1798499990, 8ce597010ad0de5e3018e9026a8fb8e014dc39f5, as installed
+the PC runs sha256:fdb7d33125b1c535fdef06b12f5c9df2679c99bc4224c0a0ae12855f43291783: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g1177982 on Bazzite Stable (F45.20261221)
+Acme-Setup-1.2.exe
+EpicInstaller-18.6.0.msi
+clip.mp4
+letter.pdf
+notes.txt
+photo.jpg
+report.docx
+song.flac
+tool_1.0_amd64.deb
++++ ok: the desktop is open
+picture: apps-01-first-desktop.png
++++ ok: the browser's place is the first in the bar: launchers=preferred://browser,preferred://filemanager,applications:steam.desktop,applications:net.lutris.Lutris.desktop,applications:io.github.kolunmi.Bazaar.desktop,applications:org.tgos.Dashboard.desktop,applications:systemsettings.desktop
+picture: apps-01-menu.png
++++ ok: the start menu has the two rows and one browser, Web Browser
+Error: Not authorized to recheck connectivity.
+the programs for this account: a new account: a web browser comes as soon as this PC is online (exit 0)
+apps-1
+browser
+browser-wanted
+look-2
+org.tgos.dark.desktop.defaults
+org.tgos.light.desktop.defaults
++++ ok: a new PC wants a browser and has none
+picture: apps-02-offline.png
++++ ok: without a connection a link says so: Web Browser|You're offline|Once you're online, Firefox downloads by itself.|Try Anyway|Open Network Settings|Minimize|Maximize|Close
++++ ok: a link in a program made with GTK, as the dashboard, goes to the same window: Default application for “x-scheme-handler/https”: zz.tgos.Browser.desktop
+picture: apps-03-getting-3.png
+Web Browser|Getting Firefox|You can close this window. The download keeps going.|Cancel|Minimize|Maximize|Close
++++ ok: Firefox has come by itself, 64 seconds after the connection: org.mozilla.firefox	system
+1.5G
+picture: apps-04-firefox.png
++++ ok: and it opened the link that was waiting, and nothing waits anymore
+picture: apps-04-menu.png
++++ ok: the start menu has the two rows and one browser, Firefox
++++ ok: it is the browser for links and pages: org.mozilla.firefox.desktop org.mozilla.firefox.desktop
++++ ok: a link from another program opens in it
+picture: apps-05-removed.png
++++ ok: a browser that somebody removed doesn't come back by itself
+picture: apps-06-no-browser.png
++++ ok: the button says what there is to do
+picture: apps-06-metered.png
++++ ok: a metered connection is asked for first: Web Browser|Download Firefox?|It's up to 700 MB, and this connection may cost extra.|Not Now|Download|Minimize|Maximize|Close
+picture: apps-07-hotel.png
++++ FAILED: the page of a Wi-Fi opens without a browser (the network is 'portal'): ; loaded: [('/', 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0'), ('/', 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0'), ('/', 'Mozilla/5.0 (X11; Linux x86_64; rv:162.0) Gecko/20100101 Firefox/162.0')]
++++ FAILED: and once somebody has agreed there, the download begins: 
+picture: apps-08-dark-menu.png
++++ ok: the start menu has the two rows and one browser, Web Browser
+picture: apps-08-photos-dark.png
++++ ok: photo.jpg opens in Photos (dark)
+picture: apps-08-videos-dark.png
++++ ok: clip.mp4 opens in Videos (dark)
+picture: apps-08-music-dark.png
++++ ok: song.flac opens in Music (dark)
+picture: apps-08-pdf-dark.png
++++ ok: letter.pdf opens in PDF Viewer (dark)
+picture: apps-08-text-dark.png
++++ ok: notes.txt opens in Text Editor (dark)
+picture: apps-08-calculator-dark.png
++++ ok: Calculator opens (dark)
+picture: apps-09-epicinstaller-dark.png
++++ ok: EpicInstaller-18.6.0.msi: Add an App|Play your Epic games with Heroic|Heroic is a game launcher from the Store. Sign in there with the same account.|Show Heroic in the Store|Minimize|Maximize|Close
+picture: apps-09-tool-dark.png
++++ ok: tool_1.0_amd64.deb: Add an App|This app is made for a different Linux|Apps for TGOS are in the Store. They update by themselves.|See What's Inside|Search the Store for “tool”|Minimize|Maximize|Close
+picture: apps-09-report-dark.png
++++ ok: report.docx: Add an App|LibreOffice opens this file|It's free, it's in the Store, and it works with files from Word, Excel, and PowerPoint.|Show LibreOffice|Minimize|Maximize|Close
+picture: apps-08-light-menu.png
++++ ok: the start menu has the two rows and one browser, Web Browser
+picture: apps-08-photos-light.png
++++ ok: photo.jpg opens in Photos (light)
+picture: apps-08-videos-light.png
++++ ok: clip.mp4 opens in Videos (light)
+picture: apps-08-music-light.png
++++ ok: song.flac opens in Music (light)
+picture: apps-08-pdf-light.png
++++ ok: letter.pdf opens in PDF Viewer (light)
+picture: apps-08-text-light.png
++++ ok: notes.txt opens in Text Editor (light)
+picture: apps-08-calculator-light.png
++++ ok: Calculator opens (light)
+picture: apps-09-epicinstaller-light.png
++++ ok: EpicInstaller-18.6.0.msi: Add an App|Play your Epic games with Heroic|Heroic is a game launcher from the Store. Sign in there with the same account.|Show Heroic in the Store|Minimize|Maximize|Close
+picture: apps-09-tool-light.png
++++ ok: tool_1.0_amd64.deb: Add an App|This app is made for a different Linux|Apps for TGOS are in the Store. They update by themselves.|See What's Inside|Search the Store for “tool”|Minimize|Maximize|Close
+picture: apps-09-report-light.png
++++ ok: report.docx: Add an App|LibreOffice opens this file|It's free, it's in the Store, and it works with files from Word, Excel, and PowerPoint.|Show LibreOffice|Minimize|Maximize|Close
+picture: apps-10-store-search.png
++++ ok: the button opens the Store: Bazaar|Curated|Explore|Library|Search|Filters|Clear Search|VescTool, Verified|VescTool|Verified|VESC® Tool is the all new and 100% revised replacement for BLDC-Tool|Get|TLA+ Toolbox|TLA+ Toolbox is an IDE (integrated development environment) for the TLA+ tools|A Photo Tool (Libre), Verified|A Photo Tool (Libre)|Photo editor for Linux|QCTools, Verified|QCTools|Quality Control Tools for Video Preservation|Dev Toolbox, Verified|Dev Toolbox|Dev tools at your fingertips|Roccat-tools|Applications to configure Roccat devices.|MKVToolNix, Verified|MKVToolNix|Matroska files creator and tools|jExifToolGUI|Simple frontend for the ExifTool|Bforartists|Blender but with a UX for artists|Main Menu|Minimize|Maximize|Close|You are running a new version of Bazaar!|You have a network connection but are viewing a cached version of Flathub|Network connection is metered — automatic refreshes disabled
+picture: apps-11-all-apps.png
++++ FAILED: a search for “pdf” in the start menu finds PDF Viewer: ['Start', 'Web Browser', 'Files', 'Steam', 'Lutris', 'Store', 'Security', 'Settings', 'Welcome', 'Problem loading page — Mozilla Firefox', 'Show hidden icons', 'Network: Connected', 'Status', 'Monday, December 28, 2026', '11:32 PM, Monday, December 28, 2026']
++++ ok: a search for “text” in the start menu finds Text Editor
++++ ok: a search for “calc” in the start menu finds Calculator
++++ ok: a search for “code” in the start menu does not show Code Editor
++++ ok: a search for “bold” in the start menu does not show Bold Brew
++++ ok: a search for “sms” in the start menu does not show KDE Connect SMS
++++ ok: a search for “add” in the start menu does not show Add an App
++++ ok: KDE doesn't ask for a donation
+picture: apps-12-looks.png
+systemsettings|Colors & Themes|Global Theme|Colors|Application Style|Plasma Style|Window Decorations|Icons|Pointers|System Sounds|Splash Screen|Back|Show menu|Save Current Theme…|Switch to Dark Mode at Night|More Actions|Breeze|TGOS dark|Preview Theme|Cannot delete the active theme|Breeze Dark|Breeze Twilight|TGOS light|Global Theme — Settings|Scrollable area|Defaults|Help
++++ ok: no program has crashed
+RESULT: FAIL (43 checks passed, 3 failed)

@@ -154,14 +154,14 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ Secure Boot is off or not set up (SB-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   ? 2 more checks have no proof yet
       That's because with Secure Boot off nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
-  The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The blue screen: It's the key setup screen, and it shows up once, right after the restart. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ✘ Secure Boot
@@ -198,16 +198,16 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ Secure Boot is off or not set up (SB-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   ✘ Devices could read the PC's memory freely (IO-1)
       What to do: If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   ? 2 more checks have no proof yet
       That's because with Secure Boot off nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
-  The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The blue screen: It's the key setup screen, and it shows up once, right after the restart. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ✘ Secure Boot
@@ -244,7 +244,7 @@ Last checked 20 s ago.
 
 What needs your attention
   ✘ Secure Boot is off or not set up (SB-1)
-      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys.
+      What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
   ✘ No working TPM 2.0 security chip was found (TPM-1)
       What to do: If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
   ✘ Devices could read the PC's memory freely (IO-1)
@@ -253,9 +253,9 @@ What needs your attention
       That's because without the security chip (TPM) nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
-  The blue screen: It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The blue screen: It's the key setup screen, and it shows up once, right after the restart. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ✘ Secure Boot
@@ -317,7 +317,7 @@ What needs your attention
       What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart into Protected Gaming Mode, the normal start of TGOS.
 
 How to do it
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ✔ Secure Boot
@@ -360,7 +360,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -408,7 +408,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -447,7 +447,7 @@ What needs your attention
       What to do: Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Terminal, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -490,7 +490,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -564,7 +564,7 @@ What needs your attention
       What to do: A start option was added to TGOS that weakens the protection. In Terminal, run `sudo rpm-ostree kargs --delete=mitigations=off`. Then restart.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -603,7 +603,7 @@ What needs your attention
       What to do: Find out which driver was loaded without a valid signature: think about what you installed lately that comes with its own driver. In Terminal, `grep -l E /sys/module/*/taint` names such a driver while it's loaded. Remove it, or the program that loads it. Then restart.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -643,7 +643,7 @@ What needs your attention
       What to do: Remove the key that TGOS doesn't know, and only that one: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added it. In Terminal, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. The guide shows how to find the right file, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✘ Secure Boot
@@ -683,7 +683,7 @@ What needs your attention
       What to do: Restart the PC normally. If this comes back, report it to TGOS. Include what `sudo tgos status --json` prints in Terminal. Don't delete a key because of this.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -719,7 +719,7 @@ It passed all 15 security checks that count. Whether a game lets you play is sti
 Last checked 20 s ago.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -734,8 +734,8 @@ What was checked
       It's on.
 
 Good to know
-  ✘ SELinux, the guard between programs, isn't active (K-7)
-      Someone switched it off. If a program gets taken over, it could do more harm.
+  ✘ SELinux isn't active (K-7)
+      SELinux limits what each program can access, and someone switched it off. If a program gets taken over, it could do more harm.
       What to do: If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. If not, write `SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels.
   ✘ Proof of which system files were started (K-11)
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
@@ -768,7 +768,7 @@ What needs your attention
       What to do: same step as above.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -812,8 +812,8 @@ What needs your attention
       That's because without the security chip (TPM) nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ? Secure Boot
@@ -839,7 +839,7 @@ The Advanced view says: NOT MET.
 Last checked 20 s ago.
 
 What needs your attention
-  ? Couldn't be checked: "The guard for small kernel programs is active" (K-5)
+  ? Couldn't be checked: "The BPF security module is active" (K-5)
       In technical words: Measured (TPM-bound): lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe requests bpf. Active LSMs lockdown,bpf (reported by the running kernel) - the running kernel confirms the BPF LSM is active. A measured lsm= proves the request only: the kernel enables bpf only if it was built with CONFIG_BPF_LSM=y (lsm_order_parse() silently skips names that are not built in), and kernel build options are not measured (threat-model R14).
       What to do: Press "Check now". If that doesn't help, restart the PC.
 
@@ -876,7 +876,7 @@ It passed all 15 security checks that count. Whether a game lets you play is sti
 Last checked 20 s ago.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -916,6 +916,116 @@ Good to know
       Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
+## Protection settings were lost
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+How to do it
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ✔ The system's core (kernel)
+      It's signed and locked against changes.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ! Protected Gaming Mode
+      It's on. But 2 protection settings are missing. There's a note about it on this page.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! 2 protection settings are missing (PM-1)
+      Protected Gaming Mode is on, but this start lacks: the lock on the memory of running programs (proc_mem.force_override=ptrace); the block on a driver that can change the processor's settings (module_blacklist=ryzen_smu).
+      What to do: The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. Then restart.
+  ? 3 more checks gave no answer
+      There's nothing for you to do. The Advanced view names them.
+  - Security fixes of the kernel (K-15)
+      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+```
+
+## A second list of blocked drivers
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+How to do it
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ! The system's core (kernel)
+      It's signed and locked against changes. There's a note about it on this page.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ✔ Protected Gaming Mode
+      It's on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Two start options block drivers, and only the last one counts (K-6)
+      So the kernel (the core of the system) doesn't block: nouveau.
+      What to do: In Terminal, run `sudo rpm-ostree kargs --append=module_blacklist=ryzen_smu,nouveau`. Then restart.
+  ? Security fixes of the kernel (K-15)
+      TGOS can't say whether this kernel has every published security fix. What to do: install TGOS updates when they come out.
+  ? 3 more checks gave no answer
+      There's nothing for you to do. The Advanced view names them.
+```
+
+## A second list of blocked drivers, which TGOS keeps blocked
+
+The Advanced view says: MET.
+
+```
+✔ This PC meets the security requirements
+It passed all 15 security checks that count. Whether a game lets you play is still up to its publisher.
+Last checked 20 s ago.
+
+What was checked
+  ✔ Secure Boot
+      It's on, and this PC booted using only properly signed software.
+  ✔ Security chip (TPM)
+      It's working, and it recorded how this PC started.
+  ! The system's core (kernel)
+      It's signed and locked against changes. There's a note about it on this page.
+  ✔ Memory protection
+      It's on, so devices can't freely read the PC's memory.
+  ✔ Protected Gaming Mode
+      It's on.
+
+Good to know
+  ✘ Proof of which system files were started (K-11)
+      TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
+  ! Security fixes of the boot loader (SB-5)
+      The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Two start options block drivers (K-6)
+      The kernel (the core of the system) reads only the last one, so TGOS blocks these itself: nouveau. You don't need to do anything about them.
+  ? Security fixes of the kernel (K-15)
+      TGOS can't say whether this kernel has every published security fix. What to do: install TGOS updates when they come out.
+  ? 3 more checks gave no answer
+      There's nothing for you to do. The Advanced view names them.
+```
+
 ## The record doesn't match the security chip
 
 The Advanced view says: NOT MET.
@@ -933,7 +1043,7 @@ What needs your attention
       That's because without the record of the start nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ? Secure Boot
@@ -973,7 +1083,7 @@ What needs your attention
       That's because without the record of the start nothing can prove them. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ? Secure Boot
@@ -1009,7 +1119,7 @@ What needs your attention
       That's because the record of the start has gaps, so it proves nothing. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -1050,7 +1160,7 @@ What needs your attention
       That's because the record of the start has gaps, so it proves nothing. Fix that first, then check again. The Advanced view names them.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -1085,7 +1195,7 @@ What needs your attention
       What to do: Restart the PC normally. If this comes back, TGOS can't seal the record when the system starts. A start option that was added can be the reason: `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it, with the option in place of NAME. Then restart. If that doesn't help, report it to TGOS. Include what `sudo tgos status --json` prints in Terminal.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
   Reporting it: Go to https://github.com/mattgrass2001-bit/tgos/issues and press "New issue". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.
 
 What was checked
@@ -1126,7 +1236,7 @@ What needs your attention
       What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Start TGOS through its own boot menu, with Secure Boot on. The PC's firmware has to enforce it. If you already do that, the firmware may say that Secure Boot is on without checking anything, like some MSI boards do. On an MSI board, choose "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" in the BIOS settings, whichever it has.
 
 How to do it
-  The BIOS settings: These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
+  The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 
 What was checked
   ✔ Secure Boot
@@ -1167,7 +1277,7 @@ What needs your attention
       What to do: Remove the keys that are named here, and only those: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added them. In Terminal, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. The guide shows how to find the right files, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✘ Secure Boot
@@ -1208,7 +1318,7 @@ What needs your attention
       What to do: Remove added keys that you don't need, but never those of Fedora and Universal Blue: without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on. You, or a program such as a driver's installer, added them. In Terminal, `mokutil --export` saves all added keys as files, and `sudo mokutil --delete FILE` marks one for removal. If this PC's disk is encrypted, have its passphrase ready first: the next start may ask for it. The guide shows how to find the right files, and what to do on the blue screen: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#73-removing-an-extra-secure-boot-key-sb-3
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✘ Secure Boot
@@ -1286,7 +1396,7 @@ It passed all 15 security checks that count. Whether a game lets you play is sti
 Last checked 20 s ago.
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -1332,7 +1442,7 @@ What needs your attention
       What to do: Log in to that account, open Terminal, run `passwd` and choose a password. Then press "Check now".
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot
@@ -1372,7 +1482,7 @@ What needs your attention
       What to do: Open Terminal and run `sudo passwd -l root`. That locks the account, as TGOS comes; nothing needs it. Then press "Check now".
 
 How to do it
-  The commands: Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your password, you won't see it while you type. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+  The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 What was checked
   ✔ Secure Boot

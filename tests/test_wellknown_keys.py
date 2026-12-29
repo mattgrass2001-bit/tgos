@@ -195,6 +195,26 @@ def test_loader_rejects_a_pem_that_does_not_match_its_pin(tmp_path):
         WellKnownKeys.load(d)
 
 
+@pytest.mark.parametrize("damage", ["a key twice", "cut off", "a list", "keys is none", "an entry is none", "no file", "a number as id", "no text", "a PEM file cut off", "an empty PEM file"])
+def test_what_cannot_be_read_is_named_with_its_file(tmp_path, damage):
+    """`tgos verifier` ends with this text, and its keeper has to find the file by it."""
+    d = _scratch(tmp_path)
+    bad, idx = d / "index.json", json.loads((d / "index.json").read_text())
+    text = json.dumps(idx)
+    if "PEM" in damage:
+        bad = d / idx["keys"][2]["file"]
+        bad.write_bytes(b"" if damage.startswith("an empty") else bad.read_bytes()[:200])
+    elif damage in ("no file", "a number as id"):
+        idx["keys"][3].update(id=7) if damage == "a number as id" else idx["keys"][3].pop("file")
+        bad.write_text(json.dumps(idx))
+    else:
+        bad.write_bytes({"a key twice": text[:-1] + ', "keys": []}', "cut off": text[:-9], "a list": "[]", "keys is none": json.dumps({**idx, "keys": None}),
+                         "an entry is none": json.dumps({**idx, "keys": [None]}), "no text": "\udcff"}[damage].encode("utf-8", "surrogateescape"))
+    with pytest.raises(ValueError) as said:
+        WellKnownKeys.load(d)
+    assert str(bad) in str(said.value)
+
+
 # --- tool: add_entry guards --------------------------------------------------------------------------------------
 
 def _scratch(tmp_path) -> Path:

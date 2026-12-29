@@ -1,0 +1,54 @@
+==> evidence/edge-cases-1.0/vm/the-look-answers-at-once.txt <==
+the-look-answers-at-once: cases D-419. VIRTUAL. 2026-12-28 23:20:24Z, seed 1798499985, 8ce597010ad0de5e3018e9026a8fb8e014dc39f5, as installed
+the PC runs sha256:fdb7d33125b1c535fdef06b12f5c9df2679c99bc4224c0a0ae12855f43291783: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g1177982 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+nobody touches it: {"format": "tgos-uiperf-cost/1", "seconds": 60.0, "programs": {"kwin_wayland": {"memory_mb": 193.6, "work_percent": 0.03}, "plasmashell": {"memory_mb": 355.0, "work_percent": 0.0}}}
+picture: speed-1-before.png
+picture: speed-2-after.png
+start menu: open: done
+start menu: close: done
+start menu: click on its button: done
+start menu: all apps: done
+start menu: a letter in the search: done
+a button of the bar: under the pointer: done
+status panel: open: done
+status panel: close: done
+window: maximize: done
+window: minimize: done
+window: back from the bar: done
+all windows (Overview): done
+the message for the volume: done
+at rest after all of it: done
+step                                               first  longest gap      at rest  frames  late  ms, median / worst; one picture stands 13.33 ms
+start menu: open                                 37 / 64      40 / 67    413 / 459     115    28  ok
+start menu: close                                32 / 50     27 / 120    372 / 410      62     4  over the limit: gap_ms; 8 left out, something else moved
+start menu: click on its button                  29 / 34      40 / 40    404 / 448     163     9  ok
+start menu: all apps                             32 / 40      27 / 27    337 / 546     127     0  5 left out, something else moved
+start menu: a letter in the search               46 / 49            -    340 / 524       9     0  6 left out, something else moved
+a button of the bar: under the pointer           21 / 33      13 / 27    148 / 155     119     0  ok
+status panel: open                               27 / 34      13 / 27    348 / 368     211     0  ok
+status panel: close                              32 / 42    120 / 133    302 / 315     154     9  over the limit: gap_ms
+window: maximize                                 26 / 39      27 / 40    301 / 320     198     1  ok
+window: minimize                                 27 / 36      27 / 80    292 / 342     144     2  4 left out, something else moved
+window: back from the bar                        22 / 38      27 / 40    485 / 529     172     3  ok
+all windows (Overview)                         109 / 151      53 / 80    524 / 530      97    32  over the limit: first_ms
+the message for the volume                       24 / 31      13 / 13    251 / 257      80     0  ok
+at rest after all of it                                -            -            -      10     0  ok
++++ ok: every step was measured
++++ ok: start menu: open: first_ms [37.3, 63.9], gap_ms [40.0, 66.7], done_ms [413.2, 459.0], frames 115
++++ FAILED: start menu: close: first_ms [32.5, 49.5], gap_ms [26.7, 120.0], done_ms [372.5, 409.5], frames 62, left_out 8, over ['gap_ms']
++++ ok: start menu: click on its button: first_ms [28.7, 33.5], gap_ms [40.0, 40.0], done_ms [404.0, 448.5], frames 163
++++ ok: start menu: all apps: first_ms [32.1, 39.7], gap_ms [26.7, 26.7], done_ms [336.7, 545.9], frames 127, left_out 5
++++ ok: start menu: a letter in the search: first_ms [46.1, 48.8], done_ms [340.0, 523.9], frames 9, left_out 6
++++ ok: a button of the bar: under the pointer: first_ms [21.0, 32.8], gap_ms [13.3, 26.7], done_ms [148.0, 155.2], frames 119
++++ ok: status panel: open: first_ms [27.2, 34.4], gap_ms [13.3, 26.7], done_ms [347.5, 367.8], frames 211
++++ FAILED: status panel: close: first_ms [31.6, 42.3], gap_ms [120.0, 133.3], done_ms [301.5, 315.2], frames 154, over ['gap_ms']
++++ ok: window: maximize: first_ms [26.4, 38.7], gap_ms [26.7, 40.0], done_ms [301.4, 320.1], frames 198
++++ ok: window: minimize: first_ms [26.7, 35.8], gap_ms [26.7, 80.0], done_ms [291.8, 342.5], frames 144, left_out 4
++++ ok: window: back from the bar: first_ms [22.1, 37.5], gap_ms [26.7, 40.0], done_ms [484.6, 528.8], frames 172
++++ FAILED: all windows (Overview): first_ms [109.0, 151.3], gap_ms [53.3, 80.0], done_ms [524.0, 529.7], frames 97, over ['first_ms']
++++ ok: the message for the volume: first_ms [24.1, 30.7], gap_ms [13.3, 13.3], done_ms [250.7, 257.4], frames 80
++++ ok: at rest after all of it: frames 10
++++ ok: a desktop that nobody touches hardly works: {'kwin_wayland': {'memory_mb': 193.6, 'work_percent': 0.03}, 'plasmashell': {'memory_mb': 355.0, 'work_percent': 0.0}}
++++ ok: tgos status: exit 3
+RESULT: FAIL (15 checks passed, 3 failed)

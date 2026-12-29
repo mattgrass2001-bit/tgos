@@ -23,10 +23,9 @@ Built on Linux, for the online games that check your PC before they let you play
 
 ## What is TGOS?
 
-An operating system is the program that runs your PC. Windows is one. TGOS is another: you switch the PC on, log in, open
-Steam and play.
+TGOS is an operating system for gaming PCs. You can install it in place of Windows or next to it.
 
-Many online games come with an **anti-cheat**, a guard that wants to know that nobody has tampered with the PC. Epic Games, the
+Many online games come with an anti-cheat that wants to know that nobody has tampered with the PC. Epic Games, the
 maker of Fortnite, has published what a Linux PC has to show for that. TGOS is made to meet these rules: it starts in a
 protected mode, and the PC's own security chip records how it started. TGOS does not trick an anti-cheat or work around one.
 
@@ -34,8 +33,9 @@ It is built on [Bazzite](https://bazzite.gg), a Linux system made for gaming.
 
 ## What you get
 
-- **A desktop that feels familiar.** A bar at the bottom, a menu with your programs, windows, and a store for apps.
+- **A desktop that feels familiar.** A bar at the bottom, a start menu, and a store for apps.
 - **What you need every day.** Photos, videos, music, PDF files and a calculator are there from the start, and Firefox comes by itself (from version 0.9 on).
+- **Console mode.** Your games, big on the TV, with a controller. It's there when you want it, and out of the way when you don't (from version 0.9 on).
 - **Steam, ready for you to sign in.** Its Proton feature runs many games that were made for Windows.
 - **Protected Gaming Mode.** It closes ways to tamper with the running system, and it is on from the first start.
 - **A clear answer about your PC.** TGOS Security checks the PC against Epic's published rules and says what to
@@ -49,14 +49,14 @@ It is built on [Bazzite](https://bazzite.gg), a Linux system made for gaming.
 
 ## Will my games work?
 
-It depends on the game, because its maker decides. This is where 124 well-known online games stand:
+It depends on the game, because its maker decides. This is where 138 well-known online games stand:
 
 | | Games | For example |
 |---|---|---|
-| **Played on TGOS** | 1 | Fortnite ([8 online matches](evidence/physical/fortnite-2026-12-13-and-14.md) with version 0.1.7, no kick) |
+| **Played on TGOS** | 1 | Fortnite ([8 online matches](evidence/physical/fortnite-2026-12-13-and-14.md) with version 0.1.7, no kick). Epic doesn't let Linux PCs into tournaments |
 | **Likely to work.** It runs on other Linux PCs | 71 | Counter-Strike 2, Marvel Rivals, Overwatch, Rocket League, HELLDIVERS 2 |
-| **Does not work.** Only its maker can open it for Linux | 22 | Rust, Destiny 2, Rainbow Six Siege X, GTA Online |
-| **Needs Windows** | 21 | VALORANT, League of Legends, Call of Duty, Battlefield 6, Apex Legends, Roblox |
+| **Does not work.** Only its maker can open it for Linux | 23 | Rust, Destiny 2, Rainbow Six Siege X, GTA Online (GTA V's story mode does run on other Linux PCs) |
+| **Needs Windows** | 34 | VALORANT, League of Legends, Call of Duty, Battlefield 6, Apex Legends, EA SPORTS FC 27, Madden NFL 27, Roblox |
 | **Not known** | 9 | DayZ, Genshin Impact |
 
 [**Look up your game**](docs/game-compatibility-matrix.md#matrix). The list uses longer names for the same five groups, in the
@@ -87,16 +87,17 @@ free program Python and changes nothing.
 1. **Save what you need,** to another disk or the cloud, not to the stick that becomes the installer. The installation erases
    the disk that you choose, unless you give TGOS an empty part of it. If Windows stays on the PC, have its
    [BitLocker recovery key](docs/install-and-recovery.md#11-windows-recovery-key) ready. Another encrypted drive, such as `D:`, has
-   a key of its own: have it ready too, even if Windows goes. If Windows goes and you may want it back,
-   first make a Windows installation stick on a second stick ([how](docs/install-and-recovery.md#77-getting-windows-back-after-tgos-got-its-disk)).
+   a key of its own: write it down too, even if Windows goes. Without Windows, that drive asks for it. If Windows goes but you keep
+   one of its drives, first turn off Windows' [Fast Startup](docs/install-and-recovery.md#1-what-the-pc-needs) and shut Windows
+   down, or TGOS can only read that drive. If Windows goes and you may want it back, note its edition (Settings, System, Activation)
+   and first make a Windows installation stick on a second stick ([how](docs/install-and-recovery.md#77-getting-windows-back-after-tgos-got-its-disk)).
 2. **Download TGOS** from the [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10). It comes in four parts.
    The guide shows how to join them.
 3. **Put it on the USB stick.** This erases the stick. The guide names the free programs that do it.
 4. **Start the PC from the stick,** with Secure Boot switched on. Choose your language, the disk, your name and a password. Allow
    15 minutes or more for it.
-5. **Say yes to the key.** After the restart, a blue screen asks whether the PC may trust TGOS. It is not a crash. Do not just
+5. **Say yes to the key.** After the restart, a blue screen asks whether the PC may trust TGOS. Do not just
    press Enter: the guide shows which answers to choose.
-6. **Log in and play.**
 
 [**Open the full guide, with pictures**](docs/install-and-recovery.md#2-install-from-the-iso). Do you have Bazzite already? Then
 you can [switch without a USB stick](docs/install-and-recovery.md#21-from-an-installed-bazzite-instead-of-the-iso).

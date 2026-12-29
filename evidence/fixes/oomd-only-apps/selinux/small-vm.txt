@@ -1,0 +1,140 @@
+contexts: unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023, user's systemd unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023, systemd-oomd system_u:system_r:systemd_oomd_t:s0
+    /system.slice
+    /user.slice/user-1000.slice/user@1000.service/app.slice
+CHECK #systemd-oomd watches the system's services and a person's apps, and no other part of the session
+=== 56.80 011: sudo systemctl service-log-level systemd-oomd.service debug
+=== 57.67 012: sudo setenforce Enforcing; getenforce
+    Enforcing
+=== 58.72 013: rm -f ~/lab-short/*.txt; for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plas
+    plasma-kwin_wayland 265 0
+    plasma-plasmashell 253 0
+    plasma-kded6 249 0
+    plasma-powerdevil 255 0
+    plasma-polkit-agent 254 0
+    pipewire 247 0
+    wireplumber 259 0
+    dbus-broker 241 0
+=== 63.93 014: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+=== 64.87 015: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-steam-app236390-47
+=== 70.28 016: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-org.example.Other-
+=== 87.25 017: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; for h in 1200 1000
+=== 167.11 018: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; grep -H full $s/mem
+    memory.pressure:full avg10=95.79 avg60=70.17 avg300=23.06 total=79470086
+    app.slice/memory.pressure:full avg10=95.25 avg60=71.43 avg300=23.68 total=81621481
+    background.slice/memory.pressure:full avg10=0.00 avg60=0.00 avg300=0.00 total=0
+    session.slice/memory.pressure:full avg10=69.56 avg60=23.69 avg300=5.61 total=18731342
+=== 170.26 019: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 88.60% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.12% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 97.32% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.39% > 40.00% for > 20s with reclaim activity
+=== 172.71 020: { sudo ausearch --input-logs -m avc -ts boot </dev/null 2>/dev/null; sudo journalctl -b --
+          4 Failed to kill cgroup 'app-org.example.Other-1.scope', ignoring: Permission denied
+CHECK #SELinux as the image has it: systemd-oomd chooses an app that fills the memory, and the game goes on.
+=== 175.92 022: for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plasma-powerdevil plasma-polk
+    plasma-kwin_wayland 265 0
+    plasma-plasmashell 253 0
+    plasma-kded6 249 0
+    plasma-powerdevil 255 0
+    plasma-polkit-agent 254 0
+    pipewire 247 0
+    wireplumber 259 0
+    dbus-broker 241 0
+CHECK #an app fills the memory: each part of the desktop is the same as before
+=== 183.52 024: pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1
+=== 186.59 025: sudo setenforce Permissive; getenforce
+    Permissive
+=== 187.52 026: rm -f ~/lab-short/*.txt; for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plas
+    plasma-kwin_wayland 265 0
+    plasma-plasmashell 253 0
+    plasma-kded6 249 0
+    plasma-powerdevil 255 0
+    plasma-polkit-agent 254 0
+    pipewire 247 0
+    wireplumber 259 0
+    dbus-broker 241 0
+=== 192.49 027: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 88.60% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.12% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 97.32% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.39% > 40.00% for > 20s with reclaim activity
+=== 193.44 028: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-steam-app236390-47
+=== 199.17 029: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-org.example.Other-
+=== 208.42 030: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; for h in 1200 1000
+    at 1200 MB
+=== 244.05 031: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; grep -H full $s/mem
+    memory.pressure:full avg10=75.37 avg60=55.53 avg300=27.24 total=107643929
+    app.slice/memory.pressure:full avg10=67.95 avg60=51.77 avg300=26.63 total=106537703
+    background.slice/memory.pressure:full avg10=67.64 avg60=25.45 avg300=6.17 total=18919892
+    session.slice/memory.pressure:full avg10=78.34 avg60=45.10 avg300=14.47 total=49205264
+=== 246.27 032: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 88.60% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.12% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 97.32% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.39% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 74.32% > 40.00% for > 20s with reclaim activity
+CHECK #SELinux refuses nothing: an app that fills the memory is ended, and the game goes on; systemd-oomd said
+=== 248.65 034: for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plasma-powerdevil plasma-polk
+    plasma-kwin_wayland 265 0
+    plasma-plasmashell 253 0
+    plasma-kded6 249 0
+    plasma-powerdevil 255 0
+    plasma-polkit-agent 254 0
+    pipewire 247 0
+    wireplumber 259 0
+    dbus-broker 241 0
+CHECK #an app fills the memory: each part of the desktop is the same as before
+=== 257.66 036: pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1
+=== 260.49 037: systemctl --user mask --now tgos-game-memory.service
+    Created symlink '/home/tgos/.config/systemd/user/tgos-game-memory.service' → '/dev/null'.
+=== 263.99 038: sudo setenforce Permissive; getenforce
+    Permissive
+=== 264.75 039: rm -f ~/lab-short/*.txt; for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plas
+    plasma-kwin_wayland 265 0
+    plasma-plasmashell 253 0
+    plasma-kded6 249 0
+    plasma-powerdevil 255 0
+    plasma-polkit-agent 254 0
+    pipewire 247 0
+    wireplumber 259 0
+    dbus-broker 241 0
+=== 269.51 040: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 88.60% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.12% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 97.32% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.39% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 74.32% > 40.00% for > 20s with reclaim activity
+=== 270.51 041: (setsid systemd-run --user --quiet --scope --slice=app.slice --unit=app-steam-app236390-47
+=== 279.66 042: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; for h in 1200 1000
+    at 1200 MB
+=== 310.62 043: s=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service; grep -H full $s/mem
+    memory.pressure:full avg10=67.28 avg60=51.98 avg300=30.28 total=134790236
+    app.slice/memory.pressure:full avg10=64.34 avg60=49.18 avg300=29.36 total=132291426
+    background.slice/memory.pressure:full avg10=62.99 avg60=40.03 avg300=13.02 total=44224388
+    session.slice/memory.pressure:full avg10=64.65 avg60=47.78 avg300=19.99 total=75810362
+=== 312.96 044: sudo journalctl -b --no-pager -o cat -u systemd-oomd | grep '^Marked ' | sed 's|/user[^ ]*
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 88.60% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.12% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 97.32% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 94.39% > 40.00% for > 20s with reclaim activity
+    Marked app-org.example.Other-1.scope for killing due to memory pressure for app.slice being 74.32% > 40.00% for > 20s with reclaim activity
+    Marked app-steam-app236390-4711.scope for killing due to memory pressure for app.slice being 89.99% > 40.00% for > 20s with reclaim activity
+CHECK #SELinux refuses nothing: the game that fills the memory is ended; systemd-oomd said
+=== 314.96 046: for u in plasma-kwin_wayland plasma-plasmashell plasma-kded6 plasma-powerdevil plasma-polk
+    plasma-kwin_wayland 265 0
+    plasma-plasmashell 253 0
+    plasma-kded6 249 0
+    plasma-powerdevil 255 0
+    plasma-polkit-agent 254 0
+    pipewire 247 0
+    wireplumber 259 0
+    dbus-broker 241 0
+CHECK #the game fills the memory: each part of the desktop is the same as before
+=== 320.10 048: pkill -TERM -x frames; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1
+=== 321.61 049: sudo setenforce Enforcing; sudo systemctl service-log-level systemd-oomd.service info; rm
+    Removed '/home/tgos/.config/systemd/user/tgos-game-memory.service'.
+--- refused, all programs
+      1 avc:  op=setenforce lsm=selinux enforcing=1 res=1 exe="/usr/bin/dbus-broker" hostname=? addr=? terminal=? res=success'
+      1 avc:  op=setenforce lsm=selinux enforcing=0 res=1 exe="/usr/bin/dbus-broker" hostname=? addr=? terminal=? res=success'
+=== 327.39 end
+Powering off.
