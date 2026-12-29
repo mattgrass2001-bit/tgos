@@ -789,6 +789,9 @@ The notes, `release/notes-VERSION.md`, name the hardware that nothing was shown 
 They are the rows of the [equipment matrix](physical-validation.md#equipment-matrix-minimum) without a record of a real PC. When one gets its first record, take
 it out here, in the test's `KINDS` and in the next notes.
 
+Notes that are written before the release run have `{{...}}` where the run gives the answer: the results, the size of the ISO and its SHA-256. The same test refuses such a place once the
+version is in `release/tested-images.json`.
+
 1. Commit the evidence of the release run, `release/tested-images.json` (for 0.1.7: 09bf0bb), the notes `release/notes-VERSION.md`, and the checksum of the installer for people, `release/ISO.sha256`
    ([The image and the ISOs](#the-image-and-the-isos), item 5; after a run on GitHub's machines it is in the artifact `installer`). Add the version to `known` in `tests/test_boot_files.py`, which names by hand what is out. README.md, the guide and the help page go on naming
    the version before until step 10, and the unit tests accept that. From then until the tag is
