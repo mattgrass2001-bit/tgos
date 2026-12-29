@@ -221,7 +221,7 @@ def test_opening_mounts_as_files_does_and_says_what_went_wrong(m, udisks, monkey
         return types.SimpleNamespace(stderr=said["stderr"], stdout="")
     monkeypatch.setattr(m.subprocess, "run", run)
     volume = udisks.all()["sdb"].volumes[0]
-    for stderr, means in (("Error: The requested operation has failed: Error mounting /dev/sdb1 at /run/media/x: wrong fs type, bad option", "TGOS can't read what's on it."), ("", "It doesn't answer any more."),
+    for stderr, means in (("Error: The requested operation has failed: Error mounting /dev/sdb1 at /run/media/x: wrong fs type, bad option", "TGOS can't read what's on it."), ("", "It doesn't answer anymore."),
                           ("Error: Not authorized to perform operation", "Your account may not")):
         said["stderr"] = stderr
         with pytest.raises(ValueError, match=means):

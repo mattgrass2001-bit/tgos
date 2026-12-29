@@ -32,7 +32,7 @@ TB = 10**12
 REASONS = (("wrong fs type|bad superblock|can't read superblock|unknown filesystem|structure needs cleaning", "TGOS can't read what's on it. It's damaged, or set up by a system with a format of its own."),
            ("incorrect passphrase|no key available|operation not permitted", "That isn't its password."),
            ("not authorized", "Your account may not do that on this PC."),
-           ("no medium|input/output error|no such device|does ?n.t exist|unknownobject", "It doesn't answer any more. Take it out and plug it in again."),
+           ("no medium|input/output error|no such device|does ?n.t exist|unknownobject", "It doesn't answer anymore. Take it out and plug it in again."),
            ("read-only|write.protected", "It's locked against changes."))
 
 
@@ -268,7 +268,7 @@ def mount(bus, volume: Volume) -> str:
         volume = find(drives(ask(bus)), volume.path)[1] or volume
         said = done.stderr.partition("Error:")[2].strip()
         if not volume.at and (said or not volume.locked):
-            raise ValueError(why(said or "It doesn't exist any more."))
+            raise ValueError(why(said or "It doesn't exist anymore."))
     return next((x for x in volume.at if x.startswith("/run/media/")), volume.at[0] if volume.at else "")
 
 
@@ -378,7 +378,7 @@ def set_up(bus, drive: Drive, person: str) -> str:
     """Erases the drive and gives it one empty partition that every system reads. Returns its folder. Raises Kept, GLib.Error or ValueError, with what to tell the person."""
     now = drives(ask(bus)).get(drive.device)
     if not now or (now.path, now.since, now.size) != (drive.path, drive.since, drive.size):
-        raise Kept("It isn't plugged in any more.")
+        raise Kept("It isn't plugged in anymore.")
     if of_the_system(now, person):
         raise Kept("TGOS uses it itself.")
     true = GLib.Variant("b", True)

@@ -606,7 +606,7 @@ def test_a_text_that_is_only_compared_may_lack_a_language_and_not_all(base):
     assert check.after(base) == []
     for language in check.LANGUAGES:
         forget(language)
-    assert check.after(base) == [f'"Unknown error type" of {name} in {language}' for language in check.LANGUAGES], "KDE has changed it, and the comparison finds nothing any more"
+    assert check.after(base) == [f'"Unknown error type" of {name} in {language}' for language in check.LANGUAGES], "KDE has changed it, and the comparison finds nothing anymore"
 
 
 def test_our_own_words_stand_where_kde_has_none(base):

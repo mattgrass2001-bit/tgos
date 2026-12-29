@@ -10571,7 +10571,7 @@ does (2026-12-22)**
 - **Context:** the card of KDE that comes with a drive goes after a few seconds. After that, nothing in sight said that a drive is there or how to open it.
 - **Decision:** `tgos-drives watch`, a service of the signed-in person, puts a file for each such drive into the Desktop folder and takes it away with the drive. The icon opens the drive, takes files that are dropped on it, and has
   "Eject" and "Erase…" in its menu. A drive without anything that opens has an icon too, and a press on it says why. Showing an icon mounts nothing. The service ends when no such drive is there, and udev starts it with the next one.
-- **Consequences:** the icons are in the Desktop folder in Files as well. An icon that was thrown away stays away until the drive is plugged in again, and the drive itself is untouched. Icons that a power cut left behind go at the next sign-in. Console
+- **Consequences:** the icons are in the Desktop folder in Files as well. An icon that was thrown away stays away until the drive is plugged in again, and the drive itself is untouched. Icons that a power loss left behind go at the next sign-in. Console
   mode has none. The name of a drive comes from whoever made it: it stands in the file as a name only, and the program refuses to write through a link.
 - **Rejected:** (1) A widget on the desktop: it lies above the icons, and one more part of Plasma runs all the time. (2) A folder link to the place where the drive is mounted: every drive would have to be mounted when it comes, also one that nobody trusts.
 - **Evidence:** E-1129, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
