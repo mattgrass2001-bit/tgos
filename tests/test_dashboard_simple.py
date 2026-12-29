@@ -877,6 +877,9 @@ def test_a_report_does_not_send_its_reader_to_the_window_that_is_open():
         assert S.report_line(before) == (after, "")
     theirs = [t for name in ("whygame.py", "graphics.py") for _n, t in said_in(REPO / "src/tgos" / name, None) if "TGOS Security" in t]
     assert theirs and not [t for t in theirs if re.search("TGOS Security|ujust tgos-status", S.report_line(t)[0])]
+    for crashed in ("TGOS Security crashed", "Files (Dolphin) and TGOS Security crashed within seconds of each other, at 05:46.", "TGOS Security and Files (Dolphin) went with it.",
+                    "05:46:01: the system recorded the crash of TGOS Security (signal 11: it used memory that isn't its own)."):
+        assert S.report_line(crashed) == (crashed, ""), "the page says that a page crashed"
 
 
 def test_an_advice_that_a_report_cut_into_two_lines_is_read_as_one(cases):
