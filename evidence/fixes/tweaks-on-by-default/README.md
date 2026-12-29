@@ -31,13 +31,13 @@ python3 -I tools/unpack-base.py /some/folder        # once: 11 GB
 sudo evidence/fixes/tweaks-on-by-default/on-the-base.sh /some/folder
 ```
 
-[`on-the-base-2.txt`](on-the-base-2.txt) is the output of 2026-12-29: 83 checks, all as expected, first with the base alone and then with TGOS's files in it. [`on-the-base.txt`](on-the-base.txt) is the one of the day before, with a rule for Logitech wheels that [is gone](#a-rule-that-did-nothing) (96 checks).
+[`on-the-base-2.txt`](on-the-base-2.txt) is the output of 2026-12-29: 97 checks, all as expected, first with the base alone and then with TGOS's files in it. [`on-the-base.txt`](on-the-base.txt) is the one of the day before, with a rule for Logitech wheels that [is gone](#a-rule-that-did-nothing) (96 checks).
 
 - **FSR 4** ([`fsr4.sh`](fsr4.sh)): systemd's own generators put the variables together for a sign-in, with made-up cards in `/sys`. On for RX 9000 cards, also beside a second card; not set for others. `ujust global-fsr4 disable` leaves it off, where Bazzite's recipe deleted its file; on an RX 7900 XTX it leaves nothing behind, as before. A choice from before stays, whatever it is, also in a file that the switch does not know.
-- **A password in a terminal** ([`the-rest.sh`](the-rest.sh), [`type-a-password.py`](type-a-password.py)): `sudo` shows 18 stars for 18 characters and accepts them. Bazzite's switch turns it off and on, and its file is the same as TGOS's.
+- **A password in a terminal** ([`the-rest.sh`](the-rest.sh), [`type-a-password.py`](type-a-password.py)): `sudo` shows 18 stars for 18 characters and accepts them. Bazzite's switch turns it off and on, and its file is the same as TGOS's. With the stars, a wrong letter such as ö needs two presses of Backspace, and Ctrl+W no longer clears the line; Ctrl+U does.
 - **Drivers:** the base's `udevadm test` reads TGOS's rules for made-up devices, and its `modprobe` says what would be loaded. The Broadcom cards and all 12 MediaTek adapters have no driver in the base and get theirs with the rules. An Intel card, a network card for a cable and the Xbox dongle are as before. With
   Broadcom's own driver chosen, or with a line of one's own against the driver, TGOS's rule does nothing.
-- **The port above an NVMe disk:** the rule writes "disabled" on a B550 and an A520 board by Gigabyte, and nothing on a B650, on another maker's B550, above a network card, where it is off already, or beside the unit from the Arch wiki.
+- **The port above an NVMe disk:** the rule writes "disabled" on a B550 and an A520 board by Gigabyte, and nothing on a B650, on another maker's B550, above a network card, where it is off already, or beside the unit from the Arch wiki or one that starts a script with such a name.
 
 `udevadm test` starts no program and takes the answer for a yes, so [`answer-the-questions.py`](answer-the-questions.py) asks the questions of the rules first and puts the answers in their place.
 
@@ -74,6 +74,15 @@ A second review read the change, ran it, and tried to break it before it was mer
 - **A change of the FSR 4 model turned FSR 4 on again** for somebody who had turned it off in another file. The default is now only in the answer of the switch, and not in what it writes.
 - **"Off" wrote a 0 on every card.** It does so now only where TGOS has turned FSR 4 on.
 - **Ten changes that no test noticed**, among them numbers left out of a rule. The tests now have every number.
+
+## What the edge-case round found
+
+The round of 2026-12-29 looked at these settings in the finished developer build. It found the rule for Logitech wheels too, by reading the initramfs. The other finds that changed something, all small:
+
+- **An "off" for FSR 4 was lost** when somebody chose it a second time while a card in a case of its own was unplugged: the switch deleted its file. A `0` that is there stays now.
+- **`modprobe.blacklist=` on the kernel's command line had no effect** for the two Wi-Fi drivers. The rules ask for it now.
+- **A script in `/usr/local/bin` against the wake was found only at the first start after an update.** `/usr/local` is in `/var`, which other starts mount after udev has seen the disk. Now the unit that starts the script counts, by the names in its command.
+- **Words:** Setup Portal said "Turn FSR 4 Off" also on cards where a version of Proton turns it on by itself; it says "Turn the FSR 4 Setting Off" now. [The page](../../../docs/tweaks.md#fsr-4) names the launch option for one game, and the PC with two Radeon cards. The guide says how to correct a letter such as ö, and where a password shows nothing.
 
 ## The tests against the old files
 

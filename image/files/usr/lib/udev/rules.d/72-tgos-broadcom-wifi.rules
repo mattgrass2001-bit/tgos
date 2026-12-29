@@ -4,7 +4,8 @@
 # cards of other makers too. So no card of the brand had a driver, although brcmfmac and its firmware are in the image, and Fedora loads it by itself.
 #
 # A line in a file of /etc/modprobe.d keeps `wl` away. `ujust configure-broadcom-wl enable` removes it. Where it is gone, somebody has chosen `wl`, and this does nothing: four chips are known to both drivers, and the
-# first one to come would get the card. A line of one's own against brcmfmac counts too. modprobe loads a driver that is asked for by its name also when a list keeps it from loading by itself, so both are asked here.
+# first one to come would get the card. A line of one's own against brcmfmac counts too, in a file or as
+# modprobe.blacklist= on the kernel's command line. modprobe loads a driver that is asked for by its name also when a list keeps it from loading by itself, so both are asked here.
 # brcmfmac takes only the cards that it knows. Older ones, such as BCM4313 and BCM4360, still need the switch: `disable` lets the kernel's older drivers load, `enable` Broadcom's.
 # To leave these cards without a driver again: sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-broadcom-wifi.rules
 #
@@ -16,5 +17,6 @@ GOTO="tgos_broadcom_end"
 LABEL="tgos_broadcom_load"
 PROGRAM!="/usr/bin/grep -rqsxE --include=*.conf '[[:space:]]*blacklist[[:space:]]+wl[[:space:]]*' /etc/modprobe.d", GOTO="tgos_broadcom_end"
 PROGRAM=="/usr/bin/grep -rqsxE --include=*.conf '[[:space:]]*blacklist[[:space:]]+brcmfmac[[:space:]]*' /etc/modprobe.d", GOTO="tgos_broadcom_end"
+PROGRAM=="/usr/bin/grep -qwE 'blacklist=([^ ]*,)?brcmfmac' /proc/cmdline", GOTO="tgos_broadcom_end"
 RUN+="/usr/sbin/modprobe brcmfmac"
 LABEL="tgos_broadcom_end"

@@ -10410,11 +10410,11 @@ does (2026-12-22)**
 
 **FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; UNIT, and PHYSICAL for a fixed version that somebody had chosen, which stayed through the update (E-1093).
 - **Context:** Bazzite has a switch for FSR 4 in Windows games (`ujust global-fsr4`, in Setup Portal "Configure FSR 4 Upscaling"). It is off, and nothing tells the owner of a card that it is there. It writes `PROTON_FSR4_UPGRADE` into a file of the account. "Off" deleted that file, so nobody could tell "off" from "never chosen".
 - **Decision:**
   1. A generator of systemd (`20-tgos-upscaling`) sets `PROTON_FSR4_UPGRADE=1` at each sign-in when the PC has a Radeon RX 9000 card. It comes before the account's own files, so whatever somebody wrote there counts.
-  2. Where the default counts, `ujust global-fsr4 disable` writes `0` in the place of deleting the file. On every other PC it goes on deleting it, because `0` would also take away what Proton-CachyOS does by itself there. The recipe's status names what the next sign-in gives, also where this switch has written nothing.
+  2. Where the default counts, or a `0` is written down already (a card in a case of its own can be unplugged), `ujust global-fsr4 disable` writes `0` in the place of deleting the file. On every other PC it goes on deleting it, because `0` would also take away what Proton-CachyOS does by itself there. The recipe's status names what the next sign-in gives, also where this switch has written nothing.
      `image/build/fsr4-default.py` changes these places of the recipe and stops the build when they are different.
   3. Other cards stay as they are. For RX 7000 the same makers ask for a second, separate decision or do it by themselves, and FSR 4 costs those cards more.
 - **Rejected:** (1) A file in `/usr/lib/environment.d`: it would set the variable on every PC. (2) `FSR4_UPGRADE=1` for Valve's Proton: on RX 9000 it makes a game show FSR 4.1.1 and draw with FSR 3 ([KI-700](known-issues.md)). (3) A file in each account: it can't be told from the person's own, and a new version could not change it. (4) To measure first
@@ -10432,6 +10432,7 @@ does (2026-12-22)**
 - **Rejected:** (1) Mode 0440, as sudo's manual advises: a PC that had it on before would count a difference (K-14), and the file holds no secret. (2) A line in `/etc/sudoers`: Bazzite's switch could not take it back.
 - **Consequences:** somebody who looks over a shoulder sees how long the password is, as at the sign-in. The faults of `sudo` with this setting (CVE-2019-18634 and before) are repaired since 1.8.31; the base has 1.9.17.
   `visudo -c` without a file name asks for mode 0440 and ends with 1 ("bad permissions"), as it does after Bazzite's switch; `sudo` obeys the file all the same.
+  With the stars `sudo` counts bytes: a letter such as ö shows two stars, one Backspace takes back half of it, and Ctrl+W no longer clears the line. Two presses, or Ctrl+U, do. The guide says so. `passwd` and `mokutil` ask for a new password without stars.
 - **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
 
 ### D-552
@@ -10443,9 +10444,10 @@ does (2026-12-22)**
   Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
 - **Decision:**
   1. One rule of udev for each: when such a device is there, `modprobe` loads its driver by name, which a list does not stop. The rules name the devices that no other driver knows.
-  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone.
+  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed, and so is `modprobe.blacklist=`. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone.
      For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
   3. On Gigabyte's B550 and A520 boards the port directly above an NVMe disk loses the right to wake the PC. No other port and no other board changes. Where a file of one's own names `/proc/acpi/wakeup`, the rule leaves the port to that file: the unit in the Arch wiki turns the switch around at each start, and after the rule it would let the port wake the PC again.
+     A script in `/usr/local`, `/opt` or a home folder can't be read yet at most starts, so the unit that starts it counts, when its command speaks of the wake or the sleep. A script with another name is not seen.
   4. The build stops when one of the base's lists changes, because a rule is then superfluous or meets another driver.
 - **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) A third rule, for older Logitech wheels.
   It was part of this decision for one day. The base's lists name both drivers for these wheels, and we took that for "no driver". But the initramfs loads one of them, `hid-logitech-new`, at each start, because the list against it is in `/etc`, and an initramfs that is built for every PC has no list of `/etc`. The log of the development PC showed it on

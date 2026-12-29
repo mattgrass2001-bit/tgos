@@ -13,6 +13,10 @@ ujust() { PATH=/tmp/as-root:$PATH just --justfile /usr/share/ublue-os/just/"$1" 
 [ "$1" = base ] || cp -p /etc/sudoers.d/enable-pwfeedback /tmp/ours
 ujust 80-bazzite.just password-feedback on | tail -n 1; is "turned on with Bazzite's switch" "$(typed)" "****************** and it is accepted"
 [ "$1" = base ] || is "TGOS's file and the one that the switch writes (mode, owner, size, text)" "$(cd /tmp; stat -c '%a %U %G %s' ours; cat ours)" "$(cd /etc/sudoers.d; stat -c '%a %U %G %s' enable-pwfeedback; cat enable-pwfeedback)"
+slip() { python3 -I /tweaks/type-a-password.py "$1" | sed 's/^.* and it/it/'; }                          # the backspace key sends 0x7f, Ctrl+U 0x15, Ctrl+W 0x17
+is "a wrong ö, one Backspace, the rest" "$(slip $'only-ö\x7ffor-this-test')" "it is refused"; is "a wrong ö, two Backspaces, the rest" "$(slip $'only-ö\x7f\x7ffor-this-test')" "it is accepted"
+is "a wrong x, one Backspace, the rest" "$(slip $'only-x\x7ffor-this-test')" "it is accepted"; is "a wrong word, Ctrl+U, the password" "$(slip $'wrong\x15only-for-this-test')" "it is accepted"
+is "a wrong word, Ctrl+W, the password" "$(slip $'wrong\x17only-for-this-test')" "it is refused"
 ujust 80-bazzite.just password-feedback off; is "turned off with it" "$(typed)" "nothing shown and it is accepted"; is "its file" "$(ls /etc/sudoers.d)" ""
 
 echo "== $1: the driver that udev loads for a device"
@@ -77,5 +81,6 @@ is "B650 AORUS ELITE AX" "$(port "B650 AORUS ELITE AX" "$G" 0108 enabled)" ""
 is "a board of another maker" "$(port "ROG STRIX B550-F GAMING" "ASUSTeK COMPUTER INC." 0108 enabled)" ""
 is "a network card behind the port" "$(port "B550 AORUS ELITE V2" "$G" 0200 enabled)" ""
 unit "/bin/sh -c 'echo GPP0 > /proc/acpi/wakeup'"; is "B550 AORUS ELITE V2 with the unit from the Arch wiki, which turns the switch around at each start" "$(port "B550 AORUS ELITE V2" "$G" 0108 enabled)" ""; rm /etc/systemd/system/mine.service
+unit "/usr/local/bin/no-wake.sh"; is "B550 AORUS ELITE V2 with a unit that starts a script /usr/local/bin/no-wake.sh, which can't be read yet" "$(port "B550 AORUS ELITE V2" "$G" 0108 enabled)" ""; rm /etc/systemd/system/mine.service
 is "a port that may not wake the PC already" "$(port "B550 AORUS ELITE V2" "$G" 0108 disabled)" ""
 exit $bad

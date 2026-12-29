@@ -18,6 +18,12 @@ Make sure your game launchers, including Steam, are fully closed and reopened be
        the file: cat: /tmp/home/.config/environment.d/99-proton-fsr4.conf: No such file or directory
   ok   turned off again: not set
   ok   turned off again, Setup Portal shows: disable
+Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/tmp/home/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   turned off once more while the card was unplugged, and the card is back: not set
 Global FSR 4 is now configured to use the provider supplied by your selected Proton version. Provider availability depends on that version.
 To apply your new global settings, log out and back in or restart your device.
 Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
@@ -40,6 +46,11 @@ Make sure your game launchers, including Steam, are fully closed and reopened be
   ok   sudo asks, and somebody types 18 characters: nothing shown and it is accepted
 enabled, restart terminal to see changes
   ok   turned on with Bazzite's switch: ****************** and it is accepted
+  ok   a wrong ö, one Backspace, the rest: it is refused
+  ok   a wrong ö, two Backspaces, the rest: it is accepted
+  ok   a wrong x, one Backspace, the rest: it is accepted
+  ok   a wrong word, Ctrl+U, the password: it is accepted
+  ok   a wrong word, Ctrl+W, the password: it is refused
 disabled pwfeedback. restart your terminal to see changes
   ok   turned off with it: nothing shown and it is accepted
   ok   its file: 
@@ -72,6 +83,7 @@ disabled pwfeedback. restart your terminal to see changes
   ok   a board of another maker: 
   ok   a network card behind the port: 
   ok   B550 AORUS ELITE V2 with the unit from the Arch wiki, which turns the switch around at each start: 
+  ok   B550 AORUS ELITE V2 with a unit that starts a script /usr/local/bin/no-wake.sh, which can't be read yet: 
   ok   a port that may not wake the PC already: 
 
 == TGOS's files and the lines of image/build/build.sh
@@ -89,7 +101,7 @@ udev finds nothing wrong with the rules
 <         printf '%s\n' 'Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.'
 ---
 >         # Changed by The TGOS Authors on 2026-12-28: where TGOS turns FSR 4 on by itself, "off" is written down, so that it stays off.
->         if [[ -n $(/usr/lib/systemd/user-environment-generators/20-tgos-upscaling) ]]; then
+>         if [[ -n $(/usr/lib/systemd/user-environment-generators/20-tgos-upscaling) || $(get_upgrade) == 0 ]]; then
 >             write_settings 0 auto
 >             printf '%s\n' 'Global FSR 4 is now off, and it stays off after updates. To use it in a single game, set PROTON_FSR4_UPGRADE=1 %command% as its launch option.'
 >         else
@@ -102,16 +114,16 @@ udev finds nothing wrong with the rules
 455c463
 <         action=$(choose 'Install and enable FSR 4.1.2 (AMD driver download)' 'Let Proton manage FSR 4 on a per game basis' 'Choose or change your upscaling model' 'Allow Flatpak game launchers like Heroic or Faugus to use the override' 'Remove global FSR 4 overrides' 'Cancel') || return 0
 ---
->         action=$(choose 'Install and enable FSR 4.1.2 (AMD driver download)' 'Let Proton manage FSR 4 on a per game basis' 'Choose or change your upscaling model' 'Allow Flatpak game launchers like Heroic or Faugus to use the override' 'Turn FSR 4 off' 'Cancel') || return 0
+>         action=$(choose 'Install and enable FSR 4.1.2 (AMD driver download)' 'Let Proton manage FSR 4 on a per game basis' 'Choose or change your upscaling model' 'Allow Flatpak game launchers like Heroic or Faugus to use the override' 'Turn the FSR 4 setting off' 'Cancel') || return 0
 487c495
 <             'Remove global FSR 4 overrides')
 ---
->             'Turn FSR 4 off')
+>             'Turn the FSR 4 setting off')
 -- usr/share/yafti/yafti.yml
 758c758
 <             label: "Remove Global FSR 4 Overrides"
 ---
->             label: "Turn FSR 4 Off"
+>             label: "Turn the FSR 4 Setting Off"
 
 == tgos
   ok   RX 9070 XT, nothing chosen, after a sign-in: 1
@@ -132,6 +144,12 @@ Make sure your game launchers, including Steam, are fully closed and reopened be
        the file: PROTON_FSR4_UPGRADE="0"
   ok   turned off again: 0
   ok   turned off again, Setup Portal shows: disable
+Global FSR 4 is now off, and it stays off after updates. To use it in a single game, set PROTON_FSR4_UPGRADE=1 %command% as its launch option.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/tmp/home/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   turned off once more while the card was unplugged, and the card is back: 0
 Global FSR 4 is now configured to use the provider supplied by your selected Proton version. Provider availability depends on that version.
 To apply your new global settings, log out and back in or restart your device.
 Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
@@ -152,12 +170,17 @@ Make sure your game launchers, including Steam, are fully closed and reopened be
 == tgos: the password in a terminal
 /etc/sudoers: parsed OK
 /etc/sudoers.d/enable-pwfeedback: parsed OK
--rw-r--r-- 1 root root 20 Dec 29 03:31 enable-pwfeedback
+-rw-r--r-- 1 root root 20 Dec 29 03:35 enable-pwfeedback
   ok   sudo asks, and somebody types 18 characters: ****************** and it is accepted
 enabled, restart terminal to see changes
   ok   turned on with Bazzite's switch: ****************** and it is accepted
   ok   TGOS's file and the one that the switch writes (mode, owner, size, text): 644 root root 20
 Defaults pwfeedback
+  ok   a wrong ö, one Backspace, the rest: it is refused
+  ok   a wrong ö, two Backspaces, the rest: it is accepted
+  ok   a wrong x, one Backspace, the rest: it is accepted
+  ok   a wrong word, Ctrl+U, the password: it is accepted
+  ok   a wrong word, Ctrl+W, the password: it is refused
 disabled pwfeedback. restart your terminal to see changes
   ok   turned off with it: nothing shown and it is accepted
   ok   its file: 
@@ -188,4 +211,5 @@ disabled pwfeedback. restart your terminal to see changes
   ok   a board of another maker: 
   ok   a network card behind the port: 
   ok   B550 AORUS ELITE V2 with the unit from the Arch wiki, which turns the switch around at each start: 
+  ok   B550 AORUS ELITE V2 with a unit that starts a script /usr/local/bin/no-wake.sh, which can't be read yet: 
   ok   a port that may not wake the PC already: 

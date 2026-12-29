@@ -43,6 +43,7 @@ def pc(tmp_path):
     """A folder with the files of /etc that the rules ask for, as the base has them."""
     name = "/etc/modprobe.d/default-disable-broadcom-wl.conf"
     put(tmp_path, name, OF_THE_BASE[name])
+    put(tmp_path, "/proc/cmdline", "quiet rhgb module_blacklist=ryzen_smu,i2c_i801 tgos.mode=protected\n")
     return tmp_path
 
 
@@ -55,7 +56,7 @@ def says_yes(pc: Path, question: str) -> bool:
     """The program of a rule, run on the folder that stands in for the PC. udev takes a program that ends with 0 for a yes."""
     words = shlex.split(question)
     assert words[0] == "/usr/bin/grep" and not set(question) & set("%$\\"), "udev would put something else there"
-    return subprocess.run(["grep", *(f"{pc}{x}" if x.startswith(("/etc/", "/usr/")) else x for x in words[1:])], timeout=30).returncode == 0
+    return subprocess.run(["grep", *(f"{pc}{x}" if x.startswith(("/etc/", "/usr/", "/proc/")) and x != "/proc/acpi/wakeup" else x for x in words[1:])], timeout=30).returncode == 0
 
 
 def run(name: str, device: dict[str, str], pc: Path) -> list[str]:
@@ -115,7 +116,9 @@ def test_every_mediatek_adapter_gets_its_driver_and_no_other_device(pc):
 
 @pytest.mark.parametrize("name, device, file, text", [
     (BROADCOM, BCM4350, "/etc/modprobe.d/default-disable-broadcom-wl.conf", "# blacklist wl\n"), (BROADCOM, BCM4350, "/etc/modprobe.d/mine.conf", "options x y=1\n  blacklist \tbrcmfmac \n"),
-    (MEDIATEK, MT7612U, "/etc/modprobe.d/mine.conf", "blacklist mt76x2u\n")])
+    (MEDIATEK, MT7612U, "/etc/modprobe.d/mine.conf", "blacklist mt76x2u\n"),
+    (BROADCOM, BCM4350, "/proc/cmdline", "quiet modprobe.blacklist=brcmfmac\n"), (BROADCOM, BCM4350, "/proc/cmdline", "modprobe.blacklist=nouveau,brcmfmac,b43 quiet\n"),
+    (MEDIATEK, MT7612U, "/proc/cmdline", "quiet rd.driver.blacklist=nouveau modprobe.blacklist=b43,mt76x2u\n")])
 def test_what_somebody_chose_about_a_driver_counts(pc, name, device, file, text):
     assert run(name, device, pc) == LOADS[name]
     put(pc, file, text)
@@ -133,7 +136,7 @@ def test_broadcoms_own_driver_chosen_with_the_base_s_switch(pc):
 
 @pytest.mark.parametrize("file, text", [
     ("/etc/modprobe.d/mine.conf", "# blacklist brcmfmac\n# blacklist mt76x2u\nblacklist brcmfmac_wcc\n"),
-    ("/etc/modprobe.d/mine.conf.bak", "blacklist brcmfmac\nblacklist mt76x2u\n")])
+    ("/proc/cmdline", "modprobe.blacklist=brcmfmac_wcc,mt76x2,b43 brcmfmac.debug=1 mt76x2u.x=1\n"), ("/etc/modprobe.d/mine.conf.bak", "blacklist brcmfmac\nblacklist mt76x2u\n")])
 def test_other_settings_change_nothing(pc, file, text):
     put(pc, file, text)
     assert [run(BROADCOM, BCM4350, pc), run(MEDIATEK, MT7612U, pc)] == [*LOADS.values()]
@@ -171,11 +174,20 @@ def test_only_the_port_above_an_nvme_disk_on_such_a_board_loses_its_wake(pc, cha
     assert run(WAKE, DISK | change, pc) == (["ATTR{../power/wakeup} disabled"] if does else [])
 
 
-@pytest.mark.parametrize("file", ["/etc/systemd/system/wakeup-disable_GPP0.service", "/etc/tmpfiles.d/no-wake.conf", "/etc/rc.d/rc.local", "/usr/local/bin/no-wake"])
+@pytest.mark.parametrize("file", ["/etc/systemd/system/wakeup-disable_GPP0.service", "/etc/tmpfiles.d/no-wake.conf", "/etc/rc.d/rc.local"])
 def test_a_repair_of_ones_own_goes_on_working(pc, file):
     """/proc/acpi/wakeup turns the switch around at each write. After this rule, a unit like the one in the Arch wiki would let the port wake the PC again."""
     put(pc, file, "echo GPP0 > /proc/acpi/wakeup\n")
     assert run(WAKE, DISK, pc) == []
+
+
+@pytest.mark.parametrize("line, stays", [
+    ("ExecStart=/usr/local/bin/no-wake.sh", True), ("ExecStart=/bin/bash /home/gamer/fix_GPP0.sh", True), ("ExecStartPre=-/opt/disable-wakeup", True), ("ExecStart=/var/home/gamer/bin/sleepfix", True),
+    ("ExecStart=/usr/local/bin/fan-curve", False), ("ExecStart=/home/gamer/homebrew/services/PluginLoader", False), ("ExecStart=/usr/bin/sleep 5", False), ("Description=wakes /usr/local/bin/x", False)])
+def test_a_script_that_cannot_be_read_yet_counts_by_the_unit_that_starts_it(pc, line, stays):
+    """/usr/local, /opt and /home are in /var. At most starts udev sees the disk before /var is mounted, so the script itself is not there (NB-44 of the round of 2026-12-29)."""
+    put(pc, "/etc/systemd/system/mine.service", f"[Service]\nType=oneshot\n{line}\n")
+    assert run(WAKE, DISK, pc) == ([] if stays else ["ATTR{../power/wakeup} disabled"])
 
 
 def test_a_copy_of_the_rule_in_etc_that_somebody_changed_does_not_find_itself(pc):
