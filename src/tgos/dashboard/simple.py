@@ -34,11 +34,11 @@ BLUE_HELP = ("The blue screen", "It's the key setup screen, and it shows up once
                                 "arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for "
                                 "Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is "
                                 "usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.")
-BLUE_CHECKS = ("The blue screen", "It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the "
+BLUE_CHECKS = ("The blue screen", "It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. Nothing shows while you type it. When the "
                                   "blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
                                   "characters of your password by their numbers: type each one and press Enter. When it asks \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
                                   "Enter once more for Reboot. The keys are those of a US keyboard.")
-TERMINAL_HELP = ("The commands", "Run them in Terminal, which is in the start menu. If it asks for your "
+TERMINAL_HELP = ("The commands", "Run them in Terminal, which is in the start menu. If sudo asks for your "
                                 "password, each character shows as a star. "
                                 "If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.")
 REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.")
@@ -71,6 +71,7 @@ def set_advanced(home: Path, on: bool, env=os.environ) -> None:
 
 RESTART = "Restart into Protected Gaming Mode, the normal start of TGOS."
 GUIDE = f"{PROJECT}/blob/main/docs/install-and-recovery.md"
+MBR2GPT = "https://learn.microsoft.com/windows/deployment/mbr-to-gpt"
 RESTORE = ("The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. "
            "Then restart.")
 BOOT_PROGRAM_NEWER = ("The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked "
@@ -85,6 +86,11 @@ PRINTED = "Include what `sudo tgos status --json` prints in Terminal."
 AFTER = f"{START_AGAIN} If this comes back, a program may have changed the record after the start. Report it to TGOS. {PRINTED}"
 NO_RECORD = "TGOS can only check this once the problem with the record of the PC's start is fixed."
 NO_CHIP = "TGOS can only check this once the security chip (TPM) works."                  # ... when that is the reason why there is no record
+OLD_START = ("This PC started the old way, which the BIOS settings call CSM or Legacy. Secure Boot needs the new way, UEFI, and a TGOS that was installed the old way can't start with it. So TGOS has to be "
+             "installed again. First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows doesn't start without "
+             f"it. If it has a disk of its own, convert it with Microsoft's tool mbr2gpt. Microsoft shows how: {MBR2GPT}. If it's on the same disk as TGOS, the tool refuses: change nothing, and ask for help "
+             f"first at {PROJECT}/issues. If there's no such Windows, or once it's converted, turn off CSM in the BIOS settings, start the PC from your TGOS stick and choose its entry with UEFI in its name. "
+             f"The guide shows how to install: {GUIDE}#2-install-from-the-iso")
 BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Terminal, and make sure in the BIOS settings that TGOS comes first in the boot order."
 
 ENFORCE = "The PC's firmware has to enforce it."
@@ -117,6 +123,8 @@ SENTENCES = {
     REMEDIATION["secureboot"]: "In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with "
                                "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load "
                                "some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.",
+    REMEDIATION["bios_start"]: OLD_START,
+    REMEDIATION["bios_start_too"]: OLD_START,                        # the same words, so that the page says "same step as above"
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
@@ -135,6 +143,9 @@ SENTENCES = {
                                      "later. If it does know your version:",
     REMEDIATION["grub_not_listed"]: BOOT_PROGRAM_NEWER,
     REMEDIATION["shim_not_listed"]: BOOT_PROGRAM_NEWER,
+    REMEDIATION["shim_newer"]: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. If you didn't go back: in "
+                              "Terminal, `sudo bootupctl update` puts this version's boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart. "
+                              "If this comes back after that:",
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
     REMEDIATION["old_grub"]: "In Terminal, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
@@ -461,6 +472,7 @@ BY_ADVICE = {
     REMEDIATION["files_not_reached"]: whygame.FILES_NOT_REACHED,
     REMEDIATION["grub_not_listed"]: whygame.LOADER_UNKNOWN,
     REMEDIATION["shim_not_listed"]: whygame.LOADER_UNKNOWN,
+    REMEDIATION["shim_newer"]: whygame.LOADER_UNKNOWN,
     measured._R_GRUB_UNLISTED: whygame.LOADER_UNKNOWN,
     measured._R_NO_LIST: whygame.NO_LIST,
 }

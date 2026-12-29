@@ -157,7 +157,9 @@ class Vm:
         return p.stdout
 
     def start(self, extra: str = "", wait: bool = True, sb: str = "on", **env) -> None:
-        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", "on", *(["--extra", extra] if extra else []), **env)
+        # A start the old BIOS way tests nothing that needs the IOMMU. LAB_IOMMU=off: without it everywhere, for software emulation (LAB_ACCEL=tcg), where QEMU 8.2.2 with it sometimes ends with a segmentation fault.
+        iommu = "off" if env.get("LAB_FIRMWARE") == "bios" else os.environ.get("LAB_IOMMU", "on")
+        self.lab("vm-start.sh", self.name, "--sb", sb, "--tpm", "on", "--iommu", iommu, *(["--extra", extra] if extra else []), **env)
         if wait:
             self.up()
 
@@ -3462,16 +3464,23 @@ def screen(v: Edge, command: str, wanted: str) -> None:
     v.r.check(now == wanted, f"`loginctl {command}`: {now} {said}")
 
 
-_spec = importlib.util.spec_from_file_location("sleeping_windows", REPO / "lab/sleeping_windows.py")
-sleeping_windows = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(sleeping_windows)
+def beside(name: str):
+    """A program of the lab as a module."""
+    spec = importlib.util.spec_from_file_location(name, REPO / f"lab/{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+sleeping_windows, damaged_cards = beside("sleeping_windows"), beside("damaged_cards")
 
 
 @case("12.4 KI-318 KI-505", 25)
 def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     """An SD card that is in at the start, and a disk with the name "steamgames" that is plugged in while the PC runs: the base has root check and mount both at once, also at the login screen and while the screen is locked.
     Now they wait until somebody has logged in or unlocked the screen (D-271), and are mounted then without a question. With the screen open nothing changes.
-    A second card has NTFS and belongs to a Windows that is asleep: the base emptied its journal, now nothing is written on it (D-440). (An eMMC disk, which the lab's QEMU may not have: evidence/fixes/windows-on-a-built-in-disk.)"""
+    A second card has NTFS and belongs to a Windows that is asleep: the base emptied its journal, now nothing is written on it (D-440). In a last start a built-in SATA disk has that name and belongs to such a Windows: it is left alone.
+    (An eMMC disk, which the lab's QEMU may not have: evidence/fixes/windows-on-a-built-in-disk.)"""
     v.off()
     disks = {}
     asleep = v.dir / "edge-labasleep.raw"
@@ -3548,13 +3557,145 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
     screen(v, "unlock-sessions", "Class=user LockedHint=no")
     after = mounted("steamgames", 30)
     v.r.check(after.endswith("ext4"), f"and it is mounted once the screen is unlocked: {after or 'no'}")
-    v.verdict()
     v.off()
     v.r.check(hashlib.sha256(asleep.read_bytes()).hexdigest() == as_left, "after three starts, one of them with a login, nothing on that Windows' card has changed")
-    for disk in (asleep, *disks.values()):
+
+    built_in = v.dir / "edge-builtin.raw"
+    sleeping_windows.volume(built_in, "steamgames", "data", 64)
+    as_left = hashlib.sha256(built_in.read_bytes()).hexdigest()
+    v.start(f"-blockdev driver=raw,node-name=builtin,file.driver=file,file.filename={built_in} -device ide-hd,drive=builtin,bus=ide.3")
+    said = v.answer("for i in $(seq 180); do journalctl -b --no-pager -o cat | grep -F 'is not an SD card or a USB disk' && break; sleep 1; done; sleep 10; findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=steamgames; true")
+    v.r.check("neither repaired nor mounted" in said and "/run/media" not in said, f"a built-in disk of a Windows that is asleep, with the name that the base looks for, is left alone: {said or 'no word of it'}")
+    v.verdict()
+    v.off()
+    v.r.check(hashlib.sha256(built_in.read_bytes()).hexdigest() == as_left, "and nothing on it has changed")
+    for disk in (asleep, built_in, *disks.values()):
         disk.unlink()
     v.start()
 
+
+
+CARD_AT = "findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL="
+
+
+@case("12.4 KI-513 KI-514", 30)
+def cards_with_errors_and_cards_of_others(v: Edge):
+    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). So do two with ext4, one on which photos have lost their entries and one with a damaged journal, and all names stay. The card of another computer was pulled out while something was written, and the only sound copy of its top folder is in the journal: it opens as usual, and that folder keeps its rights. An empty one can
+    be written to. A built-in disk with the name "steamgames" is, before anybody has logged in, at the place that Steam's list knows. For a second person the cards stay closed, and open with a click."""
+    v.off()
+    photos, system, empty, lost, journal = cards = [v.dir / f"edge-{name}.raw" for name in ("photos", "system", "empty", "lost", "journal")]
+    damaged_cards.card(photos, "exfat", "LABPHOTOS", "short", 64)
+    damaged_cards.ext4(lost, "lablost")
+    damaged_cards.ext4(journal, "labjournal", journal=True)
+    as_left = hashlib.sha256(photos.read_bytes()).hexdigest()
+    with tempfile.TemporaryDirectory() as top:
+        run("mkfs.ext4", "-q", "-F", "-L", "labempty", "-d", top, empty, "64M", check=True)
+        for name in ("etc", "usr", "home"):
+            (Path(top) / name).mkdir()
+        run("mkfs.ext4", "-q", "-F", "-b", "4096", "-L", "labsystem", "-d", top, system, "64M", check=True)
+    damaged_cards.pulled_out(system, int(damaged_cards.debugfs(system, "bmap / 0")))
+    games = disk(v, "games", "1G")
+    v.start(" ".join(f"-device sdhci-pci -blockdev driver=raw,node-name=card{n},file.driver=file,file.filename={card} -device sd-card,drive=card{n}" for n, card in enumerate(cards))
+            + f" -drive file={games},if=none,id=games,format=qcow2 -device ide-hd,drive=games,bus=ide.2,serial=labgames")
+
+    def there(name: str, seconds: int = 60) -> str:
+        return v.answer(f"for i in $(seq {seconds}); do at=$({CARD_AT}{name}) && break; sleep 1; done; echo \"$at\"").strip()
+
+    v.out("d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_labgames); printf 'label: gpt\n,\n' | sudo sfdisk -q $d; sudo udevadm settle; sudo mkfs.ext4 -q -L steamgames ${d}1; sync; sudo systemctl unmask plasmalogin.service")
+    v.restart()
+    v.r.check(v.ssh(OPENS.format("plasmalogin", "plasma-login-greeter"))[0] == 0 and shown(v) == "Class=greeter LockedHint=no", f"the login screen is open: {shown(v)}")
+    v.r.check((at := there("steamgames")).startswith("/run/media/tgos/steamgames ext4 rw,"), f"the built-in disk with games is mounted before the login, where Steam's list has it: {at or 'no'}")
+    v.r.check(not (at := there("LABPHOTOS", 20)), f"the cards wait for the login{': ' + at if at else ''}")
+
+    opens_by_itself(v, "tgos")
+    listen(v)
+    v.restart()
+    desktop_is_open(v)
+    v.r.check(" exfat ro," in (at := there("LABPHOTOS")), f"the card with the damaged photo is mounted read-only: {at or 'no'}")
+    v.r.check(" ext4 ro," in (at := there("lablost")), f"and so is the one with ext4 on which photos have lost their entries: {at or 'no'}")
+    v.r.check(" ext4 ro," in (at := there("labjournal")) and v.answer("ls /run/media/tgos/labjournal | grep -c JPG") == "20", f"and the one with a damaged journal, with its 20 photos: {at or 'no'}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -E 'JPG|corrupted|running fsck|Mounted /dev|hibernated' | tail -20; stat -c '%s %n' /run/media/tgos/LABPHOTOS/*"))
+    for _ in range(30):                                                           # the notice looks twice whether the screen is free, and tries again while the desktop is not ready
+        if len(told(v, of_a_program=True)) > 2:
+            break
+        wait(3)
+    wait(20)                                                                      # one more would come right after them
+    v.r.check(sorted(said := told(v, of_a_program=True)) == ["The card LABPHOTOS has errors", "The card labjournal has errors", "The card lablost has errors"], f"the person is told of each of the three once: {said}")
+    v.picture("a-card-with-errors")
+    rights = "stat -c '%a %U' /run/media/tgos/"
+    v.r.check(" ext4 rw," in (at := there("labsystem")) and v.answer(rights + "labsystem") == "755 root", f"the card of another computer is mounted, and its top folder is as it was: {at or 'no'}, {v.answer(rights + 'labsystem')}")
+    v.r.check((names := v.answer("ls /run/media/tgos/labsystem").split()) == ["etc", "home", "lost+found", "usr"], f"what was in its journal when it was pulled out is there: {' '.join(names) or 'nothing'}")
+    v.r.check(" ext4 rw," in (at := there("labempty")) and v.yes("touch /run/media/tgos/labempty/new"), f"an empty card can be written to: {at or 'no'}, {v.answer(rights + 'labempty')}")
+
+    v.out("sudo useradd -m lab-second")
+    opens_by_itself(v, "lab-second")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u lab-second -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"a second person has logged in: {shown(v)}")
+    wait(20)
+    at = there("labempty", 1) + there("labsystem", 1) + there("LABPHOTOS", 1)
+    v.r.check(not at, f"no card is opened for the first one meanwhile{': ' + at if at else ''}")
+    v.r.say(v.out("journalctl -b --no-pager -o cat | grep -F 'only for the first account' | tail -3"))
+    said = v.answer(program_of("lab-second", "udisksctl mount --no-user-interaction -b /dev/disk/by-label/labempty; ls /run/media/lab-second/labempty"))
+    v.r.check("at /run/media/lab-second/labempty" in said and said.splitlines()[-1:] == ["new"], f"and they open a card without a password, and see what is on it: {said}")
+    v.verdict()
+    v.off()
+    v.r.check(hashlib.sha256(photos.read_bytes()).hexdigest() == as_left, "after four starts, one of them with the first person's login, nothing on the damaged card has changed")
+    v.r.check((names := [len(damaged_cards.photos(card)) for card in (lost, journal)]) == [20, 20], f"and on the two with ext4 each of the 20 photos still has its name: {names}")
+    for file in (*cards, games):
+        file.unlink()
+    v.start()
+
+
+OTHERS = {"swap": ("1ab00000-0000-4000-8000-000000000001", "0657FD6D-A4AB-43C4-84E5-0933C84B4F4F"),       # its id on the disk, and the type that says what it is for
+          "home": ("1ab00000-0000-4000-8000-000000000002", "933AC7E1-2EB4-4F13-B844-0E14E2AEF915"), "srv": ("1ab00000-0000-4000-8000-000000000003", "3B8F8425-20E0-4F3B-907F-1A25A76F98E8")}
+AT = "/dev/disk/by-partuuid/"
+THE_DISK = "d=/dev/$(lsblk -rsno NAME,TYPE $(findmnt -nvo SOURCE /sysroot) | awk '$2 == \"disk\" {print $1; exit}'); "
+
+
+def partitions_of_another_linux(*names: str) -> str:
+    return (THE_DISK + "printf '" + "".join(f"size=600M, type={OTHERS[name][1]}, uuid={OTHERS[name][0]}\\n" for name in names) + "' | sudo sfdisk -q --append --force --no-reread $d; sudo partx -u $d; sudo udevadm settle; ")
+
+
+ITS_SWAP = partitions_of_another_linux("swap") + f"s={AT}{OTHERS['swap'][0]}; sudo mkswap -q $s; printf 'S1SUSPEND\\0' | sudo dd of=$s bs=1 seek=4086 conv=notrunc status=none; sync; sudo blkid -p -o value -s TYPE $s"
+ITS_FOLDERS = (partitions_of_another_linux("home", "srv") + "".join(f"sudo mkfs.ext4 -q {AT}{OTHERS[name][0]}; " for name in ("home", "srv"))
+               + "sync; sudo udevadm settle; lsblk -nro PARTTYPE,FSTYPE " + " ".join(AT + OTHERS[name][0] for name in ("home", "srv")))
+TAKEN = ("echo mark: $(sudo blkid -p -o value -s TYPE " + AT + OTHERS["swap"][0] + "); echo swap: $(swapon --show=NAME --noheadings | sort); echo mounted: $(for u in " + " ".join(OTHERS[name][0] for name in ("home", "srv"))
+         + "; do findmnt -rno TARGET -S PARTUUID=$u; done); echo by-itself: $(grep -rl systemd-gpt-auto-generator /run/systemd/generator* | sed 's|.*/||' | sort)")
+
+
+@case("KI-512", 15)
+def another_linux_on_the_disk_of_tgos(v: Edge):
+    """Behind TGOS's own partitions lies the swap of another Linux that is hibernated: after a start of TGOS its session is still there (D-444). Then come its home folders and its server data, each in a partition with the type that says so:
+    TGOS starts, and mounts neither. At last the swap is written into TGOS's /etc/fstab, and is used."""
+    v.off()
+    run("qemu-img", "resize", "-q", "-f", "qcow2", v.dir / "disk.qcow2", "+2G", check=True)
+    v.start()
+    v.r.check((mark := v.answer(ITS_SWAP).splitlines()[-1:]) == ["swsuspend"], f"another Linux is hibernated on the disk of TGOS: {mark}")
+
+    def taken() -> dict:
+        v.r.say(said := v.answer(TAKEN))
+        return {name: of.split() for name, of in (line.split(":", 1) for line in said.splitlines())}
+
+    v.restart()
+    now = taken()
+    v.r.check(now["mark"] == ["swsuspend"], f"after a start of TGOS its session is still there: {now['mark']}")
+    v.r.check(now["swap"] == ["/dev/zram0"], f"TGOS uses the swap in its own memory and no other: {now['swap']}")
+    v.r.check(not now["by-itself"], f"systemd takes nothing by the types of the partitions: {now['by-itself']}")
+
+    there = v.answer(ITS_FOLDERS).split()[-4:]              # sfdisk says first that the disk is in use
+    v.r.check(there == [x for name in ("home", "srv") for x in (OTHERS[name][1].lower(), "ext4")], f"its home folders and its server data are there: {there}")
+    said = v.restart_and_watch(330)
+    what_the_console_says_of_it(v, 60)
+    v.r.check(said.startswith("login"), f"TGOS starts beside them: {said}")
+    v.up()
+    now = taken()
+    v.r.check(not now["mounted"] and not now["by-itself"], f"and mounts neither: {now['mounted'] + now['by-itself']}")
+    v.r.check(now["mark"] == ["swsuspend"], f"its session is there after this start too: {now['mark']}")
+    v.verdict()
+    v.out(f"sudo mkswap -q {AT}{OTHERS['swap'][0]}; echo 'PARTUUID={OTHERS['swap'][0]} none swap nofail 0 0' | sudo tee -a /etc/fstab")
+    v.restart()
+    now = taken()
+    v.r.check(len(now["swap"]) == 2 and "/dev/zram0" in now["swap"], f"a swap that a person has written into /etc/fstab is used: {now['swap']}")
 
 
 @case("13.6 12.4 KI-320", 30)
@@ -7420,11 +7561,22 @@ def page_problems(v: Edge, name: str) -> list[dict]:
     return json.loads(v.answer("tgos why --list --json"))["problems"]
 
 
-DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); u=$(findmnt -no UUID --mountpoint ~)
-printf '0 %s error\n%s 8 linear %s %s\n' $((s - 8)) $((s - 8)) $dev $((s - 8)) | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
+DIES = """sync; echo newer >~/lab-newer; sync -d ~/lab-newer; dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); u=$(findmnt -no UUID --mountpoint ~)
+echo "0 $s flakey $dev 0 0 1 1 error_writes" | sudo dmsetup load lab-dies && sudo dmsetup suspend --nolockfs lab-dies && sudo dmsetup resume lab-dies
 (head -c 5M /dev/urandom >~/lab-more; sync -f ~) 2>/dev/null; sleep 3
 echo "now: $(findmnt -no OPTIONS --mountpoint ~ | cut -d, -f1) $(cat /sys/fs/btrfs/$u/devinfo/1/error_stats | xargs) $(basename $dev)"
-for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts
+for i in 1 2; do systemctl --user start tgos-disk-errors.service; done; ls $XDG_RUNTIME_DIR/tgos | xargs
+echo "copied now: $(sudo cp ~/lab-kept /var/mnt/lab/copy 2>&1 && cat /var/mnt/lab/copy)"; true"""      # one command, because the next connection reads the keys in the home folder. Not frozen meanwhile: at the thaw btrfs reads its super block, and gives up without an error that it counts.
+#                             What was saved last (sync -d) is in btrfs's log, which an ordinary mount works into the file system first: it has to write for that
+
+
+def rescued() -> str:
+    """What the help page says for a disk that the stick's rescue can't open, with this disk's name in it, and the ordinary mount before it."""
+    page = (REPO / "docs/when-something-goes-wrong.md").read_text()
+    folder, how, files = re.search(r"Type `mkdir (/tmp/files)`, then `(mount -o \S+) /dev/\S+ /tmp/files` with that name\. Your files are in `(/tmp/files/home)`\.", page).groups()
+    return f"""dev=/dev/disk/by-id/virtio-labdies; echo "0 $(sudo blockdev --getsz $dev) flakey $dev 0 0 1 1 error_writes" | sudo dmsetup create lab-dies; mkdir -p /tmp/usual
+echo "as usual: $(sudo mount /dev/mapper/lab-dies /tmp/usual 2>&1 && echo opened && sudo umount /tmp/usual)"
+sudo mkdir {folder}; sudo {how} /dev/mapper/lab-dies {folder}; echo "rescued: $(cat {files}/$USER/lab-kept 2>&1)"; true"""
 
 
 HOME_DIES = """dev=$(readlink -f /dev/disk/by-id/virtio-labdies); s=$(sudo blockdev --getsz $dev); mark=/boot/tgos/home-read-only-$(cat /proc/sys/kernel/random/boot_id)
@@ -7482,11 +7634,13 @@ def a_disk_that_stopped_saving_is_told_after_the_restart(v: Edge):
 
 @case("KI-425 D-395", 20)
 def a_disk_that_had_errors_is_told_of(v: Edge):
-    """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the home folder lies on a third disk, which from one moment on takes no more data: btrfs itself makes it read-only. That is told
-    at once, and the errors that btrfs counted for this disk too."""
+    """A file on a second disk is damaged by hand. Reading it is told once, and not again at the next login. Then the home folder lies on a third disk, which from one moment on refuses every write: btrfs itself makes it read-only. That is
+    told at once, with one notice, also when btrfs has counted the errors, and the player's file can be copied. The PC restarts, and the disk still refuses every write. An ordinary mount, which is what the stick's rescue
+    does, can't open it; the command of the help page can, and the player's file is there."""
     v.off()
     more, dies = disk(v, "errors", "1G"), disk(v, "dies", "8G")
-    v.start(" ".join(f"-drive file={f},if=none,id={name},format=qcow2 -device virtio-blk-pci,drive={name},serial=lab{name}" for name, f in (("errors", more), ("dies", dies))))
+    drives = " ".join(f"-drive file={f},if=none,id={name},format=qcow2 -device virtio-blk-pci,drive={name},serial=lab{name}" for name, f in (("errors", more), ("dies", dies)))
+    v.start(drives)
     d, mapped = "/dev/disk/by-id/virtio-laberrors", "/dev/mapper/lab-dies"
     opens_by_itself(v, "tgos")
     listen(v)
@@ -7511,8 +7665,8 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.r.check((said := look()) == [] and counts()[1::2] != ["0"] * 5, f"after a restart the counts are still there, and nothing is said: {counts()} {said}")
 
     v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q {mapped}; sudo mkdir -p /var/mnt/dies; sudo mount {mapped} /var/mnt/dies; "
-          "sudo cp -a ~/. /var/mnt/dies; sync; sudo mount --bind /var/mnt/dies ~")
-    v.r.check((said := look()) == [] and (now := v.answer("findmnt -no SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
+          "sudo btrfs -q subvolume create /var/mnt/dies/home; sudo mkdir /var/mnt/dies/home/$USER; sudo cp -a ~/. /var/mnt/dies/home/$USER; sync; sudo mount --bind /var/mnt/dies/home/$USER ~; echo a-picture-of-the-player >~/lab-kept; sync")
+    v.r.check((said := look()) == [] and (now := v.answer("findmnt -vno SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
     no_message(v, "TGOS can't save your files right now", "no such message is on the screen before")
     said = v.answer(DIES + "; " + HEARD)
     now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
@@ -7520,15 +7674,82 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     name = now.rpartition(" ")[2]
     there = appears(v, "TGOS can't save your files right now")
     v.r.check(titles[:1] == ["TGOS can't save your files right now"] and titles[0] in there, f"the desktop has taken the urgent message, and it is on the screen: {titles}, {there}")
-    v.r.check(len(titles) == 2 and bool(re.fullmatch(f"The disk {name} couldn't (save some data|read some of its data)", titles[1])), f"and one about this disk, both once: {titles}")
+    v.r.check(len(titles) == 1, f"it is the only one, although btrfs has counted errors of the disk {name} (MX-01): {titles}")
+    copied = "".join(re.findall("^copied now: .*$", said, re.M))
+    v.r.check(copied == "copied now: a-picture-of-the-player", f"the player's file can still be copied to another disk: {copied}")
     v.picture("a-disk-that-takes-no-more-data")
     v.cut()
-    v.start()
+    v.start(drives)
     v.runs("older", "the next start")
+    said = v.answer(rescued())
+    v.r.check(bool(re.search("^as usual: (?!opened)", said, re.M)), f"the disk still refuses every write, and an ordinary mount can't open it: {said}")
+    v.r.check("rescued: a-picture-of-the-player" in said, "the help page's command opens it, and the player's file is where the page says")
     v.verdict()
     v.off()
     more.unlink()
     dies.unlink()
+
+
+BUILT_IN = ("one", "two", "other", "linux")                    # built-in SATA disks, for the base's program leaves out what it takes for a VM's own disk (vda)
+WHERE_THEY_ARE = "for m in /run/media/system/*; do mountpoint -q \"$m\" && echo \"$(cat \"$m/who\") $m\"; done; true"
+SAYS_THE_DRIVES = "journalctl -b -o cat --no-pager -u ublue-os-media-automount.service; systemctl show -P Result ublue-os-media-automount.service"
+# A second Linux whose memory is in its swap: an ext4 that was not unmounted, a swap with the kernel's mark for a hibernated system, and a btrfs.
+SLEEPS = r"""d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_lablinux); printf 'label: gpt\nsize=200M\nsize=200M\nsize=200M\n' | sudo sfdisk -q $d; sudo udevadm settle; sudo mkfs.ext4 -q -L Asleep ${d}1; sudo mkswap -q ${d}2; sudo mkfs.btrfs -q -L Asleep-too ${d}3
+for n in 1 3; do sudo mount $d$n /mnt; echo asleep$n | sudo tee /mnt/who >/dev/null; sudo mkdir -p /mnt/SteamLibrary/steamapps; sudo umount /mnt; done
+sudo debugfs -w -R 'feature needs_recovery' ${d}1 >/dev/null 2>&1; printf 'S1SUSPEND\0' | sudo dd of=${d}2 bs=1 seek=4086 conv=notrunc,fsync status=none; sync; sudo udevadm trigger --settle $d ${d}1 ${d}2 ${d}3; lsblk -no FSTYPE ${d}2"""
+WAKES = "d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_lablinux); sudo mkswap -q ${d}2; sudo e2fsck -p ${d}1 >/dev/null; sync; sudo udevadm trigger --settle ${d}1 ${d}2; lsblk -no FSTYPE ${d}2"
+
+
+@case("KI-506 KI-507", 20)
+def built_in_drives_at_the_start(v: Edge):
+    """Two built-in drives with one name and a third one are all mounted at the start, each in a folder that stays the same when the kernel finds the drives in another order. Beside a hibernated Linux what it may still use is
+    left alone, and is mounted again once it has been shut down. `ujust check-game-drives` says where a library is now, and why another one is not there."""
+    v.off()
+    files = {name: disk(v, name, "1G") for name in BUILT_IN}
+
+    def start(*order: str) -> None:
+        v.start(" ".join(f"-drive file={files[name]},if=none,id={name},format=qcow2 -device ide-hd,drive={name},bus=ide.{port},serial=lab{name}" for port, name in enumerate(order, 2)))
+
+    def places() -> dict:
+        v.yes("for i in $(seq 60); do [ -e /run/media/system/Other/who ] && exit 0; sleep 1; done; exit 1")
+        wait(5)
+        return dict(line.split(" ", 1) for line in v.answer(WHERE_THEY_ARE).splitlines() if " " in line)
+
+    def says(library: str, number: str) -> str:
+        """The number stands in Steam's list and in the library's own folder."""
+        return v.answer(f"printf '\"libraryfolders\" {{ \"0\" {{ \"path\" \"%s\" \"contentid\" \"%s\" }} }}' {library} {number} >/tmp/lab.vdf; /usr/libexec/tgos/tgos-game-drives --vdf /tmp/lab.vdf 2>&1; true")
+    start(*BUILT_IN)
+    for number, (name, label) in enumerate((("one", "Games"), ("two", "Games"), ("other", "Other")), 1):
+        v.out(f"d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_lab{name}); printf 'label: gpt\nsize=900M\n' | sudo sfdisk -q $d; sudo udevadm settle; sudo mkfs.ext4 -q -L {label} ${{d}}1; sudo mount ${{d}}1 /mnt; "
+              f"echo {name} | sudo tee /mnt/who >/dev/null; sudo mkdir -p /mnt/SteamLibrary/steamapps; "
+              f"printf '\"libraryfolder\" {{ \"contentid\" \"{number}\" }}' | sudo tee /mnt/SteamLibrary/libraryfolder.vdf >/dev/null; sudo umount /mnt; sync")
+    v.restart()
+    first = places()
+    v.r.say(v.answer(SAYS_THE_DRIVES))
+    v.r.check(set(first) == {"one", "two", "other"} and first["other"] == "/run/media/system/Other", f"all three drives are mounted: {first}")
+    games = sorted(place for name, place in first.items() if name != "other")
+    v.r.check(len(games) == 2 and games[0] == "/run/media/system/Games" and bool(re.fullmatch("/run/media/system/Games-[0-9a-f]{8}", games[1])), f"one of the two is where it always was, the other one has a folder of its own: {games}")
+    said = says("/run/media/tgos/Games1/SteamLibrary", "2")
+    v.r.check(f"This library is now at \"{first.get('two')}/SteamLibrary\"." in said, f"a library that was added when the file manager had mounted the drive is found, and none of the others that have its name: {said}")
+    v.off()
+    start("two", "other", "one", "linux")
+    v.r.check((now := places()) == first, f"after the cables were changed each drive is where it was: {now}")
+
+    v.r.check((mark := v.answer(SLEEPS).splitlines()[-1:]) == ["swsuspend"], f"the PC has a swap with the mark of a hibernated Linux: {mark}")
+    v.restart()
+    now, journal = places(), v.answer(SAYS_THE_DRIVES)
+    v.r.say(journal)
+    v.r.check(now == first, f"nothing of the hibernated Linux is mounted, and the other drives are: {now}")
+    v.r.check(journal.count("another Linux on this PC is hibernated") == 2 and journal.endswith("success"), "the journal says why, of both")
+    said = says("/run/media/system/Asleep/SteamLibrary", "4")
+    v.r.check("may still be using" in said and "(Asleep, 200M)" in said and "Start the other Linux, shut it down" in said, f"and so does the check of the games drives: {said}")
+    v.r.check((mark := v.answer(WAKES).splitlines()[-1:]) == ["swap"], f"the other Linux was started and shut down: {mark}")
+    v.restart()
+    v.r.check((now := places()) == first | {"asleep1": "/run/media/system/Asleep", "asleep3": "/run/media/system/Asleep-too"}, f"now its drives are mounted too: {now}")
+    v.verdict()
+    v.off()
+    for file in files.values():
+        file.unlink()
 
 
 @case("12.1 D-386", 15)
@@ -10132,7 +10353,7 @@ bus.signal_subscribe(NAME, NAME, None, PATH, None, 0, lambda *a: said(a[4], *a[5
 loop, left = GLib.MainLoop(), json.loads(sys.argv[2])
 def send():
     after, program, sign, title, words, buttons, hints, stays = left.pop(0)
-    hints = {k: GLib.Variant({str: "s", int: "y", list: "as"}[type(x)], x) for k, x in hints.items()}
+    hints = {k: GLib.Variant({str: "s", int: "y", bool: "b", list: "as"}[type(x)], x) for k, x in hints.items()}
     said("sent", title, bus.call_sync(NAME, PATH, NAME, "Notify", GLib.Variant("(susssasa{sv}i)", (program, 0, sign, title, words, buttons, hints, stays)), None, 0, 9000, None).unpack()[0])
     if left:
         GLib.timeout_add(int(left[0][0] * 1000), send)
@@ -10645,10 +10866,13 @@ def the_small_windows_of_the_bar(v: Edge):
     the_desktop_is_well(v, "tgos|systemtray|clipboard|mediacontroller|emoji")
 
 
+ITS_TITLE = 1730, 45          # a notice in the corner of a screen of 1920 by 1080, away from its buttons
+
+
 @case("D-516", 20)
 def a_stick_that_is_plugged_in(v: Edge):
-    """A stick is plugged in while somebody works: a small message above the bar, which leaves the keyboard where it was. It is opened, made safe to pull out while a program still reads from it and after that, and pulled out. Then
-    it is pulled out without a word. In dark and in light."""
+    """A stick is plugged in while somebody works: one notice in the corner where all notices come (D-597), which leaves the keyboard where it was, and no panel. A press on it opens the stick. It is
+    made safe to pull out while a program still reads from it and after that, and pulled out. Then it is pulled out without a word. In dark and in light."""
     stick = v.dir / "run/stick.raw"
     with stick.open("wb") as f:
         f.truncate(256 << 20)
@@ -10673,10 +10897,11 @@ def a_stick_that_is_plugged_in(v: Edge):
     plug()
     v.picture("stick-01-came-dark")
     now = heard(v)
-    v.r.check("HOLIDAY" in now, "a stick that is plugged in says so above the bar: " + "; ".join(f"{k} ({x[1]})" for k, x in now.items() if x[0] in ("button", "push button")))
+    v.r.check(now.get("HOLIDAY", ("nothing",))[0] == "notification", f"a stick that is plugged in has a notice and opens no panel: HOLIDAY is a {now.get('HOLIDAY', ('nothing',))[0]}")
+    v.r.check("USB Device Detected" not in now, "and it is the only one: the system's own has made room for it")
     v.r.check(windows_of(v)["lab-work"]["active"], "and the keyboard stays where somebody writes")
     v.r.check(not v.answer(mounted), "nothing on it was opened by itself")
-    press(v, "HOLIDAY")
+    v.click(*ITS_TITLE)
     wait(8)
     v.picture("stick-02-opened-dark")
     there = v.answer(mounted)
@@ -10719,6 +10944,261 @@ def a_stick_that_is_plugged_in(v: Edge):
     v.r.check(not v.answer(mounted) and "HOLIDAY" not in heard(v), f"pulled out without a word: nothing of it is left: {v.answer(mounted) or 'no folder'}")
     v.picture("stick-06-pulled-out-light")
     the_desktop_is_well(v, "tgos|devicenotifier|systemtray")
+
+
+# the windows of a drive, and the first name in each icon's file, whatever the file is called: the others are those of its menu
+DRIVE_WINDOW, DRIVES_PROGRAM = "[t]gos-drives (open|eject)", "/usr/libexec/tgos/tgos-drives"
+ICONS = "for f in ~/Desktop/*; do grep -qs ^X-TGOS-Drive= \"$f\" && grep -m1 ^Name= \"$f\"; done | cut -d= -f2- | LC_ALL=C sort"
+WATCHES = "pgrep -fc '[t]gos-drives watch'"
+
+
+@case("D-590 D-591", 35)
+def drives_that_come_and_go(v: Edge):
+    """An icon on the desktop for each drive that can be taken out, and gone with it. A boot stick is opened and used, while a stick beside it stays as it is to the last byte. A program that still reads from it keeps it from
+    being ejected, and is named. It is taken out in the moment when “Eject” is through, and everything is on it. A blank stick, an encrypted one, a card in a built-in reader. One is pulled out without a word, and the PC is cut off
+    with one in it."""
+    sizes = {"boot": 4 << 30, "plain": 2 << 30, "blank": 1 << 30, "card": 2 << 30}
+    files = {name: v.dir / f"run/{name}.raw" for name in sizes}
+    for name, file in files.items():
+        with file.open("wb") as f:
+            f.truncate(sizes[name])
+    for name, parts, fat, big in (("boot", "label: gpt\n2048,1048576,U\n", ["-n", "GPARTED"], 512 << 10), ("plain", "label: dos\n2048,,c\n", [], 2046 << 10), ("card", "label: dos\n2048,,c\n", ["-n", "PHOTOS"], 2046 << 10)):
+        run("sfdisk", "-q", files[name], input=parts, check=True)
+        run("mkfs.vfat", "-F", "32", *fat, "--offset=2048", files[name], big, check=True)
+        run("mcopy", "-i", f"{files[name]}@@1M", REPO / "LICENSE", "::LICENSE.txt", check=True)
+    more = "-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot " + " ".join(f"-blockdev driver=raw,node-name={name},file.driver=file,file.filename={file}" for name, file in files.items())
+    a_desktop_to_look_at(v, more=more)
+    programs(v, where=WHERE, app_reader=APP_READER)
+    v.out("gsettings set org.gnome.desktop.interface toolkit-accessibility true")
+    mounted = lambda: v.answer("findmnt -nro TARGET,FSTYPE | grep ^/run/media/ | LC_ALL=C sort").splitlines()
+    device = lambda name: v.answer(f"lsblk -dnrbo NAME,SIZE,RM,TYPE | awk '$2 == {sizes[name]} && $1 !~ /^vd/ {{ print \"/dev/\" $1 }}' | {'grep' if name == 'card' else 'grep -v'} mmcblk")
+    sha = lambda name: run("sha256sum", files[name], check=True).stdout.split()[0]
+
+    def plug(name: str) -> None:
+        v.qmp("device_add", driver="usb-storage", id=name, drive=name, removable=True)
+
+    def pull(name: str) -> None:
+        v.qmp("device_del", id=name)
+        wait(2)
+
+    def icons(*want: str) -> str:
+        """The names of the icons as soon as they are these, or after 20 s."""
+        for _ in range(20):
+            if (now := v.answer(ICONS).splitlines()) == sorted(want):
+                return ""
+            wait(1)
+        return f"the icons are {now}"
+
+    def starts(what: str, *more: str) -> dict:
+        """The program that an icon starts, and what stands in its window."""
+        in_the_desktop(v, f"lab-{what}", DRIVES_PROGRAM, what, *more)
+        wait(6)
+        return in_app(v, DRIVE_WINDOW)
+
+    def ends() -> bool:
+        """The process that waits for drives goes a minute after the last one."""
+        for _ in range(20):
+            if v.answer(WATCHES) == "0":
+                return True
+            wait(5)
+        return False
+
+    def words(now: dict) -> str:
+        return " / ".join(name for name, x in now.items() if x[0] in ("label", "heading", "button", "push button"))
+
+    v.r.check(ends() and not (said := icons()), "without such a drive there is no icon, and no process that waits for one")
+    plug("plain")
+    plug("boot")
+    said = icons("GPARTED", "2 GB USB")
+    v.r.check(not said, "two sticks are plugged in, and each has an icon with a plain name, also the one that only has a start partition" + f": {said}" * bool(said))
+    v.picture("drives-01-two-sticks")
+    v.r.check(not mounted(), f"nothing on them was opened by itself: {mounted()}")
+    before = sha("plain")
+    wait(12)                                                         # the message at the bar has the same name
+    at = v.answer("python3 -W ignore ~/lab-where.py GPARTED", 60).split()
+    if len(at) != 4:
+        raise Failed(f"no icon on the desktop is called GPARTED: {sorted(heard(v))}")
+    v.click(int(at[0]) + int(at[2]) // 2, int(at[1]) + int(at[3]) // 3)
+    keys(v, 0.1, "ret")
+    wait(8)
+    v.picture("drives-02-opened")
+    v.r.check(mounted() == ["/run/media/tgos/GPARTED vfat"] and any("GPARTED" in x for x in windows_of(v)), f"its icon opens it in Files: {mounted()}; {list(windows_of(v))}")
+    boot = device("boot")
+    v.out("echo hello > ~/lab-letter.txt")
+    in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", boot, v.answer("echo ~/lab-letter.txt"))
+    wait(5)
+    v.r.check(v.answer("cat /run/media/tgos/*/lab-letter.txt 2>/dev/null") == "hello", "a file that is dropped on the icon is copied onto the stick")
+    v.out("echo another > ~/lab-letter.txt")
+    in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", boot, v.answer("echo ~/lab-letter.txt"))
+    wait(6)
+    v.picture("drives-03-name-taken")
+    asks = any("Exists" in x for x in windows_of(v))
+    keys(v, 0.1, "esc")
+    wait(3)
+    v.r.check(asks and v.answer("cat /run/media/tgos/*/lab-letter.txt 2>/dev/null") == "hello", "one with a name that is taken replaces nothing: a window asks first")
+    v.out("pkill -x dolphin; cp $(for f in ~/Desktop/*; do grep -qs '^Name=GPARTED' \"$f\" && echo \"$f\"; done | head -1) ~/Desktop/mine; seq 1 40000000 > /run/media/tgos/*/lab-long.txt")
+    in_the_desktop(v, "lab-reads", "sh", "-c", "exec 3< /run/media/tgos/GPARTED/LICENSE.txt; exec sleep 900")
+    now = starts("eject", boot)
+    for _ in range(60):
+        if "Ejecting…" not in now:
+            break
+        wait(1)
+        now = in_app(v, DRIVE_WINDOW)
+    v.picture("drives-04-in-use")
+    v.r.check("“GPARTED” is still in use" in now and "sleep has files on it open" in words(now) and mounted() == ["/run/media/tgos/GPARTED vfat"], f"while a program reads from it it isn't ejected, and the window names the program: {words(now)}")
+    v.out("systemctl --user stop lab-reads; echo goodbye > /run/media/tgos/GPARTED/lab-last.txt")
+    in_app(v, DRIVE_WINDOW, "Eject")
+    for _ in range(100):                                             # some of it can still be on its way to the stick
+        now = in_app(v, DRIVE_WINDOW)
+        if "Ejecting…" not in now:
+            break
+        wait(1)
+    left = v.answer(f"{ICONS}; findmnt -nro TARGET | grep ^/run/media/")
+    pull("boot")
+    v.picture("drives-05-ejected")
+    v.r.check(any("can be taken out now" in x for x in now) and left == "2 GB USB", f"“Eject” closes it, and its icon goes, also a copy of it with another name: {words(now)} {left}")
+    in_app(v, DRIVE_WINDOW, "Close")
+    there = run("sh", "-c", "strings -n 5 \"$1\" | grep -cxE 'hello|goodbye|[0-9]{7,8}'", "sh", files["boot"]).stdout.strip()
+    v.r.check(there == str(2 + 40000000 - 999999), f"everything is on the stick that was taken out in that moment: {there} lines")
+
+    v.out("systemctl --user stop tgos-drives")
+    was = v.answer(ICONS)
+    v.out("systemctl --user start tgos-drives")
+    said = icons("2 GB USB")
+    v.r.check(was == "2 GB USB" and not said, f"an icon stays when the process ends, so that it keeps its place: {was or 'none'} {said}")
+    pull("plain")
+    said = icons()
+    v.r.check(not said and before == sha("plain"), "a stick that nobody opened is pulled out, its icon goes, and it is the same to the last byte" + f": {said}" * bool(said))
+    plug("blank")
+    said = icons("1 GB USB")
+    empty, now = sha("blank"), starts("open", device("blank"))
+    v.picture("drives-06-blank")
+    v.r.check(not said and "TGOS finds nothing on this 1 GB USB drive" in now and empty == sha("blank"), f"a blank stick has an icon too, and its window says why nothing opens: {said} {words(now)}")
+    in_app(v, DRIVE_WINDOW, "Close")
+    v.out(f"d={device('blank')}; printf holiday | sudo cryptsetup luksFormat -q --type luks2 --pbkdf pbkdf2 --pbkdf-force-iterations 1000 $d - && printf holiday | sudo cryptsetup open $d lab-private - && "
+          "sudo mkfs.ext4 -q -L PRIVATE -E root_owner=$(id -u):$(id -g) /dev/mapper/lab-private && sudo cryptsetup close lab-private")
+    pull("blank")
+    plug("blank")
+    said = icons("1 GB USB")
+    in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", device("blank"))
+    wait(6)
+    v.picture("drives-07-password")
+    keys(v, 0.1, *"wrong", "ret")
+    wait(6)
+    now = in_app(v, DRIVE_WINDOW)
+    v.r.check(not said and "That isn't its password." in now, f"an encrypted stick asks for its password, and a wrong one is told: {said} {words(now)}")
+    in_app(v, DRIVE_WINDOW, "Try Again")
+    wait(5)
+    keys(v, 0.1, *"holiday", "ret")
+    wait(8)
+    v.picture("drives-08-unlocked")
+    v.r.check(mounted() == ["/run/media/tgos/PRIVATE ext4"] and any("PRIVATE" in x for x in windows_of(v)), f"the right one opens it: {mounted()}; {list(windows_of(v))}")
+    said = icons("PRIVATE")
+    v.r.check(not said, "and it is one drive with one icon, which has the name of what is in it" + f": {said}" * bool(said))
+    pull("blank")
+    said = icons()
+    v.r.check(not said, "it is pulled out without a word, and its icon goes" + f": {said}" * bool(said))
+    v.r.check(v.answer("lsblk -nro TYPE | grep -c crypt") == "0" and not mounted(), f"nothing of it is left open: {mounted()}")
+
+    v.qmp("blockdev-insert-medium", id="card", **{"node-name": "card"})
+    said = icons("PHOTOS")
+    v.r.check(not said, "a card in a built-in reader has an icon" + f": {said}" * bool(said))
+    in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", device("card"))
+    wait(6)
+    there = mounted()
+    v.r.check(there == ["/run/media/tgos/PHOTOS vfat"], f"it opens too: {there}")
+    v.out("pkill -x dolphin; true")
+    now = starts("eject", device("card"))
+    v.qmp("blockdev-remove-medium", id="card")
+    said = icons()
+    v.r.check(not now and not said, "and taken out" + f": {said} {words(now)}" * bool(said or now))
+    v.r.check(ends(), "a minute after the last one the process ends")
+    the_desktop_is_well(v, "devicenotifier|desktopcontainment|tgos")
+    bad = v.answer("sudo journalctl -b --no-pager -o short | grep -E 'tgos-drive|small-window' | grep -E 'avc: |Traceback|SIGSYS|signal=SYS|status=[1-9]|Failed with' | head -20")
+    v.r.check(not bad, "no protection of the system stopped these programs, and none of them failed" + f":\n{bad}" * bool(bad))
+
+    plug("plain")
+    said = icons("2 GB USB")
+    v.out("sync")
+    v.cut()
+    v.start()
+    v.r.check(not said and v.answer(ICONS) == "2 GB USB", f"the PC is cut off with a stick in it, and the icon's file is left: {said}")
+    a_desktop_to_look_at(v, more=more)
+    said = icons()
+    v.r.check(not said, "the next time somebody signs in without it, it is gone" + f": {said}" * bool(said))
+
+
+@case("D-595", 20)
+def a_press_on_a_notice(v: Edge):
+    """The mouse presses on the notices themselves and on none of their buttons, and each opens what it is about: a stick that holds nothing but a start partition, a keyboard, two warnings of TGOS whose program has ended, and a
+    question of Files, which gets no answer from it. An urgent one that can wait for the end of a game leaves the game alone after a while, and is back when the game ends (D-596)."""
+    stick = v.dir / "run/stick.raw"
+    with stick.open("wb") as f:
+        f.truncate(256 << 20)
+    run("sgdisk", "-n", "1:2048:0", "-t", "1:ef00", stick, check=True)
+    run("mkfs.vfat", "-F", "32", "-n", "HOLIDAY", "--offset", "2048", stick, str(254 << 10), check=True)
+    run("mcopy", "-i", f"{stick}@@1M", REPO / "LICENSE", "::LICENSE.txt", check=True)
+    a_desktop_to_look_at(v, more=f"-global qemu-xhci.p2=8 -global qemu-xhci.p3=8 -blockdev driver=raw,node-name=stick,file.driver=file,file.filename={stick}")      # with four ports the fourth device brings a hub
+    mounted, disks = "findmnt -nro TARGET -S LABEL=HOLIDAY", "pgrep -x gnome-disks"
+
+    def in_front() -> str:
+        return next((name for name, w in windows_of(v).items() if w["active"]), "nothing")
+
+    def pressed(picture: str) -> str:
+        """Which window is in front after a press."""
+        v.picture(f"press-{picture}")
+        v.click(*ITS_TITLE)
+        wait(8)
+        v.picture(f"press-{picture}-opened")
+        return in_front()
+
+    def warned(title: str, words: str, hints: dict) -> None:
+        """From a program that has ended before somebody presses, as TGOS's own do."""
+        notices(v, [0.2, "TGOS", "drive-harddisk", title, words, [], {"desktop-entry": "org.tgos.Warnings", **hints}, 0])
+        v.out("systemctl --user stop lab-sender")
+
+    v.qmp("device_add", driver="usb-storage", id="stick", drive="stick")
+    wait(6)
+    v.r.check("HOLIDAY" in heard(v) and not v.answer(mounted), "a stick whose only partition is one to start from has its notice, and nothing on it was opened by itself")
+    now = pressed("01-stick")
+    v.r.check(v.answer(mounted).endswith("/HOLIDAY") and "HOLIDAY" in now, f"a press on it opens its folder: {v.answer(mounted) or 'not mounted'}, in front is {now}")
+
+    v.qmp("device_add", driver="usb-kbd", id="keys")
+    wait(2)
+    now = pressed("02-keyboard")
+    v.r.check("Keyboard" in now, f"a keyboard was plugged in: a press opens its settings, in front is {now}")
+
+    warned("A program ended", "It used all of the memory.", {"x-tgos-opens": "problems"})
+    now, page = pressed("03-problems"), v.answer("pgrep -fa '[b]in/tgos-dashboard'")
+    v.r.check(now == "TGOS Security" and "--page problems" in page, f"a warning of TGOS opens the page that it is about: in front is {now} ({page})")
+    before = set(windows_of(v))
+    warned("A disk is failing", "Copy what matters to another disk today.", {"x-tgos-opens": "disks"})
+    now = pressed("04-disks")
+    v.r.check(now not in before and bool(v.answer(disks)), f"one about a disk opens Disks: in front is {now}")
+
+    v.out("rm -f ~/lab-said")
+    notices(v, [0.2, "Files", "org.kde.dolphin", "Replace LICENSE.txt?", "There is one with this name already.", ["replace", "Replace", "keep", "Keep Both"], {"desktop-entry": "org.kde.dolphin"}, 0])
+    now, said = pressed("05-question"), heard_back(v, "ActionInvoked")
+    v.r.check("HOLIDAY" in now and not said, f"a press on a question brings its program to the front and answers nothing: in front is {now}, the program heard {said or 'nothing'}")
+
+    v.out("systemctl --user stop lab-sender; pkill -x dolphin; pkill -x systemsettings; pkill -x gnome-disks; pkill -f '[b]in/tgos-dashboard'")
+    press(v, "Close")                                   # the question, which nobody has answered
+    wait(6)
+    clean = v.screen()
+    a_window(v, "lab-game", full=True)
+    before = v.screen()
+    warned("Two disks hold the same TGOS", "Disconnect one of them.", {"x-tgos-opens": "disks", "x-tgos-steps-aside": True, "urgency": 2})
+    v.picture("press-06-game")
+    v.r.check(v.message(before) > 60, f"an urgent notice comes above a game that fills the screen: {v.message(before)} lines")
+    wait(18)
+    v.picture("press-06-game-later")
+    v.r.check(v.message(before) == 0, f"after a while the game has the screen for itself again: {v.message(before)} lines of it are covered")
+    v.out("systemctl --user stop lab-game")
+    wait(5)
+    v.r.check(v.message(clean) > 60, f"when the game ends the notice is there: {v.message(clean)} lines")
+    now = pressed("07-after-the-game")
+    v.r.check(bool(v.answer(disks)), f"and a press opens Disks: in front is {now}")
+    the_desktop_is_well(v, "tgos|notification|devicenotifier")
 
 
 @case("D-516", 15)
@@ -10833,7 +11313,8 @@ ADDING = "Add Bluetooth Device"
 @case("D-560", 20)
 def a_bluetooth_device_is_added(v: Edge):
     """"Pair Device…" in the status panel, on a PC whose BlueZ is a stand-in (lab/bluetooth-stand-in.py): a VM has no Bluetooth. Headphones, a keyboard that wants a code typed, a phone whose code is compared, an old device that wants a
-    PIN, a controller that doesn't answer, the window closed in the middle of it, Bluetooth that is off, and none at all. The way from Settings, too. In dark and in light."""
+    PIN, a controller that doesn't answer, the window closed in the middle of it, Bluetooth that is off, and none at all. The way from Settings, too. In dark and in light. Then a PC with two adapters, with
+    a controller that was paired with another PC since and headphones that are busy (E-1104)."""
     a_desktop_to_look_at(v)
     programs(v, where=WHERE, app_reader=APP_READER)
     stand_in = base64.b64encode((REPO / "lab/bluetooth-stand-in.py").read_bytes()).decode()
@@ -10919,9 +11400,39 @@ def a_bluetooth_device_is_added(v: Edge):
     in_app(v, window, "Turn On")
     wait(6)
     v.r.check(says("Harbor Pad"), "and the list is there")
+
+    v.out("pkill -f 'add-bluetooth-[d]evice|bluedevil-[w]izard'; sudo systemctl stop lab-bluez; sleep 1; sudo systemd-run -q --collect -u lab-bluez python3 -I /var/tmp/lab-bluez.py more")
+    wait(3)
+    in_the_desktop(v, "lab-add", "bluedevil-wizard")
+    wait(7)
+    seen("two adapters: a controller that only the second one hears is in the list", "10-two-adapters-light", "Far Pad", "Pad from before", "Busy Headphones")
+    in_the_window(v, ADDING, "Pad from before")
+    wait(3)
+    seen("a controller that was paired with another PC since: nothing is forgotten without a question", "11-paired-elsewhere-light", "didn't connect", "Pair Again", "Try Again")
+    in_app(v, window, "Pair Again")
+    wait(8)
+    seen("and it can be paired anew here", "12-paired-again-light", "Pad from before is connected")
+    in_app(v, window, "Add Another")
+    wait(2)
+    seen("a connected one keeps its line", "13-connected-line-light", "Pad from before", "Connected")
+    in_the_window(v, ADDING, "Busy Headphones")
+    wait(5)
+    seen("headphones that are paired and busy with a phone", "14-not-connected-light", "is paired, but not connected", "Connect")
+    in_app(v, window, "Connect")
+    wait(4)
+    v.r.check(says("Busy Headphones is connected"), "Connect connects them")
+    in_app(v, window, "Add Another")
+    wait(1)
+    before = bluez("CancelPairing")
+    in_the_window(v, ADDING, "Far Pad")
+    wait(1)
+    in_app(v, window, "Cancel")
+    wait(2)
+    v.r.check(says("Looking for devices") and bluez("CancelPairing") == before + 1, "and a pairing that takes too long can be canceled in the list")
+
     v.out("sudo systemctl stop lab-bluez")
     wait(3)
-    seen("a PC without Bluetooth says so", "10-none-light", "No Bluetooth on this PC", "Close")
+    seen("a PC without Bluetooth says so", "15-none-light", "No Bluetooth on this PC", "Close")
     in_app(v, window, "Close")
     wait(1)
     v.r.check(ADDING not in windows_of(v), "Close closes it")
@@ -11909,7 +12420,6 @@ def the_console_mode_with_a_controller(v: Edge):
     v.picture("console-22-desktop")
     v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", "the way to the desktop ends the console mode and its other half")
     v.r.check(bool(v.answer(THE_DESKTOP)), "and the desktop is there again")
-    the_console_mode_falls(v, couch)
 
     v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
     v.off()
@@ -11972,6 +12482,63 @@ def a_console_after_signing_in(v: Edge) -> None:
     v.r.check(bool(v.answer(THE_CONSOLE)) and not there, f"after signing in the PC starts in console mode, and no desktop starts behind it: {there or 'no plasmashell'}")
 
 
+@case("12.10 D-459", 30)
+def the_console_mode_in_the_desktops_place(v: Edge):
+    """The ways between the desktop and the console mode, each with a picture of what comes: there and back three times, a crash, a hang and a desktop that can't start, with a program open all the time; the lock, which has to
+    take the password without a desktop; signing in straight into it; and the sign-in after a crash, which leads to the desktop once. One of the two has to be there each time."""
+    couch, hardware = signed_in_with_games(v)
+    v.picture("place-01-desktop")
+    v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small")
+    editor = "systemctl --user is-active app-lab-editor || true"
+    for n in (1, 2, 3):
+        v.answer("systemd-run --user -q --wait --collect tgos-console")
+        wait(12)
+        v.picture(f"place-02-into-it-{n}")
+        v.r.check(bool(v.answer(THE_CONSOLE)) and not v.answer(THE_DESKTOP) and v.answer(editor) == "active", f"time {n}: the console mode is there, the desktop has ended, and the program is still open")
+        to_the_desktop(v, couch)
+        v.picture(f"place-03-and-back-{n}")
+        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1 and v.answer(editor) == "active", f"time {n}: the desktop is there, the console mode has ended, and the program is still open")
+    the_console_mode_falls(v, couch)
+
+    v.answer("systemd-run --user -q --wait --collect tgos-console")
+    wait(12)
+    page = locked(v)
+    wait(3)
+    v.picture("place-05-locked")
+    typed(v, PASSWORD)
+    v.r.check(page == OURS and unlocks(v) and bool(v.answer(THE_CONSOLE)), f"the lock comes over the console mode and takes the password: {page}")
+    v.answer("busctl --user call org.tgos.ConsoleService /org/tgos/ConsoleService org.tgos.Console1 Ask ss start '{\"on\": true}'")
+    v.off()
+    at_the_tv(v, hardware, 1920, 1080)
+    a_console_after_signing_in(v)
+    v.picture("place-06-after-signing-in")
+    v.answer(f"kill -KILL {v.answer(THE_CONSOLE) or 0}")
+    wait(12)
+    v.picture("place-07-it-crashes-after-signing-in")
+    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, "it crashes then, and the desktop is there by itself")
+    v.off()
+    at_the_tv(v, hardware, 1920, 1080)
+    v.r.check(len(desktops_of(v, "tgos")) == 1 and not v.answer(THE_CONSOLE), "the next sign-in leads to the desktop")
+    v.picture("place-08-the-sign-in-after-a-crash")
+    v.off()
+    at_the_tv(v, hardware, 1920, 1080)
+    a_console_after_signing_in(v)
+    couch.plug_in()
+    to_the_desktop(v, couch)
+    v.picture("place-09-and-to-the-desktop")
+    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, "and from there to the desktop")
+    nothing_is_said(v)
+    fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
+    v.r.check(not fell, "nothing else has crashed" + (f":\n{fell}" if fell else ""))
+    v.verdict()
+
+
+def to_the_desktop(v: Edge, couch: Couch) -> None:
+    couch.press("center", 2)
+    if couch.choose("Desktop", "r", 2):
+        couch.choose("Desktop", "r", 8)
+
+
 def the_console_mode_falls(v: Edge, couch: Couch) -> None:
     """It crashes, and then it hangs, with a program open: each time the desktop comes back by itself, and the program is still there. Then a desktop that can't start: the console mode stays and says so."""
     v.answer("systemd-run --user -q --collect --unit=app-lab-editor python3 $HOME/lab-console/game.py lab-editor small")
@@ -11982,16 +12549,15 @@ def the_console_mode_falls(v: Edge, couch: Couch) -> None:
         v.r.check(bool(me) and not v.answer(THE_DESKTOP), f"the console mode is open, before it {what}")
         v.answer(f"kill -{how} {me or 0}")
         wait(seconds)
-        v.picture(f"console-22-after-it-{what}")
+        v.picture(f"place-04-after-it-{what}")
         v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, f"the console mode {what}, and the desktop is there by itself")
         v.r.check(v.answer("systemctl --user is-active app-lab-editor || true") == "active", "with the program that was open")
     v.answer("systemd-run --user -q --wait --collect tgos-console")
     wait(12)
     v.answer("mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\\nExecStart=\\nExecStart=/usr/bin/false\\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/lab.conf; systemctl --user daemon-reload")
-    couch.press("center", 2)
-    couch.choose("Desktop", "r", 2)
-    couch.choose("Desktop", "r", 20)
-    v.picture("console-22-no-desktop")
+    to_the_desktop(v, couch)
+    wait(12)
+    v.picture("place-04-no-desktop")
     v.r.check(couch.at() == "Stay here" and bool(v.answer(THE_CONSOLE)), f"a desktop that can't start: the console mode stays, and says so: {couch.at()!r}")
     v.answer("rm -r ~/.config/systemd/user/plasma-plasmashell.service.d; systemctl --user daemon-reload")
     couch.choose("Try again", "r", 12)
@@ -12447,11 +13013,10 @@ GROWS = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /
 
 
 # The hardware that the settings of D-550 and D-552 look for, as far as a VM can have it. From each start on, before anybody can sign in, and with the PC's own udev and kernel:
-# - an NVMe disk behind a port of its own, on a PC that says it has a Gigabyte B550 board;
+# - an NVMe disk behind a port of its own, and a Gigabyte B550 board in the firmware's own list (BOARD; the maker of the PC is still QEMU there);
 # - the same disk a second time with the numbers of a Wi-Fi card by Broadcom, and a USB mouse with those of an adapter with MT7612U: only files over the kernel's, so udev loads a driver, and the driver finds no such card;
-# - a Logitech G29 made with /dev/uhid: the kernel has it, but the driver does not take one that hangs on no USB port;
 # - a Radeon RX 9070 XT in the list of PCI devices, for programs that read the list.
-# The real list and the real names come back with `sudo systemctl stop lab-hardware.service`.
+# The real list comes back with `sudo systemctl stop lab-hardware.service`.
 HARDWARE = """[Unit]
 After=local-fs.target systemd-udev-trigger.service
 Before=systemd-user-sessions.service
@@ -12459,7 +13024,7 @@ Before=systemd-user-sessions.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/bin/bash /var/lib/lab-hardware.sh
-ExecStop=/bin/umount /sys/bus/pci/devices /sys/devices/virtual/dmi/id/board_vendor /sys/devices/virtual/dmi/id/board_name
+ExecStop=/bin/umount /sys/bus/pci/devices
 [Install]
 WantedBy=multi-user.target
 """
@@ -12467,7 +13032,7 @@ HARDWARE_SCRIPT = r"""udevadm settle -t 60; mkdir -p /run/lab-pci/0000:99:00.0 /
 for d in /sys/bus/pci/devices/*; do ln -s "$(readlink -f "$d")" /run/lab-pci/; done
 for x in vendor:0x1002 device:0x7550 class:0x030000; do echo "${x#*:}" >"/run/lab-pci/0000:99:00.0/${x%%:*}"; done
 over() { echo "$2" >"/run/lab-files/$3"; mount --bind "/run/lab-files/$3" "$1"; }      # FILE TEXT NAME: FILE says TEXT from now on
-over /sys/devices/virtual/dmi/id/board_vendor 'Gigabyte Technology Co., Ltd.' maker; over /sys/devices/virtual/dmi/id/board_name 'B550 AORUS ELITE V2' board
+echo "the board: $(cat /sys/class/dmi/id/board_vendor /sys/class/dmi/id/board_name | xargs)"
 disk=$(readlink -f /sys/class/nvme/nvme0/device); port=${disk%/*}
 [ -e "$port/power/wakeup" ] || { echo "the port of this VM has no such switch: a file in its place"; mkdir /run/lab-power; echo enabled >/run/lab-power/wakeup; mount --bind /run/lab-power "$port/power"; }
 echo enabled >"$port/power/wakeup"; was=$(cat "$port/power/wakeup")
@@ -12475,18 +13040,11 @@ udevadm trigger --settle --action=add "$disk"; echo "$was $(cat "$port/power/wak
 over "$disk/vendor" 0x14e4 vendor; over "$disk/class" 0x028000 class; udevadm trigger --settle --action=add "$disk"; umount "$disk/vendor" "$disk/class"
 mouse=$(dirname "$(grep -lx 'QEMU USB Mouse' /sys/bus/usb/devices/*/product | head -n 1)"); mouse=$(readlink -f "$mouse")
 over "$mouse/idVendor" 0e8d idVendor; over "$mouse/idProduct" 7612 idProduct; udevadm trigger --settle --action=add "$mouse"; umount "$mouse/idVendor" "$mouse/idProduct"
-python3 -I - <<'WHEEL'
-import os, struct, subprocess, time
-wheel = os.open("/dev/uhid", os.O_RDWR)
-what = bytes.fromhex("05010904a1010930150026ff00750895018102c0")                     # a joystick with one axis
-os.write(wheel, struct.pack("<I128s64s64sHHIIII4096s", 11, b"lab wheel", b"", b"", len(what), 3, 0x046d, 0xc24f, 0, 0, what))
-time.sleep(2)
-subprocess.run(["udevadm", "settle", "-t", "60"])
-print(*(x for x in os.listdir("/sys/bus/hid/devices") if x.startswith("0003:046D:C24F")), "is there")
-WHEEL
-sleep 1; cd /sys/module; ls -d brcmfmac mt76x2u hid_logitech 2>/dev/null | xargs >/run/lab-drivers; ls -d wl xone_dongle hid_logitech_dd hid_logitech_new 2>/dev/null | xargs echo "also loaded:"
+sleep 1; cd /sys/module; { ls -d brcmfmac mt76x2u; ls -d hid_logitech_new; } 2>/dev/null | xargs >/run/lab-drivers; ls -d wl xone_dongle hid_logitech 2>/dev/null | xargs echo "also loaded:"
 mount --bind /run/lab-pci /sys/bus/pci/devices
 """
+# The mainboard, as an entry of type 2 of the firmware's list (SMBIOS), for QEMU's -smbios file=. QEMU's own list has none, so /sys/class/dmi/id has no board_vendor and no board_name there.
+BOARD = bytes((2, 15, 0, 2, 1, 2, 0, 0, 0, 1, 0, 0, 3, 10, 0)) + b"Gigabyte Technology Co., Ltd.\0B550 AORUS ELITE V2\0\0"
 # Types the person's password where sudo asks for it, and says what the terminal showed. sudo takes the stars away again at the end: "backspace, blank, backspace" for each.
 TYPES_FOR_SUDO = r"""import os, pty, re, time
 child, terminal = pty.fork()
@@ -12513,17 +13071,18 @@ print(re.sub(r"\x08 \x08|\r|\n|done", "", said) or "nothing")
 
 @case("D-550 D-551 D-552", 60, before=True)
 def the_settings_that_are_on_by_default(v: Edge):
-    """A PC with a version in which FSR 4, the stars in a terminal, three drivers and a repair of the sleep are off takes the one that turns them on. What the person had chosen stays through the update, and where
-    nothing was chosen the new defaults come. Then the person turns each off, and the next update leaves them off. The hardware is made up (HARDWARE), no game runs, and no real card, wheel or board is tried."""
+    """A PC with a version in which FSR 4, the stars in a terminal, two drivers and a repair of the sleep are off takes the one that turns them on. What the person had chosen stays through the update, and where
+    nothing was chosen the new defaults come. Then the person turns each off, and the next update leaves them off. The hardware is made up (HARDWARE), no game runs, and no real card or board is tried.
+    The driver for older Logitech wheels has to be loaded at every start, by the initramfs and without a rule of TGOS."""
     fsr4 = "tr '\\0' '\\n' </proc/$(pgrep -u tgos -x plasmashell | head -n 1)/environ | sed -n 's/^PROTON_FSR4_UPGRADE=//p'"      # what a program started from the desktop gets
-    chosen, wheels, rules = "~/.config/environment.d/99-proton-fsr4.conf", "/etc/modprobe.d/hid-logitech-dd.conf", "broadcom-wifi mediatek-wifi logitech-wheels disk-wakes-nothing"
+    chosen, rules = "~/.config/environment.d/99-proton-fsr4.conf", "broadcom-wifi mediatek-wifi disk-wakes-nothing"
     own_unit = "/etc/systemd/system/lab-no-wake.service"                                                          # as in the Arch wiki, and not enabled: this VM has no port of that name. The rule asks whether it is there
 
     def as_it_is(what: str, card: str, shows: str, drivers: str, port: str) -> None:
         desktop_is_open(v)
         now = v.answer(fsr4), v.answer("python3 -I /var/tmp/lab-stars.py"), v.answer("cat /run/lab-drivers"), v.answer("cat /run/lab-port")
         v.r.say(v.out("sudo journalctl -b -u lab-hardware.service -o cat --no-pager | grep -v '^Starting\\|^Finished'; true"))
-        v.r.check(now == (card, shows, drivers, f"enabled {port}"), f"{what}: FSR 4 is {now[0] or 'not set'}; sudo shows \"{now[1]}\"; drivers for the three devices: {now[2] or 'none'}; the port of the NVMe disk may wake "
+        v.r.check(now == (card, shows, f"{drivers} hid_logitech_new".strip(), f"enabled {port}"), f"{what}: FSR 4 is {now[0] or 'not set'}; sudo shows \"{now[1]}\"; drivers for the two devices and for wheels: {now[2] or 'none'}; the port of the NVMe disk may wake "
                                                                      f"the PC, before and after udev has seen the disk: {now[3]}")
 
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; echo \"$USER:2580\" | sudo chpasswd; "
@@ -12534,21 +13093,22 @@ def the_settings_that_are_on_by_default(v: Edge):
     disk = v.dir / "lab-nvme.raw"
     with disk.open("wb") as f:
         f.truncate(64 << 20)
-    v.start(f"-device pcie-root-port,id=lab-port,bus=pcie.0,chassis=77 -blockdev driver=raw,node-name=labnvme,file.driver=file,file.filename={disk} -device nvme,serial=lab,drive=labnvme,bus=lab-port "
+    (board := v.dir / "lab-board.bin").write_bytes(BOARD)
+    v.start(f"-smbios file={board} -device pcie-root-port,id=lab-port,bus=pcie.0,chassis=77 -blockdev driver=raw,node-name=labnvme,file.driver=file,file.filename={disk} -device nvme,serial=lab,drive=labnvme,bus=lab-port "
             "-device qemu-xhci,id=labusb -device usb-mouse,bus=labusb.0,port=1")
     as_it_is("the older version", "", "nothing", "", "enabled")
 
-    v.r.say(v.out(f"mkdir -p ~/.config/environment.d; echo 'PROTON_FSR4_UPGRADE=\"4.0.0\"' >{chosen}; ujust configure-broadcom-wl enable; sudo sed -i '/^blacklist hid-logitech-new$/d' {wheels}; "
+    v.r.say(v.out(f"mkdir -p ~/.config/environment.d; echo 'PROTON_FSR4_UPGRADE=\"4.0.0\"' >{chosen}; ujust configure-broadcom-wl enable; "
                   f"printf '[Service]\\nType=oneshot\\nExecStart=/bin/sh -c \"echo GPP0 > /proc/acpi/wakeup\"\\n[Install]\\nWantedBy=multi-user.target\\n' | sudo tee {own_unit}; sync"))
     v.update("older")
     v.restart()
     v.runs("older", "the version that turns them on")
-    as_it_is("after the update: a fixed version of FSR 4, Broadcom's own driver, the other driver for wheels and a unit against the wake were chosen and stay, the rest is new", "4.0.0", "****", "mt76x2u", "enabled")
+    as_it_is("after the update: a fixed version of FSR 4, Broadcom's own driver and a unit against the wake were chosen and stay, the rest is new", "4.0.0", "****", "mt76x2u", "enabled")
 
-    v.r.say(v.out(f"rm {chosen}; ujust configure-broadcom-wl disable; echo 'blacklist hid-logitech-new' | sudo tee -a {wheels}; sudo rm {own_unit}; "
+    v.r.say(v.out(f"rm {chosen}; ujust configure-broadcom-wl disable; sudo rm {own_unit}; "
                   "echo 'blacklist mt76x2u' | sudo tee /etc/modprobe.d/lab-mine.conf; sync"))
     v.restart()
-    as_it_is("nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest", "1", "****", "brcmfmac hid_logitech", "disabled")
+    as_it_is("nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest", "1", "****", "brcmfmac", "disabled")
     v.r.check((said := v.answer("ujust global-fsr4 status portal")) == "enable-manifest", f"Setup Portal gets the answer that FSR 4 is on: {said}")
     v.verdict()
 

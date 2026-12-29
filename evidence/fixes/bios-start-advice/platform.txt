@@ -1,0 +1,9 @@
+# What Anaconda's own layouts are, for a PC that started the old BIOS way (X86) and by UEFI (X86EFI).
+# 2026-12-24, in a container of Fedora 45 with the packages of its repositories. The classes are those that the installer chooses by whether /sys/firmware/efi exists.
+anaconda-core-45.30-1.fc45.x86_64
+X86
+  its own partitions: no mount point (biosboot) 1024 KiB, /boot (default) 2 GiB
+  the first part of the boot loader: device_types ['disk'] disklabel_types [] mountpoints []
+X86EFI
+  its own partitions: /boot/efi (efi) 500 MiB, /boot (default) 2 GiB
+  the first part of the boot loader: device_types ['partition', 'mdarray'] disklabel_types ['gpt'] mountpoints ['/boot/efi']

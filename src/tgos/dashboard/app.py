@@ -188,8 +188,8 @@ def info_card(title: str, status: str, text: str, lines: list[str], notes: list[
     return card(*parts, spacing=8, css="tgos-tile")
 
 
-# Only the three addresses that simple.py writes: a saved report, which any program of the player can write, stands on the same page.
-LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(upd.PROJECT)}/issues|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
+# Only the four addresses that simple.py writes: a saved report, which any program of the player can write, stands on the same page.
+LINKS = re.compile(rf"(?:{re.escape('https://aka.ms/myrecoverykey')}|{re.escape(simple.MBR2GPT)}|{re.escape(upd.PROJECT)}/issues|{re.escape(simple.GUIDE)}(?:#[a-z0-9-]*[a-z0-9])?)(?![A-Za-z0-9/_#?&%-])")
 
 
 def with_commands(text: str) -> str:

@@ -4,7 +4,8 @@
 # no other driver, so they had no network. The dongle is not among them.
 #
 # xone_dongle first: the driver that registers first is asked first, so a dongle in the same PC stays with it. (Where the kernel refuses xone_dongle, as Protected Gaming Mode does while Secure Boot is off, the dongle
-# does not work anyway.) modprobe loads a driver that is asked for by its name also when a list keeps it from loading by itself, so a line of one's own against mt76x2u is asked for here.
+# does not work anyway.) modprobe loads a driver that is asked for by its name also when a list keeps it from loading by itself, so a line of one's own against mt76x2u is asked for here, in a file or as
+# modprobe.blacklist= on the kernel's command line.
 # To leave these adapters without a driver again: sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-mediatek-wifi.rules
 ACTION!="add", GOTO="tgos_mediatek_end"
 SUBSYSTEM!="usb", GOTO="tgos_mediatek_end"
@@ -19,5 +20,6 @@ ATTR{idVendor}=="2c4e", ATTR{idProduct}=="0103", GOTO="tgos_mediatek_load"
 GOTO="tgos_mediatek_end"
 LABEL="tgos_mediatek_load"
 PROGRAM=="/usr/bin/grep -rqsxE --include=*.conf '[[:space:]]*blacklist[[:space:]]+mt76x2u[[:space:]]*' /etc/modprobe.d", GOTO="tgos_mediatek_end"
+PROGRAM=="/usr/bin/grep -qwE 'blacklist=([^ ]*,)?mt76x2u' /proc/cmdline", GOTO="tgos_mediatek_end"
 RUN+="/usr/sbin/modprobe -a xone_dongle mt76x2u"
 LABEL="tgos_mediatek_end"

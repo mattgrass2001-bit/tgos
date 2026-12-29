@@ -1,0 +1,71 @@
+Removed '/etc/systemd/system/timers.target.wants/uupd.timer'.
+  Digest: sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94
++++ ok: the version of the cases runs: no service is started again and again
+the version of the cases runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version of the cases runs (boot menu: *before | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94 greenboot_next_deployment_id=sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94 boot_counter=4)
++++ ok: tgos status: exit 3
+the-settings-that-are-on-by-default: cases D-550, D-551, D-552. VIRTUAL. 2026-12-29 03:28:05Z, seed 1798514150, 731d5de347c3998ef0c6b9d0569d837b5d74ae42, localhost/tgos:new (id e0592444f6b6a7ea2090036bc09af9125755545d45c849ffa2a52f166cc41247) after localhost/tgos:pc (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+the PC runs sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+mount: /sys/devices/virtual/dmi/id/board_vendor: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+mount: /sys/devices/virtual/dmi/id/board_name: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+0003:046D:C24F.0002 is there
+also loaded: hid_logitech_new
++++ ok: the older version: FSR 4 is not set; sudo shows "nothing"; drivers for the three devices: none; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled enabled
+[1mEnabled[0m Broadcom Wireless, please reboot for changes to take effect
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c "echo GPP0 > /proc/acpi/wakeup"
+[Install]
+WantedBy=multi-user.target
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.10)
++++ ok: the version that turns them on: no service is started again and again
+the version that turns them on: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version that turns them on (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:e8f508ae92b0d87c5e80be0476504fcd14d02ef4075e9f9228ecac86cddf701c greenboot_next_deployment_id=sha256:e8f508ae92b0d87c5e80be0476504fcd14d02ef4075e9f9228ecac86cddf701c boot_counter=4)
++++ ok: the desktop is open
+mount: /sys/devices/virtual/dmi/id/board_vendor: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+mount: /sys/devices/virtual/dmi/id/board_name: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+0003:046D:C24F.0002 is there
+also loaded: hid_logitech_new xone_dongle
++++ ok: after the update: a fixed version of FSR 4, Broadcom's own driver, the other driver for wheels and a unit against the wake were chosen and stay, the rest is new: FSR 4 is 4.0.0; sudo shows "****"; drivers for the three devices: mt76x2u; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled enabled
+[1mDisabled[0m Broadcom Wireless, please reboot for changes to take effect
+blacklist hid-logitech-new
+blacklist mt76x2u
++++ ok: the desktop is open
+mount: /sys/devices/virtual/dmi/id/board_vendor: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+mount: /sys/devices/virtual/dmi/id/board_name: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+0003:046D:C24F.0002 is there
+also loaded: hid_logitech_new
++++ FAILED: nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest: FSR 4 is 1; sudo shows "****"; drivers for the three devices: brcmfmac; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled enabled
++++ ok: Setup Portal gets the answer that FSR 4 is on: enable-manifest
++++ ok: tgos status: exit 3
+Global FSR 4 is now off, and it stays off after updates. To use it in a single game, set PROTON_FSR4_UPGRADE=1 %command% as its launch option.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/var/home/tgos/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+disabled pwfeedback. restart your terminal to see changes
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | before)
++++ ok: the next update: no service is started again and again
+the next update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:f69bbc733b8e883644585a9a9ec01c9a9ec0ce69919138f82d8cd2720243f5b7 greenboot_next_deployment_id=sha256:f69bbc733b8e883644585a9a9ec01c9a9ec0ce69919138f82d8cd2720243f5b7 boot_counter=4)
++++ ok: the desktop is open
+mount: /sys/devices/virtual/dmi/id/board_vendor: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+mount: /sys/devices/virtual/dmi/id/board_name: mount point does not exist.
+       dmesg(1) may have more information after failed mount system call.
+0003:046D:C24F.0002 is there
+also loaded: hid_logitech_new
++++ ok: what was turned off stays off: FSR 4 is 0; sudo shows "nothing"; drivers for the three devices: none; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled enabled
++++ ok: Setup Portal gets the answer that FSR 4 is off: disable
++++ ok: tgos status: exit 3
+RESULT: FAIL (17 checks passed, 1 failed)
+0 of 1 cases passed; failed: the-settings-that-are-on-by-default

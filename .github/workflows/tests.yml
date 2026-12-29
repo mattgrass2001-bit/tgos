@@ -2,10 +2,10 @@ name: Unit tests
 
 # Runs the unit tests on every pull request and on every push to main. It does not build or publish anything and has no secrets: the image is built by image.yml.
 #
-# Python 3.13 runs inside the official python image, so the workflow needs no action besides the checkout that image.yml already pins. The image is pinned by digest.
+# Python 3.15, the version in TGOS and in the lab's container, runs inside the official python image, so the workflow needs no action besides the checkout that image.yml already pins. The image is pinned by digest.
 # It is pulled through Google's Docker Hub mirror (mirror.gcr.io): from 2026-12-16 20:23 UTC every pull from Docker Hub on GitHub's runners failed
 # ("unauthorized", then "toomanyrequests"), and no pull request could run its tests. The digest is the same, so the image is the same.
-# To move to a newer Python or a newer patch release: change the tag and the digest together (docker buildx imagetools inspect python:3.13-trixie).
+# To move to a newer Python or a newer patch release: change the tag and the digest together (docker buildx imagetools inspect python:3.15-trixie).
 #
 # Tests that need a program skip themselves where it is missing. Until E-320 this workflow installed only jq, so 85 tests never ran here, among them the installer's
 # ISO tests, the polkit rules, the `ujust` recipes and every test that asks systemd or udev itself. The step below installs what those tests ask for, from
@@ -30,11 +30,11 @@ concurrency:
 
 jobs:
   unit-tests:
-    name: unit tests (Python 3.13)
+    name: unit tests (Python 3.15)
     runs-on: ubuntu-24.04
-    timeout-minutes: 30                              # 10 to 17 minutes as a rule
+    timeout-minutes: 45                              # 17 to 28 minutes as a rule; on December 29 one run had passed every test and was stopped at 30
     container:
-      image: mirror.gcr.io/library/python:3.13-trixie@sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de
+      image: mirror.gcr.io/library/python:3.15-trixie@sha256:75ff2c421ef26d5a83ea3bfa5296d8fb66942745325809744f930547dc74067d
       options: --cap-add LINUX_IMMUTABLE            # for `chattr +i` in tests/test_game_drives.py (E-964)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,16 +45,17 @@ jobs:
         run: |
           python --version
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends jq systemd udev nodejs skopeo openssl desktop-file-utils zstd squashfs-tools xorriso isomd5sum mtools fdisk cpio grub-common \
+          apt-get install -y -qq --no-install-recommends jq systemd udev nodejs btrfs-progs skopeo openssl desktop-file-utils zstd squashfs-tools xorriso isomd5sum mtools fdisk cpio grub-common \
             swtpm swtpm-tools tpm2-tools `# a TPM in software for tests/test_edge_attestation.py (E-351)` \
             ntfs-3g `# NTFS volumes for tests/test_sleeping_windows.py (E-870)` \
-            e2fsprogs `# chattr, for tests/test_game_drives.py (E-964)` \
+            dosfstools exfatprogs e2fsprogs `# FAT, exFAT and ext4 cards for tests/test_card_check.py (E-875), and chattr for tests/test_game_drives.py (E-964)` \
+            gdisk qemu-utils `# small disks for tests/test_edge_cases_lab.py` \
             libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64 `# what the Qt below needs, for tests/test_console_screens.py` \
             systemd-cryptsetup            # systemd-cryptenroll, for tests/test_disk_unlock.py (E-547)
           for p in editenv script-check; do ln -s "grub-$p" "/usr/bin/grub2-$p"; done   # Fedora's names, which TGOS uses
-          # backports.zstd: Python 3.14's zstd module for 3.13, as the image build reads its initramfs with it (E-268, test_initramfs_contents.py).
+          ln -sf bash /bin/sh             # what `sh` is on Fedora and on TGOS. Debian's is dash, and 54 tests passed with it and failed in the container of the release run (E-970)
           # PySide6-Essentials: a Qt for the screens of console mode (test_console_screens.py). Its version is the base's: rpm -q qt6-qtdeclarative in the image.
-          python -m pip install --no-cache-dir pytest pytest-xdist cryptography pyyaml pykickstart rust-just backports.zstd PySide6-Essentials==6.12.1
+          python -m pip install --no-cache-dir pytest pytest-xdist cryptography pyyaml pykickstart rust-just PySide6-Essentials==6.12.1
       - name: Run the unit tests
         shell: bash
         env:
@@ -62,14 +63,9 @@ jobs:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           python -m pytest -q -rs -n 4 -p no:cacheprovider -o faulthandler_timeout=300 bench/tests tests | tee /tmp/tests.log
-          # What may skip here: tests that need the lab's packages and kernels, a capability or file system that a container does not have, or a user who is not root.
-          # Also bench/tests/test_wlframes_tearing.py's comparison of the test window's table with the installed Wayland protocol files. The table was made
-          # from libwayland 1.22 and wayland-protocols 1.45 and the comparison is exact; the packages are not installed here, and this distribution's
-          # versions were not compared.
-          # And one test of tests/test_kernel_layer.py: the container may not use userfaultfd. It runs on GitHub's bare machine, before every use of the tool it tests
-          # (lab/github/run.sh, the word kernel-layer), where a skipped test is a failure.
-          # And the one that compiles the window frame: KDE's packages for that are Fedora's. Every image build compiles it, checks the result and opens windows with it (Image checks).
-          if grep '^SKIPPED' /tmp/tests.log | grep -vE 'tgos-lab distro|packages for building KDE programs|is not in the lab|CAP_SYS_RAWIO|binfmt_misc|loop device|root can search any folder|glibc-langpack|in UKI boots|protocol files are not on this machine|userfaultfd is not for this account'; then
-            echo "::error::The tests above were skipped, and nobody has said that they may. Install the program they need in the step before this one, or add their reason to the list here."
+          # A test may skip itself only for a reason that is in tests/allowed-skips.txt: the lab's packages and kernels, a capability or file system that a container does not
+          # have, or a user who is not root. The release run reads the same list.
+          python3 -I tools/skips.py /tmp/tests.log || {
+            echo "::error::The tests above were skipped, and nobody has said that they may. Install the program they need in the step before this one, or add their reason to tests/allowed-skips.txt."
             exit 1
-          fi
+          }

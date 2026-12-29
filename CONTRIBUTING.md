@@ -29,8 +29,9 @@ unauthenticated result 5.
    weakens one needs a decision record ([docs/decisions.md](docs/decisions.md)) and a test.
 4. **The repository is public.** Never commit personal data: user names, home-directory paths, e-mail addresses,
    serial numbers, MAC addresses, disk ids, a TPM's endorsement certificate, local account names, or details of a private
-   setup. (The project's GitHub account name is public: it is part of every installed system's update address.) Scan every diff before you push. For example:
-   `git diff origin/main... | grep -nE "/home/|/var/home|@[a-z0-9.-]+\.(com|org|net)|([0-9a-f]{2}:){5}|ata-|wwn-|BEGIN CERTIFICATE"`.
+   setup. (The project's GitHub account name is public: it is part of every installed system's update address.) Search what you are
+   about to push: `git log -p --format=fuller origin/dev.. | python3 -I tools/personal-data.py diff`. It names each place, and you decide. It
+   cannot know a person's name, and it does not see into pictures ([what else it does not find](docs/build-and-test.md#recording-results)).
    GitHub's push protection catches secrets, not personal data.
    **No links to chats either:** no file, commit message, pull request, comment or release text links to a chat with an AI tool or carries
    its id. Leave out the `Claude-Session:` line, the link below "Generated with" and the link to a project's thread, also where a tool adds
@@ -73,12 +74,13 @@ Each fact has one home. Link to it, and do not copy it.
 | How can a game server tell that the PC which proved itself is the one the player plays on, what must a maker do for it, and what stays possible? | [docs/one-pc-one-player.md](docs/one-pc-one-player.md), with an example of both sides in [examples/player-session](examples/player-session/README.md) |
 | Which everyday annoyances of Linux gaming (keyboard pop-up, `gamemoderun`, shader stutter, Wi-Fi lag, ...) are fixed in the image, ranked, with the ones left | [docs/linux-annoyances.md](docs/linux-annoyances.md) |
 | Which settings are on by themselves, which stay off, and why (FSR 4, HDR, drivers, everything in Setup Portal) | [docs/tweaks.md](docs/tweaks.md), [every entry](evidence/fixes/tweaks-on-by-default/settings.md), decision [D-553](docs/decisions.md#d-553) |
-| How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py` |
+| How do I measure whether a change makes games faster, smoother or the system quicker to start, and keep the result as evidence? (No tuning change without a measurement.) | [docs/game-performance-measurement.md](docs/game-performance-measurement.md), the tool `bench/gameperf.py`; `bench/screenpace.py` for how evenly the pictures reach the screen |
 | Does a window of TGOS answer each press at once, and move without a stop? (Every pull request that changes the image is measured.) | the tool `bench/dashboardperf.py`, [D-490](docs/decisions.md#d-490), [record](evidence/dashboard-and-notices/README.md) |
 | Does the interface answer at once and move without a hitch, on the desktop, in console mode and in the dashboard? How that is measured, with limits that fail | [docs/interface-performance.md](docs/interface-performance.md), the tool `bench/uiperf.py` |
 | What TGOS looks like: colors, icons, bar, start menu, status panel, and how the look is built, tried and left out | [packaging/look/README.md](packaging/look/README.md), the record [evidence/the-look](evidence/the-look/README.md), decisions D-415 to D-419 |
 | How does console mode work, the interface for a television and a controller, what must it never do, and what can only a real PC answer? | [docs/console-mode.md](docs/console-mode.md), its files [packaging/console/README.md](packaging/console/README.md), the record [evidence/console-mode](evidence/console-mode/README.md), decisions D-450 to D-459 |
 | What a right click shows, where, and why | [packaging/look/README.md](packaging/look/README.md#the-menus-of-a-right-click), the record [evidence/right-click-menus](evidence/right-click-menus/README.md), decisions D-580 to D-582 |
+| Which drives a person sees in Files and on the desktop, and how they get their names | [image/README.md](image/README.md), the record [evidence/clear-drives](evidence/clear-drives/README.md), decisions D-590 and D-591 |
 | Which programs are there for photos, videos, music, PDF files, sums and the web, how they come into the image, which one opens what, and what is hidden | [packaging/apps/README.md](packaging/apps/README.md), the record [evidence/everyday-programs](evidence/everyday-programs/README.md), decisions D-530 to D-534 |
 | Why a game closed or another program crashed: where the explanation (`tgos why`, the notice, the page Problems) gets its facts, and how sure each is | [evidence/why-game-quit/README.md](evidence/why-game-quit/README.md), decisions D-255 to D-257; any other program, and launchers that change their logs: [evidence/any-program-crash/README.md](evidence/any-program-crash/README.md), D-405 to D-407 |
 | What happened, experiment by experiment | [DEVELOPMENT.md](DEVELOPMENT.md) section 4 (rows E-001 onward), section 5 (milestones) |

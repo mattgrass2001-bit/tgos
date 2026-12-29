@@ -170,7 +170,15 @@ T.AbstractButton {
             fillMode: Image.PreserveAspectCrop
             smooth: true
         }
-        Skeleton { anchors.fill: parent; radius: frame.radius; visible: shot.status !== Image.Ready }
+        Skeleton { anchors.fill: parent; radius: frame.radius; visible: shot.status === Image.Loading }
+        // too large to be kept, or gone
+        Rectangle {
+            anchors.fill: parent
+            radius: frame.radius
+            visible: shot.status === Image.Null || shot.status === Image.Error
+            color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
+            Kirigami.Icon { anchors.centerIn: parent; width: 22; height: 22; source: "image-missing"; color: Kirigami.Theme.disabledTextColor; isMask: true }
+        }
         Rectangle { anchors.fill: parent; radius: frame.radius; color: "transparent"; border { width: 1; color: Qt.alpha(Kirigami.Theme.textColor, 0.1) } }
     }
 

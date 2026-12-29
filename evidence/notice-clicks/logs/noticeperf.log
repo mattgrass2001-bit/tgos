@@ -1,0 +1,32 @@
+== before the change, run 1
+   1 notices:   260 ms of the processor, longest wait  117 ms, memory 551 MB
+   1 notices:   380 ms of the processor, longest wait   94 ms, memory 579 MB
+   1 notices:   270 ms of the processor, longest wait   77 ms, memory 591 MB
+  10 notices:   910 ms of the processor, longest wait  123 ms, memory 780 MB
+  30 notices:  1010 ms of the processor, longest wait  320 ms, memory 877 MB
+ 100 notices:  1350 ms of the processor, longest wait  253 ms, memory 1023 MB
+within the limits
+== before the change, run 2
+   1 notices:   220 ms of the processor, longest wait  184 ms, memory 559 MB
+   1 notices:   370 ms of the processor, longest wait   92 ms, memory 588 MB
+   1 notices:   330 ms of the processor, longest wait   55 ms, memory 600 MB
+  10 notices:   970 ms of the processor, longest wait  114 ms, memory 786 MB
+  30 notices:  1090 ms of the processor, longest wait  335 ms, memory 888 MB
+ 100 notices:  1480 ms of the processor, longest wait  303 ms, memory 1033 MB
+within the limits
+== after the change, run 1
+   1 notices:   230 ms of the processor, longest wait  115 ms, memory 551 MB
+   1 notices:   400 ms of the processor, longest wait   85 ms, memory 581 MB
+   1 notices:   280 ms of the processor, longest wait   66 ms, memory 592 MB
+  10 notices:   970 ms of the processor, longest wait  101 ms, memory 780 MB
+  30 notices:  1050 ms of the processor, longest wait  284 ms, memory 921 MB
+ 100 notices:  1450 ms of the processor, longest wait  264 ms, memory 1055 MB
+within the limits
+== after the change, run 2
+   1 notices:   250 ms of the processor, longest wait  204 ms, memory 553 MB
+   1 notices:   360 ms of the processor, longest wait   87 ms, memory 582 MB
+   1 notices:   290 ms of the processor, longest wait   78 ms, memory 606 MB
+  10 notices:   890 ms of the processor, longest wait  121 ms, memory 745 MB
+  30 notices:  1020 ms of the processor, longest wait  299 ms, memory 897 MB
+ 100 notices:  1450 ms of the processor, longest wait  274 ms, memory 1002 MB
+within the limits

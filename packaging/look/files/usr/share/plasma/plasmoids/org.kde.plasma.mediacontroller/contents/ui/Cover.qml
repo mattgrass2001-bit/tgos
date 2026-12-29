@@ -21,8 +21,12 @@ Item {
         layer.effect: MultiEffect { maskEnabled: true; maskThresholdMin: 0.5; maskSpreadAtMin: 1; maskSource: mask }
         Image {
             id: picture
-            // the one before stays until the next is here
-            readonly property bool there: source.toString() !== "" && (status === Image.Ready || status === Image.Loading && paintedWidth > 0)
+            // the one before stays until the next is here, but not for as long as a web server lets it wait
+            property bool late: false
+            readonly property bool there: source.toString() !== "" && (status === Image.Ready || status === Image.Loading && paintedWidth > 0 && !late)
+            onSourceChanged: patience.restart()
+            onStatusChanged: if (status === Image.Ready) { late = false }
+            Timer { id: patience; interval: 2000; onTriggered: picture.late = picture.status === Image.Loading }
             anchors.fill: parent
             source: cover.source
             asynchronous: true

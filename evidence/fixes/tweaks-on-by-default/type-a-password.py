@@ -1,4 +1,5 @@
-"""Types a password where sudo asks for it, as the account "gamer" at a terminal, and says what the terminal showed. Its only argument is the password of that made-up account."""
+"""Types a password where sudo asks for it, as the account "gamer" at a terminal, and says what the terminal showed. Its only argument is what is typed before Enter,
+the password of that made-up account and slips."""
 import os
 import pty
 import re
@@ -29,7 +30,8 @@ for letter in sys.argv[1]:
     os.write(terminal, letter.encode())
     time.sleep(0.02)
 os.write(terminal, b"\n")
-said = until("done", "refused")
+said = until("done", "refused", "Sorry")
 # sudo takes the asterisks away again when Enter is pressed: it writes "backspace, blank, backspace" for each
 shown = re.sub(r"\x08 \x08|\r|\n|done", "", said)
-print(shown or "nothing shown", "and it is accepted" if "done" in said else f"and it is refused: {said!r}")
+print(shown or "nothing shown", "and it is accepted" if "done" in said else "and it is refused")
+os.close(terminal)

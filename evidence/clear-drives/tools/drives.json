@@ -1,0 +1,4 @@
+{"what": "The list of drives in Files: the pointer comes to a drive, and a press on one opens it. KWin writes its log into the home folder, so a step must not end in a window that shows that folder", "steps": [
+ {"step": "Files: under the pointer", "before": ["move 280 260 click"], "ready": "move 960 500", "press": "! move 280 482", "moves": 0, "back": "move 960 500"},
+ {"step": "Files: a press on a drive", "ready": "move 280 260 click sleep .8 move 280 533 sleep .3", "press": "click", "moves": 0}
+]}

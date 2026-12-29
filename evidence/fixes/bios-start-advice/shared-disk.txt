@@ -1,0 +1,16 @@
+# 2026-12-24, tools/shared-disk.sh on the unpacked base 45.20261221: what bootupd's installation for a BIOS start does to a disk with an MBR that a Windows is on. Level UNIT, a file as the disk.
+the disk: * 100M 7 HPFS/NTFS/exFAT| 1G 7 HPFS/NTFS/exFAT| 1G 83 Linux| 1.9G 83 Linux
+words in the start code (the first 440 bytes of the disk), before: START-CODE-OF-WINDOWS
+Installed: bootuuid.cfg
+bootupctl backend install ended with 0
+words in the start code, after: ZRr= `|f	 \|f1 GRUB  Geom Hard Disk Read  Error
+bytes of GRUB in the sectors 1 to 33, which a GPT needs: 16175
+entries in the boot menu that it wrote (/boot/grub2/bootuuid.cfg /boot/grub2/grub.cfg):
+27:    source ${config_directory}/bootuuid.cfg
+45:  source $prefix/console.cfg
+48:menuentry_id_option="--id"
+63:  source ${prefix}/user.cfg
+96:blscfg
+112:        menuentry 'UEFI Firmware Settings' $menuentry_id_option 'uefi-firmware' {
+120:  source $prefix/custom.cfg
+lines there that name Windows or can start another system: 0
