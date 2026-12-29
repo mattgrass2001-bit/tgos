@@ -1,8 +1,9 @@
 # Measuring game performance, and keeping the results as evidence
 
 This is the rule and the tool for every change that is meant to make games run better, start faster or stutter less. The
-tool is [`bench/gameperf.py`](../bench/gameperf.py); it is the one part of the bench that is made for real games on a real
-PC. The older M7 bench ([performance.md](performance.md)) compares TGOS's two modes in lab VMs.
+tool is [`bench/gameperf.py`](../bench/gameperf.py). A second one, [`bench/screenpace.py`](../bench/screenpace.py), looks at how
+the pictures reach the screen ([section 9](#9-do-the-pictures-reach-the-screen-evenly)). Both are made for real games on a real PC.
+The older M7 bench ([performance.md](performance.md)) compares TGOS's two modes in lab VMs.
 
 **Level of this work:** the harness and its parsers are **UNIT** (made-up logs, one real MangoHud log, a stand-in for a
 game; E-114). It has been run against real MangoHud and a real Vulkan program in a cloud container with a software renderer
@@ -306,32 +307,52 @@ because on the desktop KWin comes between the two. [`bench/screenpace.py`](../be
 **Level:** UNIT (made-up traces; E-1085). It has **not been run on a real graphics card**: `watch` is **[UNTESTED]** until a record in `evidence/perf/` says otherwise.
 
 ```
-sudo python3 bench/screenpace.py watch --seconds 180 --hz 240 --note "GAME, Proton 11, 120 fps, 3840x2160, HDR on, adaptive sync off" --out hdr-on.json
-sudo python3 bench/screenpace.py watch --seconds 180 --hz 240 --note "GAME, Proton 11, 120 fps, 3840x2160, HDR off, adaptive sync off" --out hdr-off.json
+sudo python3 bench/screenpace.py watch --hz 240 --fps 120 --seconds 180 --note "GAME, Proton 11, VSync off, 3840x2160, HDR on, wide color on, adaptive sync off, no pointer" --out hdr-on.json
+sudo python3 bench/screenpace.py watch --hz 240 --fps 120 --seconds 180 --note "GAME, Proton 11, VSync off, 3840x2160, HDR off, wide color off, adaptive sync off, no pointer" --out hdr-off.json
 python3 bench/screenpace.py compare hdr-on.json hdr-off.json
 ```
 
-Somebody plays the same place of the same game in both, with nothing recording or sharing the screen, one screen connected, and no menu opened. The recording begins 15 seconds after the command (`--after`), so that there
-is time to go to the game. Ctrl+C ends it early and keeps what it has. `watch` starts nothing and draws nothing. It needs root, because it reads three events of the kernel's trace. It does not start when something else uses
-the trace; it empties the trace's buffer at the start, and switches the events off at the end, also when the terminal is closed. After `kill -9` they stay on until the PC restarts. It is made for AMD cards.
+`--hz` is the screen's highest rate as the desktop's display settings show it, and `--fps` the game's own frame rate, as the game or its limit says it. Leave `--fps` out when nobody knows it.
 
-A **flip** is a moment at which the screen took over what KWin gave it. It is not always a new picture of the game: a mouse pointer that moves, a message or a window behind the game bring flips too. Compare `per_second` with
-the game's own frame rate: when the two differ, the times below are not the game's.
+**What both runs need:** the same place of the same game, one screen connected, and nothing that records or shares the screen: each picture of a recording is a drawing by KWin, and beside a game that KWin hands on it reads as
+`yes` or `partly`. A place **without a visible mouse pointer**, because a pointer that moves brings flips of its own. VSync and adaptive sync the same in both, because with VSync off, tearing and a visible pointer KWin draws every
+picture with HDR off too. Wide color is a switch of its own beside HDR.
+
+The recording begins 15 seconds after the command (`--after`), so that there is time to go to the game. Ctrl+C ends it early and keeps what it has. `watch` starts nothing and draws nothing. It needs root, because it reads four
+events of the kernel's trace. It does not start when something else uses or reads the trace; it empties the trace's buffer at the start, and switches the events off at the end, also when the terminal is closed. After `kill -9` they stay
+on until the PC restarts. It is made for AMD cards. During the game it only writes down what the kernel says, packed, into `hdr-on.trace.gz` beside the result, and works it out afterward. `screenpace.py again hdr-on.trace.gz` works it
+out once more, with another `--hz` or `--fps` if they were wrong. That file names the programs that used the card, so it stays on the PC.
+
+A **flip** is a moment at which the screen took over what KWin gave it.
 
 | Line of the result | What it says |
 |---|---|
-| `per_second`, `median_ms`, `p95_ms`, `p99_ms`, `p999_ms`, `worst_ms` | The times between two flips |
-| `refresh_hz`, `refreshes_each` | The screen's rate, and for how many refreshes the pictures stayed. At a fixed 240 Hz an even game with 120 fps has `2: 100%`, and one with 200 fps about `1: 80%, 2: 20%`: that is even too |
-| `stops`, `stops_in_1000` | Pictures that stayed more than twice as long as the ones around them, and by more than one refresh |
-| `uneven_in_1000` | How often a picture stayed at least two refreshes longer or shorter than the one before it. With any even frame rate this is 0 |
-| `drawn_by_kwin`, `kwin_draws_per_second` | `no`: KWin hands the game's picture to the screen as it is. `yes`: it draws one for each flip, on the card that the game uses too. `partly`: for some of them. `cannot tell` says why |
-| `kwin_median_ms`, `kwin_p99_ms`, `kwin_worst_ms` | From the moment when KWin gave the card its work for a picture until that was done: drawing, and waiting for the game's work before it. At 240 Hz there are 4.2 ms for each picture |
-| `work_for_the_card` | Which programs gave the card work, in pieces: is it the game alone? It does not say how much of the card each used |
+| `beware` | Read this first: the screen runs at another rate than `--hz`, or it changed more often than the game drew |
+| `pictures`, `per_second`, `flips_for_s` | How many flips, how many a second, and the time from the first to the last. `listened_s` is how long it really recorded |
+| `median_ms`, `p95_ms`, `p99_ms`, `p999_ms`, `worst_ms` | The times between two flips |
+| `refresh_hz`, `refreshes_each` | The screen's rate, and for how many refreshes the pictures stayed. At a fixed 240 Hz an even game with 120 fps has `2: 100%`, and one with 200 fps about `1: 80%, 2: 20%`: that is even too. `not at whole refreshes` means adaptive sync, or a game that tears; then `refreshes_each` is missing |
+| `stops`, `stops_in_1000`, `stops_at_s` | Pictures that stayed at least twice as long as the ones around them, and by more than one refresh, and when the first twenty of them came, in seconds after the first flip |
+| `uneven_in_1000` | How often a picture stayed at least two refreshes longer or shorter than the one before it. With any even frame rate this is 0. Where pictures don't come at whole refreshes: more than 2 ms and a quarter of a picture |
+| `pace_changes_in_1000`, `pace_change_p99_percent` | A frame rate that falls or rises for a moment. Each fifth of a second is compared with the next: how often the same number of pictures took more than a tenth longer or shorter, and by how much in the worst hundredth. An even game has 0, and a few percent at most. A single picture that comes one refresh late is in neither: an even game with 239 fps at 240 Hz has one each second |
+| `drawn_by_kwin`, `kwin_draws_per_second` | `no`: KWin hands the game's picture to the screen as it is. `yes`: it draws one for each flip, on the card that the game uses too. `partly`: for that share of the flips, which can be all of the game's pictures when other things bring flips too. `cannot tell` says why |
+| `kwin_median_ms`, `kwin_p99_ms`, `kwin_worst_ms` | From the moment when KWin handed in its work for a picture until the card was done with it. At 240 Hz there are 4.2 ms for each picture. These lines and the next are there only when KWin drew |
+| `kwin_waited_..._ms`, `kwin_drew_..._ms` | The same time in two parts: behind other work, mostly the game's, and the card's work on KWin's drawing itself |
+| `most_drawn_by`, `its_pieces_per_flip`, `its_piece_..._ms` | The program that used the card most, KWin aside: in how many pieces it hands in its work, and how long the card is busy with one. KWin's work cannot begin in the middle of a piece |
+| `card_draws_percent` | How much of the time the card's queue for drawing was busy |
+| `work_for_the_card` | Which programs gave the card work, in pieces: is it the game alone? |
+| `programs` | Which programs used the processors most meanwhile, in percent of one processor |
+| `memory_stalls`, `compactions`, `waited_for_..._ms` | How often programs had to wait until the kernel found free memory or had put memory in order, and how long some program waited for a processor, for memory and for a disk |
 | `lost_events` | More than 0: the kernel had no room for all events. The run does not count, and the exit code is 1 |
+
+**How to read the two runs:**
+
+- HDR off must say `drawn_by_kwin: no`. Otherwise that run did not take KWin out, and says nothing about it.
+- Uneven with HDR on and even with HDR off: KWin's drawing is involved. Long `kwin_waited` times beside a few long pieces of the game's mean that it waits behind the game, long `kwin_drew` times that its own drawing is slow.
+- Uneven in both: the cause is not KWin's drawing. The next question is whether the game itself is even, and for that MangoHud's log is needed.
 
 One run of each kind shows a large difference only. A change of a default needs what [section 1](#1-the-rule) asks for. A frame limit that both runs can hold (120 fps on a screen with 240 Hz) makes them easiest to compare, but
 it also takes load off the card: when the stutter goes away with it, measure without.
 
 `screenpace.py beside` answers another question: does something else on the PC work while a game runs? It fills the screen with a window of its own and adds up the processor time of the PC's control groups meanwhile, and what
-systemd says of the services whose names match `--units`, also of those that ended. A service that systemd forgets at its end is only in the group it ran in. The lab case `what-works-beside-a-game` compares two versions with it.
-It says nothing about a graphics card, HDR or a variable refresh rate.
+systemd says of the services whose names match `--units`, also of those that ended or started again. A service that systemd forgets at its end is only in the group it ran in. The lab case `what-works-beside-a-game` runs it on one version; two
+versions are compared by hand, with the result that each log holds. It says nothing about a graphics card, HDR or a variable refresh rate.
