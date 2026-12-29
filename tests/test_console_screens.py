@@ -1,6 +1,6 @@
 """The screens of console mode (packaging/console/qml) with a real Qt, on a PC that is made up: lab/console/screens.py runs console mode's own program, and lab/console/screens.qml has the cases.
 
-Qt is the one of the package PySide6-Essentials, in the version that the base has. Nothing of the PC is asked or changed: no session bus, no screen, no KDE.
+Qt is the one of the package PySide6-Essentials, in the version that the base has, or the PC's own. Nothing of the PC is asked or changed: no session bus, no screen, no KDE.
 """
 import importlib.util
 import shutil
@@ -17,10 +17,11 @@ SPEC.loader.exec_module(screens)
 
 @pytest.fixture(scope="module")
 def qt():
-    found = importlib.util.find_spec("PySide6")
-    if not found:
+    if found := importlib.util.find_spec("PySide6"):
+        return Path(found.submodule_search_locations[0]) / "Qt"
+    if not all(Path("/usr/lib64/qt6/qml/QtQuick", part, "qmldir").is_file() for part in ("Effects", "Shapes", "Window")):
         pytest.skip("PySide6-Essentials is not installed")
-    return Path(found.submodule_search_locations[0]) / "Qt"
+    return None
 
 
 def test_what_the_buttons_do_on_every_screen(qt):
