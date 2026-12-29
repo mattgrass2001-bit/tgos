@@ -48,7 +48,8 @@ jobs:
           apt-get install -y -qq --no-install-recommends jq systemd udev nodejs skopeo openssl desktop-file-utils zstd squashfs-tools xorriso isomd5sum mtools fdisk cpio grub-common \
             swtpm swtpm-tools tpm2-tools `# a TPM in software for tests/test_edge_attestation.py (E-351)` \
             ntfs-3g `# NTFS volumes for tests/test_sleeping_windows.py (E-870)` \
-            e2fsprogs `# chattr, for tests/test_game_drives.py (E-964)` \
+            dosfstools exfatprogs e2fsprogs `# FAT, exFAT and ext4 cards for tests/test_card_check.py (E-875), and chattr for tests/test_game_drives.py (E-964)` \
+            gdisk qemu-utils `# small disks for tests/test_edge_cases_lab.py` \
             libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64 `# what the Qt below needs, for tests/test_console_screens.py` \
             systemd-cryptsetup            # systemd-cryptenroll, for tests/test_disk_unlock.py (E-547)
           for p in editenv script-check; do ln -s "grub-$p" "/usr/bin/grub2-$p"; done   # Fedora's names, which TGOS uses

@@ -261,6 +261,14 @@ REMEDIATION = {
     "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. "
                   # Without Secure Boot the kernel does not read shim's list of enrolled keys, and module.sig_enforce=1 then refuses every module that Universal Blue signed (KI-554).
                   "Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.",
+    # IN-12: only without_uefi() gives these two, on the PC itself. A BIOS installation has a BIOS boot partition and no EFI partition, so no setting makes it start by UEFI. It also takes the
+    # place of Windows' start code on a disk that both share, and mbr2gpt refuses partitions of a kind that Windows does not know: a person cannot convert that Windows (evidence/fixes/bios-start-advice).
+    "bios_start": "This PC started the old BIOS way (CSM, also called Legacy). Secure Boot needs a start by UEFI, and a TGOS that was installed the old way cannot start by UEFI: it has to be installed again. "
+                  "First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows does not start without it. "
+                  "On a disk of its own, convert it with Microsoft's mbr2gpt: https://learn.microsoft.com/windows/deployment/mbr-to-gpt. On the same disk as TGOS, mbr2gpt refuses: change nothing, and ask the "
+                  "TGOS project for help first. If there is no such Windows, or once it is converted, turn CSM off in firmware setup, start the PC from the TGOS stick through the entry with UEFI in its name, "
+                  "and install TGOS again.",
+    "bios_start_too": "This PC started the old BIOS way (CSM, also called Legacy): see SB-1.",
     "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
                     "published, so anyone with administrator rights on any system on this PC could enroll new Secure "
                     "Boot keys with it. Install the board maker's firmware update that replaces the platform key "
@@ -2352,6 +2360,20 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     for c in checks:
         c.remediation = with_bitlocker_note(c.remediation)
     return checks
+
+
+NEEDS_UEFI = ("MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-6")         # what a start without UEFI cannot show
+
+
+def without_uefi(checks: list[Check]) -> None:
+    """`tgos status` on a PC that started the old BIOS way: the advice for a UEFI start ("turn Secure Boot on") would stop this installation from starting, so these checks say what
+    helps: SB-1 in full, the others in one line. Only the advice changes, never a status or a detail. evaluate() does not do it and a verifier never calls this: how a PC says it started is
+    no evidence (IN-12). Where SB-1 does not fail, the PC started by UEFI, whatever hides the kernel's folder."""
+    if not any(c.id == "SB-1" and c.status == FAIL for c in checks):
+        return
+    for c in checks:
+        if c.id in NEEDS_UEFI and c.status in (FAIL, UNKNOWN) and c.remediation != REMEDIATION["no_cmdline"]:       # that one points at MB-1 already
+            c.remediation = with_bitlocker_note(REMEDIATION["bios_start" if c.id == "SB-1" else "bios_start_too"])
 
 
 IMA_NEEDED = " The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9)."       # after REMEDIATION["tamper"], when the seal is missing

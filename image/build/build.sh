@@ -242,6 +242,8 @@ sed -i -e 's|\(/70-opentabletdriver\.rules \)\(/etc/udev/rules\.d/71-opentabletd
   { echo "ujust opentabletdriver installs its udev rules in another way than the one that was read: read it again (KI-557)" >&2; exit 1; }
 # The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
 python3 "$CTX/image/build/card-wait.py"
+# At each start the base has root mount the built-in drives. One that cannot be mounted no longer stops the others, two may have one name, and what a hibernated Linux may use is left alone.
+python3 "$CTX/image/build/built-in-drives.py"
 # input-remapper's helper of root opens only pipes that belong to the person, and writes no file (KI-110, D-277).
 python3 "$CTX/image/build/remapper-pipes.py"
 # What lies in Homebrew's folder runs by itself only for the folder's owner (KI-324, D-278). The daily update leaves Homebrew to a service that is never root (D-279); uupd itself is asked
@@ -263,7 +265,7 @@ done
 [[ $(env $(sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd.service.d/60-tgos-update-ready.conf) uupd config-dump | jq -r '.modules.system."notify-staged"') == true ]] || \
   { echo "uupd no longer takes UUPD_NOTIFY_STAGED: nobody hears that an update waits for a restart (60-tgos-update-ready.conf)" >&2; exit 1; }
 type skopeo systemd-cat timeout >/dev/null
-bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
+bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/tgos/tgos-card-check; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus lsblk findmnt blockdev fsck.vfat fsck.exfat od timeout iconv >/dev/null
 # tgos-screen-open asks logind for these, and looks for the lock screen by the first 15 letters of its program. With other names new devices would wait at an open PC, or work at a locked one
 # (KI-559). logind says itself what it has: in its file LockedHint is only the end of the word SetLockedHint. KDE's library has its words with a zero after each letter.
 logind=$(for at in seat session; do /usr/lib/systemd/systemd-logind --bus-introspect=/org/freedesktop/login1/$at; done)
@@ -583,6 +585,12 @@ if [[ -e /usr/share/plymouth/themes/tgos ]] &&
   exit 1
 fi
 rm -rf /var/tmp/tgos-initramfs
+# --- 7d. nothing on TGOS's disk is taken into use by itself (KI-512, D-444). systemd-gpt-auto-generator goes by the types in the partition table: it switched on the first swap partition,
+# which ends the hibernated session of another Linux there. For that Linux's "home" and "server data" partitions it wrote mounts at /home and /srv; both are links in this image, systemd
+# refuses to mount there, and the start ended in emergency mode. TGOS's own file systems stand in /etc/fstab, and so does whatever a person adds. After 7c, so that the initramfs stays as it was.
+GPT_AUTO=/usr/lib/systemd/system-generators/systemd-gpt-auto-generator
+[[ -x "$GPT_AUTO" || $(readlink "$GPT_AUTO") == /dev/null ]] || { echo "$GPT_AUTO is not there: find out what of systemd takes partitions into use by itself now" >&2; exit 1; }
+ln -sfn /dev/null "$GPT_AUTO"
 
 BOOT_AFTER=$(boot_path_digest)
 echo "boot path digest before=$BOOT_BEFORE after=$BOOT_AFTER" | tee "$REPORT_DIR/boot-path-digest.txt"
@@ -631,6 +639,11 @@ for p in problems:
 print(f"{len(listed)} entries in {listed.source}; {len(problems)} problems")
 sys.exit(1 if problems else 0)
 PY
+
+# --- 8c. the installer refuses a login name that the system uses itself, such as "power" or "video" (KI-510, D-442) ------------------------
+# The program that makes the account refuses it too, but Anaconda goes on without one then, and nobody can log in.
+NEW=$(cut -d: -f1 /usr/lib/passwd /usr/lib/group /etc/passwd /etc/group | LC_ALL=C sort -u | LC_ALL=C comm -23 - /ctx/image/installer/product/usr/share/anaconda/tgos-taken-names.txt)
+[[ -z $NEW ]] || { echo "image/installer/product/usr/share/anaconda/tgos-taken-names.txt lacks names of this image:" $NEW >&2; exit 1; }
 
 # --- 9. cleanup (bootc lint: no leftovers in /var, /tmp) ------------------------------------------------------
 rm -rf /var/tmp/* /var/cache/dnf /var/log/dnf* /var/lib/dnf/history* 2>/dev/null || true

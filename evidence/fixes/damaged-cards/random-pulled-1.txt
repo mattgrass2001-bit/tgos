@@ -1,0 +1,7 @@
+6.18.44-fc-v5796, e2fsck 1.47.4 (6-Mar-2025); pulled, seed 1, 150 cards
+  131 the base: ends 0, notice -, for writing
+   16 the base: ends 1, notice -, for writing
+    3 the base: ends 12, notice -, read-only, not opened
+  150 this version: ends 0, notice -, for writing
+this version: files that the kernel could open before are gone on 0 of 150 cards, 0 files
+the base: files that the kernel could open before are gone on 18 of 150 cards, 23835 files

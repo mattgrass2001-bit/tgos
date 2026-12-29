@@ -324,6 +324,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
+| [D-441](#d-441) | Each built-in drive is mounted for itself, and none that a hibernated Linux may still use | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; VIRTUAL (the finished ISO in text mode) | 2026-12-24 |
+| [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
+| [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
 | [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
@@ -2319,7 +2323,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
   an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
 - **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
-  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
+  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program. Since version 0.9 it starts one program, `lsblk`, when a folder is not there ([D-441](#d-441)).
 - **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CONTRIBUTING.md rule 5), and nobody
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
@@ -7374,6 +7378,7 @@ does (2026-12-22)**
 **An SD card is mounted when the PC is unlocked, not before (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-550). VIRTUAL: 17 of 17 checks with a developer build; the published 0.1.9 fails 4 of them; **[UNTESTED]** on a PC.
+- **Changed by** [D-443](#d-443): the card waits for the person of the first account, not for just anybody, and a built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start, before the login. With [D-440](#d-440) the build compares six files.
 - **Context:** Bazzite has root repair and mount every SD card, and every disk with the name `steamgames`, as soon as it is plugged in, so that games on it are ready. It does so also at the login screen and while the screen is locked
   ([KI-318](known-issues.md)). The kernel's file systems are not made for disks that somebody prepared to do harm, and a stranger at a locked PC should not reach them. With an encrypted disk ([D-269](#d-269)) the lock screen is all that protects a PC that
   runs.
@@ -8353,7 +8358,8 @@ does (2026-12-22)**
   6. **Errors from before the first look are told once,** with the sentence that they may be old. That stays so until somebody has seen the notice.
   7. **An ordinary notice, which waits for the end of a game** ([D-386](#d-386)) and then stays until it is closed, because the next login does not repeat it. If the desktop still hides it after six hours, it goes into the desktop's list, is not noted as told, and comes again.
      `tgos-show-notice` now says so with its exit code, and it waits until two looks in a row find the screen free, as the dashboard's notices do.
-  8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
+  8. **A home folder that has gone read-only is told at once, over a game too, with one notice and one order: copy the important files first, then restart.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps, but a disk that refuses new data may not start the PC again. Folders that were being written may not open before the restart: then the restart comes first. If the PC doesn't start, the installer's stick is the way to the files. This is looked for while the ordinary notice waits, too, and that one is taken back then.
+     What btrfs has counted for the same disk brings no second notice before the restart. The errors of another disk are told as ever, so that nothing is copied to it. (Changed on the day of this decision, E-876. The first wording said "Restart the PC now, then copy your important files", and came together with item 3's "Copy your important files to another disk now".)
   9. **The start after it tells it too** (added on 2026-12-24, E-982). Whoever saw no notice, or thought the PC had frozen and switched it off, had up to then a report about a freeze or a power loss with "there's nothing to fix". When `/var` or the home folders take no more writes, root leaves an empty file on `/boot`, which is a
      file system of its own: `/boot/tgos/read-only-<boot id>`, or `home-read-only-<boot id>` where only the home folders' own disk stopped, so that nobody copies the files of the good disk onto the failing one. It looks every four to five minutes (`tgos-disk-watch.timer`), at the beginning of the shutdown, and once more when the programs have ended and saved their last files. A disk can also give no answer at all, and then nothing can end
      a program that waits for it: the look runs in a program of its own, and after 12 seconds nobody waits for that one any longer. An installed TGOS has `/boot` read-only, so the program makes it writable for itself alone, among the mounts of its own unit. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files: to
@@ -9495,17 +9501,114 @@ does (2026-12-22)**
 - **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
   and mounted an EFI partition that was not in use so that every program could write to it ([KI-505](known-issues.md)). For a disk with NTFS `ntfsfix` is wrong in any case: it empties the journal of a sleeping Windows, and marks a sound disk as damaged.
 - **Decision:**
-  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in".
+  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in". ([D-443](#d-443) adds one kind of built-in disk.)
   2. `card-wait.py` takes `ntfsfix` out of the base's script. The driver `lowntfs-3g` looks for a sleeping Windows by itself and mounts read-only then.
   3. The build stops when the base's script does not have exactly that one `ntfsfix`.
 - **Rejected alternatives and why:**
-  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the five files, and a rule cannot be tried as easily as a program.
+  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the base's files, and a rule cannot be tried as easily as a program.
   2. The property `HOTPLUG` of `lsblk`, or `removable` in `/sys`. In a VM both say 0 for a USB disk when the mainboard does not say what its port is for. Games on a USB disk would then stay away on some PCs.
   3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
   4. Not mounting NTFS cards at all. People keep games on them.
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
-  Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
+  Windows without "Eject", until it was in Windows once more. If that Windows is gone for good, one `ntfsfix` by hand ends it when the sleeping Windows is on another disk, and `ujust check-game-drives` says so. When it sleeps on this very disk (`hiberfil.sys` at its top), the disk stays read-only, and the advice is to copy the games. A card that was pulled out while many files were written to it may not open anymore; before, `ntfsfix`
+  repaired that at the next start. A notice says who can repair it. A Steam library on a partition of its own on a built-in eMMC disk is missing after each start until the drive is opened. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-441
+
+**Each built-in drive is mounted for itself, and none that a hibernated Linux may still use (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-871). UNIT with the base's own script, and VIRTUAL in a small VM with the base's kernel, udev, systemd and service, and in the whole image against 0.1.10
+- **Context:** the base mounts every built-in ext4 and btrfs partition with a name at each start, as root, in `/run/media/system`. It mounted the drives of a second Linux that was hibernated, whose memory still held what it had open there. It ended at the first drive that could not be mounted, such as the second
+  of two drives with one name ([KI-506](known-issues.md)). It left out partitions with a number above 9, and mounted the second disk of a system that lies on two disks once more ([KI-507](known-issues.md)).
+- **Decision:**
+  1. `image/build/built-in-drives.py` changes the base's script, and the build stops when that script is another one.
+  2. While a swap on any disk of the PC holds a hibernated Linux, no btrfs is mounted, and no ext4 that was not closed properly. The journal names the drive and the reason, and so does `ujust check-game-drives`. When the list of the PC's drives doesn't come in time, that command says so, and sends nobody to open a drive.
+  3. A drive that is refused does not stop the others. The second drive with a name gets a folder with eight characters of its file system's UUID. `/var/lib/tgos/drive-places.json` keeps who has which, for built-in drives only.
+  4. A btrfs over several disks has one folder, and the file system of the running system has none. A partition may have any number.
+  5. `ujust check-game-drives` looks for a missing library on the mounted drives, by the number that Steam gives each library. It names a drive that needs a name or a partition, and says when another library is at the path of Steam's list.
+  6. A USB disk with the name `steamgames` is left to the script that opens it after the login ([D-443](#d-443)), also when `lsblk` calls it built-in. Steam's list has the place where that one mounts it.
+- **Rejected alternatives and why:**
+  1. A program of our own in the place of the base's. It would repeat the choice of the drives, their options and the unit, and `ujust automounting` switches the base's service.
+  2. To look only at the disk that has the swap. The sleeping Linux can have drives on other disks open.
+  3. To leave out every ext4 while there is such a swap. An image that nobody will ever wake would then keep clean games drives away.
+  4. To take an ext4 that was last mounted at `/` and is not closed for a sign of a hibernation into a swap file. A power loss leaves the same marks.
+  5. To leave out every btrfs that is mounted somewhere already. A person's pool in `/etc/fstab` is mounted a second time today, and Steam's list may have that place.
+  6. To call a folder with the same name the missing library. Nearly every library is called `SteamLibrary`.
+- **Consequences:** a hibernation into a swap file or an encrypted swap is not seen, nor an ext4 that the sleeping Linux has mounted read-only, nor a swap on a disk that the kernel finds only after the service has looked. A btrfs games drive stays away while the PC has an old image in a swap; the check names the partition to delete. A drive that is left alone still opens with one click in the
+  file manager. The second of two drives with one name is at a new place, so its library has to be added to Steam once.
+- **Evidence:** E-871, [record](../evidence/fixes/built-in-drives/README.md), `tests/test_built_in_drives.py`, the VM case `built-in-drives-at-the-start`.
+
+### D-442
+
+**The installer stops before it writes, and says what is wrong in plain words (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-872). VIRTUAL in software emulation, with Fedora's real Anaconda 45.30 on a small medium of our own, and on 2026-12-29 with the finished ISO in text mode.
+- **Context:** three times the installer let a person go on to a damage or a dead end. In text mode "Use All Space" was marked, so whoever pressed only "continue" planned to erase the disk with Windows on it ([KI-508](known-issues.md)). It took 500 MB of free space for enough, made its partitions, and the copy stopped
+  when the disk was full. It accepted a login name that the system uses itself, and the new system had no account ([KI-510](known-issues.md)). And it installed on a PC that started the stick the old BIOS way, where TGOS never meets the requirements ([KI-509](known-issues.md)).
+- **Decision:**
+  1. The installer's defaults have `clearpart --none`. Text mode then marks "Use Free Space". Whoever wants to erase the disk still can, by choosing it.
+  2. Less than 27.5 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. So is a `/boot` below 1 GiB, and one below 700 MiB is an error. All are Anaconda's own rules in a settings file, and they hold for each way to partition. They count the size of the volume, not its free room: a btrfs that is kept and nearly full passes ([KI-510](known-issues.md)).
+     The first number was 28 GiB for some hours. It refused a TGOS with exactly 30 GB for `/` (27.94 GiB), and 27.5 GiB still refuses a disk sold as "32 GB".
+  3. A stick that is started the old BIOS way shows what to do in the place of the entries that install. The installer looks once more by itself before its first page, for a stick with a boot menu of its own. The way for a rescue stays open.
+  4. Each of the 89 names of accounts and groups in the image is a folder in `/` of the installer, because Anaconda refuses such names by itself ("User name is reserved for system: power"). The build stops when the image has a name that the list lacks.
+  5. At its end the installer looks whether an account has a password. If none has, it stops with words that say so, and does not say "complete". A group of the system typed into the field for groups ends that way: the name of the account is fine, and Anaconda goes on without the account.
+- **Rejected alternatives and why:**
+  1. A changed copy of Anaconda's pages. Each new version of Anaconda would have to be compared with it, and a fault there erases disks.
+  2. 40 GiB as an error. It refused installations that work: a TGOS with 30 GB for `/` over itself with its `/home` kept, and a disk sold as "64 GB" with LVM.
+  3. A script that looks at the disks and warns by itself. It would guess what the person is about to choose; the check of the finished plan knows it.
+  4. To install the old way with a warning. The person would find out after the installation, and turning Secure Boot on then stops both systems.
+  5. A list of forbidden names in Anaconda's settings. There is no such setting.
+  6. To stop also when only `root` has a password. Whoever sets one has chosen that page, and the installer allows it (IN-71).
+- **Consequences:** a disk sold as "32 GB" is refused. A PC without UEFI cannot get TGOS from the ISO, and neither can the disk of a Windows that starts the old way: Anaconda needs a GPT there. The words about too little room are Anaconda's own and short, and in the graphical installer they stand behind a bar at the bottom. "Use All Space" still erases the disk without another question.
+- **Evidence:** E-872, [record](../evidence/fixes/installer-stops-in-time/README.md), [login names](../evidence/fixes/login-names/README.md), `tests/test_installer.py`, `tests/test_interactive_iso.py`, the cases `text-mode-next-to-windows`, `too-little-free-space` and `started-the-old-bios-way` of `lab/install-cases.py`.
+
+### D-443
+
+**Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: nine damaged cards in a small VM with the base's own programs: the base writes to eight, this version to none; and the main case in the whole image. The rule beside a hibernated Linux: UNIT.
+- **Context:** the base's script for SD cards ([D-271](#d-271), [D-440](#d-440)) runs as root and asks nobody. Four things in it do harm. For a card with FAT or exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short, and then mounted the card so that
+  it could be written to ([KI-513](known-issues.md)). It set the top folder of a card with another system on it, such as the one of a Raspberry Pi, to `777`, and that stays on the card. It opened every card for the first account of the PC, so a second person at the screen could
+  not read their own ([KI-514](known-issues.md)). And D-271 and D-440 had moved a built-in disk with the name `steamgames` away from the place that Steam's list has.
+- **Decision:**
+  1. `tgos-card-check` looks at a card with FAT or exFAT with `fsck -n`, which writes nothing. With errors that harm a file the card is opened read-only. So is one whose first of two file tables is damaged: the kernel reads only that one, and new files would go over the old ones. The same goes for a look that broke
+     off or was not done after five minutes. On an SD card with ext4 the kernel plays the journal back, in a short mount that no other program sees, and then `fsck.ext4 -n` looks. Where a repair would take a file away the card is read-only too. Otherwise `fsck.ext4 -p` comes in the place of `-y`. It alone is not enough: it stops at a damaged entry of a file, but of one that reads as empty it deletes the name and says that the card is repaired, and what it can't play back of a journal it throws away without a word. A journal that the kernel refuses stays as it is, and the card is opened read-only without it (`noload`). A card with its lock switch on is always opened read-only. When something is left in the journal of a locked card, a notice says that what was saved last may be missing until the switch is off. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. For a first table that is damaged behind its beginning it says not to repair the card: the repair goes by that table and empties the files. It names the desktop's own button "Try to Fix" and leads to the help page. After a look that took too long it says only that, and how to open the card for writing. A card that was pulled out while nothing was written to it is opened as usual.
+  2. The top folder is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it (`tgos-card-folders free`).
+  3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen and nobody else has it open. The other way around there is no such change: a card that was opened for the first account stays that person's until it is taken out.
+  4. A built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start as in every version before. One that comes later waits for the unlocked screen like a USB disk.
+  5. A card with NTFS is not looked at. When a card cannot be opened a notice says so, whatever is on it, and what can repair it. For btrfs it says not to repair it, and the [help page](when-something-goes-wrong.md) says how to read it.
+  6. Beside a hibernated Linux no card and no disk with that name is repaired or mounted by itself, because that Linux may still have it open. An ext4 that was closed properly is. The other built-in drives have the same rule ([D-441](#d-441)).
+  7. For exFAT, too, not every remark is harm: an empty file whose entry has no chain, as some devices write it, holds nothing that a repair could take. Every other error is harm, also a wrong checksum of a name, because Linux then cannot open the file.
+- **Rejected alternatives and why:**
+  1. A question before the repair. The script runs before anybody can answer, and a player cannot weigh it without knowing which files are concerned. The notice comes when the files can be copied.
+  2. Read-only for every card that `fsck.fat -n` finds something on. Its exit code is the same for the mark "was pulled out" and for a damaged file. Many cards have that mark, and all of them would be read-only from then on. So the program goes by the words of dosfstools 4.2.
+     Words that it does not know count as harmless when the look came to its end: nothing is repaired in either case.
+  3. The same for ext4, f2fs and btrfs. An ext4 card that was pulled out needs its journal played back, which a look alone does not do, so the look comes after that. The checks of f2fs and btrfs stay as the base has them.
+  4. A list of the folders by which a system on a card is known. Too many are missed: a `/boot` partition, Debian's `@rootfs`, a separate `/home`.
+  5. `fsck.ext4 -p -E journal_only` for the journal of a card with ext4. It was built in at first. With one damaged block in the journal it plays back what comes before, clears the rest and ends with 0 or 1; with a journal of the kind `fast_commit` it loses what was saved last on a sound card. The kernel stops at the damaged place and leaves everything there, and it knows `fast_commit`.
+  6. A repair by itself where nothing can be lost, such as the second file table over the first. Which of the two is the newer one is a guess.
+  7. Mounting for whoever is at the screen. The base's options for FAT, exFAT and NTFS have the number 1000 in them, and so has its request to udisks; Steam's folders on the card belong to one account in any case.
+- **Consequences:** a damaged card with FAT or exFAT can be read and not written to until somebody repairs it. That includes a card that was pulled out while a file was being written to it, once the file's entry has a length. Before that nothing on the card points to its data, and no look can find it. One whose start is damaged is not opened at all, although `fsck -y` would often have brought it back from the second copy; the
+  notice says that the app Disks can repair it. A card with ext4, btrfs or f2fs that has files on it and a top folder of root's stays read-only for the person there. A top folder that an earlier version has opened stays open.
+- **Evidence:** E-875, [record](../evidence/fixes/damaged-cards/README.md), `tests/test_card_check.py`, `tests/test_card_wait.py`, `tests/test_card_folders.py`, the VM case `cards-with-errors-and-cards-of-others`.
+
+### D-444
+
+**Nothing on TGOS's disk is taken into use because of its type in the partition table (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-874). VIRTUAL: in the whole image the other Linux keeps its session over two starts, and TGOS starts beside its home folders and server data. With 0.1.10 the session is gone after one start, and the start with the two partitions ends in emergency mode.
+- **Context:** `systemd-gpt-auto-generator` looks at the partition table of the disk with the running system at each start. On an unencrypted TGOS it switched on the first swap partition there, and wrote mounts at `/home` and `/srv`
+  for partitions with the types "Linux home" and "Linux server data". TGOS makes no such partitions. They belong to another Linux on the same disk. When that one is hibernated, switching its swap on ends its session: unsaved work is lost. And both places are links in
+  this image, where systemd refuses to mount, so that the start of TGOS ends in emergency mode ([KI-512](known-issues.md)).
+- **Decision:** the build puts a link to `/dev/null` in the place of that program (`image/build/build.sh`, section 7d), after the initramfs is built, and stops when the program is not there. What stands in `/etc/fstab` is used as before: TGOS's own file systems, and a swap or a drive that a person adds.
+- **Rejected alternatives and why:**
+  1. `systemd.swap=no` on the kernel's command line. It also switches off a swap that a person wrote into `/etc/fstab`, and leaves the two mounts.
+  2. `systemd.gpt_auto=no` there. It does the same as the link, but changes the measured command line of every PC.
+  3. A condition for the one swap unit. Its name has the disk's number in it, and the mounts would stay.
+  4. Only a swap without a hibernated session. The swap of another Linux is not TGOS's to use in any case, and an encrypted TGOS never used it.
+- **Consequences:** a swap partition that a player made for TGOS and did not write into `/etc/fstab` is not used anymore. TGOS has its swap in the PC's memory. A hibernated Linux on TGOS's disk keeps the mark in its swap, by which TGOS knows that its drives have to be left alone.
+- **Evidence:** E-874, [record](../evidence/fixes/another-linux-on-the-disk/README.md), `tests/test_nothing_by_partition_type.py`, the VM case `another-linux-on-the-disk-of-tgos`.
 
 ### D-465
 
