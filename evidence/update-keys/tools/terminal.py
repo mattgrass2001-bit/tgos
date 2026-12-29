@@ -4,9 +4,9 @@
   terminal.py SCRATCH-FOLDER UNPACKED-BASE
 
 First `make` for two sticks, then `make --one-stick` and `copy`. A window of 80 columns. Two loop-mounted file systems stand for the sticks. They are really taken away and mounted again when the program asks for it. "gh" is a stand-in that writes down what it is asked, and has a secret TGOS_SIGNING_KEY.
-Every key is made here. A copy of the program takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the device's path), and the address of GitHub's files is a small server
-here that has none. Nothing else is changed. The answers are typed by this script. A folder stands for the cloud drive."""
-import fcntl, http.server, json, os, pathlib, pty, re, select, shutil, struct, subprocess, sys, termios, threading, time, zipfile
+Every key is made here. A copy of the program takes a loop device for a USB stick (`usb_disk()` looks for "/usb" in the device's path), and the addresses of GitHub's files and images are a small server
+here that has no file, and one developer build with the first keys. Nothing else is changed. The answers are typed by this script. A folder stands for the cloud drive."""
+import fcntl, gzip, hashlib, http.server, io, json, os, pathlib, pty, re, select, shutil, struct, subprocess, sys, tarfile, termios, threading, time, zipfile
 S, B = sys.argv[1], sys.argv[2]
 T, REPO = B + "/tmp/keytest", pathlib.Path(__file__).resolve().parents[3]
 for d in (f"{B}/dev", f"{B}/run/media/t/SAFE", f"{B}/run/media/t/WORK", f"{B}/run/user/0", T + "/bin", T + "/home"):
@@ -15,11 +15,20 @@ pathlib.Path(f"{B}/dev/null").touch()                                           
 ch=lambda *a,**k: subprocess.run(["chroot",B,*a],check=True,capture_output=True,**k)
 src=(REPO / "tools/update-keys.py").read_text()
 assert src.count('"/usb" in str(node)')==1; src=src.replace('"/usb" in str(node)','"/loop" in str(node)')
-class Nothing(http.server.BaseHTTPRequestHandler):                                 # stands for raw.githubusercontent.com, where the project has no new keys yet
-    def do_GET(self): self.send_error(404)
+layer=io.BytesIO(); digest=lambda b: "sha256:"+hashlib.sha256(b).hexdigest()
+with tarfile.open(fileobj=layer,mode="w") as t:
+    for name in ("etc/containers/policy.json","usr/share/tgos/update-rules.json","etc/pki/containers/tgos-updates.pub"): i=tarfile.TarInfo(name); i.size=2; t.addfile(i,io.BytesIO(b"{}"))
+layer=gzip.compress(layer.getvalue(),mtime=0); build=json.dumps({"layers":[{"mediaType":"x.tar+gzip","digest":digest(layer)}]}).encode()
+pages={"token":b'{"token": "t"}',"latest":build,digest(build):build,digest(layer):layer}
+class Web(http.server.BaseHTTPRequestHandler):                                     # stands for raw.githubusercontent.com, where the project has no new keys yet, and for ghcr.io, whose newest developer build has the first ones
+    def do_GET(self):
+        page=pages.get(self.path.split("?")[0].rsplit("/",1)[1]); asked.append(self.path)
+        if page is None: return self.send_error(404)
+        self.send_response(200); self.send_header("Content-Length",str(len(page))); self.end_headers(); self.wfile.write(page)
     def log_message(self,*a): pass
-web=http.server.ThreadingHTTPServer(("127.0.0.1",0),Nothing); threading.Thread(target=web.serve_forever,daemon=True).start()
-assert src.count("https://raw.githubusercontent.com/")==1; src=src.replace("https://raw.githubusercontent.com/",f"http://127.0.0.1:{web.server_port}/"); pathlib.Path(T+"/update-keys.py").write_text(src)
+asked=[]; web=http.server.ThreadingHTTPServer(("127.0.0.1",0),Web); threading.Thread(target=web.serve_forever,daemon=True).start()
+for address in ("https://raw.githubusercontent.com","https://ghcr.io"): assert src.count(address)==1; src=src.replace(address,f"http://127.0.0.1:{web.server_port}")
+pathlib.Path(T+"/update-keys.py").write_text(src)
 pathlib.Path(T+"/bin/gh").write_text('''#!/bin/bash
 cd /tmp/keytest; echo "gh ${*:1:3}" >>gh.log
 case "$2" in set) cat >>gh.stdin; date -u +%FT%TZ >gh.time ;;
@@ -75,6 +84,7 @@ D=T+"/home/Downloads"; P="/run/media/t/WORK/TGOS-update-keys/update-keys.py"
 for k in sticks: shutil.rmtree(sticks[k][1]+"/TGOS-update-keys")
 umount("safe"); os.remove(T+"/home/update-keys.json"); os.makedirs(D); os.makedirs(T+"/cloud"); new="working"
 print("make: exit",run(["/tmp/keytest/update-keys.py","make","--one-stick"],answers))
+print("asked for the newest developer build, because GitHub has a developer key from the first make:",sum(a.endswith("/latest") for a in asked),"time")
 print("stick:",sorted(os.listdir(sticks["working"][1]+"/TGOS-update-keys")))
 print("file:",os.listdir(T+"/cloud"),{i.filename:i.file_size for i in zipfile.ZipFile(T+"/cloud/"+os.listdir(T+"/cloud")[0]).infolist()})
 F="/tmp/keytest/home/Downloads/"+os.listdir(D)[0]

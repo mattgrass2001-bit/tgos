@@ -28,6 +28,7 @@ import base64
 import contextlib
 import ctypes
 import errno
+import fcntl
 import gzip
 import hashlib
 import io
@@ -62,6 +63,7 @@ IMAGES = ("tgos", "tgos-nvidia")
 FOLDER = "TGOS-update-keys"                                 # on each stick
 SAFE_FILE = "TGOS-safe-copy"                                # what is in that folder of the safe copy as one file, for who has one stick only: TGOS-safe-copy-XXXXXX.zip
 SEEN = "safe-copy-last-seen.txt"                            # on the stick: the day on which that file came back from its cloud drive and was good
+PUBLIC_HALVES = "update-keys.json"                          # what `make` leaves for the project, and on each stick
 PKI = "etc/pki/containers/"
 OLD_SECRET, DEV_SECRET = "TGOS_SIGNING_KEY", "TGOS_DEV_SIGNING_KEY"
 # The public halves of the first keys. PCs with 0.1.6 to 0.1.10 know no others. The main one's private half is GitHub's secret TGOS_SIGNING_KEY, and its job signs along with it (D-363).
@@ -72,6 +74,7 @@ IN_SAFE_FILE = ("READ-ME.txt", "keys.json", "to-print.txt", *(f"{n}.key" for n i
 LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"                # no I, L, O, U
 STARTED = time.strftime("%Y-%m-%d %H:%M")                    # on every paper of this run, so that nobody takes the paper of a run that was stopped for the good one
 GUIDE = "docs/update-keys.md, \"When something goes wrong\""
+PROGRAM = Path(__file__).read_bytes()                       # as it was started and reviewed. The file can be another one minutes later, or gone
 PROOF = "TGOS update key %s. This text only shows that the private half exists and can be opened (docs/update-keys.md)."
 
 
@@ -251,7 +254,10 @@ def stick_at(given: str | None) -> Stick:
     if not path.exists():
         raise Stop(f"there is no file or folder {path}. That says nothing about your copy")
     if not path.is_file():
-        return Stick(path)
+        stick = Stick(path)
+        if stick.kind == "safe" and not (path / "update-keys.py").exists():       # the unpacked file. What is made from it has to ask for the file, too
+            stick.about["safe_file"] = ""
+        return stick
     digest = Stick(here).about.get("safe_file") if (here / "keys.json").exists() else None
     say(f"{path} is on this PC since {time.strftime('%Y-%m-%d %H:%M', time.localtime(path.stat().st_ctime))}. It says nothing about the file that is in the cloud drive today.")
     say("This program is on the stick that was made with the file, and compares them." if digest else
@@ -300,7 +306,7 @@ def write_stick(top: Path, *what, in_use: bool = False) -> Stick:
         raise Stop(f"the stick {top.name} takes nothing ({e.strerror}). Nothing was written on it. Take another one") from None
     begun = []
     try:
-        for name, data in sorted((closed(*what) | {"update-keys.py": Path(__file__).read_bytes()}).items(), key=lambda f: ORDER.get(f[0], 1)):
+        for name, data in sorted((closed(*what) | {"update-keys.py": PROGRAM}).items(), key=lambda f: ORDER.get(f[0], 1)):
             begun.append(name)
             write(folder / name, data)
         return Stick(folder)
@@ -395,15 +401,23 @@ def nothing_typed():
 
 
 def typed(question: str) -> str:
-    """Something secret, typed from paper. It is visible while it is typed, because nobody types twenty letters blindly, and then disappears."""
+    """Something secret, typed from paper. It is visible while it is typed, because nobody types twenty letters blindly, and then disappears. The window marks what is pasted ("bracketed paste")."""
     mark = "  > "                                                   # on a line of its own, so that it needs one line in every window that is not very narrow
-    try:
-        text = input(f"{question}\n{mark}")
-    except BaseException:                                           # Ctrl and C: what was typed is still on this line
-        print("\r\033[J", end="", flush=True)
-        raise
-    wipe(mark + text)
-    return text
+    while True:
+        with contextlib.suppress(termios.error, OSError, ValueError):       # an Enter too many at the question before is no answer to this one
+            termios.tcflush(sys.stdin, termios.TCIFLUSH)
+        print("\033[?2004h", end="", flush=True)
+        try:
+            text = input(f"{question}\n{mark}")
+        except BaseException:                                       # Ctrl and C: what was typed is still on this line
+            print("\r\033[J", end="", flush=True)
+            raise
+        finally:
+            print("\033[?2004l", end="", flush=True)
+        wipe(mark + re.sub(r"[\0-\x1f\x7f]", "^?", text))            # the window shows such a character as two
+        if "\033[20" not in text:
+            return text
+        say("  That was pasted. Type it from the paper: only that shows that the paper is right. And clear the clipboard, which remembers it: its symbol is next to the clock.")
 
 
 def ask(question: str, word: str) -> None:
@@ -412,7 +426,22 @@ def ask(question: str, word: str) -> None:
         raise Stop("stopped, as asked")
 
 
-def ask_passphrase(stick: Stick) -> dict[str, ec.EllipticCurvePrivateKey]:
+def yes(question: str) -> bool:
+    """Only a yes is a yes, and only a no is a no."""
+    while (said := answer(question)) not in ("y", "yes", "n", "no"):
+        say("  Please type yes or no.")
+    return said[0] == "y"
+
+
+def ask_passphrase(stick: Stick, right: bytes | None = None) -> dict[str, ec.EllipticCurvePrivateKey]:
+    """RIGHT: the passphrase, if this run knows it. A slip then costs nothing, and a copy that the right one does not open is damaged."""
+    if right is not None:
+        while as_written(typed(f"Passphrase of the {stick.name}, from the paper: ")) != right:
+            say("  That is not it. Look at the word and at the day and time on the paper, and type it again.")
+        try:
+            return stick.open(right)
+        except Stop as e:
+            raise Stop(f"{e}. The passphrase was right, so this copy is damaged") from None
     for left in (2, 1, 0):
         try:
             stick.passphrase = as_written(typed(f"Passphrase of the {stick.name}, from the paper: "))
@@ -448,8 +477,8 @@ PRIVATELY = "Do it in a private window of the browser: that shows that the file 
 OPEN = "The desktop does not open a stick by itself: click it in the file manager (Dolphin, on the left), or \"Mount and Open\" in the message that appears."
 
 
-def choose_stick(what: str, before: list[Stick], used: list[str], only_one: str = "") -> Path:
-    """The folder of another USB stick than those BEFORE. USED: the numbers of the disks that these were. ONLY_ONE: what to do when there is no other."""
+def choose_stick(what: str, before: list[Stick], used: list[str], only_one: str = "", or_else: str = "") -> Path:
+    """The folder of another USB stick than those BEFORE. USED: the numbers of the disks that these were. ONLY_ONE: what to do when there is no other. OR_ELSE: when else a folder with keys may go."""
     say(f"\nPlug in {what}. It needs a few kilobytes of room; the files on it stay.\n{OPEN}")
     while True:
         answer("Press Enter when it is plugged in and open: ")
@@ -459,21 +488,24 @@ def choose_stick(what: str, before: list[Stick], used: list[str], only_one: str 
         for d in drives():
             if usb_disk(d) is None:
                 say(f"  Not offered: {d.name} ({d}). Only a USB stick with an ordinary file system counts, not an encrypted one and not one with Btrfs.")
-        for i, d in enumerate(found, 1):
-            say(f"  {i}  {d.name}  ({shutil.disk_usage(d).total / 1e9:.0f} GB, {d})")
-        if not found:
-            say(f"  There is no {'other ' if before else ''}USB stick that is open. {OPEN}" + (only_one if before else ""))
-            continue
-        got = answer("Its number, or nothing to look again: ")
-        if not got.isdigit() or not 0 < int(got) <= len(found):
-            say("  No stick was chosen.")
-        elif (there := found[int(got) - 1] / FOLDER).exists():
-            say(f"  {there} is there already{made_on(there)}. This program never writes over keys. Take another stick. Only if you are sure that those keys come from a run that was stopped half way\n"
-                f"  (they are worth nothing then), delete that folder and press Enter again. {TRASH}")
-        elif os.statvfs(there.parent).f_flag & os.ST_RDONLY:
-            say(f"  {there.parent.name} can only be read. Take it out (Safely Remove), look for a small lock on its side, and plug it in again. If it stays like that, take another stick.")
-        else:
-            return there.parent
+        try:
+            for i, d in enumerate(found, 1):
+                say(f"  {i}  {d.name}  ({shutil.disk_usage(d).total / 1e9:.0f} GB, {d})")
+            if not found:
+                say(f"  There is no {'other ' if before else ''}USB stick that is open. {OPEN}" + (only_one if before else ""))
+                continue
+            got = answer("Its number, or nothing to look again: ")
+            if not got.isdigit() or not 0 < int(got) <= len(found):
+                say("  No stick was chosen.")
+            elif (there := found[int(got) - 1] / FOLDER).exists():
+                say(f"  {there} is there already{made_on(there)}. This program never writes over keys. Take another stick. Only if you are sure that those keys come from a run that was stopped half way\n"
+                    f"  (they are worth nothing then), or if the guide tells you to, delete that folder and press Enter again. {TRASH}{or_else}")
+            elif os.statvfs(there.parent).f_flag & os.ST_RDONLY:
+                say(f"  {there.parent.name} can only be read. Take it out (Safely Remove), look for a small lock on its side, and plug it in again. If it stays like that, take another stick.")
+            else:
+                return there.parent
+        except OSError as e:                                        # pulled out in between
+            say(f"  A stick does not answer ({e.strerror}). Plug it in again.")
 
 
 def made_on(folder: Path) -> str:
@@ -508,6 +540,8 @@ def plugged_again(stick: Stick, name: str = "") -> Stick:
             say("  It is back.")
             stick = Stick(now / FOLDER)
             stick.name = name
+            if (now / FOLDER / "update-keys.py").read_bytes() != PROGRAM:
+                raise Stop(f"the program on the {name} did not come back as it was written. Take another stick")
             return stick
         elif time.monotonic() > remind:
             say(f"  The {name} is still plugged in: {now}")
@@ -526,7 +560,7 @@ def is_stick(folder: Path, number: str) -> bool:
 def give_passphrase(kind: str, name: str, papers: tuple[str, ...] = ("paper",)) -> bytes:
     new = new_passphrase()
     say(f"\nThe passphrase of the {name.replace(kind, kind.upper())}. Write it on {'paper' if len(papers) == 1 else 'TWO papers'} now, with the word \"{kind}\" and this day and time: {STARTED}. Without it the {name} is worth nothing, and nobody can help.\n"
-        "Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse (the desktop remembers copied text), and never put the text of this window into a chat\n"
+        "Only on paper: no photo of it, and no note on a phone or online. Do not copy it with the mouse: the desktop remembers copied text, and only typing shows that the paper is right. Never put the text of this window into a chat\n"
         f"while it is there.\n\n      {new}\n")
     answer(f"Press Enter when it is on {'paper' if len(papers) == 1 else 'both papers'}. It then disappears from the screen: ")
     print("\033[2J\033[3J\033[H", end="", flush=True)
@@ -539,8 +573,14 @@ def give_passphrase(kind: str, name: str, papers: tuple[str, ...] = ("paper",)) 
 
 
 def downloads() -> Path:
-    folder = Path.home() / "Downloads"
-    return folder if folder.is_dir() else Path.home()
+    """Where the browser saves files. The desktop names that folder in the language of the account."""
+    home, named = Path.home(), []
+    with contextlib.suppress(OSError, ValueError):
+        named = re.findall(r'^XDG_DOWNLOAD_DIR="(.+)"$', (home / ".config/user-dirs.dirs").read_text(), re.M)[-1:]
+    for folder in (*(Path(re.sub(r"^\$HOME(?=/|$)", lambda _: str(home), n)) for n in named), home / "Downloads"):
+        if folder.is_absolute() and folder.is_dir() and folder != home:
+            return folder
+    return home
 
 
 def file_time() -> int:
@@ -592,9 +632,9 @@ LEAVE_IT = (f"Leave {OLD_SECRET} there exactly as it is: do not open, update or 
 def on_github() -> dict[str, str] | None:
     """The names of the secrets that GitHub has, and since when. None: gh is not here, or cannot tell."""
     try:
-        p = subprocess.run(["gh", "secret", "list", "--repo", GITHUB, "--json", "name,updatedAt"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        p = subprocess.run(["gh", "secret", "list", "--repo", GITHUB, "--json", "name,updatedAt"], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
         return None if p.returncode else {s["name"]: s["updatedAt"] for s in json.loads(p.stdout or "[]")}
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         return None
 
 
@@ -603,24 +643,26 @@ def to_github(secret: bytes) -> None:
     before = on_github()
     if answer("Send it now with the program gh? [Y/n] ") in ("", "y", "yes"):
         try:
-            p = subprocess.run(["gh", "secret", "set", DEV_SECRET, "--repo", GITHUB], input=secret, capture_output=True)
+            p = subprocess.run(["gh", "secret", "set", DEV_SECRET, "--repo", GITHUB], input=secret, capture_output=True, timeout=60)
             if p.returncode == 0:
                 return say("  GitHub has it.")
             say(f"  gh could not do it: {p.stderr.decode(errors='replace').strip()[:300]}")
+        except subprocess.TimeoutExpired:
+            say("  gh gives no answer.")
         except OSError as e:
             say(f"  gh is not here ({e}).")
     with tempfile.NamedTemporaryFile(dir=in_memory(), prefix="developer-key-for-github-", suffix=".txt") as f:                       # it goes away with the next line, or with the program
         f.write(secret)
         f.flush()
         say(f"  By hand:\n  1. Open this file in a text editor, not in this window, and never put its text into a chat. It is an open key:\n     {f.name}\n"
-            f"  2. Open {SECRETS}/new , name it {DEV_SECRET} (with DEV in the middle), and paste the whole text of the file. If the list there has that name already,\n"
-            f"     use the pencil in its line.\n     {LEAVE_IT}\n"
+            f"  2. Open {SECRETS}/new , name it {DEV_SECRET} (with DEV in the middle), and paste the whole text of the file, from its\n"
+            f"     first line (letters and digits at random) to its last (END ...). If the list there has that name already, use the pencil in its line.\n     {LEAVE_IT}\n"
             "  3. Clear the clipboard, which remembers the text: its symbol is next to the clock.")
         while True:
             answer("Press Enter when GitHub has it. The file is then deleted: ")
             now = on_github()
             if now is None or before is None and DEV_SECRET in now:
-                if answer(f"  {CANNOT_SEE} Look at the page: does the list there have {DEV_SECRET}, updated just now? Type yes if it does: ") == "yes":
+                if yes(f"  {CANNOT_SEE} Look at the page: does the list there have {DEV_SECRET}, updated just now? Type yes or no: "):
                     return None
             elif DEV_SECRET in now and now[DEV_SECRET] != (before or {}).get(DEV_SECRET):
                 return None
@@ -633,9 +675,31 @@ def make(a) -> None:
         + ("You need a USB stick, three papers, a pen, and a cloud drive of yours that you open in the browser.\n" if a.one_stick else "You need two USB sticks, paper and a pen. With one stick, stop here with Ctrl and C, and start with make --one-stick.\n")
         + f"The first keys are not needed for it, and nothing is deleted. GitHub keeps its key {OLD_SECRET} and goes on signing with it, so PCs with TGOS notice nothing.")
     ask("\nReady?", "yes")
-    out = output_folder(a.out) / "update-keys.json"
+    with only_one(output_folder(a.out)) as folder:
+        new_keys(a, folder / PUBLIC_HALVES)
+
+
+@contextlib.contextmanager
+def only_one(folder: Path):
+    """A second `make` in another window would take the first one's file away."""
+    lock = os.open(folder, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Stop("another `make` is running, in another window. Go on there, or end that one first with Ctrl and C") from None
+        except OSError:                                             # a file system without locks
+            pass
+        yield folder
+    finally:
+        os.close(lock)
+
+
+def new_keys(a, out: Path) -> None:
+    began = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())      # as GitHub writes it
     if out.exists():
-        raise Stop(f"{out} is there already, from another `make`. Its two copies have the keys that count. If they do not exist anymore, delete that file first")
+        raise Stop(f"{out} is there already, from another `make`. Its two copies have the keys that count. Only if no version and no developer build with them is out, and they are gone or not good:\n"
+                   "delete that file first")
     unready = out.with_name("update-keys-not-finished.json")
     write(unready, b"")                                             # a folder that cannot be written is found out now, not after GitHub has the new key
     unready.unlink()
@@ -656,6 +720,9 @@ def make(a) -> None:
         os.replace(unready, out)                                    # last: whoever finds a file with this name may count on the key that GitHub has
         with contextlib.suppress(OSError):                          # everything is done, and what is in the file is on the disk since before
             on_disk(out.parent)
+        for stick in made:                                          # the sign that this run got to its end, and a second copy of the proofs, which cannot be made again
+            with contextlib.suppress(OSError):
+                write(stick.folder / PUBLIC_HALVES, halves)
     except BaseException:
         for file in (out, unready):
             file.unlink(missing_ok=True)
@@ -673,11 +740,14 @@ def make(a) -> None:
            "    recovery key or a recovery contact). The other one stays here, for the check once a year.\n" if a.one_stick else
            f"Done. Take both sticks out, and put the safe one and its paper in two other places. The papers that count are those with {STARTED}.\n{STICK_RULES}\n") +
         f"The secret {OLD_SECRET} stays on GitHub. Never delete or replace it, and never delete the repository: PCs with 0.1.6 to 0.1.10 get their updates through it, and GitHub cannot give it back.")
-    now = on_github()
-    if before and now is None:
-        say(f"\nOne last look: this program asked GitHub again, and got no answer. Open the list on {SECRETS} , and only look: {OLD_SECRET} must be in it.\n"
-            f"If it is gone, do not try to put it back. Keep every copy and every paper. What to do then: {GUIDE}.")
-    elif before and now.get(OLD_SECRET) != before[OLD_SECRET]:                              # by hand, on the page for secrets. The new keys are good, so they are kept
+    try:
+        now = on_github()
+    except KeyboardInterrupt:                                       # the keys are made, and this only ends the look
+        now = None
+    if now is None:
+        say(f"\nOne last look: this program asked GitHub again, and got no answer. Open the list on {SECRETS} , and only look: {OLD_SECRET} must be in it, and not updated today.\n"
+            f"If it is gone or was updated, do not try to put it back. Keep every copy and every paper. What to do then: {GUIDE}.")
+    elif OLD_SECRET not in now or (now[OLD_SECRET] != before[OLD_SECRET] if before else now[OLD_SECRET] >= began):                 # by hand, on the page for secrets. The new keys are good, so they are kept
         say(f"\nSTOP HERE: {OLD_SECRET} on GitHub is {'another one' if OLD_SECRET in now else 'gone'} since this run began. Change nothing on GitHub, and do not try to put it back. The new keys are good:\n"
             f"keep every copy and every paper. What to do now: {GUIDE}.")
 
@@ -688,26 +758,41 @@ def first_time() -> dict[str, str] | None:
         with urllib.request.urlopen(f"{RAW}/dev/release/update-keys.json", timeout=60):
             raise Stop("the project has the keys of an earlier `make` already. This one would replace the key for developer builds on GitHub, and nothing could sign them anymore.\n"
                        "For a new stick:   python3 -I update-keys.py copy --keys COPY   (docs/update-keys.md, \"A new stick from a copy that is left\").\n"
-                       "Only if no copy is left and no version with those keys is out: take release/update-keys.json out of dev, wait five minutes, and start again")
+                       f"Only if no version AND no developer build with those keys is out, new ones harm nobody. How to start again then: {GUIDE}")
     except OSError as e:
         if getattr(e, "code", None) != 404:
             raise Stop(f"GitHub does not say whether the project has new keys already ({e}). Nothing was made. Look at this PC's network, and try again later") from None
     if (have := on_github()) is None:
         say(f"\n{CANNOT_SEE} Open the list on {SECRETS} , and only look. {LEAVE_IT}")
-        there = answer(f"Do you see the name {OLD_SECRET} in the list? Type yes or no: ") == "yes"
+        there = yes(f"Do you see the name {OLD_SECRET} in the list? Type yes or no: ")
     else:
         there = OLD_SECRET in have
     if not there:
         raise Stop(f"GitHub does not have the secret {OLD_SECRET}. PCs with 0.1.6 to 0.1.10 get their updates through its signature, so a version with new keys would not reach them.\n"
                    f"Nothing was made. Change nothing on GitHub, and do not add that secret yourself. What to do now: {GUIDE}")
+    if have is None or DEV_SECRET in have:
+        say("\nA look at the newest developer build: do PCs trust the keys of an earlier `make` already? ...")
+        with nothing_typed():
+            if in_a_developer_build():
+                raise Stop(f"the newest developer build has a key for developer builds, so PCs trust the keys of an earlier `make` already. New keys would cut those PCs off from all later builds.\n"
+                           f"Nothing was made. Leave {DEV_SECRET} on GitHub as it is: it signs for those PCs. What to do now: {GUIDE}")
     if have is None:
         say(f"\nIf {DEV_SECRET} is in the list, too, a `make` came this far before. If that one got to its end, its stick and papers are the good ones: then stop here with Ctrl and C.")
         ask(f"Is {DEV_SECRET} not in the list, or from a `make` that was stopped?", "yes")
     elif DEV_SECRET in have:
         say(f"\nGitHub has a key for developer builds from {have[DEV_SECRET]}, so a `make` came this far before. If it got to its end, its stick and papers are the good ones: then stop here, and look for\n"
-            "the file update-keys.json that it wrote. If it was stopped at its last step, go on: this run replaces that key.")
+            f"the file {PUBLIC_HALVES} that it wrote. It is on the stick, too. If that run was stopped at its last step, or if the file is nowhere anymore, go on: this run replaces that key.")
         ask(f"\nReplace {DEV_SECRET}, the one with DEV in the middle?", "replace")
     return have
+
+
+def in_a_developer_build() -> bool:
+    """Has a developer build with a key of its own been published? The newest one tells: nothing goes back behind it."""
+    try:
+        registry = Registry(f"{IMAGES[0]}-dev")
+        return PKI + "tgos-dev.pub" in rule_in(registry, json.loads(registry.read("manifests", registry.digest("latest"))))
+    except (OSError, ValueError, KeyError, EOFError, tarfile.TarError) as e:
+        raise Stop(f"the newest developer build cannot be read ({type(e).__name__}: {e}). Nothing was made. Look at this PC's network, and try again later") from None
 
 
 def two_copies(keys: dict[str, ec.EllipticCurvePrivateKey], public: dict[str, str], phrases: dict[str, bytes], made: list[Stick], used: list[str], one_stick: bool) -> None:
@@ -721,11 +806,11 @@ def two_copies(keys: dict[str, ec.EllipticCurvePrivateKey], public: dict[str, st
         used.append(usb_disk(top))
         stick = made[-1] = plugged_again(made[-1])
         used.append(usb_disk(stick.folder))
-        ask_passphrase(stick)
+        ask_passphrase(stick, phrases[kind])
         say(f"  The {kind} stick is good: every key on it was read back, opened with the paper's passphrase, and has signed.")
     if one_stick:
         say("\n3 of 4: the safe copy, as one file")
-        safe_copy_elsewhere(data, digest)
+        safe_copy_elsewhere(data, digest, phrases["safe"])
         seen(made[0])
 
 
@@ -737,7 +822,7 @@ def in_one_file(files: dict[str, bytes]) -> bytes:
     return data.getvalue()
 
 
-def safe_copy_elsewhere(data: bytes, digest: str) -> None:
+def safe_copy_elsewhere(data: bytes, digest: str, passphrase: bytes) -> None:
     """The file has to come back from the place where it will stay, as a stick has to be plugged in again. This program cannot see where it was, only that it was gone from here."""
     file = downloads() / file_name(digest)
     while True:
@@ -752,7 +837,7 @@ def safe_copy_elsewhere(data: bytes, digest: str) -> None:
         say(f"\nNow download it from there again, into {file.parent}. {PRIVATELY} Only what comes back counts.")
         while answer("Press Enter when it is downloaded. (Or type new, if the upload did not work: you then get the file once more.) ") != "new":
             if back := downloaded(digest, since):
-                ask_passphrase(back)
+                ask_passphrase(back, passphrase)
                 return say("  The safe copy is good: it came back exactly as it was, every key in it was opened with the paper's passphrase, and has signed.")
 
 
@@ -965,15 +1050,14 @@ def sign_version(a) -> None:
 
 
 # --- check and copy --------------------------------------------------------------------------------------------------------------------------------------------------------------
-def tried(stick: Stick) -> Stick:
+def tried(stick: Stick) -> None:
     names = ask_passphrase(stick)
     say(f"The {stick.name} can be read. Each of its keys opens and signs: {', '.join(names)}.")
-    compare(stick)
-    return stick
 
 
 def check(a) -> None:
-    stick = tried(stick_at(a.keys))
+    tried(stick := stick_at(a.keys))
+    compare(stick)
     if stick.name == "safe copy" or (digest := stick.about.get("safe_file")) is None:
         return
     since = file_time()
@@ -983,7 +1067,7 @@ def check(a) -> None:
         if file := downloaded(digest, since):
             if file.public != stick.public:                         # a stick that `copy` has made from the file does not know the file byte for byte
                 raise Stop("this file has other keys than this stick: it comes from another `make`. Delete nothing. Look whether the cloud drive has a file TGOS-safe-copy with another name")
-            tried(file)
+            tried(file)                                             # its keys are the stick's, which were compared above
             return seen(stick)
     say("The safe copy that is a file was NOT checked. If it is gone from the cloud drive, this stick is the only copy: look whether this PC still has a download of the file and upload that again,\n"
         f"and make a second stick today:\n\n  {command(stick, 'copy --keys ' + shlex.quote(str(stick.folder)))}")
@@ -1008,15 +1092,18 @@ def copy(a) -> None:
     new = None
     try:
         phrase = give_passphrase("working", "working stick") if kind != source.kind else source.passphrase
-        top = choose_stick(f"the NEW {kind} stick", [source] if disk else [], [disk] if disk else [])
+        top = choose_stick(f"the NEW {kind} stick", [source] if disk else [], [disk] if disk else [], or_else="" if disk else
+                           "\n  Or if this is the stick whose paper is lost: the copy that you have just opened is good, and the new stick is made from it. Then delete that folder, too.")
         new = write_stick(top, kind, keys, source.public, phrase, source.about.get("safe_file"), in_use=True)
-        ask_passphrase(plugged_again(new, f"NEW {kind} stick ({top.name})"))
+        ask_passphrase(plugged_again(new, f"NEW {kind} stick ({top.name})"), phrase)
     except BaseException:                                           # the good stick can be the last copy, so no sentence may be read as "delete that one"
         say("\nThe new stick is not finished. " + (f"Delete the folder {FOLDER} on the NEW stick ({top.name}). {TRASH} " if new else "") + (f'Tear up only the NEW paper "{kind}", with {STARTED}. ' if kind != source.kind else "") +
             f'The copy that it was made from is good, and so is its paper "{source.kind}": keep both. Then start again.' +
             (f"\nIf you are not sure which stick is the NEW one, delete nothing yet: take both out, plug one in, right-click in its folder {FOLDER}, choose \"Open Terminal Here\", and run   python3 -I update-keys.py check   there. The good one says\n"
              f"\"The {source.kind} stick can be read. Each of its keys opens and signs\"." if disk else ""))
         raise
+    with contextlib.suppress(OSError, ValueError):                  # not in a safe copy that is a file
+        write(new.folder / PUBLIC_HALVES, (source.folder / PUBLIC_HALVES).read_bytes())
     say(f"The new {kind} stick is good. The copy that it was made from is as it was."
         + ("\nTear up the paper \"working\" with the earlier day and time: with it, the lost stick could still be opened." if kind != source.kind else "\nIt has no spare, because the copy that it was made from has none." if kind == "working" else "")
         + (f"\n{STICK_RULES}" if kind == "working" else "\nIt belongs in another place than the working stick and than its paper \"safe\"."))
@@ -1028,7 +1115,11 @@ def compare(stick: Stick) -> None:
         with urllib.request.urlopen(f"{RAW}/dev/release/update-keys.json", timeout=60) as r:
             public = json.load(r)["public"]
     except (OSError, ValueError, KeyError, TypeError) as e:
-        return say(f"NOT compared with the project's keys ({type(e).__name__}: {e}). Before the project has them, that is as it should be.")
+        done = (stick.folder / PUBLIC_HALVES).exists()
+        return say(f"NOT compared with the project's keys ({type(e).__name__}: {e}). Before the project has them, that is as it should be.\n"
+                   + (f"The `make` that these keys come from got to its end. The file that the project needs from it is {stick.folder / PUBLIC_HALVES}." if done else
+                      "This copy does not say whether the `make` that its keys come from got to its end. (A safe copy in a file never does, nor does a stick that was made from one.) If that run never said Done,\n"
+                      "its keys are worth nothing: then start again."))
     if public != stick.public:                                      # whoever has the GitHub login can cause this. So never call the stick worthless
         raise Stop("the project has OTHER keys than this stick. Delete nothing and throw nothing away. Either this stick comes from a `make` that was stopped, or from before a change of keys, or somebody\n"
                    "has changed the project. Find out which first")

@@ -129,6 +129,15 @@ With keys made for the test:
 
 All are repaired, and each repair of the program and of the scripts has a test that fails on the version before. A second security review read the repaired version and found it good; the runs with random answers come from it.
 
+**An attack on that version** (E-947, commit 7349b777) tried 80 orders of slips, losses and faults, by the program at a terminal, by GitHub's scripts with a registry on the same machine, and by the guide. No order loses a key that PCs need today, and none lets a false update through. 28 points came out of it, one of them serious:
+
+- **Making the keys a second time.** The program and the guide allowed it "when no version with those keys is out". A developer build brings the keys first, some hours after `make`. If both copies are lost then, a second `make` would have replaced `TGOS_DEV_SIGNING_KEY`, the last key that signs for PCs on that build. Now both texts name the developer build, and `make` reads the newest one and stops when it has a key of its own.
+- One short error of the registry was reported as "somebody has replaced GitHub's first key", with the real reason thrown away. A developer key that was pasted wrongly by hand stopped the developer builds, and every text forbade the way out. The players' guide sent PCs on developer builds back with a command that is refused until a version with the new keys is `stable`.
+- At the terminal: a passphrase that was pasted passed for one that is on paper, an Enter too many ended a nearly finished `make`, two `make` at the same time took each other's file away, and on a desktop in French or Spanish the download was looked for in the wrong folder. The stick got the program file that lay there minutes later, and nothing compared it.
+- Nothing on a stick said whether its `make` got to its end. Now `make` puts `update-keys.json` on each stick at its end, and `check` looks for it.
+
+They are repaired, each with a test or a planted fault, except two. When the stick is full or is pulled out while it is written, `make` still ends, and the papers have to be written again. When GitHub's first key is lost before `make`, the program stops, and needs an addition first ([KI-400](../../docs/known-issues.md)).
+
 **Not shown:** GitHub's real job with both signatures, the real secret, a real stick, a real cloud drive, the real keys.
 
 ## The reviews

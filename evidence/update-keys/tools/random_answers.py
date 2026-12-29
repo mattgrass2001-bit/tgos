@@ -3,11 +3,11 @@
 
   python3 evidence/update-keys/tools/random_answers.py [RUNS [WORKERS]]     (from the repository's root; needs pytest and cryptography)
 
-Each run has its own mixture of wrong, early, empty and repeated answers, passphrases of papers that count for nothing anymore, a passphrase cut in half, Ctrl and C, Ctrl and D, a key file that breaks on the
+Each run has its own mixture of wrong, early, empty and repeated answers, passphrases of papers that count for nothing anymore, a passphrase cut in half or pasted, Ctrl and C, Ctrl and D, a key file that breaks on the
 stick, and a `gh` that does not answer or cannot send the key. The number of the run is the seed, so every run can be repeated. Three of four take `--one-stick`. The sticks are folders, the terminal and GitHub are the
 ones of tests/test_update_keys.py: no real key, stick or secret. Level: UNIT.
 
-After "Done." the safe copy and the working stick have to open with the last paper that was shown for each, hold the private halves of the keys in update-keys.json, and nothing else. After any other end there must be
+After "Done." the safe copy and the working stick have to open with the last paper that was shown for each, hold the private halves of the keys in update-keys.json, and nothing else, and the working stick has that file, too. After any other end there must be
 no update-keys.json. In no run may TGOS_SIGNING_KEY change or the developer key stay on the PC.
 """
 import builtins
@@ -67,14 +67,16 @@ def one_run(seed):
                 raise EOFError
             if rnd.random() < wrong:
                 papers = [p for p in re.findall(r"\n {6}(\S+)\n", said()) if len(p) == 24]
-                text = rnd.choice(["", "", "new", "yes", "no", "1", "2", "9", "y", "n", "skip", "replace", "Ctrl and C", "Ctrl and D", "a paper", "a paper", "half a paper"])
+                text = rnd.choice(["", "", "new", "yes", "no", "1", "2", "9", "y", "n", "skip", "replace", "Ctrl and C", "Ctrl and D", "a paper", "a paper", "half a paper", "pasted"])
                 if text.startswith("Ctrl"):
                     if rnd.random() < .15:
                         raise KeyboardInterrupt if text.endswith("C") else EOFError
                     text = ""
                 if text.endswith("a paper"):
                     text = rnd.choice(papers or [""])[:11 if text.startswith("half") else 24]
-                if "Look at the page" in question and text == "yes":
+                if text == "pasted":
+                    text = f"\033[200~{papers[-1] if papers else ''}\033[201~"
+                if "Look at the page" in question and text in ("yes", "y"):
                     untrue.append(question)
                 return text
             if "when GitHub has it" in question or "The file is then deleted" in question:
@@ -127,6 +129,8 @@ def one_run(seed):
         for copy, name, holds in ((working, "working", ("main",)), (safe, "safe", ("main", "spare"))):
             if copy.public != doc or {n: uk.public_text(k) for n, k in copy.open(papers[name]).items()} != {n: doc[n] for n in holds}:
                 return "done", f"the {name} copy is not good"
+            if copy is working and json.loads((copy.folder / public.name).read_text()) != json.loads(public.read_text()):
+                return "done", "the stick does not have the public halves"
         if not sent:
             return "done, and GitHub has no developer key, because a wrong \"yes\" said so", None if untrue else "GitHub has no developer key, and nobody said that it has one"
         passphrase, key = sent[-1].decode().split("\n", 1)

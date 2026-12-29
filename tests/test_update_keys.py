@@ -419,6 +419,7 @@ class World:
         self.out, self.wrong, self.pages, self.damage, self.cloud, self.new_stick = None, 0, {}, None, None, "working"
         self.downloads = tmp_path / "home/Downloads"
         self.downloads.mkdir()
+        self.publish("0.9.0", {n: uk.FIRST[f"first-{n}"] for n in ("main", "spare")}, suffix="-dev")                # the newest developer build has only the first keys
 
     def answer(self, question):
         self.asked.append(question)
@@ -621,7 +622,8 @@ def test_nothing_in_the_project_can_delete_or_replace_the_first_key_on_github():
 
 def test_make_stops_when_a_stick_is_damaged(world):
     world.damage = lambda folder: (folder / "main.key").write_bytes((folder / "main.key").read_bytes().replace(b"A", b"B"))
-    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "three wrong tries" in world.said[-1]
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "or the file is damaged. The passphrase was right, so this copy is damaged" in world.said[-1]
+    assert sum("Passphrase of the safe" in q for q in world.asked) == 1                                              # it doesn't ask again for a passphrase that is right
     assert not world.github and not (world.tmp / "update-keys.json").exists()                                         # nothing went out before both sticks were good
 
 
@@ -821,7 +823,7 @@ def test_what_stops_make_with_one_stick(world):
     world.mp.setattr(uk.os, "fsync", real)
     other = new_key().private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.BestAvailableEncryption(b"x"))
     world.choices, world.damage = list(world.sticks), lambda folder: (folder / "main.key").write_bytes(other)
-    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "three wrong tries" in world.said[-1]      # the working stick is read back, too
+    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and "so this copy is damaged" in world.said[-1]      # the working stick is read back, too
 
 
 @pytest.mark.parametrize("change, seen_without_the_stick", [(f, False) for f in (lambda d: d + b"\0", lambda d: changed(d, {"READ-ME.txt": b"run update-keys.py here"}))] + [(f, True) for f in (
@@ -1274,10 +1276,10 @@ def test_what_else_stops_a_signature(world):
     assert sign(world, "0.9.0", 1, None, "--with", "spare") == 1 and "no key spare" in world.said[-1]
     for some in (["0.1.6"], ["0.9.0"], ["0.1.6", "0.1.10", "0.9.0"]):
         assert sign(world, "0.9.0", 1, None, "--leave-behind", *some) == 1 and "does reach" in world.said[-1] and "GitHub's key alone reaches 0.1.6, 0.1.10: name exactly those" in world.said[-1]
-    world.pages[next(u for u in world.pages if "/blobs/" in u)] = b"something else"
+    world.pages[next(u for u in world.pages if "/blobs/" in u and "-dev/" not in u)] = b"something else"
     assert sign(world) == 1 and "the registry sent something else" in world.said[-1]
     world.publish("0.9.0", public)
-    layer = next(u for u, data in world.pages.items() if "/blobs/" in u and data[:2] == b"\x1f\x8b" and len(gzip.decompress(data)) > 1024)
+    layer = next(u for u, data in world.pages.items() if "/blobs/" in u and "-dev/" not in u and data[:2] == b"\x1f\x8b" and len(gzip.decompress(data)) > 1024)
     good, world.pages[layer] = world.pages[layer], gzip.compress(gzip.decompress(world.pages[layer]), 1) + gzip.compress(b"")
     assert sign(world) == 1 and "the registry sent something else" in world.said[-1]                                  # a layer that can be read and is another one
     world.pages[layer] = good
@@ -1406,7 +1408,9 @@ def test_check_says_whether_the_project_has_these_keys(world):
 def on_the_screen(sent: str, width: int) -> list[str]:
     """What a terminal of that WIDTH shows after SENT. A line that is exactly full goes on in the next one only with its next letter, as in xterm and Konsole."""
     rows, y, x = [""], 0, 0
-    for part in re.findall(r"\x1b\[\d*[A-Z]|.", sent, re.S):
+    for part in re.findall(r"\x1b\[\?2004[hl]|\x1b\[\d*[A-Z]|.", sent, re.S):
+        if part.startswith("\x1b[?"):                                                                                 # the window marks what is pasted from here on, or stops that. Nothing is shown
+            continue
         if part.startswith("\x1b"):
             number, what = int(part[2:-1] or 0), part[-1]
             if what == "A":
@@ -1526,12 +1530,12 @@ def test_by_hand_without_an_answer_from_gh_takes_a_look_at_the_page(world, first
     def answer(question):
         if "Look at the page" in question:
             asked.append(question)
-            return "yes" if len(asked) == 2 else ""
+            return {1: "", 2: "no"}.get(len(asked), "yes")                                                            # Enter is no answer, and after a no there is another try
         return world.answer(question)
     world.mp.setattr(uk.subprocess, "run", program)
     world.mp.setattr(builtins, "input", answer)
     world.make()
-    assert len(asked) == 2 and not answers and not world.github and any("cannot see for sure" in t and "settings/secrets/actions" in t for t in world.said)
+    assert len(asked) == 3 and not answers and not world.github and any("cannot see for sure" in t and "settings/secrets/actions" in t for t in world.said)
 
 
 @pytest.mark.parametrize("text", ["", "[]", "{}", "[1]", '[{"name": "x"}]', "<html>"])
@@ -1619,7 +1623,7 @@ def test_a_second_make_does_not_replace_the_key_of_the_first(world):
     world.github.clear()
     untouched = lambda: not world.github and not any(list(s.iterdir()) for s in world.sticks) and not world.papers and not (world.tmp / "update-keys.json").exists()
     world.papers.clear()
-    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the project has the keys of an earlier `make` already" in world.said[-1] and "copy --keys" in world.said[-1] and "Only if no copy is left" in world.said[-1] and untouched()
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the project has the keys of an earlier `make` already" in world.said[-1] and "copy --keys" in world.said[-1] and "Only if no version AND no developer build with those keys is out" in world.said[-1] and untouched()
     world.mp.setattr(uk.urllib.request, "urlopen", lambda u, timeout=None: (_ for _ in ()).throw(urllib.error.HTTPError(u, 503, "busy", {}, None)))
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "try again later" in world.said[-1] and untouched()
     world.mp.setattr(uk.urllib.request, "urlopen", world.web)
@@ -1645,6 +1649,337 @@ def test_a_stick_that_is_left_out_is_named(world):
     (world.tmp / "update-keys.json").unlink()
     world.asked[:] = [""] * 290                                                                                       # the person gives up after some tries
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and any(f"({odd})" in t for t in world.said) and any("There is no USB stick that is open" in t for t in world.said)
+
+
+# --- what a second review tried at the terminal (E-947) -------------------------------------------------------------------------------------------------------------------------
+def gone_from_here(world):
+    """What a whole run of `make` leaves on the PC and on its sticks is lost."""
+    for s in world.sticks:
+        shutil.rmtree(s / uk.FOLDER)
+    (world.tmp / "update-keys.json").unlink()
+    world.papers.clear(), world.github.clear(), world.said.clear()
+    world.choices = list(world.sticks)
+
+
+@pytest.mark.parametrize("gh", [True, False])
+def test_no_second_make_once_a_developer_build_has_the_keys_of_the_first(world, gh):
+    """PCs trust them from then on. New ones would replace the last key that signs for those PCs, also when both copies are lost."""
+    public = world.make()["public"]
+    gone_from_here(world)
+    if not gh:
+        world.mp.setattr(uk, "on_github", lambda: None)
+    world.publish("0.9.0", public, suffix="-dev")
+    since = dict(world.secrets)
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "PCs trust the keys of an earlier `make` already" in world.said[-1] and "Leave TGOS_DEV_SIGNING_KEY on GitHub as it is" in world.said[-1]
+    assert uk.GUIDE in world.said[-1] and not world.papers and not world.github and world.secrets == since and not any(list(s.iterdir()) for s in world.sticks)
+    world.pages.pop("https://ghcr.io/v2/mattgrass2001-bit/tgos-dev/manifests/latest")                                 # no answer is no "no"
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the newest developer build cannot be read" in world.said[-1] and not world.papers
+
+
+def test_a_first_make_does_not_need_the_developer_build(world):
+    world.pages = {}
+    world.make()
+
+
+@pytest.mark.parametrize("at_the_end, key, says", [(True, None, "STOP HERE: TGOS_SIGNING_KEY on GitHub is gone"), (True, "2099-01-01T00:00:00Z", "STOP HERE: TGOS_SIGNING_KEY on GitHub is another one"),
+                                                   (True, "2026-12-09T03:47:00Z", None), (False, None, "One last look"), (False, "2026-12-09T03:47:00Z", "One last look")])
+def test_the_last_look_also_when_gh_could_not_tell_at_the_start(world, at_the_end, key, says):
+    real, sent = world.program, []
+
+    def program(args, **kw):
+        if args[0] == "gh" and not (at_the_end and sent):
+            raise FileNotFoundError(2, "No such file", "gh")
+        return real(args, **kw)
+
+    def answer(question):
+        if "does the list there have TGOS_DEV_SIGNING_KEY" in question:
+            sent.append(world.secrets.pop("TGOS_SIGNING_KEY"))
+            world.secrets |= {"TGOS_SIGNING_KEY": key} if key else {}
+        return world.answer(question)
+    world.mp.setattr(uk.subprocess, "run", program)
+    world.mp.setattr(builtins, "input", answer)
+    world.make()
+    looks = [t for t in world.said if "STOP HERE" in t or "One last look" in t]
+    assert len(looks) == (says is not None) and all(says in t and t is world.said[-1] for t in looks)
+    assert not looks or "STOP HERE" in looks[0] or "not updated today" in looks[0]
+
+
+def test_only_a_no_means_that_github_lost_the_first_key(world):
+    world.mp.setattr(uk, "on_github", lambda: None)
+    said = ["", "ja", "yes, TGOS_SIGNING_KEY", "TGOS_SIGNING_KEY", "y"]
+    world.mp.setattr(builtins, "input", lambda q: said.pop(0) if "Do you see the name TGOS_SIGNING_KEY" in q else world.answer(q))
+    world.make()
+    assert not said and sum("Please type yes or no" in t for t in world.said) == 4
+    (world.tmp / "update-keys.json").unlink()
+    said[:] = ["n"]
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "GitHub does not have the secret TGOS_SIGNING_KEY" in world.said[-1]
+
+
+def test_another_secret_on_github_is_not_the_first_key(world):
+    world.secrets = {"TGOS_DEV_SIGNING_KEY": "2026-12-20T10:00:00Z"}
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "GitHub does not have the secret TGOS_SIGNING_KEY" in world.said[-1] and not world.papers
+
+
+def test_slips_at_the_passphrase_do_not_end_a_run(world):
+    world.wrong = 7
+    world.make()
+    assert sum("That is not it. Look at the word" in t for t in world.said) == 7 and not any("three wrong tries" in t for t in world.said)
+
+
+@pytest.mark.parametrize("paper", ["first paper", "second paper", "from the paper"])
+def test_one_wrong_letter_on_a_paper_is_told(world, paper):
+    one_stick(world)
+    slips = []
+
+    def answer(question):
+        got = world.answer(question)
+        if "Type it from the" in question and paper in question and not slips:
+            slips.append(got)
+            return got[:-1] + ("0" if got[-1] != "0" else "1")
+        return got
+    world.mp.setattr(builtins, "input", answer)
+    world.make("--one-stick")
+    assert [t for t in world.said if "That is not it. It was:" in t] == [f"  That is not it. It was:   {slips[0]}   Correct the paper."]
+
+
+def test_too_many_enters_are_no_answer_to_the_next_question():
+    """Held down at "Press Enter when it is downloaded": the next question is the passphrase."""
+    ended, sent = at_a_terminal("""
+        uk.answer("Press Enter: ")
+        time.sleep(1.5)
+        print("got", repr(uk.typed("Passphrase: ")))
+        """, 80, [("Press Enter: ", b"\n\n\n\n"), ("  > ", b"right\n")])
+    assert ended == 0 and "got 'right'" in "".join(on_the_screen(sent, 80)) and sent.count("Passphrase: ") == 1
+
+
+@pytest.mark.parametrize("width", [200, 40])
+def test_a_pasted_passphrase_shows_nothing_about_the_paper(width):
+    """The window puts marks around what is pasted, if a program asks for them."""
+    ended, sent = at_a_terminal("""
+        print("got", repr(uk.typed("Type it from the paper: ")))
+        """, width, [("  > ", b"\x1b[200~7733-8844-9955-6622-5511\x1b[201~"), ("201~", b"\n"), ("That was pasted", b"7733-typed\n")])
+    shown = "".join(on_the_screen(sent, width))
+    assert ended == 0 and shown.count("That was pasted.") == 1 and shown.endswith("got '7733-typed'") and "8844" not in shown and "~" not in shown, shown
+    assert sent.count("\x1b[?2004h") == sent.count("\x1b[?2004l") == 2 and sent.rindex("\x1b[?2004l") > sent.rindex("\x1b[?2004h")
+    assert "only typing shows that the paper is right" in (REPO / "tools/update-keys.py").read_text()                  # and it says so before
+
+
+def test_a_stick_says_whether_its_run_got_to_the_end(world):
+    stick = one_stick(world)
+    real = world.answer
+    world.mp.setattr(builtins, "input", lambda q: (_ for _ in ()).throw(EOFError) if "Send it now" in q else real(q))
+    assert uk.main(["make", "--one-stick", "--out", str(world.tmp)]) == 1 and not (stick / "update-keys.json").exists()
+    world.said.clear()
+    world.mp.setattr(builtins, "input", real)
+    assert world.tool(0, "check") == 0 and sum("does not say whether the `make` that its keys come from got to its end" in t and "If that run never said Done" in t for t in world.said) == 1
+    shutil.rmtree(stick)
+    world.choices = list(world.sticks)
+    doc = world.make("--one-stick")
+    assert nk.proven(json.loads((stick / "update-keys.json").read_text()), uk) == doc["public"]
+    world.said.clear()
+    assert world.tool(0, "check") == 0 and sum(f"got to its end. The file that the project needs from it is {stick / 'update-keys.json'}" in t for t in world.said) == 1
+    world.said.clear()
+    new = new_stick(world, "third", "7")
+    world.mp.setattr(uk.time, "sleep", lambda _: out_and_in(world, world.sticks[-1]))
+    assert world.tool(0, "copy") == 0 and (new / "update-keys.json").read_bytes() == (stick / "update-keys.json").read_bytes(), world.said[-1]
+
+
+def test_a_stick_that_is_out_at_the_end_does_no_harm(world):
+    real = uk.write
+    world.mp.setattr(uk, "write", lambda f, d: (_ for _ in ()).throw(FileNotFoundError(2, "No such file")) if f.name == "update-keys.json" and f.parent.name == uk.FOLDER else real(f, d))
+    world.make()
+    assert "Done." in world.said[-1]
+
+
+def test_the_stick_gets_the_program_that_was_started(world):
+    program = (REPO / "tools/update-keys.py").read_bytes()
+    world.mp.setattr(uk, "__file__", str(world.tmp / "another version, or gone"))
+    world.make()
+    assert all((s / uk.FOLDER / "update-keys.py").read_bytes() == program for s in world.sticks)
+
+
+@pytest.mark.parametrize("data", [b"", b"another program"])
+def test_a_program_that_comes_back_otherwise_is_noticed(world, data):
+    """An empty one would "sign" without a word."""
+    world.damage = lambda folder: (folder / "update-keys.py").write_bytes(data)
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the program on the safe stick did not come back as it was written" in world.said[-1] and not any("stick is good" in t for t in world.said)
+
+
+def test_a_gh_that_hangs_is_left_alone(world):
+    real, limits = world.program, []
+
+    def program(args, **kw):
+        if args[0] == "gh":
+            limits.append(kw.get("timeout"))
+            if args[2] == "set":
+                raise subprocess.TimeoutExpired(args, 60)
+        return real(args, **kw)
+
+    def answer(question):
+        if "when GitHub has it" in question:
+            world.secrets["TGOS_DEV_SIGNING_KEY"] = "2026-12-29T10:00:00Z"
+        return world.answer(question)
+    world.mp.setattr(uk.subprocess, "run", program)
+    world.mp.setattr(builtins, "input", answer)
+    world.make()
+    assert set(limits) == {60} and any("gh gives no answer" in t for t in world.said) and any("By hand:" in t for t in world.said)
+
+
+@pytest.mark.parametrize("why", [KeyboardInterrupt(), subprocess.TimeoutExpired("gh", 60)])
+def test_a_stop_at_the_last_look_does_not_sound_like_a_run_that_failed(world, why):
+    real = world.program
+    world.mp.setattr(uk.subprocess, "run", lambda args, **kw: (_ for _ in ()).throw(why) if args[:3] == ["gh", "secret", "list"] and world.github else real(args, **kw))
+    world.make()
+    assert "One last look" in world.said[-1] and "Keep every copy" in world.said[-1] and not any("STOP" in t or "worth nothing" in t.replace("worth nothing, and nobody", "") for t in world.said)
+
+
+def test_a_stick_that_goes_between_the_list_and_its_number_is_asked_for_again(world):
+    real, out = world.answer, []
+
+    def answer(question):
+        if "Its number" in question and not out:
+            number = real(question)
+            out.append(world.sticks[0].rename(world.tmp / "in the hand"))
+            return number
+        if "Press Enter when it is plugged in and open" in question and len(out) == 1:
+            out.append(out[0].rename(world.sticks[0]))
+        return real(question)
+    world.mp.setattr(builtins, "input", answer)
+    world.choices.insert(0, world.sticks[0])
+    world.make()
+    assert any("A stick does not answer (No such file or directory). Plug it in again." in t for t in world.said) and sum("Type it from" in q for q in world.asked) == 2
+
+
+def test_the_only_stick_whose_paper_is_lost_can_be_made_again(world):
+    stick = one_stick(world)
+    world.make("--one-stick")
+    old, real = world.papers["working"], world.answer
+    world.choices = [world.sticks[0]] * 2
+
+    def answer(question):
+        if "Press Enter when it is plugged in and open" in question and any("the stick whose paper is lost" in t for t in world.said):
+            shutil.rmtree(stick, ignore_errors=True)                                                                  # with the program in it, which may be the one that runs
+        return real(question)
+    world.mp.setattr(builtins, "input", answer)
+    world.mp.setattr(uk, "__file__", str(world.tmp / "gone with the folder"))
+    assert uk.main(["copy", "--keys", str(world.on_the_pc)]) == 0, world.said[-1]
+    assert old != world.papers["working"] and set(uk.Stick(stick).open(uk.as_written(world.papers["working"]))) == {"main"}
+    world.said.clear()
+    assert uk.main(["make", "--out", str(world.tmp / "home")]) == 1 and not any("whose paper is lost" in t for t in world.said)       # `make` never says that
+
+
+@pytest.mark.parametrize("line, there, folder", [('XDG_DOWNLOAD_DIR="$HOME/Téléchargements"', "Téléchargements", "Téléchargements"), ('XDG_DOWNLOAD_DIR="$HOME/"', None, "Downloads"), ("", None, "Downloads"),
+                                                 ('XDG_DOWNLOAD_DIR="$HOME/not there"', None, "Downloads"), ('#XDG_DOWNLOAD_DIR="$HOME/no"', "no", "Downloads"), ('XDG_DOWNLOAD_DIR="relative"', "relative", "Downloads")])
+def test_the_folder_for_downloads_has_the_name_that_the_desktop_gave_it(world, line, there, folder):
+    home = world.tmp / "home"
+    (home / ".config").mkdir()
+    (home / ".config/user-dirs.dirs").write_text(f'XDG_DESKTOP_DIR="$HOME/Bureau"\n{line}\n')
+    if there:
+        (home / there).mkdir()
+    assert uk.downloads() == home / folder
+    world.downloads.rmdir()
+    assert uk.downloads() == (home / folder if folder != "Downloads" else home)
+
+
+def test_two_makes_in_two_windows(world):
+    """Each deletes the unfinished file of the other, and a run that is stopped would take the finished file of a later one with it."""
+    real, second = world.answer, []
+
+    def answer(question):
+        if ("Send it now" in question or "Press Enter when it is on paper" in question) and len(second) < 2:
+            before = list(world.said)
+            second.append(uk.main(["make", "--out", str(world.tmp)]))
+            assert "another `make` is running, in another window" in world.said[-1]
+            world.said[:] = before
+        return real(question)
+    world.mp.setattr(builtins, "input", answer)
+    world.make()
+    assert second == [1, 1] and len(world.github) == 1
+
+
+def test_a_stick_from_the_unpacked_file_asks_for_the_file_too(world):
+    lost = one_stick(world)
+    world.make("--one-stick")
+    shutil.rmtree(lost)
+    world.sticks.clear()
+    with zipfile.ZipFile(io.BytesIO(world.cloud)) as z:
+        z.extractall(world.tmp / "unpacked")
+    new = new_stick(world, "safe", "5")
+    assert uk.main(["copy", "--keys", str(world.tmp / "unpacked" / uk.FOLDER)]) == 0, world.said[-1]
+    assert uk.Stick(new).about["safe_file"] == ""
+    world.said.clear()
+    assert world.tool(0, "check") == 0 and any("Now the safe copy" in t for t in world.said)
+
+
+def test_a_key_file_under_the_name_of_another_is_noticed(world):
+    world.publish("0.9.0", world.make()["public"])
+    folder = world.sticks[0] / uk.FOLDER
+    (folder / "spare.key").write_bytes((folder / "main.key").read_bytes())
+    assert world.tool(0, "check") == 1 and "three wrong tries" in world.said[-1] and any("the file spare.key is another key than it should be" in t for t in world.said)
+    assert sign(world, "0.9.0", 0, None, "--with", "spare") == 1 and not (world.tmp / "0.9.0.json").exists()
+
+
+def test_a_version_is_noted_on_the_stick_before_its_signature_is_written(world):
+    world.publish("0.9.0", world.make()["public"])
+    real = uk.write
+    world.mp.setattr(uk, "write", lambda f, d: (_ for _ in ()).throw(OSError(28, "No space left on device")) if f.name == "0.9.0.json" else real(f, d))
+    assert sign(world) == 1 and json.loads((world.sticks[1] / uk.FOLDER / "signed.json").read_text()) == {"0.9.0": {n: world.tested["0.9.0"][n] for n in uk.IMAGES}}
+
+
+def test_a_key_in_the_last_layer_of_an_image_is_seen(world):
+    """The layer that is written last counts on a PC, also when it has nothing but a key."""
+    public = world.make()["public"]
+    world.publish("0.9.0", public)
+    repo = "https://ghcr.io/v2/mattgrass2001-bit/tgos"
+    layer = io.BytesIO()
+    with tarfile.open(fileobj=layer, mode="w") as tar:
+        info = tarfile.TarInfo("etc/pki/containers/tgos-updates.pub")
+        info.size = 7
+        tar.addfile(info, io.BytesIO(b"a thief"))
+    data = gzip.compress(layer.getvalue(), mtime=0)
+    digest = lambda b: "sha256:" + hashlib.sha256(b).hexdigest()
+    manifest = json.loads(world.pages[f"{repo}/manifests/{world.tested['0.9.0']['tgos']}"])
+    manifest["layers"].append({"mediaType": "x.tar+gzip", "digest": digest(data), "size": len(data)})
+    text = json.dumps(manifest).encode()
+    world.pages |= {f"{repo}/blobs/{digest(data)}": data, f"{repo}/manifests/{digest(text)}": text}
+    world.tested["0.9.0"]["tgos"] = digest(text)
+    world.pages[f"{uk.RAW}/v0.9.0/release/tested-images.json"] = json.dumps(world.tested).encode()
+    assert sign(world) == 1 and "another key in /etc/pki/containers/tgos-updates.pub" in world.said[-1]
+
+
+def test_a_copy_that_was_in_the_folder_all_the_time_did_not_come_back(world):
+    """Laid there by the person before the PC's own file was deleted."""
+    one_stick(world)
+    real, asked = world.answer, []
+
+    def answer(question):
+        if "Press Enter when the upload is complete" in question:
+            got = real(question)
+            world.download(world.cloud, "TGOS-safe-copy (kept).zip")
+            return got
+        if "Press Enter when it is downloaded" in question:
+            asked.append(question)
+            if len(asked) == 1:
+                return ""
+        return real(question)
+    world.mp.setattr(builtins, "input", answer)
+    world.make("--one-stick")
+    assert len(asked) == 2 and sum("There is no new file" in t for t in world.said) == 1
+
+
+def test_the_guide_names_every_way_on():
+    guide = (REPO / "docs/update-keys.md").read_text()
+    make, table = guide.split("## Once: make the keys")[1].split("\n## ")[0], guide.split("## When something goes wrong")[1].split("\n## ")[0]
+    assert "no version and no developer build" in make and "TGOS_DEV_SIGNING_KEY` is missing on GitHub, or signs nothing" in table and "do not run `make`" in table and "paper \"working\" is lost" in table
+    crossing = next(line for line in guide.splitlines() if "ujust tgos-updates dev" in line and "tgos-dev:gCOMMIT" in line)
+    assert "0.1.7" in crossing
+
+
+@pytest.mark.parametrize("record, last", [("github-scripts.txt", r"RESULT: PASS \((\d+) facts\)"), ("planted-faults.txt", r"(\d+) of \1 faults were noticed")])
+def test_the_record_has_the_counts_of_its_outputs(record, last):
+    count = re.findall(last, (REPO / "evidence/update-keys/out" / record).read_text())[-1]
+    for text in ((REPO / "evidence/update-keys/README.md").read_text(), next(line for line in (REPO / "DEVELOPMENT.md").read_text().splitlines() if line.startswith("| E-706 |"))):
+        assert f"{count} of {count}" in text
 
 
 @linux
