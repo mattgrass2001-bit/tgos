@@ -2765,7 +2765,7 @@ def test_the_monitor_speaks_to_qemus_vnc_server(tmp_path):
     assert {got[4][n] for n in (0, 24, 48)} == {251}
 
 
-@pytest.mark.parametrize("wrong, bad", [("", 0), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7), ("no answer about the network", 7), ("no answer about a start", None), ("no answer about the services", None), ("no answer about the desktop", None)])
+@pytest.mark.parametrize("wrong, bad", [("", 0), ("signed with another key", 0), ("no server of the updates", 1), ("online", 7), ("the clock stands still", 7), ("another service fails", 2), ("it does not switch off", 7), ("no answer about the network", 7), ("no answer about a start", None), ("no answer about the services", None), ("no answer about the desktop", None)])
 def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkeypatch):
     """The installation and seven days later each start are without a way out, each a day further; only the last start has one."""
     monkeypatch.setattr(ic.time, "sleep", lambda s: None)
@@ -2788,7 +2788,7 @@ def test_the_first_week_without_the_internet_is_one(wrong, bad, tmp_path, monkey
         if "systemctl poweroff" in command and wrong != "it does not switch off":
             on.clear()
         broken = "uupd.service other.service" if wrong == "another service fails" and "start uupd.service" in " ".join(asked[-2:-1]) else ""
-        for ask, answer in (("/dev/tcp/1.1.1.1", ({"online": 0, "no answer about the network": 255}.get(wrong, 1), "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, "exit 0")), ("systemctl --failed", (255 if wrong == "no answer about the services" and "start uupd.service" in " ".join(asked[-2:-1]) else 0, broken)),
+        for ask, answer in (("/dev/tcp/1.1.1.1", ({"online": 0, "no answer about the network": 255}.get(wrong, 1), "")), ("start uupd.service", (0, "exit 1")), ("bootc upgrade --check", (0, {"signed with another key": "error: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature\nexit 1", "no server of the updates": "error: no route to host\nexit 1"}.get(wrong, "exit 0"))), ("systemctl --failed", (255 if wrong == "no answer about the services" and "start uupd.service" in " ".join(asked[-2:-1]) else 0, broken)),
                             ("date +%s", (0, str(int(time.time()) if wrong == "the clock stands still" else on and on[0] - 3600 + 90))), ("--failed", (255 if wrong == "no answer about the desktop" else 0, "")), (ec.AGAIN, (255 if wrong == "no answer about a start" else 0, "")),
                             ("sudo tgos status", (3, "")), ("rpm-ostree status --json", (0, '{"deployments": []}')), ("/etc/subuid", (0, "tgos:100000:65536\ntgos:100000:65536")), ("-x plasmashell", (0, "100"))):
             if ask in command:
