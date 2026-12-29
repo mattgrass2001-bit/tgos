@@ -90,11 +90,20 @@ if { case $name in org.tgos.*.desktop) ;; *) grep -q '^library=org\.tgos\.frame$
     mkdir -p "$config/plasma-workspace/env" && cp -f /usr/share/tgos/look-is-gone.sh "$leave"
 fi
 case $name in org.tgos.*.desktop)
-    # programs made with GTK 4 read their colors in the account and nowhere else. Bazzite's file and an older one of TGOS are exchanged, one that somebody has changed stays
-    colors="$config/gtk-4.0/kde_window_geometry.css"
-    if [ -w "$colors" ] && [ ! -L "$colors" ] && ! cmp -s "$colors" /etc/skel/.config/gtk-4.0/kde_window_geometry.css &&
-            { head -n 1 "$colors" | grep -q "^/\* TGOS's look" || [ "$(sha256sum < "$colors")" = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b  -" ]; }; then
-        cp /etc/skel/.config/gtk-4.0/kde_window_geometry.css "$colors.new" && mv -f "$colors.new" "$colors" || rm -f "$colors.new"
+    # programs made with GTK 4 read their colors in the account and nowhere else. Bazzite's file and an older one of TGOS are exchanged, one that somebody has changed stays. What isn't
+    # there is put there: an account that was made without /etc/skel has neither file, or a gtk.css with nothing but the one line that KDE writes for its own colors
+    skel=/etc/skel/.config/gtk-4.0 gtk="$config/gtk-4.0" colors=kde_window_geometry.css
+    put() { mkdir -p "$gtk" && cp --remove-destination "$skel/$1" "$gtk/$1.new" && mv -fT "$gtk/$1.new" "$gtk/$1" || rm -f "$gtk/$1.new"; }
+    nothing() { [ ! -e "$gtk/$1" ] && [ ! -L "$gtk/$1" ]; }
+    own() { [ -f "$gtk/$1" ] && [ -w "$gtk/$1" ] && [ ! -L "$gtk/$1" ]; }                  # it can be exchanged: a link leads to a file that is kept somewhere else
+    if nothing gtk.css || { nothing $colors && own gtk.css && grep -q . "$gtk/gtk.css" && ! grep -qvE "^(@import '(colors|window_decorations)\.css';)?[[:space:]]*\$" "$gtk/gtk.css"; }; then
+        put gtk.css
+    fi
+    if nothing $colors; then
+        ! grep -qF "@import '$colors';" "$gtk/gtk.css" || put $colors
+    elif own $colors && ! cmp -s "$gtk/$colors" $skel/$colors &&
+            { head -n 1 "$gtk/$colors" | grep -q "^/\* TGOS's look" || [ "$(sha256sum < "$gtk/$colors")" = "37c0fd3a677ab26a28f68c9657120ea4f0ade6607e4fa51df1a84d0d489afe3b  -" ]; }; then
+        put $colors
     fi ;;
 esac
 ) >/dev/null 2>&1 || :

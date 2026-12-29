@@ -7071,7 +7071,7 @@ def a_pc_that_goes_off_without_a_word(v: Edge):
     report = report_of(v, crash_state(v, True, "after the reset"), 1, NOT_SHUT_DOWN, notice=False)
     said = calendar.timegm(time.strptime(report["time"], "%Y-%m-%dT%H:%M:%SZ"))
     v.r.check(-5 <= end - said <= 360, f"its time is that of the end: {end - said} s before the reset, which came {ran} s after the start")
-    words = v.answer(f"LC_ALL=C date -d @{said} '+It was running until %B %-d at about %H:%M,'")
+    words = tuple(f"It was running until {day}," for day in v.answer(f"LC_ALL=C date -d @{said} '+%B %-d at about %H:%M|%B %-d at about %-I:%M %p'").split("|"))       # as the region writes a time
     steps = [x for s in report["sections"] if s["heading"] == "What you can do" for x in s["lines"]]
     v.r.check(report["summary"].startswith(words) and bool(steps), f"it says so in words, and what to do in {len(steps)} steps: {report['summary']}")
     page = page_problems(v, "went-off-the-page-problems")
@@ -9712,7 +9712,8 @@ def the_look_of_the_programs(v: Edge):
     wide, words = window_of(v, "polkit")
     v.r.check(wide == OUR_WIDTH, f"the question for the password is the look's own window: {wide} points wide")
     v.r.check(any("(tgos)" in x or x.endswith(" tgos") for x in words) and not any(words.values()), f"it says whose password it wants, and no word is cut: {words}")
-    v.r.check(said == "asks" and any("try again" in x for x in words), f"after a wrong password the question stays and says so: {said}")
+    v.r.check(any(x.startswith("Enter your password to run ") for x in words), f"and what for, in everyday words: {words}")
+    v.r.check(said == "asks" and any("try again" in x.lower() for x in words), f"after a wrong password the question stays and says so: {said}")
     keys(v, 0.1, "esc")
     wait(3)
     said = v.answer("cat ~/lab-asked 2>/dev/null || echo asks")
@@ -11183,7 +11184,7 @@ def the_password_of_a_network(v: Edge):
 
 THE_NAME = """. /usr/lib/os-release; case "$PRETTY_NAME" in *" pre-release "*) echo "TGOS $TGOS_VERSION pre-release";; *) echo "TGOS $TGOS_VERSION";; esac"""
 THE_GREETING = r"/usr/libexec/ublue-motd 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | tr -s ' \n' ' '"
-THE_ABOUT_PAGE = "grep -hE '^(Name|Variant)=' /etc/xdg/kcm-about-distrorc | paste -sd '|'"
+THE_ABOUT_PAGE = "grep -hE '^(Name|Version|Variant)=' /etc/xdg/kcm-about-distrorc | paste -sd '|'"
 THE_NEWS = """curl -sfL -m 60 "$(sed -n 's/^rssFeed=//p' /usr/share/bazzite-updater/config.ini)" | grep -o '<title>TGOS [0-9.]*</title>' | head -3 | paste -sd ' '"""
 ANNOUNCEMENTS_IN_THE_UPDATER = (90, 170)                                                        # in its list at the left, with the window over the whole screen
 
@@ -11210,7 +11211,7 @@ def the_system_says_its_own_name(v: Edge):
     shown = v.answer("/usr/libexec/bazzite-fetch-image")
     v.r.check(shown.startswith(f"{name} ") or shown == name, f"`fastfetch` calls the image {shown!r}, and it is {name}")
     about = v.answer(THE_ABOUT_PAGE)
-    v.r.check(about.startswith(f"Name=TGOS|Variant=Version {name.removeprefix('TGOS ')}, built on Bazzite "), f"the page About this System: {about}")
+    v.r.check(sorted(about.split("|"))[0] == "Name=TGOS" and f"Version={name.removeprefix('TGOS ')}" in about.split("|") and "|Variant=Built on Bazzite " in about, f"the page About this System: {about}")
     news = v.answer(THE_NEWS)
     v.r.check(re.fullmatch(r"(<title>TGOS \d+\.\d+\.\d+</title> ?)+", news) is not None, f"GitHub answers with the versions of TGOS at the address of the updater's news: {news or 'nothing'}")
     v.out("systemd-run --user --quiet --collect --unit=lab-about kcmshell6 kcm_about-distro")

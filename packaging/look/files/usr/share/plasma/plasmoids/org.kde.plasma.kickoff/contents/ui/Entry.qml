@@ -15,6 +15,8 @@ Item {
     readonly property string name: model.display ?? ""
     readonly property string about: model.description ?? ""
     readonly property alias icon: icon
+    // a page of Settings, or a part of the desktop: its sign is a line drawing, and stands on a tile here, between programs that all have one
+    readonly property bool line: typeof model.decoration === "string" && /^(preferences-(?!system$|desktop-emoticons$)|network-(?!workgroup$)|input-(keyboard|touch|mouse|tablet)|system-(log-out|lock|run|users|shutdown|reboot|suspend)|media-optical|emblem-|redshift|plasma-search|document-|clock|tools-|user-trash|smartphone|camera-|ktip|krunner|xorg|lighttable|view-|edit-|window-)/.test(model.decoration)
     signal activated
     signal menuWanted(real x, real y)
     // a pinned tile can be dragged to another place
@@ -38,9 +40,17 @@ Item {
         chosen: entry.chosen
     }
 
+    Loader {
+        active: entry.line
+        anchors.fill: icon
+        scale: icon.scale
+        sourceComponent: Tile { source: entry.model.decoration }
+    }
+
     Kirigami.Icon {
         id: icon
         source: entry.model.decoration ?? "application-x-executable"
+        opacity: entry.line ? 0 : 1
         width: entry.tile ? 48 : 32
         roundToIconSize: false
         height: width

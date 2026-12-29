@@ -266,7 +266,7 @@ class Welcome:
     def __init__(self, app):
         self.app, self.step, self.telling, self.over, self.names = app, 0, False, False, []
         self.heroic, self.looks = Heroic(self.show_heroic), Look(self.show_look)
-        self.window = Adw.ApplicationWindow(application=app, title="Welcome", icon_name="org.tgos.Dashboard", default_width=800, default_height=560)
+        self.window = Adw.ApplicationWindow(application=app, title="Welcome", icon_name="org.tgos.Welcome", default_width=800, default_height=560)
         self.window.set_size_request(360, 300)
         self.window.connect("close-request", self.close)
         keys = Gtk.EventControllerKey()
@@ -276,7 +276,7 @@ class Welcome:
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=200, vexpand=True)
         self.pages = [self.look_page(), self.play_page(), self.set_page()]
         for name, page in zip(self.STEPS, self.pages):
-            clamp = Adw.Clamp(child=page, maximum_size=704, tightening_threshold=704, margin_start=48, margin_end=48, margin_top=8, margin_bottom=24)
+            clamp = Adw.Clamp(child=page, maximum_size=704, tightening_threshold=704, margin_start=48, margin_end=48, margin_top=24, margin_bottom=24)
             self.stack.add_named(Gtk.ScrolledWindow(child=clamp, hscrollbar_policy=Gtk.PolicyType.NEVER), name)
 
         self.count = Gtk.Label(xalign=0, hexpand=True, css_classes=["dimmed"])
@@ -289,7 +289,9 @@ class Welcome:
             foot.append(part)
         around = Adw.Clamp(child=foot, maximum_size=704, tightening_threshold=704, margin_start=48, margin_end=48, margin_top=8, margin_bottom=32)
         view = Adw.ToolbarView(content=self.stack)
-        view.add_top_bar(Adw.HeaderBar(show_title=False, decoration_layout=":close"))
+        bar = Adw.HeaderBar(show_title=False, decoration_layout=":close")
+        bar.pack_start(Gtk.Label(label="Welcome", css_classes=["title"]))                  # at the left, as in KDE's programs
+        view.add_top_bar(bar)
         view.add_bottom_bar(around)
         self.window.set_content(view)
         self.window.set_default_widget(self.on)
@@ -439,7 +441,7 @@ class Welcome:
         def menu():
             ask("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "activateLauncherMenu", None)
         return self.page("Setup is done", "Here's where to find the rest.", self.rows(
-            self.row("io.github.kolunmi.Bazaar", "Store", "Programs, from chat and music to game tools", button("the Store", program("io.github.kolunmi.Bazaar"))),
+            self.row("io.github.kolunmi.Bazaar", "Store", "Apps, from chat and music to game tools", button("the Store", program("io.github.kolunmi.Bazaar"))),
             self.row("io.github.ublue_os.yafti_gtk", "Setup Portal", "Mod tools, RGB, streaming, and system care", button("Setup Portal", program("io.github.ublue_os.yafti_gtk"))),
             self.row("tgos-start", "Start menu", "Press the Windows key", button("the start menu", menu))))
 
