@@ -11,7 +11,8 @@ For a disk with NTFS the second script, steamos-automount.sh, runs ntfsfix. That
 too. This takes that line out. The driver that mounts the disk next looks by itself: when Windows is asleep it mounts read-only and changes nothing. A card that was pulled out while something was written may
 not open then (its two copies of the first entries differ), and a notice says who can repair it.
 For FAT and exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short. tgos-card-check looks in its place and writes nothing; with errors that harm a file the script mounts the
-card read-only, and a notice says so once it is known whether that worked. An SD card with ext4 gets `fsck.ext4 -p`, which plays the journal back and stops where a file would have to go.
+card read-only, and a notice says so once it is known whether that worked. An SD card with ext4 has its journal played back and is looked at too; `fsck.ext4 -p` repairs the rest only when no
+file would have to go.
 f2fs, btrfs and a disk named steamgames are checked as before. A card with its lock switch on is opened read-only.
 The build stops when one of the base's six files is no longer the one that was read (AS_READ), when another file starts one of its two scripts, `ntfsfix` or a mount that deletes the memory file of a sleeping Windows, or when another udev rule names a mount.
 Whoever stops here reads the new files, looks where the line belongs, and writes their new SHA-256 into AS_READ.
@@ -32,8 +33,14 @@ NO_REPAIR = """        : # TGOS (D-440): no ntfsfix. It empties the journal that
         /usr/libexec/tgos/tgos-card-check look "${ID_FS_TYPE}" "${DEVICE}" || { TGOS_FOUND=$?; ret=4; }
     elif [[ "${ID_FS_TYPE}" == "ext4" && "${DEVBASE}" == mmcblk* ]]; then
         # TGOS (D-443): play the journal back and repair what costs no file. With -y a file with a damaged entry was deleted. 4: something is left that a person has to decide
-        fsck.ext4 -p "${DEVICE}" || ret=$?
-        (( (ret & 4) == 0 )) || TGOS_FOUND=7
+        # -p, too, deletes the name of a file whose entry reads as empty, and says 1, "repaired". So a look comes between the journal and the repair. 8 after the journal: the card can't be written to
+        fsck.ext4 -p -E journal_only "${DEVICE}" || ret=$?
+        if (( ret < 4 )); then
+            ret=0
+            /usr/libexec/tgos/tgos-card-check look ext4 "${DEVICE}" || { TGOS_FOUND=$?; ret=4; }
+            (( ret != 0 )) || fsck.ext4 -p "${DEVICE}" || ret=$?
+        fi
+        (( (ret & 4) == 0 )) || TGOS_FOUND="${TGOS_FOUND:-7}"
 """
 TELLS = [                                                                       # (a line of the base's, what comes in its place)
     ("""        OPTS+=",rw"\n""", """        OPTS+=",rw"

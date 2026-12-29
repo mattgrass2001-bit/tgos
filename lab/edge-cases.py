@@ -3477,11 +3477,12 @@ WHERE = "findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL="
 
 @case("12.4 KI-513 KI-514", 30)
 def cards_with_errors_and_cards_of_others(v: Edge):
-    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). The card of another computer keeps the rights of its top folder, and an empty one can
+    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). So does one with ext4 on which photos have lost their entries, and keeps their names. The card of another computer keeps the rights of its top folder, and an empty one can
     be written to. A built-in disk with the name "steamgames" is, before anybody has logged in, at the place that Steam's list knows. For a second person the cards stay closed, and open with a click."""
     v.off()
-    photos, system, empty = cards = [v.dir / f"edge-{name}.raw" for name in ("photos", "system", "empty")]
+    photos, system, empty, lost = cards = [v.dir / f"edge-{name}.raw" for name in ("photos", "system", "empty", "lost")]
     damaged_cards.card(photos, "exfat", "LABPHOTOS", "short", 64)
+    damaged_cards.ext4(lost, "lablost")
     as_left = hashlib.sha256(photos.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory() as top:
         run("mkfs.ext4", "-q", "-F", "-L", "labempty", "-d", top, empty, "64M", check=True)
@@ -3506,13 +3507,14 @@ def cards_with_errors_and_cards_of_others(v: Edge):
     v.restart()
     desktop_is_open(v)
     v.r.check(" exfat ro," in (at := there("LABPHOTOS")), f"the card with the damaged photo is mounted read-only: {at or 'no'}")
+    v.r.check(" ext4 ro," in (at := there("lablost")), f"and so is the one with ext4 on which photos have lost their entries: {at or 'no'}")
     v.r.say(v.out("journalctl -b --no-pager -o cat | grep -E 'JPG|corrupted|running fsck|Mounted /dev|hibernated' | tail -20; stat -c '%s %n' /run/media/tgos/LABPHOTOS/*"))
     for _ in range(30):                                                           # the notice looks twice whether the screen is free, and tries again while the desktop is not ready
-        if told(v, of_a_program=True):
+        if len(told(v, of_a_program=True)) > 1:
             break
         wait(3)
-    wait(20)                                                                      # a second one would come right after it
-    v.r.check((said := told(v, of_a_program=True)) == ["The card LABPHOTOS has errors"], f"the person is told of it once: {said}")
+    wait(20)                                                                      # one more would come right after them
+    v.r.check(sorted(said := told(v, of_a_program=True)) == ["The card LABPHOTOS has errors", "The card lablost has errors"], f"the person is told of each of the two once: {said}")
     v.picture("a-card-with-errors")
     rights = "stat -c '%a %U' /run/media/tgos/"
     v.r.check(" ext4 rw," in (at := there("labsystem")) and v.answer(rights + "labsystem") == "755 root", f"the card of another computer is mounted, and its top folder is as it was: {at or 'no'}, {v.answer(rights + 'labsystem')}")
@@ -3531,6 +3533,7 @@ def cards_with_errors_and_cards_of_others(v: Edge):
     v.verdict()
     v.off()
     v.r.check(hashlib.sha256(photos.read_bytes()).hexdigest() == as_left, "after four starts, one of them with the first person's login, nothing on the damaged card has changed")
+    v.r.check((names := len(damaged_cards.photos(lost))) == 20, f"and on the one with ext4 each of the 20 photos still has its name: {names}")
     for file in (*cards, games):
         file.unlink()
     v.start()
@@ -7487,12 +7490,13 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
     v.out(f"echo \"0 $(sudo blockdev --getsz /dev/disk/by-id/virtio-labdies) linear /dev/disk/by-id/virtio-labdies 0\" | sudo dmsetup create lab-dies; sudo mkfs.btrfs -q {mapped}; sudo mkdir -p /var/mnt/dies; sudo mount {mapped} /var/mnt/dies; "
           "sudo btrfs -q subvolume create /var/mnt/dies/home; sudo mkdir /var/mnt/dies/home/$USER; sudo cp -a ~/. /var/mnt/dies/home/$USER; sync; sudo mount --bind /var/mnt/dies/home/$USER ~; echo a-picture-of-the-player >~/lab-kept; sync")
     v.r.check((said := look()) == [] and (now := v.answer("findmnt -vno SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
-    no_urgent_message(v, "no urgent message is on the screen before")
+    before = v.screen()                                                           # a card of the look says nothing of its own about how urgent it is, so any that comes counts, and its title is asked for
     said = v.answer(DIES + "; " + HEARD)
     now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
     v.r.check(bool(re.match(r"now: ro write_errs [1-9]", now)), f"the third disk takes no more data, and btrfs makes the home folder read-only: {now}")
     name = now.rpartition(" ")[2]
-    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and urgent_message_comes(v)[0] >= URGENT, f"the desktop has taken the urgent message, and it is on the screen: {titles}")
+    high = on_the_screen(v, before) if titles else 0
+    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and high >= MESSAGE, f"the desktop has taken the urgent message, and it is on the screen, {high} points high: {titles}")
     v.r.check(len(titles) == 1, f"it is the only one, although btrfs has counted errors of the disk {name} (MX-01): {titles}")
     copied = "".join(re.findall("^copied now: .*$", said, re.M))
     v.r.check(copied == "copied now: a-picture-of-the-player", f"the player's file can still be copied to another disk: {copied}")

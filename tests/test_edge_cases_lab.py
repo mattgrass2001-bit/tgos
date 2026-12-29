@@ -7636,14 +7636,16 @@ class Told:
 
 class CardsOfOthers(Told):
     """D-443: a card with errors, one with a system on it, an empty one and a built-in disk with games."""
-    FAULTS = "repairs", "writable", "silent", "twice", "opened", "closed", "elsewhere", "early", "for_the_first", "asks"
+    FAULTS = "repairs", "writable", "silent", "twice", "opened", "closed", "elsewhere", "early", "for_the_first", "asks", "deletes", "silent_of_ext4", "writable_ext4"
     ICON = "media-flash-sd-mmc"
 
     def restarted(self):
         super().restarted()
         self.on = {"steamgames": "/run/media/system/steamgames" if self.elsewhere else "/run/media/tgos/steamgames"}
         if self.who == "tgos" or self.early or self.who and self.for_the_first:
-            self.on |= {name: f"/run/media/tgos/{name}" for name in ("LABPHOTOS", "labsystem", "labempty")}
+            self.on |= {name: f"/run/media/tgos/{name}" for name in ("LABPHOTOS", "labsystem", "labempty", "lablost")}
+            if not self.silent_of_ext4:
+                self.send("The card lablost has errors")
             for _ in range(0 if self.silent else 2 if self.twice else 1):
                 self.send("The card LABPHOTOS has errors")
             if self.repairs:
@@ -7658,7 +7660,7 @@ class CardsOfOthers(Told):
         if "loginctl show-session" in command:
             return 0, f"LockedHint=no\nClass={'user' if self.who else 'greeter'}"
         if name := re.search(r"at=\$\(findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=(\w+)\)", command):
-            kind = ("exfat rw," if self.writable else "exfat ro,") if name[1] == "LABPHOTOS" else "ext4 rw,"
+            kind = ("exfat rw," if self.writable else "exfat ro,") if name[1] == "LABPHOTOS" else "ext4 ro," if name[1] == "lablost" and not self.writable_ext4 else "ext4 rw,"
             return 0, f"{self.on[name[1]]} {kind}nosuid" if name[1] in self.on else ""
         if command.startswith("stat -c '%a %U' "):
             return 0, "755 root" if command.endswith("labempty") and self.closed or command.endswith("labsystem") and not self.opened else "777 root"
@@ -7670,7 +7672,8 @@ class CardsOfOthers(Told):
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"repairs": True}, "nothing on the damaged card has changed"), ({"writable": True}, "is mounted read-only: /run/media/tgos/LABPHOTOS exfat rw"), ({"silent": True}, "told of it once: []"), ({"twice": True}, "told of it once"),
+    ({}, None), ({"repairs": True}, "nothing on the damaged card has changed"), ({"writable": True}, "is mounted read-only: /run/media/tgos/LABPHOTOS exfat rw"), ({"silent": True}, "told of each of the two once: ['The card lablost has errors']"), ({"twice": True}, "told of each of the two once"), ({"silent_of_ext4": True}, "told of each of the two once"),
+    ({"writable_ext4": True}, "photos have lost their entries: /run/media/tgos/lablost ext4 rw"), ({"deletes": True}, "each of the 20 photos still has its name: 4"),
     ({"opened": True}, "its top folder is as it was"), ({"closed": True}, "an empty card can be written to"), ({"elsewhere": True}, "where Steam's list has it: /run/media/system"), ({"early": True}, "the cards wait for the login: /run"),
     ({"for_the_first": True}, "no card is opened for the first one meanwhile: /run"), ({"asks": True}, "without a password")])
 def test_the_lab_sees_what_is_wrong_with_cards_of_others(change, says, tmp_path, monkeypatch):
@@ -7682,6 +7685,8 @@ def test_the_lab_sees_what_is_wrong_with_cards_of_others(change, says, tmp_path,
 
 def cards_of_others(v, monkeypatch, **change):
     monkeypatch.setattr(ec.damaged_cards, "card", lambda path, *_: path.write_bytes(b"a card with a fault"))
+    monkeypatch.setattr(ec.damaged_cards, "ext4", lambda path, name: path.touch())
+    monkeypatch.setattr(ec.damaged_cards, "photos", lambda path: dict.fromkeys(range(4 if v.disks.deletes else 20)))
     runs = ec.run
     monkeypatch.setattr(ec, "run", lambda *a, **kw: Path(a[a.index("-d") + 2]).touch() if a[0] == "mkfs.ext4" and "-d" in a else runs(*a, **kw))
     return CardsOfOthers(v, monkeypatch, **change)
@@ -8003,11 +8008,9 @@ class SickDisk(Told):
         return f"bash: line 3: warning: something else came first\nnow: {'rw' if self.stays_writable else 'ro'} {errors} flush_errs 0 corruption_errs 0 generation_errs 0 vdc\nread-only-told\ncopied now: {'cp: error reading' if self.not_copied else 'a-picture-of-the-player'}\n"
 
     def qmp(self, command, filename="", **more):
-        super().qmp(command, filename=filename, **more)
         self.looked += command == "screendump" and self.read_only
-        if self.looked > 2 and command == "screendump" and self.sent() and not self.not_drawn:                                # Plasma draws it a moment after it has taken it
-            head, _, pixels = Path(filename).read_bytes().partition(b"255\n")
-            Path(filename).write_bytes(head + b"255\n" + b"\xf6\x74\x00" * (len(pixels) // 3))
+        self.draws = not self.not_drawn and (not self.read_only or self.looked > 2)                                       # Plasma draws it a moment after it has taken it
+        super().qmp(command, filename=filename, **more)
 
     def ssh(self, command):
         self.damaged = self.damaged or "printf DAMAGE" in command and not self.not_damaged

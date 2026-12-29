@@ -309,13 +309,13 @@ def test_the_build_puts_the_wait_between_the_check_and_the_mount(base):
     assert "has changed" in cw.main(base)                                          # not twice
 
 
-def mounts(base: Path, kind: str, look: int = 0, mount: int = 0, steam: int = 0, disk: str = "x", mended: int = 0, locked: int = 0, tells: int = 0) -> tuple[int, list[str]]:
-    """What the changed script does with a disk of this KIND, when the look at it, the mount and the message to Steam end like this. DISK is its name, MENDED the end of `fsck.ext4 -p`, LOCKED the switch of the card, TELLS the
-    end of the notice."""
+def mounts(base: Path, kind: str, look: int = 0, mount: int = 0, steam: int = 0, disk: str = "x", mended: int = 0, locked: int = 0, tells: int = 0, journal: int = 0) -> tuple[int, list[str]]:
+    """What the changed script does with a disk of this KIND, when the look at it, the mount and the message to Steam end like this. DISK is its name, MENDED the end of `fsck.ext4 -p`, JOURNAL that of the same
+    program when it only plays the journal back, LOCKED the switch of the card, TELLS the end of the notice."""
     tools = base / "tools"
     tools.mkdir(exist_ok=True)
     for name in ("ntfsfix", "fsck.ext4", "fsck.f2fs", "fsck.vfat", "fsck.btrfs", "tgos-card-check"):
-        (tools / name).write_text(f'#!/bin/bash\necho "{name} $*"\n[[ $1 != -y ]] || exit 3\n[[ $1 != look ]] || exit {look}\n[[ $1 != -p ]] || exit {mended}\n[[ $1 != open && $1 != closed ]] || exit {tells}\n')
+        (tools / name).write_text(f'#!/bin/bash\necho "{name} $*"\n[[ $1 != -y ]] || exit 3\n[[ $1 != look ]] || exit {look}\n[[ $* != "-p -E journal_only "* ]] || exit {journal}\n[[ $1 != -p ]] || exit {mended}\n[[ $1 != open && $1 != closed ]] || exit {tells}\n')
         (tools / name).chmod(0o755)
     (tools / "blockdev").write_text(f"#!/bin/bash\n[[ $* != '--getro /dev/{disk}' ]] || echo {locked}\n")
     (tools / "blockdev").chmod(0o755)
@@ -336,17 +336,41 @@ def test_no_ntfsfix_is_left_and_other_disks_are_still_checked(base):
     assert mounts(base, "ntfs") == (0, ["mounted,rw after 0"]) and mounts(base, "ext4") == (0, ["fsck.ext4 -y /dev/x", "Steam: system/devicemountresult x/1", "mounted,ro after 3"])
 
 
+CARD = "mmcblk0p1"
+JOURNAL, LOOKED, MENDED, TOLD = f"fsck.ext4 -p -E journal_only /dev/{CARD}", f"tgos-card-check look ext4 /dev/{CARD}", f"fsck.ext4 -p /dev/{CARD}", f"Steam: system/devicemountresult {CARD}/1"
+
+
 def test_no_file_on_an_sd_card_with_ext4_is_deleted_without_a_question(base):
     """`fsck.ext4 -p` ends with 4 where -y would delete. A disk named steamgames (sda1) and f2fs are checked as in the base."""
     assert cw.main(base) is None
-    card, told = "mmcblk0p1", "Steam: system/devicemountresult mmcblk0p1/1"
-    for fine in (0, 1):
-        assert mounts(base, "ext4", disk=card, mended=fine) == (0, [f"fsck.ext4 -p /dev/{card}", f"mounted,rw after {fine}"])
+    for played in (0, 1):
+        for fine in (0, 1):
+            assert mounts(base, "ext4", disk=CARD, journal=played, mended=fine) == (0, [JOURNAL, LOOKED, MENDED, f"mounted,rw after {fine}"])
     for left in (4, 5, 12):
-        assert mounts(base, "ext4", disk=card, mended=left) == (0, [f"fsck.ext4 -p /dev/{card}", told, "tgos-card-check open 7 A B", f"mounted,ro after {left}"])
-        assert mounts(base, "ext4", disk=card, mended=left, mount=1) == (1, [f"fsck.ext4 -p /dev/{card}", told, f"tgos-card-check closed 7 A B /dev/{card}"])
-    assert mounts(base, "ext4", disk=card, mended=8) == (0, [f"fsck.ext4 -p /dev/{card}", told, "mounted,ro after 8"])       # it could not look, for example because of the lock switch
-    assert mounts(base, "ext4", disk="sda1")[1][0] == "fsck.ext4 -y /dev/sda1" and mounts(base, "f2fs", disk=card)[1][0] == f"fsck.f2fs -y /dev/{card}"
+        assert mounts(base, "ext4", disk=CARD, mended=left) == (0, [JOURNAL, LOOKED, MENDED, TOLD, "tgos-card-check open 7 A B", f"mounted,ro after {left}"])
+        assert mounts(base, "ext4", disk=CARD, mended=left, mount=1) == (1, [JOURNAL, LOOKED, MENDED, TOLD, f"tgos-card-check closed 7 A B /dev/{CARD}"])
+        assert mounts(base, "ext4", disk=CARD, journal=left) == (0, [JOURNAL, TOLD, "tgos-card-check open 7 A B", f"mounted,ro after {left}"])
+    assert mounts(base, "ext4", disk="sda1")[1][0] == "fsck.ext4 -y /dev/sda1" and mounts(base, "f2fs", disk=CARD)[1][0] == f"fsck.f2fs -y /dev/{CARD}"
+
+
+@pytest.mark.parametrize("found", [5, 7])
+def test_an_sd_card_with_ext4_is_not_repaired_when_the_look_finds_a_file_that_would_go(base, found):
+    """`fsck.ext4 -p` deletes the name of a file whose entry reads as empty and ends with 1. The look comes between the journal and the repair; after one that did not come to its end there is no repair either."""
+    assert cw.main(base) is None
+    assert mounts(base, "ext4", disk=CARD, look=found) == (0, [JOURNAL, LOOKED, TOLD, f"tgos-card-check open {found} A B", "mounted,ro after 4"])
+    assert mounts(base, "ext4", disk=CARD, look=found, mount=1) == (1, [JOURNAL, LOOKED, TOLD, f"tgos-card-check closed {found} A B /dev/{CARD}"])
+
+
+def test_an_sd_card_with_ext4_that_cannot_be_written_to_is_not_called_damaged(base):
+    """With its lock switch on the journal can't be played back, and a look would then find errors that are none."""
+    assert cw.main(base) is None
+    assert mounts(base, "ext4", disk=CARD, journal=8, look=7) == (0, [JOURNAL, TOLD, "mounted,ro after 8"])
+
+
+@pytest.mark.parametrize("disk", ["mmcblk0", "mmcblk1p1", "mmcblk2p3", "mmcblk10p2"])
+def test_an_sd_card_with_ext4_is_looked_at_in_every_slot(base, disk):
+    assert cw.main(base) is None
+    assert mounts(base, "ext4", disk=disk)[1][:3] == [f"fsck.ext4 -p -E journal_only /dev/{disk}", f"tgos-card-check look ext4 /dev/{disk}", f"fsck.ext4 -p /dev/{disk}"]
 
 
 @pytest.mark.parametrize("kind", ["exfat", "vfat", "ntfs"])

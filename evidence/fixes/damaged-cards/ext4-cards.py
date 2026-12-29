@@ -1,0 +1,150 @@
+#!/usr/bin/python3
+"""Real cards with ext4, made up in files: what `fsck.ext4 -p` alone does with each, and what the lines do that the build puts into the base's script (image/build/card-wait.py, D-443).
+
+    sudo unshare -m --propagation private python3 -I ext4-cards.py [FOLDER WITH fsck.ext4 debugfs mkfs.ext4]
+
+LAB ONLY: it needs root, for loop devices and mounts, and writes only into a temporary folder. For each card: the number at the end (0 sound, 1 repaired, 4 left to a person, 8 can't be written to), the code of the notice (7: errors, opened
+read-only), and how many of its photos still have a name.
+"""
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[3]
+spec = importlib.util.spec_from_file_location("card_wait", REPO / "image/build/card-wait.py")
+card_wait = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(card_wait)
+if len(sys.argv) > 1:
+    os.environ["PATH"] = f"{sys.argv[1]}:{os.environ['PATH']}"
+os.environ["LC_ALL"] = "C"
+ALONE = 'fsck.ext4 -p "${DEVICE}" || ret=$?\n(( (ret & 4) == 0 )) || TGOS_FOUND=7\n'
+NOW = card_wait.NO_REPAIR.split("mmcblk* ]]; then\n")[1].replace("/usr/libexec/tgos/", f"{REPO}/image/files/usr/libexec/tgos/")
+MARK = "set_super_value state 2"                                                  # the kernel sets it when it meets an error
+WORK = Path(tempfile.mkdtemp())
+AT = WORK / "at"
+AT.mkdir()
+
+
+def run(*args) -> str:
+    return subprocess.run([str(a) for a in args], check=True, capture_output=True, text=True).stdout
+
+
+def debugfs(card: Path, *does: str) -> str:
+    return [run("debugfs", "-w", "-R", what, card) for what in does][-1]
+
+
+def write(first: int, last: int) -> None:
+    for n in range(first, last + 1):
+        (AT / "DCIM" / f"IMG_{n}.JPG").write_bytes(os.urandom(30000))
+
+
+def new(name: str, *options: str) -> Path:
+    """A card with 40 photos."""
+    card = WORK / name
+    with card.open("wb") as f:
+        f.truncate(64 << 20)
+    run("mkfs.ext4", "-qF", "-b", "4096", *options, card)
+    run("mount", "-o", "loop", card, AT)
+    (AT / "DCIM").mkdir()
+    write(1, 40)
+    run("umount", AT)
+    return card
+
+
+def block(card: Path, number: int, data: bytes) -> Path:
+    with card.open("r+b") as f:
+        f.seek(number * 4096)
+        f.write(data)
+    return card
+
+
+def entries(card: Path) -> int:
+    """The block of the table that has the entry of IMG_36.JPG."""
+    return int(re.search(r"located at block (\d+)", debugfs(card, "imap DCIM/IMG_36.JPG"))[1])
+
+
+def marked(card: Path, *does: str) -> Path:
+    debugfs(card, *does, MARK)
+    return card
+
+
+def pulled(name: str, *options: str, deleted: bool = False, begun: bool = False) -> Path:
+    """What is on it when it is pulled out: 29 more photos, the last ten only in the journal. DELETED: one photo is gone, and a file is open that has no name anymore. BEGUN: five more names with nothing in them yet."""
+    source = new(name + "-source", *options)
+    run("mount", "-o", "loop" if "^has_journal" in options else "loop,commit=1", source, AT)
+    write(41, 59)
+    if deleted:
+        still_open = (AT / "open").open("wb")
+        still_open.write(b"x" * 300000)
+        still_open.flush()
+        os.fsync(still_open.fileno())
+        (AT / "open").unlink()
+        (AT / "DCIM/IMG_1.JPG").unlink()
+    run("sync", "-f", AT)
+    write(60, 69)
+    for n in range(70, 75) if begun else ():
+        (AT / "DCIM" / f"IMG_{n}.JPG").touch()
+    folder = os.open(AT / "DCIM", os.O_RDONLY)
+    os.fsync(folder)
+    os.close(folder)
+    shutil.copyfile(source, WORK / name)
+    if deleted:
+        still_open.close()
+    run("umount", AT)
+    source.unlink()
+    return WORK / name
+
+
+def played_back(card: Path) -> Path:
+    subprocess.run(["fsck.ext4", "-p", "-E", "journal_only", card], capture_output=True)
+    return card
+
+
+def end(card: Path, lines: str, locked: bool) -> str:
+    copy = WORK / "copy"
+    shutil.copyfile(card, copy)
+    device = run("losetup", "-f", "--show", *(["-r"] if locked else []), copy).strip()
+    try:
+        said = subprocess.run(["bash", "-euo", "pipefail", "-c", f'declare -i ret=0\n{lines}printf "\\n%s %s" "$ret" "${{TGOS_FOUND:--}}"'], check=True, capture_output=True, text=True,
+                              env={**os.environ, "DEVICE": device, "DEVBASE": "mmcblk0p1"}).stdout
+    finally:
+        run("losetup", "-d", device)
+    ret, found = said.splitlines()[-1].split()
+    names = len(re.findall(r"\b[1-9][0-9]* +\([0-9]+\) IMG_", debugfs(copy, "ls DCIM")))             # a name that was deleted stands there with the number 0
+    return f"ends {ret}, notice {found}, {names} photos"
+
+
+ZEROS = bytes(4096)
+CARDS = {
+    "sound": lambda c: new(c),
+    "a block of entries is zeros, not met yet": lambda c: block(x := new(c), entries(x), ZEROS),
+    "a block of entries is zeros": lambda c: marked(block(x := new(c), entries(x), ZEROS)),
+    "the same after it was pulled out": lambda c: marked(block(x := played_back(pulled(c)), entries(x), ZEROS)),
+    "a block of entries is 0xFF": lambda c: marked(block(x := new(c), entries(x), b"\xff" * 4096)),
+    "a block of entries is noise": lambda c: marked(block(x := new(c), entries(x), os.urandom(4096))),
+    "a block of the folder is zeros": lambda c: marked(block(x := new(c), int(debugfs(x, "blocks DCIM").split()[0]), ZEROS)),
+    "a file without a name": lambda c: marked(new(c), "unlink DCIM/IMG_5.JPG"),
+    "only the mark": lambda c: marked(new(c)),
+    "a wrong count of what is free": lambda c: marked(new(c), "set_super_value free_blocks_count 5"),
+    "pulled out": lambda c: pulled(c),
+    "pulled out, deleted files": lambda c: pulled(c, deleted=True),
+    "pulled out, deleted files, with orphan_file": lambda c: pulled(c, "-O", "orphan_file", deleted=True),
+    "pulled out, files just begun": lambda c: pulled(c, begun=True),
+    "pulled out, no journal": lambda c: pulled(c, "-O", "^has_journal"),
+    "pulled out, no journal, all of it": lambda c: pulled(c, "-O", "^has_journal", deleted=True, begun=True),
+}
+LOCKED = "sound", "a block of entries is zeros", "pulled out"
+
+print(f"{run('uname', '-r').strip()}, {subprocess.run(['fsck.ext4', '-V'], capture_output=True, text=True).stderr.splitlines()[0]}")
+try:
+    made = {name: make(f"card{n}") for n, (name, make) in enumerate(CARDS.items())}
+    for name, locked in [*((name, False) for name in made), *((name, True) for name in LOCKED)]:
+        alone, now = (end(made[name], lines, locked) for lines in (ALONE, NOW))
+        print(f"{name + (', lock switch on' if locked else ''):46} -p alone: {alone:36} now: {now}{'' if alone == now else '   <- another end'}")
+finally:
+    shutil.rmtree(WORK)

@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """A made-up exFAT or FAT32 card with three files, sound or with one fault. For tests that nothing on it is "repaired". LAB ONLY: it needs mkfs.exfat (exfatprogs) or mkfs.fat (dosfstools).
+ext4() makes one with ext4 and a fault that `fsck.ext4 -p` "repairs" by deleting names; it needs e2fsprogs.
 
     python3 -I lab/damaged_cards.py FILE exfat|vfat NAME [FAULT] [MIB]
 
@@ -10,17 +11,20 @@ FAULT is one of
     growing   the last file was being written to when the card was pulled out: its entry has a quarter of the length, and the card has all of it
     start     the first of two copies of something is damaged: FAT32: of the table that says which cluster follows which; exFAT: of the boot sectors
     table     FAT32 only: another part of the first of those two tables is damaged, where a repair takes that one for the good one
+    top       FAT32 only: the top folder reads as empty, as if the card were a new one. Both tables still have its files
     empty     exFAT only, and no fault for a person: a fourth file, 4.TXT, has no length, and its entry says in the way of some devices that it has no chain of clusters
     entry     exFAT: the last file's entry has a wrong checksum. FAT32: its chain leads into the clusters of the file before it
 FILE is made anew. Each of its files has 32768 bytes: 1.JPG is full of the byte 1, 2.JPG of 2, 3.JPG of 3.
 """
+import re
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 MIB, SIZE = 1 << 20, 32768
-FAULTS = "dirty", "orphan", "short", "growing", "start", "table", "entry", "empty"
+FAULTS = "dirty", "orphan", "short", "growing", "start", "table", "top", "entry", "empty"
 
 
 def exfat_entry(name: str, cluster: int, written: int = SIZE) -> bytes:
@@ -110,6 +114,8 @@ def vfat(image: bytearray, fault: str) -> None:
     if fault == "table":
         which = tables[0] + 4 * chains[1][0] // sector * sector                   # the part with the first cluster of 2.JPG; it begins behind the first 128 clusters
         image[which:which + sector] = bytes(sector)
+    if fault == "top":
+        image[at(root):at(root) + sector] = bytes(sector)
     information = struct.unpack_from("<H", image, 48)[0] * sector
     left = struct.unpack_from("<I", image, information + 488)[0]
     if fault != "dirty":                                                        # the note of how much is free is written last, so it is wrong after a card was pulled out
@@ -121,7 +127,7 @@ def vfat(image: bytearray, fault: str) -> None:
 def card(path: Path, kind: str, name: str, fault: str = "", mib: int = 60) -> None:
     if fault and fault not in FAULTS:
         raise ValueError(f"no such fault: {fault}")
-    if (fault, kind) in (("table", "exfat"), ("empty", "vfat")):
+    if (fault, kind) in (("table", "exfat"), ("top", "exfat"), ("empty", "vfat")):
         raise ValueError(f"{kind} has no such fault: {fault}")
     with path.open("wb") as f:
         f.truncate(mib * MIB)
@@ -129,6 +135,31 @@ def card(path: Path, kind: str, name: str, fault: str = "", mib: int = 60) -> No
     image = bytearray(path.read_bytes())
     (exfat if kind == "exfat" else vfat)(image, fault)
     path.write_bytes(image)
+
+
+def ext4(path: Path, name: str, mib: int = 64) -> None:
+    """A card with ext4 and the photos P1.JPG to P20.JPG, each full of its number. One block of the table that says where files are reads as zeros, so the last photos have an empty entry, and the kernel has met it: the card has the mark for an error."""
+    with tempfile.TemporaryDirectory() as folder:
+        for number in range(1, 21):
+            (Path(folder) / f"P{number}.JPG").write_bytes(bytes([number]) * SIZE)
+        with path.open("wb") as f:
+            f.truncate(mib * MIB)
+        subprocess.run(["mkfs.ext4", "-qF", "-b", "4096", "-L", name, "-d", folder, path], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    last = max(photos(path).values())
+    where = int(re.search(r"located at block ([0-9]+)", debugfs(path, f"imap <{last}>"))[1])
+    with path.open("r+b") as f:
+        f.seek(where * 4096)
+        f.write(bytes(4096))
+    debugfs(path, "set_super_value state 2")
+
+
+def debugfs(path: Path, what: str) -> str:
+    return subprocess.run(["debugfs", "-w", "-R", what, path], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).stdout
+
+
+def photos(path: Path) -> dict[str, int]:
+    """The photos that still have a name in the top folder of a card with ext4, and the number of each one's entry. debugfs also shows a name that was deleted, with the number 0."""
+    return {name: int(number) for number, name in re.findall(r"^/([1-9][0-9]*)/.*/(P[0-9]+\.JPG)/", debugfs(path, "ls -p"), re.M)}
 
 
 if __name__ == "__main__":

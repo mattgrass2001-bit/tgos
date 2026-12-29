@@ -543,6 +543,21 @@ def test_a_hint_does_not_hide_the_hibernated_linux(player):
     assert said.index("was hibernated") < said.index("A library that may be this one is at") < said.index(OTHERWISE)
 
 
+@pytest.mark.parametrize("drive", [{"name": "sdb1", "fstype": "xfs"}, {"name": "mmcblk0p2", "hotplug": True}, {"name": "mapper/vg-home", "type": "lvm"}])
+def test_a_drive_that_tgos_does_not_mount_itself_is_named_beside_a_hibernated_linux_too(player, drive):
+    """It is the only one: TGOS leaves it closed in any case, but the other Linux may have it open."""
+    player.drive("sda2", fstype="swsuspend")
+    player.drive(**drive)
+    said = player.check(GONE)
+    assert f"may still be using /dev/{drive['name']} (" in said and TODAY not in said, said
+
+
+def test_the_swap_of_a_linux_that_was_shut_down_is_no_hibernated_one(player):
+    player.drive("sda2", fstype="swap")
+    player.drive("sdb1", label="Games")
+    assert "hibernated" not in (said := player.check(GONE)) and "sda2" not in said and TODAY in said, said
+
+
 def test_a_hibernated_linux_that_may_use_no_drive_is_not_blamed(player):
     player.drive("sda2", fstype="swsuspend")
     player.drive("sdc1", label="MyUSB", hotplug=True)

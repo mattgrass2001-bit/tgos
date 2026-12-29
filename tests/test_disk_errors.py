@@ -459,6 +459,18 @@ def test_a_home_folder_over_two_disks_has_one_notice_whichever_counted_the_error
     assert pc.shown == ["The disk OTHER HDD (sdb) couldn't read some of its data"]
 
 
+def test_another_file_system_on_one_of_two_home_disks_has_no_notice_of_its_own(pc, monkeypatch):
+    """The urgent notice about the home folder is about that disk already."""
+    stops_writing(monkeypatch, pc.home)[0] = os.ST_RDONLY
+    monkeypatch.setattr(dh, "file_system", lambda place: FS)
+    block(pc.root, "sda", disks.SATA, "EXAMPLE HDD", parts=("sda1", "sda2"))
+    btrfs(pc.root, on=("nvme0n1p3", "sda1"))
+    btrfs(pc.root, on=(), devid=2, write_errs=3)
+    btrfs(pc.root, on=("sda2",), fs="00000000-2222-3333-4444-555555555555", read_errs=1)
+    dh.errors(pc.root, {"XDG_RUNTIME_DIR": str(pc.run)}, pc.home, lambda argv, meanwhile: pc.shown.append(argv[-2]) or 0, lambda: NOW, lambda home, session: True)
+    assert pc.shown == []
+
+
 @pytest.mark.parametrize("about", ["home", "beside", "other"])
 def test_the_home_disk_stops_while_a_notice_waits_for_a_game_to_end(pc, tmp_path, monkeypatch, about):
     """Through the program itself. The waiting notice about the home folder's disk is taken back and not noted as told. One about another disk waits on, for the person is about to copy files there, and the one about the home

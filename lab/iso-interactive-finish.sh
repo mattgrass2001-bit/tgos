@@ -64,6 +64,10 @@ grep -qE '^[^:]+:[$]' /etc/shadow && exit 0
 echo "TGOS was installed, but your account could not be created, so nobody could log in."
 echo "Start the installer again and install TGOS once more. On the page for the account, choose"
 echo "another user name and leave the field for groups as it is."
+echo "If Windows is on the same disk, TGOS's two new partitions (2 GB and the rest) hold its"
+echo "free space now. Delete only those two first, and never choose \"Use All Space\" or"
+echo "\"Delete all\": they erase Windows. The installation guide says how, in section 2:"
+echo "\"Installing TGOS again next to Windows\"."
 exit 1
 %end
 TAIL

@@ -239,6 +239,10 @@ def test_an_installation_without_an_account_does_not_end_as_complete(tmp_path, s
     (tmp_path / "shadow").write_text(shadow)
     p = subprocess.run(["bash", "--posix", "-c", script.replace("/etc/shadow", str(tmp_path / "shadow"))], capture_output=True, text=True)
     assert (p.returncode, p.stderr) == (0 if good else 1, "") and ("install TGOS once more" in p.stdout and "leave the field for groups as it is" in p.stdout) is not good
+    # Beside Windows the first TGOS holds the free space now, and the next choice in the list erases Windows.
+    assert all((words in " ".join(p.stdout.split())) is not good for words in ("never choose \"Use All Space\" or \"Delete all\": they erase Windows", "\"Installing TGOS again next to Windows\"")) and max(map(len, ["", *p.stdout.splitlines()])) < 90
+    guide = (REPO / "docs/install-and-recovery.md").read_text()
+    assert "**Installing TGOS again next to Windows**" in guide.split("\n## 7")[0] and "your account could not be created" in guide.split("\n## 7", 1)[1]
 
 
 def test_the_boot_menu_for_the_old_bios_way_installs_nothing_and_says_what_to_do(tmp_path):
@@ -253,7 +257,7 @@ def test_the_boot_menu_for_the_old_bios_way_installs_nothing_and_says_what_to_do
     assert text.index("have its recovery key ready first") < text.index("switch CSM off")
 
 
-@pytest.mark.parametrize("answer", ["clearpart --all --initlabel", "clearpart --none", "autopart --type=btrfs", "ignoredisk --only-use=vda", "zerombr", "user --name=tgos", "rootpw --lock", "reboot", "text"])
+@pytest.mark.parametrize("answer", ["clearpart --all --initlabel", "clearpart --none", "autopart --type=btrfs", "ignoredisk --only-use=vda", "zerombr", "user --name=tgos", "rootpw --lock", "reboot", "poweroff", "text", "cmdline", "part / --size=30000", "reqpart"])
 def test_a_kickstart_that_answers_for_the_person_is_refused(tmp_path, answer):
     r, out = finish(medium(tmp_path, ks=KS + answer + "\n"))
     assert r.returncode == 1 and "answers a question" in r.stderr and nothing_left(out)

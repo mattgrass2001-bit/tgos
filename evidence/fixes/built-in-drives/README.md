@@ -62,6 +62,7 @@ script either way.
   which starts the service early and is slow. On a PC the service waits until the splash screen has gone (`After=plymouth-quit-wait.service`); that this is always late enough was not shown. A disk that is found later is not mounted either, as before.
 - **A drive that is left alone can still be opened with one click in the file manager.** Only the journal and `ujust check-game-drives` warn against it.
 - Where only a USB disk that `lsblk` calls built-in was mounted until now, and a built-in drive of the same name was refused, the built-in one gets the plain name. A library on the USB disk then has a new path, once.
+- Of two built-in drives with one name, the one that is there and may be opened at the first start of this version gets the plain name for good. When the other one, with Steam's library, is left alone then beside a hibernated Linux, or is not plugged in, its library has a new path from then on, and `ujust check-game-drives` names it.
 - When the folder of a second drive is new after the update, its library has to be added to Steam once more. Before, that drive was not mounted at the start at all.
 - Two ext4 drives of which one is a copy of the other, block by block, have the same UUID. Which one gets the plain name then depends on the order in which the kernel finds them. A third one is not mounted. Of two such btrfs drives only one is
   mounted, because they look like one file system on two disks. The journal says so each time.

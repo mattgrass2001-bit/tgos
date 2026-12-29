@@ -298,7 +298,7 @@ def test_the_top_folder_is_opened_to_everybody_only_on_a_free_card(base, free, w
 @pytest.mark.parametrize("names, free", [
     ((), True), (("lost+found",), True), ((".Trash-1000", ".directory"), True), (("steamapps/common",), True), (("steamapps/common", "Music"), True), (("steamapps/downloading", "steamapps/temp"), True),
     (("SteamLibrary", "Music"), True), (("steamapps", "libraryfolder.vdf", "steam.dll"), True),
-    (("etc",), False), (("usr",), False), (("bin", "home"), False), (("@", "@home"), False), (("@rootfs",), False), (("ostree", "boot"), False), (("vmlinuz-7.3", "grub2", "loader"), False), (("anna",), False), (("Music",), False),
+    (("etc",), False), (("usr",), False), (("bin", "home"), False), (("@", "@home"), False), (("@rootfs",), False), (("ostree", "boot"), False), (("vmlinuz-7.3", "grub2", "loader"), False), (("anna",), False), (("Music",), False), (("Music", "steamapps/downloading", "steamapps/temp"), False),
     (("etc", "usr", "steamapps/downloading", "steamapps/temp"), False), (("etc", "usr", "steamapps/common"), False), (("etc", "usr", "SteamLibrary"), False), (("etc", "steamapps/common"), True)],
     ids=lambda x: " ".join(x) if isinstance(x, tuple) else "")
 def test_a_card_with_files_of_its_own_stays_as_it_is(card, names, free):

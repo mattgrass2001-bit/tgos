@@ -1,7 +1,7 @@
 #!/usr/bin/bash
-# Looks for errors on a card with FAT or exFAT, writes nothing on it, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
+# Looks for errors on a card with FAT, exFAT or ext4, writes nothing on it, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
 #
-#   tgos-card-check look TYPE DEVICE            TYPE is vfat or exfat. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7, from the base's script: an SD card with ext4 where `fsck.ext4 -p` has stopped
+#   tgos-card-check look TYPE DEVICE            TYPE is vfat, exfat or ext4. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7: like 4, on a card with ext4, whose journal was played back before
 #   tgos-card-check open CODE NAME              the notice after a look that ended with CODE: the card is mounted read-only
 #   tgos-card-check closed CODE NAME DEVICE     the same, when the card could not be mounted. CODE is its file system, such as "ntfs" or "btrfs", when no look found an error
 #
@@ -34,10 +34,17 @@ look() {
   fi
   ((ended != 0)) || return 0
   ((ended != 124)) || { echo "The look at $device was ended after five minutes."; return 5; }
+  # Of an entry that is empty, although a file has it, `fsck.ext4 -p` deletes the name without a question and ends with 1, "repaired". A file without a name and without a length is no loss.
+  # Where it would stop by itself (4), it stops after this look as well. With another code than 4 the look has broken off.
+  if [[ $kind == ext4 ]]; then
+    [[ $ended == 4 ]] && ! grep -vE '^Unattached zero-length inode [0-9]+\. +Clear\? no$' <<<"$said" | grep -E '(Clear|Salvage)\? no' >/dev/null || return 7
+    return 0
+  fi
   # What it quotes is chosen by the card, and the names of files stand in lines of their own.
   # No `grep -q` behind the pipe: it stops at the first word that it knows, `sed` ends with an error then, and with `pipefail` a card with many errors would count as a sound one.
-  # Two tables that differ and room that belongs to no file: the first table has lost the end of a file or of a folder that the second one still has.
-  [[ $kind != vfat ]] || ! { grep -q 'FATs differ' <<<"$said" && grep -q '^Reclaimed' <<<"$said"; } || HARM='^'
+  # Room that belongs to no file harms none, but for two cases. The two tables differ: the first one has lost the end of a file or of a folder that the second one still has.
+  # Or not one file has a name: the top folder reads as empty, and the card would look like a new one. The app Disks brings its files back as FSCK0000.REC and so on.
+  [[ $kind != vfat ]] || ! { grep -q '^Reclaimed' <<<"$said" && grep -qE 'FATs differ|: 0 files, [0-9]+/[0-9]+ clusters$' <<<"$said"; } || HARM='^'
   [[ $kind != vfat || $ended != 1 ]] || ! grep -qE "$END" <<<"$said" || sed -E 's/"[^"]*"//g; /^\//d' <<<"$said" | grep -E "$HARM" >/dev/null || return 0
   # FAT has the table that says where the files are twice. When only the beginning of the first one is damaged, a repair takes the second. With another fault in the first one it takes that for the good
   # one, and empties the files whose places it has lost. The second one, or a program that looks for lost files, would have them.
@@ -69,13 +76,13 @@ tell() {
       why='a repair can empty the other files for good. The help page on the Updates page of TGOS Security says how to get them back.'
       body="Nothing on it was changed. Copy the files that still open to another drive. Save nothing new on the card, and don't press \"Try to Fix\": $why"
       [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't press \"Try to Fix\": ${why/the other files/its files}" ;;
-    7)                                                                               # ext4: its journal was played back, so something was written
-      body=${body/nothing on it was changed/no file on it was deleted}; body=${body/Nothing on it was changed/No file on it was deleted} ;;
     ntfs)
       body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.' ;;
     btrfs) body="If files on it matter to you, don't repair it and save nothing on it. The help page on the Updates page of TGOS Security says how to get them back." ;;
     [a-z]*) body='The app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.' ;;
   esac
+  # The journal of a card with ext4 was played back before the look, so something was written.
+  [[ $code != [57] ]] || { body=${body/nothing on it was changed/no file on it was deleted}; body=${body/Nothing on it was changed/No file on it was deleted}; }
   [[ $code != [a-z]* ]] || title="The card${name:+ $name} can't be opened"
   systemd-run --quiet --collect --no-block --uid=1000 --setenv=XDG_RUNTIME_DIR=/run/user/1000 --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
     "${0%/*}/tgos-show-notice" --urgency=normal --expire-time=60000 --icon=media-flash-sd-mmc "$title" "$body"

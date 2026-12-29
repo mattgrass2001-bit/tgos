@@ -1,4 +1,4 @@
-"""A damaged card with FAT or exFAT is not "repaired" by itself anymore, which deleted files (KI-513, D-443): tgos-card-check with the real programs that look, on made-up cards (lab/damaged_cards.py)."""
+"""A damaged card with FAT, exFAT or ext4 is not "repaired" by itself anymore, which deleted files (KI-513, D-443): tgos-card-check with the real programs that look, on made-up cards (lab/damaged_cards.py)."""
 import hashlib
 import importlib.util
 import os
@@ -14,6 +14,9 @@ CHECK = REPO / "image/files/usr/libexec/tgos/tgos-card-check"
 spec = importlib.util.spec_from_file_location("damaged_cards", REPO / "lab/damaged_cards.py")
 dc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dc)
+spec = importlib.util.spec_from_file_location("card_wait", REPO / "image/build/card-wait.py")
+cw = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(cw)
 TOOLS = "mkfs.exfat", "fsck.exfat", "mkfs.fat", "fsck.vfat"
 pytestmark = pytest.mark.skipif(not all(shutil.which(p) for p in TOOLS), reason="exfatprogs or dosfstools is not installed")
 
@@ -58,6 +61,18 @@ def test_a_card_is_looked_at_and_never_written_to(pc, tmp_path, kind, fault, cod
     assert p.returncode == code, p.stdout + p.stderr
     if code:
         assert re.search("3.JPG|checksum|using second FAT", p.stdout)               # the journal says what it found
+
+
+def test_a_fat_card_whose_top_folder_reads_as_empty_is_no_empty_card(pc, tmp_path):
+    """It would look like a new one, and be formatted or written to. The repair of the app Disks brings its files back under other names, so the notice may name it. An empty card with a name is a sound one."""
+    card = tmp_path / "card"
+    dc.card(card, "vfat", "CARD", "top", mib=36)
+    p = pc.look("vfat", card)
+    assert p.returncode == 4 and re.search(": 0 files, [0-9]+/", p.stdout)
+    p = subprocess.run(["fsck.vfat", "-a", card], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
+    assert "in 3 chains" in p.stdout and "FSCK0002.REC" in subprocess.run(["fsck.vfat", "-nv", "-l", card], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"}).stdout
+    with pytest.raises(ValueError):
+        dc.card(card, "exfat", "CARD", "top", mib=36)
 
 
 @pytest.mark.parametrize("kind, fault", [("exfat", "short"), ("exfat", "entry"), ("vfat", "short"), ("vfat", "entry")])
@@ -137,7 +152,10 @@ def test_a_card_with_ext4_is_not_called_unchanged(pc, how, begins):
     assert title == "The card CARD has errors" and body.startswith(begins) and "nothing on it" not in body.lower()
 
 
-@pytest.mark.skipif(not all(shutil.which(p) for p in ("mkfs.ext4", "fsck.ext4", "debugfs")), reason="e2fsprogs is not installed")
+EXT4 = pytest.mark.skipif(not all(shutil.which(p) for p in ("mkfs.ext4", "fsck.ext4", "debugfs")), reason="e2fsprogs is not installed")
+
+
+@EXT4
 def test_fsck_ext4_p_leaves_the_photo_that_y_deletes(tmp_path):
     """The words that D-443 goes by, with the test PC's own programs: one photo with a damaged entry."""
     card, photo = tmp_path / "card", tmp_path / "photo"
@@ -151,6 +169,52 @@ def test_fsck_ext4_p_leaves_the_photo_that_y_deletes(tmp_path):
     assert there() and subprocess.run(["fsck.ext4", "-p", card], capture_output=True).returncode & 4 and there()
     subprocess.run(["fsck.ext4", "-y", card], capture_output=True)
     assert not there()
+
+
+def branch(pc_tools: Path, card: Path) -> tuple[str, str]:
+    """What the lines that the build puts into the base's script do with an SD card with ext4: its two numbers at the end, in a language that is not English."""
+    lines = cw.NO_REPAIR.split('mmcblk* ]]; then\n')[1].replace("/usr/libexec/tgos/", f"{CHECK.parent}/")
+    p = subprocess.run(["bash", "-euo", "pipefail", "-c", f'declare -i ret; ret=0\n{lines}printf "\n%s %s" "$ret" "${{TGOS_FOUND:-}}"'], capture_output=True, text=True, timeout=60,
+                       env={**os.environ, "PATH": f"{pc_tools}:{os.environ['PATH']}", "DEVICE": str(card), "DEVBASE": "mmcblk0p1", "ID_FS_TYPE": "ext4", "LANG": "de_DE.UTF-8"})
+    assert p.returncode == 0, p.stdout + p.stderr
+    ret, _, found = p.stdout.splitlines()[-1].partition(" ")
+    return ret, found
+
+
+@EXT4
+def test_an_ext4_card_keeps_the_names_of_files_whose_entries_read_as_empty(pc, tmp_path):
+    """`fsck.ext4 -p` stops at a damaged entry, but not at an empty one: it deletes the name, ends with 1, and the card was opened for writing without a word."""
+    card, control = tmp_path / "ext4", tmp_path / "control"
+    dc.ext4(card, "CARD", mib=16)
+    shutil.copyfile(card, control)
+    assert len(dc.photos(card)) == 20
+    assert subprocess.run(["fsck.ext4", "-p", control], capture_output=True).returncode == 1 and 0 < len(dc.photos(control)) < 20
+    assert pc.look("ext4", card).returncode == 7
+    assert branch(tmp_path / "bin", card) == ("4", "7") and len(dc.photos(card)) == 20
+
+
+@EXT4
+@pytest.mark.parametrize("does, ends", [((), "0"), (("set_super_value state 2",), "1"), (("set_super_value free_blocks_count 5", "set_super_value state 2"), "1")], ids=["sound", "only marked", "a wrong count"])
+def test_an_ext4_card_that_no_file_is_harmed_on_is_repaired_as_before(pc, tmp_path, does, ends):
+    card = tmp_path / "ext4"
+    with card.open("wb") as f:
+        f.truncate(16 << 20)
+    subprocess.run(["mkfs.ext4", "-qF", card], check=True, capture_output=True)
+    for what in does:
+        dc.debugfs(card, what)
+    assert pc.look("ext4", card).returncode == 0
+    assert branch(tmp_path / "bin", card) == (ends, "") and re.search("Filesystem state: +clean\n", dc.debugfs(card, "show_super_stats -h"))
+
+
+@pytest.mark.parametrize("said, ended, code", [
+    ("Entry 'A' in /DCIM (12) has deleted/unused inode 48.  Clear? no", 4, 7), ("Directory inode 12, block #0, offset 0: directory corrupted\nSalvage? no", 4, 7),
+    ("Unattached zero-length inode 48.  Clear? no", 4, 0), ("Unattached zero-length inode 48.  Clear? no\nInode 9 has illegal block(s).  Clear? no", 4, 7),
+    ("Entry 'Unattached zero-length inode 48.  Clear? no' in / (2) has deleted/unused inode 48.  Clear? no", 4, 7),
+    ("Free blocks count wrong (5, counted=9).\nFix? no", 4, 0), ("Inode 9, i_size is 4096, should be 20000.  Fix? no", 4, 0), ("", 0, 0),
+    ("Error reading block 40 (Input/output error).  Ignore error? no", 8, 7), ("", 139, 7), ("", 127, 7)])
+def test_what_the_look_at_ext4_goes_by(pc, tmp_path, said, ended, code):
+    stand_in(tmp_path, "ext4", said, ended)
+    assert pc.look("ext4", tmp_path / "card").returncode == code
 
 
 def test_another_part_of_the_first_table_is_damaged(pc, tmp_path):
@@ -192,6 +256,13 @@ def test_what_fsck_fat_says_decides(pc, tmp_path, words, code, want):
     assert {pc.look("vfat", tmp_path / "card").returncode for _ in range(1 if len(words) < 9000 else 5)} == {want}
 
 
+@pytest.mark.parametrize("words, files, want", [("", 0, 4), ("", 1, 0), ("", 10, 0), ("FATs differ but appear to be intact.\n  Using first FAT.\n", 0, 6)])
+def test_lost_room_and_not_one_file_is_a_lost_folder(pc, tmp_path, words, files, want):
+    """The name of a card counts as a file. When the first table is damaged as well, a repair by it empties the files: that notice goes first."""
+    stand_in(tmp_path, "vfat", f"{words}Reclaimed 1606 unused clusters (822272 bytes) in 43 chains.\n/dev/mmcblk0p1: {files} files, 1/129022 clusters", 1)
+    assert pc.look("vfat", tmp_path / "card").returncode == want
+
+
 @pytest.mark.parametrize("words, want", [("Read 512 bytes at 0:Input/output error", 4), ("Both FATs appear to be corrupt. Giving up.", 6), ("/A.JPG\n  Bad file name.", 4), ("", 4)])
 def test_a_look_that_gave_up_is_no_yes(pc, tmp_path, words, want):
     """fsck.fat ends with 1 then too, but without its last line. When it says itself that it gives up, the app Disks can't repair the card either: it starts the same program."""
@@ -199,13 +270,13 @@ def test_a_look_that_gave_up_is_no_yes(pc, tmp_path, words, want):
     assert pc.look("vfat", tmp_path / "card").returncode == want
 
 
-@pytest.mark.parametrize("kind", ["exfat", "vfat"])
-def test_a_look_that_talks_without_end_is_ended(pc, tmp_path, kind):
+@pytest.mark.parametrize("kind, code", [("exfat", 4), ("vfat", 4), ("ext4", 7)])
+def test_a_look_that_talks_without_end_is_ended(pc, tmp_path, kind, code):
     """A garbled table made fsck.fat say gigabytes, and all of it was kept in memory. The stand-in for `timeout` is over after 5 seconds: the look ends sooner."""
     stand_in(tmp_path, kind, "$(:)", 0)
     (tmp_path / f"bin/fsck.{kind}").write_text(f"#!/bin/bash\nexec yes '/A  Contains a free cluster (12). Assuming EOF.'\n")
     p = pc.look(kind, tmp_path / "card")
-    assert p.returncode == 4 and len(p.stdout) < 5000
+    assert p.returncode == code and len(p.stdout) < 5000
 
 
 def test_an_error_that_fsck_exfat_names_and_ends_with_0_counts(pc, tmp_path):
@@ -256,7 +327,7 @@ def test_every_error_of_fsck_exfat_counts(pc, tmp_path):
     assert pc.look("exfat", tmp_path / "card").returncode == 4
 
 
-@pytest.mark.parametrize("kind", ["exfat", "vfat"])
+@pytest.mark.parametrize("kind", ["exfat", "vfat", "ext4"])
 def test_a_look_that_does_not_end_is_ended(pc, tmp_path, kind):
     """A made-up folder keeps it busy for hours, and meanwhile no other card would be opened."""
     stand_in(tmp_path, kind, "$(sleep 30)", 0)

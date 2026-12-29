@@ -38,7 +38,7 @@ no warning comes; on an empty disk it is 31 and 43 GiB. A disk sold as "64 GB" l
 - With nothing free at all, text mode says "Not enough free space on selected disks." It does not name the way out: "Use All Space" (it erases the disk), another disk, or a smaller Windows partition.
 - In text mode the first "c" on "Partitioning Options" now says "Reverting previous configuration. This may take a moment..." and looks for the disks once more, although nobody has set anything. Anaconda does that when the plan
   has any other value than its own first one. The marked disk stays marked, and nothing is lost but the moment.
-- With "LVM Thin Provisioning" in text mode, about 52 to 54 GiB of free space are refused although 51 GiB are taken: Anaconda gives `/home` a share from there on. Btrfs, the scheme that is marked, has no such gap.
+- With "LVM Thin Provisioning" in text mode, about 52 to 54 GiB of free space are refused although 51 GiB are taken: Anaconda gives `/home` a share from there on. With "Standard Partition" two gaps are refused that have 50 GiB together and of which the larger one is below about 43 GiB. Btrfs, the scheme that is marked, takes the same disks.
 - With "Custom" a btrfs that is kept counts with its whole size, also when it is nearly full (KI-510).
 - "Use All Space" can still be chosen in text mode, and it erases the disk without another question.
 - A disk with a file system and no partition table counts as full. Text mode says "No usable disks selected." for it. "Use All Space" takes it, by the source. In the graphical installer nothing changes there.
