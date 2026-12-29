@@ -1,15 +1,15 @@
 written: image/files/etc/pki/containers/tgos-updates.pub
 written: image/files/etc/pki/containers/tgos-updates-backup.pub
 written: image/files/etc/pki/containers/tgos-dev.pub
-written: data/update-source.json
 written: tools/switch-from-bazzite.py
 
 git worktree add -b release/0.9.1 ../take-back v0.1.10
 cd ../take-back
-git diff 9a60eceb^ 9a60eceb -- image tools tests lab/bazzite-switch-test.sh lab/github-scripts-test.sh lab/helper-harness.sh \
+git diff 9a60eceb^ 9a60eceb -- image tools tests lab/bazzite-switch-test.sh lab/helper-harness.sh \
   ':!image/README.md' ':!tests/test_update_source.py' ':!tests/test_edge_cases_lab.py' | git apply --3way --index
-git checkout 9a60eceb -- data/update-source.json tests/test_update_source.py
-git checkout v0.9.0 -- .github/scripts .github/workflows/image.yml tools/update-keys.py tests/test_update_keys.py release/update-keys.json release/tested-images.json \
+git checkout 9a60eceb -- data/update-source.json
+git checkout 31a44ad1 -- tests/test_update_source.py
+git checkout v0.9.0 -- .github/scripts .github/workflows/image.yml lab/github-scripts-test.sh tools/update-keys.py tests/test_update_keys.py release/update-keys.json release/tested-images.json \
   data/reference/{boot-files,deployments,kernel-modules,grub-allowlist,shim-allowlist}.json tests/fixtures/kernel
 sed -i 's/^__version__ = .*/__version__ = "0.9.1"/' src/tgos/__init__.py
 sed -i 's/^ARG TGOS_VERSION=.*/ARG TGOS_VERSION=0.9.1/' image/Containerfile
@@ -37,6 +37,7 @@ What goes into an image and is not as in v0.1.10:
   ?? image/files/etc/pki/containers/tgos-dev.pub
 ok  only the number, the keys, D-360's part and BAD's lists are new
 ok  the number is 0.9.1
+ok  nothing in it starts the two scripts for windows that 0.1.10 does not have
 ok  GitHub's scripts, which come from BAD, find every file of the project that they name: lab/bases.sh, lab/github-scripts-test.sh, lab/image-build.sh, lab/release_judge.py, release/signatures/VERSION.json, release/tested-images.json, tools/describe-image.py, tools/tested-images.py, tools/update-keys.py
 
 updates from ghcr.io/mattgrass2001-bit/tgos:stable and every image under ghcr.io/mattgrass2001-bit signed with one of /etc/pki/containers/tgos-updates.pub /etc/pki/containers/tgos-updates-backup.pub

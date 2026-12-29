@@ -1,9 +1,9 @@
-# The keys for updates: off GitHub, off the PC (E-700 to E-706)
+# The keys for updates: off GitHub, off the PC (E-700 to E-709)
 
 The question: can the keys that PCs trust for tested versions leave GitHub and the development PC, and be replaced, without cutting any PC with 0.1.6 to 0.1.10 off from updates? The decision is
 [D-360](../../docs/decisions.md#d-360), changed in three points by [D-363](../../docs/decisions.md#d-363) (E-706, [below](#new-keys-without-the-first-ones-e-706)), the guide [docs/update-keys.md](../../docs/update-keys.md).
 
-**Every key here was made for the test and deleted. No key of TGOS was read or used, and nothing was changed on GitHub.**
+**Up to E-706 every key was made for the test and deleted. No private key of TGOS was read or used for this record, and none of these tests changed anything on GitHub.** The real keys came with E-707, by hand. E-708 and E-709 use their public halves.
 
 | What | Level | Result | Output |
 |---|---|---|---|
@@ -66,6 +66,26 @@ That version refuses 0.1.10, which only the first keys have signed. On a day whe
 have gone on offering BAD. The review also corrected this record, which had said that `stable` could not have been moved without the missing function.
 
 **Not shown:** an image of the take-back version, its release run, a PC that goes from 0.9's content to that of 0.1.10, a BAD with a newer Bazzite base, the real keys, and any step on GitHub.
+
+## The source of 0.9.1 (E-708)
+
+The way back from 0.9.0 has to be ready before `stable` moves to it (criterion 9.15). On 2026-12-29 its source was made with the real public keys, from `v0.1.10` and the candidate of 0.9.0. UNIT:
+
+- **A change in between had broken the recipe.** [D-488](../../docs/decisions.md#d-488) made the scripts that publish stricter. The source of 0.9.1 has those scripts, but had D-360's test file and 0.1.10's test against a registry. 42 of 504 unit tests failed, and its release run would have stopped at the registry test. The scripts themselves were right.
+  Now `lab/github-scripts-test.sh` comes from the candidate, too, and the test file is D-360's with the later changes about these scripts. Three of its tests are left out, because they read two documents and an update helper that 0.1.10 does not have.
+- **After the repair** all 10,871 unit tests that ran on that source pass (247 were skipped), and its test of the publishing scripts against a registry passes with 161 facts ([out/take-back-github-scripts.txt](out/take-back-github-scripts.txt)). [tools/take_back.py](tools/take_back.py) runs the new recipe as it stands in the guide ([out/take-back.txt](out/take-back.txt)).
+
+**Not shown yet:** the images of 0.9.1, its release run, and the way of a PC from 0.9.0 to it.
+
+## The first developer build with the new keys (E-709)
+
+GitHub built commit `9a53e158` of `dev` on 2026-12-29, the first one that ships the new keys, and published it as `g9a53e15` and `latest`. [tools/who_accepts.py](tools/who_accepts.py) then read both published editions from the registry ([out/first-developer-build.txt](out/first-developer-build.txt)). UNIT: the real images and the real public keys, judged by `skopeo` with the rule that a PC has, but no PC loaded them for this record.
+
+- **Each edition has two signatures.** The first main key accepts it, so a PC with 0.1.10, or with an older developer build, can take it. The new developer key accepts it, too. So the secret `TGOS_DEV_SIGNING_KEY` holds the key that `make` wrote there.
+- **Nothing else accepts it:** the first spare key, the new main key, the new spare key and a key that was made for this check refuse it.
+- **What it ships** are the three new public keys. Its rule wants `main` or `spare` for tested versions, and takes the developer key only for the two developer addresses.
+
+**Not shown:** the crossing of a PC to this build and a tested version with the new keys.
 
 ## Five edge cases in the program (E-705)
 
