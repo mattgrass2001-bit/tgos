@@ -3596,6 +3596,60 @@ def test_the_lab_sees_a_language_that_cannot_be_typed(lacks, late, said, tmp_pat
     assert len(failed) == bool(said) and said in "".join(failed)
 
 
+class XPrograms:
+    """The desktop with Xwayland and the X11 programs that the case starts. LACKS: what goes wrong."""
+
+    SAYS = {"xdpyinfo": "vendor release number:    12401015\nnumber of extensions:    2\n    Composite\n    DRI3\n    GLX\n    MIT-SHM\n    Present\n    RANDR\n    RENDER\n    SYNC\n    XFIXES\n    XInputExtension\n    XTEST\n    XWAYLAND",
+            "xrandr --query": "Virtual-1 connected primary 1280x800+0+0\n   1280x800  59.81*+", "glxgears -fullscreen": "9 frames in 5.0 seconds = 1.8 FPS", "glxgears 2>": "812 frames in 5.0 seconds = 162.4 FPS",
+            "--present_mode 0": "Selected GPU 0: llvmpipe\nended 0", "vkcube": "Selected GPU 0: llvmpipe\nended 0"}
+
+    def __init__(self, v, *lacks):
+        self.lacks, self.window, self.typed, self.steam, self.lab = lacks, False, None, False, v.lab
+        v.lab = self.hands
+
+    def hands(self, script, name, *what, **how):
+        if script == "vm-display.py" and self.window and what[:1] == ("type",) and "the keyboard" not in self.lacks:
+            self.typed = what[1]
+        if script == "vm-display.py" and what[:1] == ("key",):
+            self.window = False
+        return self.lab(script, name, *what, **how)
+
+    def ssh(self, command):
+        if said := program_in(command)[1]:
+            if "kdialog" in said:
+                self.window = "a window" not in self.lacks
+                return 0, ""
+            if said == "/usr/bin/steam":
+                self.steam = True
+                return 0, ""
+            if "xwininfo" in said:
+                return 0, "\n".join(['0x1 "kwin": ()', *['0x2 "lab-x11": ("kdialog" "kdialog")'] * self.window, *['0x3 "Sign in to Steam": ("steamwebhelper" "steam")'] * (self.steam and "steam" not in self.lacks)])
+            for word, answer in self.SAYS.items():
+                if word in said:
+                    return (0, answer) if word not in self.lacks else (0, "ended 139" if "vkcube" in said else "no display")
+            raise AssertionError(said)
+        if command.startswith("rpm -qf"):
+            return 0, "terra-xorg-x11-server-Xwayland " + ("26.0.99.903 1.fc45" if "the version" in self.lacks else "24.1.15 1.fc45")
+        if command.startswith("pgrep -u tgos -x Xwayland"):
+            return 0, "" if "xwayland" in self.lacks else "9000" if self.steam and "one process" in self.lacks else "1700"
+        if "lab-typed" in command:
+            return 0, self.typed or ""
+        if command.startswith("coredumpctl"):
+            return 0, "Tue 2026-12-29 1700 1000 1000 SIGABRT present /usr/bin/Xwayland" if "no crash" in self.lacks else ""
+
+
+@pytest.mark.parametrize("lacks, words", [
+    ("the version", "it calls itself 12401015"), ("xdpyinfo", "not Composite, DRI3"), ("a window", "opens a window"), ("the keyboard", "takes what the keyboard types: ''"), ("glxgears 2>", "OpenGL in a window"),
+    ("glxgears -fullscreen", "OpenGL over the whole screen"), ("vkcube", "Vulkan in a window"), ("--present_mode 0", "without waiting"), ("steam", "Steam asks for an account"), ("xwayland", "the process that it was"),
+    ("one process", "the process that it was"), ("no crash", "SIGABRT")])
+def test_what_goes_wrong_with_x11_programs_is_seen(lacks, words, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = XPrograms(v, lacks)
+    wrong = failures(v, "x11-programs-and-steam-on-the-desktop")
+    assert any(words in line for line in wrong), wrong
+
+
 class OnTopOfTheImage:
     """rpm and rpm-ostree on a PC with the everyday programs in its image. LACKS: what goes wrong. MPV: whether the base has the library that Fedora's mpv of today asks for."""
 
@@ -3823,7 +3877,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
                "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "media-players-that-come-and-go": lambda: Messages(v, monkeypatch), **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)),
-               "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
+               "x11-programs-and-steam-on-the-desktop": lambda: XPrograms(v), "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
                **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors", "a-password-typed-at-once-with-two-graphics-cards"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
@@ -3859,6 +3913,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     *(("the-apps-that-are-not-kdes", part) for part in ("lab-app-reader.py '[t]gos/welcome$'", "[s]etup-portal|[z]enity", "cat ~/.local/state", "flatpak info", "Theme pars", "coredumpctl")),
     *(("the-notices-of-the-look", part) for part in ("python3 -W ignore ~/lab-reader.py", "cat ~/lab-said", "echo $HOME", "--pipe python3", "stat -c %s ~/Holiday.mkv.part", "test -e ~/Holiday.mkv", "-t plasmashell -t kwin_wayland", "NRestarts")),
     ("a-game-on-one-screen-and-work-on-the-other", "kscreen-doctor"),
+    *(("x11-programs-and-steam-on-the-desktop", part) for part in ("rpm -qf", "-x Xwayland", "cat ~/lab-typed", "coredumpctl")),
     ("fifty-starts", "systemctl --failed --no-legend"), ("a-network-folder-that-is-not-there", "NRestarts"), ("an-update-while-the-files-get-fs-verity", "base64 -d <<<"), ("an-update-while-the-files-get-fs-verity", 'grep "avc:  denied"'), ("a-month-without-the-internet", "/dev/tcp/registry"), ("full-disk", "avc: +denied"), ("services-go-and-come", "ActiveState systemd-journald"),
     ("the-desktop-on-a-full-disk", "test -e /run/systemd/journal/flushed"), ("a-network-folder-that-is-not-there", "findmnt /var/mnt/nas"), ("the-dashboard-ends", "pgrep -f bin/tgos-dashboard"),
     ("what-a-program-can-make-the-kernel-load", MODULES), ("what-a-program-can-make-the-kernel-load", "socket.socket(2"), ("what-a-program-can-make-the-kernel-load", "type bond"), ("networks-that-people-use", "PREROUTING -j TEE"), ("steam-and-a-windows-program-start", MODULES), ("steam-and-a-windows-program-start", CLOSED),
