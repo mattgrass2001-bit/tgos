@@ -6,7 +6,8 @@
 cc714cb74f5718d340810164ec872ca50ab65572fb648a63c6685954ac9a003b  ../tried/before-e955.py
 303aecdb25be518718346084535baa2e66d69cc221eeb76249bbc9b90ff5e96d  ../tried/left-out-e955.py
 bca69ab2e429d63f5f3633a1d54c8014bc774a668732bacde141557dc0216a0a  ../tried/no-limit-for-steam-e955.py
-8cfd627fdfffd136d3786d79cc04820ce7bf9c13ef7912be2f085e8ce990d0f7  ../../../../image/files/usr/libexec/tgos/tgos-game-memory
+b73a024573450d72b97fc11a3d143658b25597eb9eeb61f145ca5053979e27d7  ../tried/room-beside-files-e955.py
+95d6bf07a9a17950a94b41f4776d75cd0e4d39981f50a051aa51bd70d342673c  ../../../../image/files/usr/libexec/tgos/tgos-game-memory
 
 == a change of level (levels.py): the game gives back memory and files / maps other files instead / the same while it reads 300 MiB of new files each second
 files-by-process.py: of 100 changes of each kind the browser was ended in 10, 25, 24
@@ -57,7 +58,7 @@ tgos-game-memory browser ended in 0 of 300 ; game under half of its files for 38
 None browser ended in 0 of 300 ; game under half of its files for 380.8 s in all
 
 == made-up PCs and shortages (search.py)
-tgos-game-memory runs 400 seeds 5000 5399 84s {'browser ended beside a hog': 6, 'GAME WITHOUT FILES': 7, 'LINES': 1, 'RENEWED OFTEN': 1, 'GAME ENDED': 1}
+tgos-game-memory runs 400 seeds 5000 5399 41s {'browser ended beside a hog': 6, 'GAME WITHOUT FILES': 7, 'LINES': 1, 'RENEWED OFTEN': 1, 'GAME ENDED': 1}
 -- browser ended beside a hog
     5004 ('app-cc-1.scope', (18.6, 'own limit', {'debt': 0.0, 'left': -5.476751821195506, 'wants': 9197.874049897924}), {'app-idle0-1.scope': (33.35, 'global'), 'app-hog0-1.scope': (36.35, 'global')}) ['16384 zram pack 0.33 share 0.3 blind 0.3 hot 1093 swapfree 442 avail 202', 'hog+browser', 'app-cc-1.scope +283 at 17 in 3', 'app-vm-1.scope +30 at 50 in 6', 'app-hog0-1.scope 1000/s from 32', 'reads 100/s from 16']
     5069 ('app-editor-1.scope', (43.0, 'own limit', {'debt': 0.0, 'left': -54.62226110799716, 'wants': 166.33811561319445}), {'app-idle0-1.scope': (71.35, 'global')}) ['32768 zram pack 0.41 share 0.5 blind 1 hot 1347 swapfree 3957 avail 754', 'hog+browser', 'app-firefox@1.service +675 at 73 in 6', 'app-editor-1.scope +287 at 30 in 30', 'app-editor-1.scope +1482 at 37 in 6', 'app-hog0-1.scope 60/s from 27']
@@ -79,7 +80,7 @@ tgos-game-memory runs 400 seeds 5000 5399 84s {'browser ended beside a hog': 6, 
     5157 (9,) ['16384 zram pack 0.34 share 0.1 blind 0.1 hot 821 swapfree 564 avail 146', 'finite', 'app-cc-1.scope +146 at 23 in 30', 'app-editor-1.scope +291 at 30 in 6', 'reads 30/s from 26']
 -- GAME ENDED
     5211 ((36.7, 'global', {'debt': 0.0, 'left': 75.08349176495456, 'wants': 0.0}), 'without', (36.7, 'global', {'debt': 0.0, 'left': 75.08349176495456, 'wants': 0.0})) ['8192 tiny pack 0.47 share 0.1 blind 0 hot 190 swapfree 269 avail 173', 'hog+browser', 'app-firefox@1.service +348 at 56 in 1', 'app-hog0-1.scope 60/s from 32', 'reads 300/s from 5']
-tgos-game-memory runs 400 seeds 7000 7399 84s {'RENEWED OFTEN': 3, 'GAME ENDED': 3, 'browser ended beside a hog': 8, 'GAME WITHOUT FILES': 4}
+tgos-game-memory runs 400 seeds 7000 7399 42s {'RENEWED OFTEN': 3, 'GAME ENDED': 3, 'browser ended beside a hog': 8, 'GAME WITHOUT FILES': 4}
 -- RENEWED OFTEN
     7029 (9,) ['16384 none pack 0.38 share 0.3 blind 0 hot 352 swapfree 0 avail 903', 'hog+browser', 'app-editor-1.scope +305 at 80 in 3', 'app-cc-1.scope +176 at 56 in 12', 'app-cc-1.scope +232 at 56 in 12', 'app-hog0-1.scope 1000/s from 48']
     7181 (9,) ['16384 disk pack 0.44 share 0.3 blind 0 hot 1376 swapfree 583 avail 731', 'finite', 'app-firefox@1.service +435 at 106 in 6', 'app-firefox@1.service +152 at 89 in 1', 'app-cc-1.scope +369 at 25 in 6']
@@ -102,7 +103,7 @@ tgos-game-memory runs 400 seeds 7000 7399 84s {'RENEWED OFTEN': 3, 'GAME ENDED':
     7229 (2.5, 'without the program', 8.7) ['65536 zram pack 0.37 share 0.1 blind 0.3 hot 1658 swapfree 4898 avail 1554', 'hog+browser', 'app-vm-1.scope +371 at 69 in 6', 'app-editor-1.scope +538 at 92 in 12', 'app-vm-1.scope +300 at 17 in 12', 'app-firefox@1.service +489 at 98 in 12', 'app-hog0-1.scope 400/s from 56']
     7258 (1.5, 'without the program', 3.7) ['32768 zram pack 0.48 share 0.1 blind 0.3 hot 1457 swapfree 6725 avail 384', 'two hogs', 'app-hog0-1.scope 1000/s from 11', 'app-hog1-1.scope 1000/s from 48']
     7272 (2.1, 'without the program', 3.7) ['32768 zram pack 0.43 share 0.3 blind 0.3 hot 2110 swapfree 6515 avail 1761', 'hog+browser', 'app-vm-1.scope +297 at 42 in 3', 'app-cc-1.scope +609 at 50 in 6', 'app-firefox@1.service +908 at 12 in 3', 'app-vm-1.scope +240 at 77 in 3', 'app-hog0-1.scope 1000/s from 34', 'reads 300/s from 73']
-tgos-game-memory runs 400 seeds 8000 8399 83s {'GAME WITHOUT FILES': 4, 'browser ended beside a hog': 8, 'GAME ENDED': 4}
+tgos-game-memory runs 400 seeds 8000 8399 42s {'GAME WITHOUT FILES': 4, 'browser ended beside a hog': 8, 'GAME ENDED': 4}
 -- GAME WITHOUT FILES
     8035 (1.3, 'without the program', 8.8) ['16384 zram pack 0.26 share 0.1 blind 0.3 hot 1144 swapfree 2349 avail 149', 'two hogs', 'app-hog0-1.scope 400/s from 28', 'app-hog1-1.scope 400/s from 59']
     8246 (2.4, 'without the program', 5.0) ['32768 zram pack 0.38 share 0.1 blind 0.3 hot 3000 swapfree 2532 avail 952', 'two hogs', 'app-hog0-1.scope 20/s from 36', 'app-hog1-1.scope 1000/s from 27', 'reads 300/s from 64']
@@ -142,7 +143,7 @@ fits, tgos-game-memory: 100 PCs, the browser was ended in 0; the game in 0, othe
 fits, the games held, no limits: 100 PCs, the browser was ended in 0; the game in 0, others in 0; the game under half of its files for 2.4 s in all, over 1 s in 0; its setting changed 0 times at most
 
 == made-up PCs and shortages with a game above the bound (search.py)
-before-e955.py runs 308 seeds 5000 5399 104s {'GAME ENDED': 174, 'GAME WITHOUT FILES': 113}
+before-e955.py runs 308 seeds 5000 5399 37s {'GAME ENDED': 174, 'GAME WITHOUT FILES': 113}
 -- GAME ENDED
     5001 ((55.55, 'global', {'debt': 0.0, 'left': -3128.751020881636, 'wants': 0.0}), 'without', (54.6, 'global', {'debt': 0.0, 'left': -3142.2265829959956, 'wants': 0.0})) ['32768 zram pack 0.41 share 0.9 blind 1 hot 2592 swapfree 5542 avail 628', 'hog+browser', 'app-cc-1.scope +979 at 90 in 6', 'app-vm-1.scope +482 at 41 in 12', 'app-editor-1.scope +359 at 6 in 3', 'app-cc-1.scope +923 at 36 in 6', 'app-hog0-1.scope 1000/s from 49']
     5002 ((55.85, 'global', {'debt': 0.0, 'left': -2403.6570174752014, 'wants': 0.0}), 'without', (55.7, 'global', {'debt': 0.0, 'left': -2375.7872519072735, 'wants': 0.0})) ['65536 zram pack 0.47 share 0.1 blind 0.3 hot 1510 swapfree 3758 avail 885', 'two hogs', 'app-hog0-1.scope 1000/s from 54', 'app-hog1-1.scope 1000/s from 54', 'reads 100/s from 11']
@@ -157,7 +158,7 @@ before-e955.py runs 308 seeds 5000 5399 104s {'GAME ENDED': 174, 'GAME WITHOUT F
     5014 (26.8, 'without the program', 27.2) ['16384 zram pack 0.34 share 0.3 blind 0.3 hot 713 swapfree 1520 avail 206', 'hog+browser', 'app-vm-1.scope +447 at 19 in 30', 'app-vm-1.scope +507 at 78 in 12', 'app-hog0-1.scope 20/s from 22']
     5016 (1.7, 'without the program', 1.6) ['32768 zram pack 0.38 share 0.1 blind 0.1 hot 1534 swapfree 5139 avail 1910', 'two hogs', 'app-hog0-1.scope 1000/s from 15', 'app-hog1-1.scope 150/s from 43']
     5018 (2.5, 'without the program', 2.5) ['8192 zram pack 0.32 share 0.3 blind 0.1 hot 191 swapfree 343 avail 103', 'hog+browser', 'app-firefox@1.service +81 at 5 in 1', 'app-firefox@1.service +84 at 106 in 6', 'app-hog0-1.scope 60/s from 54', 'level at 25: hot 70']
-tgos-game-memory runs 308 seeds 5000 5399 69s {'browser ended beside a hog': 6, 'GAME ENDED': 12, 'RENEWED OFTEN': 2, 'GAME WITHOUT FILES': 4, 'ended, not without': 2}
+tgos-game-memory runs 308 seeds 5000 5399 29s {'browser ended beside a hog': 6, 'GAME ENDED': 12, 'RENEWED OFTEN': 2, 'GAME WITHOUT FILES': 4, 'ended, not without': 2}
 -- browser ended beside a hog
     5004 ('app-cc-1.scope', (18.75, 'own limit', {'debt': 0.0, 'left': -3.836694116669719, 'wants': 9183.722893610695}), {'app-steam-app10-1.scope': (33.4, 'global'), 'app-hog0-1.scope': (45.7, 'global')}) ['16384 zram pack 0.33 share 0.3 blind 0.3 hot 1093 swapfree 442 avail 202', 'hog+browser', 'app-cc-1.scope +283 at 17 in 3', 'app-vm-1.scope +30 at 50 in 6', 'app-hog0-1.scope 1000/s from 32', 'reads 100/s from 16']
     5059 ('app-editor-1.scope', (96.6, 'own limit', {'debt': 0.0, 'left': -127.59397540574787, 'wants': 292.00126869873935}), {'app-steam-app10-1.scope': (108.4, 'global')}) ['16384 zram pack 0.38 share 0.5 blind 0.1 hot 380 swapfree 1836 avail 475', 'hog+browser', 'app-firefox@1.service +273 at 80 in 30', 'app-editor-1.scope +342 at 80 in 6', 'app-editor-1.scope +342 at 95 in 12', 'app-editor-1.scope +138 at 36 in 6', 'app-hog0-1.scope 20/s from 40']
