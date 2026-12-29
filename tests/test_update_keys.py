@@ -631,7 +631,7 @@ def test_make_stops_when_a_stick_is_damaged(world):
 def test_make_does_not_write_over_a_stick_or_over_the_public_halves(world):
     world.make()
     first = {f: f.read_bytes() for s in world.sticks for f in s.rglob("*") if f.is_file()}
-    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "is there already, from another `make`" in world.said[-1]         # its public halves may be in the project
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "is there already, from another `make`" in world.said[-1] and "Only if no version and no developer build with them is out" in world.said[-1]         # its public halves may be in the project
     (world.tmp / "update-keys.json").unlink()
     world.choices = [world.sticks[0]]
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and any("never writes over keys" in t for t in world.said)
