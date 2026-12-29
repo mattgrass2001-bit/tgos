@@ -29,6 +29,15 @@ from tgos import whyprogram as X
 from tgos.dashboard import notice
 
 NOW = float(int(time.time())) - 60
+
+
+@pytest.fixture(autouse=True)
+def _it_is_a_minute_after_now(monkeypatch):
+    """NOW is a minute before pytest read this file. In a run of all tests the first of these comes up to an hour later, and then a crash was too old or a start in the future was not in the future anymore (E-460)."""
+    clock, late = time.time, time.time() - 60 - NOW
+    monkeypatch.setattr(time, "time", lambda: clock() - late)
+
+
 REPO = Path(__file__).resolve().parent.parent
 HEX = "0123456789abcdef0123456789abcdef"
 FIREFOX = "app-flatpak-org.mozilla.firefox-4711.scope"
