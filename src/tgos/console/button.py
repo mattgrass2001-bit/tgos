@@ -26,7 +26,6 @@ from .shell import SESSION, UNIT, first, state, systemctl
 
 HOLD = 3.0                      # seconds
 SHOWS = 0.5                     # seconds until the notice comes: a press that was meant for Steam is over by then
-STAYS = 4.0                     # seconds that the notice may stay when it is full. It leaves by itself as soon as console mode has a window (Popup.qml of the look)
 NOTICES = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
 SESSION_ENDS = ("org.kde.ksmserver", "/KSMServer", "org.kde.KSMServerInterface", "isShuttingDown")
 INPUT = Path("/dev/input")
@@ -202,7 +201,7 @@ class Bus:
         """The notice that fills up while the button is held. It comes over a game and with "Do not disturb" on, because somebody asks for it right now, and it's in no list afterward."""
         hints = ("urgency", "y", 2, "transient", "b", 1, "desktop-entry", "s", "org.tgos.Console", "x-tgos-hold", "i", int(rest * 1000))
         self.number, self.wanted = 0, True
-        self.asked = self.tell("Notify", "susssasa{sv}i", "Console mode", 0, "org.tgos.Console", "Console mode", "Keep holding to open", 0, len(hints) // 3, *hints, int((rest + STAYS) * 1000), answer=True)
+        self.asked = self.tell("Notify", "susssasa{sv}i", "Console mode", 0, "org.tgos.Console", "Console mode", "Keep holding to open", 0, len(hints) // 3, *hints, 0, answer=True)            # how long it stays is Popup.qml's: KDE gives urgent ones no end
 
     def heard(self, message) -> None:
         """The number of our notice. The button may have been let go before it came."""
@@ -221,6 +220,11 @@ class Bus:
             self.tell("CloseNotification", "u", self.number)
             self.number = 0
         return was
+
+    def leave(self) -> None:
+        """Console mode opens: the notice is the desktop's now, and goes as soon as console mode has a window, or four seconds after the dial is full (Popup.qml of the look). Console mode has notices of its own with
+        the same numbers, so ours must not be used again."""
+        self.asked, self.number, self.wanted = 0, 0, False
 
     def in_front(self) -> bool:
         """Whether this person's desktop is the one on the screen, by what systemd knows of it. Another person can be signed in at the same time."""
@@ -257,11 +261,10 @@ def hides(bus, seconds: float) -> None:
 
 
 def opens(bus) -> None:
-    """As the start menu does it: systemd starts console mode, and brings the desktop back when it doesn't open. We don't wait for it. The notice stays until the first picture lies over it."""
+    """As the start menu does it: systemd starts console mode, and brings the desktop back when it doesn't open. We don't wait for it."""
     why = why_not(bus)
     code, said = (0, "") if why else systemctl("start", "--no-block", UNIT)
-    if why or code:
-        bus.hide()
+    bus.hide() if why or code else bus.leave()
     print(f"the center button was held for {HOLD:g} seconds: " + (f"nothing opens, {why}" if why else f"systemctl: {said}" if code else "console mode opens"), file=sys.stderr, flush=True)
 
 
