@@ -96,7 +96,7 @@ def test_a_frame_rate_that_falls_for_a_moment_is_told_from_an_even_one_with_the_
     found = [sp.evenness(with_steps(x), 240) for x in (even_one, together, anywhere)]
     for x in "per_second", "refreshes_each", "stops", "uneven_in_1000", "p99_ms", "worst_ms":
         assert found[0][x] == found[1][x] == found[2][x], x
-    assert [x["pace_changes_in_1000"] for x in found[:2]] == [0, pytest.approx(490, abs=20)] and found[2]["pace_changes_in_1000"] > 50
+    assert [x["pace_changes_in_1000"] for x in found[:2]] == [0, pytest.approx(441, abs=20)] and found[2]["pace_changes_in_1000"] > 50
     assert found[0]["pace_change_p99_percent"] <= 2.1 and found[1]["pace_change_p99_percent"] > 40 and found[2]["pace_change_p99_percent"] > 12
     fell = sp.evenness(with_steps(([2] * 90 + [3] * 20) * 60), 240)          # 120 pictures a second, and 80 for a quarter of each second
     assert fell["stops"] == fell["uneven_in_1000"] == 0 and fell["pace_changes_in_1000"] > 100 and fell["pace_change_p99_percent"] > 25
@@ -109,18 +109,60 @@ def test_with_a_variable_rate_a_change_counts_by_its_time():
             now += ms / 1000
             out.append((now, n))
         return sp.evenness(out, 240)
-    for ms, uneven in (0.9, 0), (2, 0), (6, 1000):
+    for ms, uneven in (0.9, 0), (2, 0), (6, 400):
         assert shown([10 - ms / 2, 10 + ms / 2] * 1000)["uneven_in_1000"] == pytest.approx(uneven, abs=1)
     assert shown([10] * 2000)["pace_changes_in_1000"] == 0 and shown(([10] * 80 + [15] * 14) * 20)["pace_changes_in_1000"] > 100
 
 
 @pytest.mark.parametrize("real, fps", [(144, 100), (120, 90), (60, 45)])
-def test_a_wrong_rate_does_not_make_an_even_game_uneven_and_is_named(real, fps):
+def test_a_wrong_rate_is_named_and_the_right_one_shows_the_game_even(real, fps):
     seqs = sorted({int(n * real / fps) + 1 for n in range(fps * 20)})
-    found = sp.evenness([(n / real, n) for n in seqs], 240)
-    assert found["stops"] == found["uneven_in_1000"] == found["pace_changes_in_1000"] == 0 and found["refresh_hz"] == real and found["beware"] == f"the screen runs at {real} Hz, not at 240"
-    missed = [(n / 240, n) for n in with_only([1, 1, 1, 4], 2000)]
-    assert sp.evenness(missed, 60)["stops"] == 500 and "240 Hz, not at 60" in sp.evenness(missed, 60)["beware"]
+    flips = [(n / real, n) for n in seqs]
+    found, right = sp.evenness(flips, 240), sp.evenness(flips, real)
+    assert f"a screen with {real} Hz, not 240" in found["beware"] and f"again with --hz {real}" in found["beware"] and found["refresh_hz"] == sp.NOT_WHOLE
+    assert right["stops"] == right["uneven_in_1000"] == right["pace_changes_in_1000"] == 0 and right["refresh_hz"] == real and right["beware"] == ""
+
+
+def played(fps: float, seconds: float = 60, noise: float = 0.05, hitch: float = 0, every: float = 1) -> list[float]:
+    """The moments at which a game without a limit has its pictures ready. HITCH: one picture in so many seconds takes so much longer."""
+    dice, now, due, out = random.Random(1), 0.0, every, [0.0]
+    while now < seconds:
+        now += dice.gauss(1, noise) / fps
+        if now > due:
+            now, due = now + hitch, due + every
+        out.append(now)
+    return out
+
+
+def at_refreshes(moments: list[float], hz: float = 240) -> list[tuple[float, int]]:
+    """The same pictures on a screen that shows each of them from its next refresh on."""
+    return [(n / hz, n) for n in sorted({int(t * hz) + 1 for t in moments})]
+
+
+@pytest.mark.parametrize("fps, noise", [(60, 0.05), (90, 0.1), (120, 0.1), (160, 0.1), (200, 0.1)])
+def test_the_same_game_is_as_uneven_when_it_tears_as_at_whole_refreshes(fps, noise):
+    moments = played(fps, 300, noise)
+    whole, torn = sp.evenness(at_refreshes(moments), 240), sp.evenness([(t, int(t * 240)) for t in moments], 240)
+    assert whole["refresh_hz"] == 240 and torn["refresh_hz"] == sp.NOT_WHOLE
+    assert torn["uneven_in_1000"] == pytest.approx(whole["uneven_in_1000"], abs=max(5, 0.2 * whole["uneven_in_1000"]))
+
+
+def test_the_same_stutter_counts_the_same_a_little_above_and_below_160_pictures_a_second():
+    """There the median jumps from one refresh to two."""
+    stutters = [sp.evenness(at_refreshes(played(fps, noise=0.03, hitch=0.025)), 240)["pace_changes_in_1000"] for fps in (150, 156, 160, 164, 170)]
+    normal = [sp.evenness(at_refreshes(played(fps)), 240)["pace_changes_in_1000"] for fps in (150, 156, 160, 164, 170)]
+    assert max(stutters) < 1.1 * min(stutters) and max(normal) < 10 < min(stutters) / 5
+
+
+def test_a_picture_that_comes_late_with_adaptive_sync_stays_a_stop():
+    """The screen shows the old picture once more then, so the late one counts two refreshes: like pictures on a slower screen."""
+    dice, now, n, shown = random.Random(1), 0.0, 0, [(0.0, 0)]
+    for i in range(1, 6000):
+        late = i % 120 == 0
+        now, n = now + dice.gauss(1, 0.01) * (1 + late) / 60, n + 1 + late
+        shown.append((now, n))
+    found = sp.evenness(shown, 240)
+    assert found["stops"] == 49 and "either adaptive sync is on, or --hz is wrong" in found["beware"]
 
 
 def with_only(steps, many: int) -> list[int]:
@@ -203,7 +245,7 @@ def test_a_pointer_that_moves_over_a_drawn_game_does_not_make_it_a_handed_on_one
     assert seen(in_order(trace(range(0, 2400, 12)) + pointer))["drawn_by_kwin"] == "partly"
     for drawn in True, False:                                                # told the game's frame rate, it doesn't take the pointer's flips for the game's
         found = seen(in_order(trace(range(0, 2400, 12), drawn) + pointer), fps=20)
-        assert found["drawn_by_kwin"] == "cannot tell: not every flip was a picture of the game" and "changed 240 times a second and the game drew 20" in found["beware"]
+        assert found["drawn_by_kwin"] == "cannot tell: not every flip was a picture of the game" and "changed 240 times a second, and --fps says that the game drew 20" in found["beware"] and "--fps is too low" in found["beware"]
         assert seen(trace(range(0, 2400, 12), drawn), fps=20)["drawn_by_kwin"] == ("yes" if drawn else "no")
 
 
@@ -235,6 +277,43 @@ def test_a_piece_that_waits_for_something_else_is_not_the_cards_work():
     assert found["its_piece_median_ms"] == 1 and "kwin_median_ms" not in found
 
 
+def test_a_recording_that_begins_in_the_middle_of_the_cards_work_says_nothing_wrong_about_kwins():
+    """A game that fills the card: one piece of 9 ms for each picture, and KWin's 0.6 ms in two pieces behind it."""
+    lines = []
+    for n in range(400):
+        t = 1000 + n * 0.0096
+        lines += work(t - 0.005, 0.014, f"900:{n}", 80, waits=0.003) + work(t + 0.0041, 0.0052, f"500:{n}", 77, waits=0.001) + work(t + 0.0042, 0.0054, f"501:{n}", 77, waits=0.001) + [flip(t + 0.0097, n)]
+    lines = in_order(lines)
+    for begins in range(60):
+        found = seen(lines[begins:])
+        assert found["kwin_drew_worst_ms"] == pytest.approx(0.6, abs=0.02) and found["kwin_waited_median_ms"] == pytest.approx(4.9, abs=0.05), begins
+
+
+def test_two_pieces_of_kwins_for_one_picture_count_once_also_with_a_pause_between_them():
+    lines = []
+    for n in range(0, 1200, 2):
+        t = 1000 + n / HZ
+        lines += work(t - 0.004, 0.0004, f"500:{n}", 77) + work(t - 0.0027, 0.0004, f"501:{n}", 77) + [flip(t, n)]
+    found = seen(in_order(lines))
+    assert found["drawn_by_kwin"] == "yes" and found["kwin_draws_per_second"] == pytest.approx(120, abs=1) and found["kwin_median_ms"] == pytest.approx(1.7, abs=0.02)
+
+
+def test_pictures_that_kwin_drew_and_nobody_saw_are_counted():
+    lines = [x for x in trace(range(0, 2400, 2)) if ": drm_vblank" not in x or int(x.rsplit("=", 1)[1]) % 20]
+    found = seen(lines, fps=120)
+    assert found["drawn_by_kwin"] == "yes" and found["drawn_but_not_shown_percent"] == pytest.approx(10, abs=0.3) and "showed 108 pictures a second, and --fps says that the game drew 120" in found["beware"]
+    assert seen(trace(range(0, 2400, 2)), fps=120)["drawn_but_not_shown_percent"] == 0 and seen(trace(range(0, 2400, 2)), fps=120)["beware"] == ""
+
+
+def test_the_kernels_own_work_is_not_a_program_that_has_ended():
+    lines = trace(range(0, 600, 2))
+    for n in range(500):
+        lines += work(1000 + n / 200, 0.0001, f"30:{n}", (1 << 64) - 1, ring="sdma0") + work(1000.001 + n / 200, 0.0005, f"31:{n}", (1 << 64) - 1)
+    lines += work(1001, 0.0001, "32:1", 4321)
+    found = seen(in_order(lines))
+    assert found["work_for_the_card"] == "the kernel 1000, game.exe 300, kwin_wayland 300, a program that has ended 1" and found["most_drawn_by"] == "game.exe"
+
+
 def test_a_clock_that_changes_beside_a_handed_on_game_changes_nothing():
     assert seen(trace(range(0, 2400, 2), drawn=False) + work(1003, 0.002, "500:1", 77) + work(1007, 0.002, "500:2", 77) + [flip(1002, 7, crtc=1)])["drawn_by_kwin"] == "no"
 
@@ -255,6 +334,9 @@ def kernel(folder: Path, tracer: str = "nop", events: str = "", on: str = "1") -
     for e in sp.EVENTS:
         (folder / "events" / e).mkdir(parents=True)
         (folder / "events" / e / "enable").write_text("0\n")
+    for e in sp.MORE[:2]:                                                    # a kernel that has some of the others
+        (folder / "events" / e).mkdir(parents=True, exist_ok=True)
+        (folder / "events" / e / "enable").write_text("0\n")
     (folder / "current_tracer").write_text(tracer + "\n")
     (folder / "set_event").write_text(events)
     (folder / "tracing_on").write_text(on + "\n")
@@ -270,6 +352,14 @@ def test_the_trace_is_as_before_also_after_an_error(tmp_path):
         assert states(t) == ["1"] * 4 + ["mono"]
         raise KeyError
     assert states(t) == ["0"] * 4 + ["local"] and signal.getsignal(signal.SIGTERM) == before
+
+
+def test_what_only_later_questions_need_is_recorded_where_the_kernel_has_it(tmp_path):
+    t = kernel(tmp_path)
+    there = [t / "events" / e / "enable" for e in sp.MORE[:2]]
+    with sp.Listening(t):
+        assert [x.read_text() for x in there] == ["1", "1"] and not (t / "events" / sp.MORE[2]).exists()
+    assert [x.read_text() for x in there] == ["0", "0"]
 
 
 def test_a_signal_while_the_events_are_switched_off_changes_nothing(tmp_path, monkeypatch):
@@ -299,7 +389,25 @@ def test_everything_that_the_kernel_has_is_taken_at_each_look(tmp_path, monkeypa
     monkeypatch.setattr(sp.os, "read", lambda file, many: read(file, min(many, 8192)))
     with sp.Listening(t) as listening, out.open("wb") as file:
         listening.write_down(0.05, file)
-    assert out.stat().st_size == 500_000
+    assert [len(x) for x in out.read_text().split("\n") if not x.startswith("# ")] == [500_000]
+
+
+def test_what_is_counted_each_second_stands_between_two_lines(tmp_path, monkeypatch):
+    """Also when the kernel gives a line in two parts."""
+    t, out, parts, clock = kernel(tmp_path / "trace"), tmp_path / "out", iter([b"one li", None, b"ne\ntwo\nth", None, b"ree\nfour\n", None, b"five"]), iter(range(100))
+
+    def given(*_):
+        if (part := next(parts, None)) is None:
+            raise BlockingIOError
+        return part
+    monkeypatch.setattr(sp.os, "read", given)
+    monkeypatch.setattr(sp, "time", SimpleNamespace(monotonic=lambda: next(clock) * 0.6, sleep=lambda _: None))
+    monkeypatch.setattr(sp, "counted", lambda: {"switches": 5})
+    with sp.Listening(t) as listening, out.open("wb") as file:
+        listening.write_down(6, file)
+    lines = out.read_text().splitlines()
+    counts = [json.loads(x[2:]) for x in lines if x.startswith("# ")]
+    assert [x for x in lines if not x.startswith("# ")] == ["one line", "two", "three", "four", "five"] and len(counts) == 6 and counts[1] == {"t": 1.2, "switches": 5}
 
 
 def states(t: Path) -> list[str]:
@@ -360,7 +468,8 @@ sys.path.insert(0, {bench!r})
 import screenpace as sp
 sp.os.geteuid, sp.clients = lambda: 0, lambda: {{77: "kwin_wayland", 80: "game.exe"}}
 sp.Listening.__init__.__defaults__ = (sp.Path({folder!r}),)
-write = sp.Path.write_text
+write, read = sp.Path.write_text, sp.Path.read_text
+sp.Path.read_text = lambda self, **a: (lambda text: "[" + text + "]" if self.name == "trace_clock" and "[" not in text else text)(read(self, **a))    # the kernel shows the chosen clock in brackets
 sp.Path.write_text = lambda self, text: (time.sleep(0.05), write(self, text))[1]
 sys.exit(sp.main(sys.argv[1:]))
 """
@@ -378,6 +487,8 @@ class Recorder:
                                     stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 
     def listens(self):
+        """Only after the short trial, which ends with this line."""
+        self.first, self.told = self.run.stderr.readline(), time.monotonic()
         for _ in range(200):
             if states(self.t) == ["1"] * 4 + ["mono"] or self.run.poll() is not None:
                 break
@@ -391,10 +502,10 @@ class Recorder:
     def ended(self) -> tuple[int, str]:
         said = self.run.communicate(timeout=20)
         os.close(self.pipe)
-        return self.run.returncode, "".join(said)
+        return self.run.returncode, self.first + "".join(said)
 
 
-@pytest.mark.parametrize("names", ["SIGTERM", "SIGHUP", "SIGQUIT", "SIGHUP SIGHUP", "SIGHUP SIGTERM", "SIGINT"])
+@pytest.mark.parametrize("names", ["SIGTERM", "SIGHUP", "SIGQUIT", "SIGHUP SIGHUP", "SIGHUP SIGTERM", "SIGINT", "SIGINT SIGINT"])
 def test_a_closed_terminal_leaves_the_trace_as_before_and_ctrl_c_keeps_what_was_recorded(names, tmp_path):
     """A terminal that is closed often sends its signal twice, and the second one comes while the first is dealt with."""
     r = Recorder(tmp_path, "--after", "0", "--seconds", "20")
@@ -406,7 +517,7 @@ def test_a_closed_terminal_leaves_the_trace_as_before_and_ctrl_c_keeps_what_was_
         time.sleep(0.03)
     code, said = r.ended()
     assert states(r.t) == ["0"] * 4 + ["local"], said
-    if names == "SIGINT":
+    if names.startswith("SIGINT"):
         found = json.loads(r.out.read_text())["rounds"][0]
         assert code == 0 and found["drawn_by_kwin"] == "yes" and found["work_for_the_card"] == "game.exe 150, kwin_wayland 150" and found["listened_s"] < 5 and found["flips_for_s"] == 1.2
     else:
@@ -425,9 +536,8 @@ def test_nohup_goes_on_when_the_terminal_is_closed(tmp_path):
 def test_a_whole_recording(lost, tmp_path):
     """It begins later, ends by itself, keeps every line also when it comes in two parts, takes only KWin for KWin, and can be worked out again."""
     r = Recorder(tmp_path, "--after", "1", "--seconds", "2", "--fps", "200", "--note", "a game")
-    begun = time.monotonic()
     r.listens()
-    assert time.monotonic() - begun > 0.9
+    assert time.monotonic() - r.told > 0.9
     text = "\n".join(trace(even(200, 3), drawn=False) + ["CPU:3 [LOST 41 EVENTS]"] * lost) + "\n"
     r.says(text[:5000])
     time.sleep(0.2)
@@ -440,12 +550,14 @@ def test_a_whole_recording(lost, tmp_path):
     assert found["beware"] == "" and "memory_stalls" in found and "waited_for_memory_ms" in found and "programs" in found
     kept = tmp_path / "r.trace.gz"
     assert sorted(x.name for x in tmp_path.iterdir()) == ["r.json", "r.trace.gz", "trace"] and sp.again(str(kept)) == result
-    assert kept.stat().st_mode & 0o777 == 0o644 and "at 240 Hz, not at 60" in sp.again(str(kept), hz=60)["rounds"][0]["beware"]
+    assert kept.stat().st_mode & 0o777 == 0o644 and "240 Hz, not 60" in sp.again(str(kept), hz=60)["rounds"][0]["beware"]
     assert "not every flip" in sp.again(str(kept), fps=100)["rounds"][0]["drawn_by_kwin"] or lost
+    assert (result["hz"], result["fps"]) == (240, 200) and sp.again(str(kept), hz=60)["hz"] == 60
     told, rest = sp.gzip.decompress(kept.read_bytes()).split(b"\n", 1)
     kept.write_bytes(sp.gzip.compress(json.dumps(json.loads(told[2:]) | {"hz": 60, "fps": 100}).encode().join([b"# ", b"\n"]) + rest))
     other = sp.again(str(kept))["rounds"][0]
-    assert "at 240 Hz, not at 60" in other["beware"] and ("not every flip" in other["drawn_by_kwin"] or lost)
+    assert "240 Hz, not 60" in other["beware"] and ("not every flip" in other["drawn_by_kwin"] or lost)
+    assert "not every flip" not in sp.again(str(kept), fps=0)["rounds"][0]["drawn_by_kwin"]
     (tmp_path / "half.gz").write_bytes(kept.read_bytes()[:-200])
     (tmp_path / "other.gz").write_bytes(sp.gzip.compress(b"something else\n"))
     for name, why in ("half.gz", "no whole recording"), ("other.gz", "no recording of this program"):
@@ -460,6 +572,25 @@ def test_a_place_that_cannot_be_written_to_is_named_before_the_game(tmp_path, mo
     assert sp.main(["watch", "--hz", "240", "--out", str(tmp_path / "missing/r.json")]) == 1 and "No such file" in capsys.readouterr().err
     monkeypatch.setattr(sp, "clients", lambda: {80: "game.exe"})
     assert sp.main(["watch", "--hz", "240"]) == 1 and "no KWin" in capsys.readouterr().err
+
+
+def test_a_trace_that_cannot_be_used_is_named_before_the_game(tmp_path):
+    r = Recorder(tmp_path, "--after", "20", "--seconds", "2")
+    (r.t / "set_event").write_text("sched:sched_switch\n")
+    r.first, begun = "", time.monotonic()
+    code, said = r.ended()
+    assert code == 1 and "something else uses" in said and "go to the game" not in said and time.monotonic() - begun < 10 and not list(tmp_path.glob("*.part"))
+
+
+def test_an_older_recording_is_not_replaced(tmp_path, monkeypatch):
+    monkeypatch.setattr(sp.os, "geteuid", lambda: 0)
+    monkeypatch.setattr(sp, "clients", lambda: {77: "kwin_wayland"})
+    for name in "r.json", "r.trace.gz":
+        (tmp_path / name).write_text("older")
+        with pytest.raises(sp.Cannot, match=f"{name}: there already"):
+            sp.watch(SimpleNamespace(out=str(tmp_path / "r.json"), after=0, seconds=1, hz=240, fps=0, note=""))
+        assert [x.name for x in tmp_path.iterdir()] == [name] and (tmp_path / name).read_text() == "older"
+        (tmp_path / name).unlink()
 
 
 def test_a_result_that_cannot_be_kept_is_printed_and_an_older_one_stays(tmp_path, monkeypatch, capsys):
@@ -608,6 +739,26 @@ def test_two_results_stand_side_by_side(tmp_path, capsys):
     assert sp.main(["compare", a, c]) == 1 and "different kinds" in capsys.readouterr().err
     (tmp_path / "d").write_text("{}")
     assert sp.main(["compare", a, str(tmp_path / "d")]) == 1
+
+
+def test_a_comparison_says_which_run_is_which_and_what_makes_it_unfair(tmp_path, capsys):
+    def said(**other):
+        runs = {"note": "HDR on", "hz": 240, "fps": 120, "per_second": 120.0, "refresh_hz": 240.0}, {"note": "HDR off", "hz": 240, "fps": 120, "per_second": 118.0, "refresh_hz": 240.0} | other
+        for name, x in zip("ab", runs):
+            (tmp_path / name).write_text(json.dumps({"format": sp.FORMAT, "kind": "watch"} | {k: x.pop(k) for k in ("note", "hz", "fps")} | {"rounds": [x]}))
+        assert sp.main(["compare", str(tmp_path / "a"), str(tmp_path / "b")]) == 0
+        return capsys.readouterr().out
+    fair = said()
+    assert fair.splitlines()[0].endswith("a  HDR on") and fair.splitlines()[1].endswith("b  HDR off") and "BEWARE" not in fair
+    for other, why in ({"hz": 60}, "--hz 240 and 60"), ({"fps": 0}, "--fps 120 and 0"), ({"refresh_hz": sp.NOT_WHOLE}, "adaptive sync or tearing was not the same"), ({"per_second": 100.0}, "120 pictures a second against 100"):
+        assert said(**other).count("BEWARE: ") == 1 and why in said(**other)
+
+
+def test_a_game_that_kwin_hands_on_has_no_times_of_kwins():
+    """A clock beside it makes KWin draw a little, and those times say nothing about the game's pictures."""
+    clock = [x for n in range(40) for x in work(1000.001 + n / 4, 0.0003, f"500:{n}", 77)]
+    found = seen(in_order(trace(range(0, 2400, 2), drawn=False) + clock))
+    assert found["drawn_by_kwin"] == "no" and found["kwin_draws_per_second"] == pytest.approx(4, abs=0.1) and not [x for x in found if x.startswith("kwin_") and x.endswith("_ms")]
 
 
 def test_without_root_the_trace_is_not_touched(monkeypatch, capsys):

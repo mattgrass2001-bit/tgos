@@ -33,9 +33,12 @@ from collections import Counter
 from itertools import accumulate, chain
 from pathlib import Path
 
-FORMAT = "tgos-screenpace/3"
+FORMAT = "tgos-screenpace/4"
 CGROUP, TRACE = Path("/sys/fs/cgroup"), Path("/sys/kernel/tracing")
 EVENTS = "drm/drm_vblank_event_delivered", "gpu_scheduler/drm_sched_job_queue", "gpu_scheduler/drm_sched_job_run", "gpu_scheduler/drm_sched_job_done"
+MORE = ("drm/drm_vblank_event", "amdgpu_dm/amdgpu_dm_atomic_commit_tail_begin", "amdgpu_dm/amdgpu_dm_atomic_commit_tail_finish", "amdgpu/amdgpu_bo_move", "gpu_scheduler/drm_sched_job_unschedulable",
+        "compaction/mm_compaction_begin", "compaction/mm_compaction_end", "vmscan/mm_vmscan_direct_reclaim_begin", "vmscan/mm_vmscan_direct_reclaim_end")
+"""Only written down, for whoever has a question later that the lines of the result don't answer, so that nobody has to play again. A kernel without one of them records the others."""
 ENDS = signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT, signal.SIGINT
 NOT_WHOLE = "not at whole refreshes (adaptive sync or tearing)"
 
@@ -48,7 +51,8 @@ def evenness(shown: list[tuple[float, int | None]], hz: float = 0) -> dict:
     """Of the flips, each with its moment in seconds and the number of the refresh it came with (None: not known): how even they are. HZ is the screen's highest rate.
 
     A screen with a fixed rate shows a picture for whole refreshes only. A game with an even 200 pictures a second on a screen with 240 therefore has some that stay for one refresh and some for two: that is even.
-    `uneven` counts the changes from one picture to the next that no even rate has: more than one refresh, or, where pictures don't come at whole refreshes, more than 2 ms and a quarter of a picture.
+    `uneven` counts the changes from one picture to the next that no even rate has: two refreshes or more. Where pictures don't come at whole refreshes (adaptive sync, tearing), their moments are rounded to
+    refreshes first, so that the same game has about the same number in both cases.
     `stops` are the pictures that stayed at least twice as long as the ones around them, and by more than one refresh.
     `pace_changes` sees what these two can't, a frame rate that falls for a moment: it compares each fifth of a second with the next one. The same number of pictures takes the same time in both, up to one
     refresh, with any even rate. It counts when they differ by more than two refreshes and a tenth, and pace_change_p99 says by how much the time differs in the worst hundredth."""
@@ -65,37 +69,37 @@ def evenness(shown: list[tuple[float, int | None]], hz: float = 0) -> dict:
         step = 0
     if step and hz and abs(step * hz - 1000) > 20:
         several = [(g, n) for g, n in whole if n > 1]
-        if len(several) >= 5 and fits(several) >= 0.9:                       # pictures of one and of two refreshes that both fit: the rate is fixed, and it is another one than was told
-            beware = f"the screen runs at {1000 / step:.0f} Hz, not at {hz:g}"
-        else:                                                                # each picture is one refresh, however long: the screen waits for the game
-            step = 0
+        if len(several) >= 5 and fits(several) >= 0.9:                       # pictures of one and of two refreshes that both fit. With adaptive sync a picture that is late looks the same: the screen shows the old one again
+            beware = f"the pictures fit a screen with {1000 / step:.0f} Hz, not {hz:g}: either adaptive sync is on, or --hz is wrong. If it is wrong, work the recording out again with --hz {1000 / step:.0f}"
+        step = 0                                                             # else each picture is one refresh, however long: the screen waits for the game
     if step:
         unit = step
         long = [n if n and abs(g - n * step) < step / 2 else g / step for g, n in zip(gaps, steps)]
         many = Counter(min(n, 9) for _, n in whole)
         result |= {"refresh_hz": round(1000 / step, 1), "refreshes_each": ", ".join(f"{n}{'+' if n == 9 else ''}: {100 * c / len(whole):.1f}%" for n, c in sorted(many.items()))}
-        too_much = 1.5
+        stays = long
     else:
         unit = 1000 / hz if hz else max(at(ordered, 0.01), 0.001)
         long = [g / unit for g in gaps]
         if whole:
             result["refresh_hz"] = NOT_WHOLE
-        too_much = max(2, usual / 4) / unit
-    uneven = sum(abs(b - a) > too_much for a, b in zip(long, long[1:]))
+        moments = [round(1000 * (t - shown[0][0]) / unit) for t, _ in shown]
+        stays = [b - a for a, b in zip(moments, moments[1:])]
+    uneven = sum(abs(b - a) > 1.5 for a, b in zip(stays, stays[1:]))
     stops = []
     for n, now in enumerate(long):
         around = statistics.median(long[max(0, n - 10):n] + long[n + 1:n + 11])
         if now > 2 * around - 0.5 and now > around + 1.5:
             stops.append(n)
     until = [0.0, *accumulate(long)]
-    run = max(4, round(200 / usual))                                         # the pictures of a fifth of a second
+    run = max(4, round(200 * len(gaps) / sum(gaps)))                         # the pictures of a fifth of a second
     pairs = [(until[n + run] - until[n], until[n + 2 * run] - until[n + run]) for n in range(len(until) - 2 * run)]
     differ = sorted(abs(b - a) / min(a, b) for a, b in pairs)
     changes = sum(abs(b - a) > max(2.5, min(a, b) / 10) for a, b in pairs)
-    return result | {"median_ms": round(usual, 2), "p95_ms": at(ordered, 0.95), "p99_ms": at(ordered, 0.99), "p999_ms": at(ordered, 0.999), "worst_ms": at(ordered, 1),
+    return {"beware": beware} | result | {"median_ms": round(usual, 2), "p95_ms": at(ordered, 0.95), "p99_ms": at(ordered, 0.99), "p999_ms": at(ordered, 0.999), "worst_ms": at(ordered, 1),
                      "stops": len(stops), "stops_in_1000": round(1000 * len(stops) / len(gaps), 2), "uneven_in_1000": round(1000 * uneven / len(gaps), 2),
                      "pace_changes_in_1000": round(1000 * changes / max(1, len(pairs)), 2), "pace_change_p99_percent": round(100 * at(differ, 0.99, 4), 1) if differ else 0.0,
-                     "stops_at_s": ", ".join(f"{shown[n][0] - shown[0][0]:.1f} ({gaps[n]:.0f} ms)" for n in stops[:20]) + (", ..." if len(stops) > 20 else ""), "beware": beware}
+                     "stops_at_s": ", ".join(f"{shown[n][0] - shown[0][0]:.1f} ({gaps[n]:.0f} ms)" for n in stops[:20]) + (", ..." if len(stops) > 20 else "")}
 
 
 def at(values: list[float], share: float, digits: int = 2) -> float:
@@ -222,7 +226,7 @@ def beside(a) -> dict:
             meanwhile = [s for t, s in states if t < begun][-1:] + [s for t, s in states if begun <= t <= ended] + [last]
             if not all(map(fills, meanwhile)) or last.get("closed") != "0":
                 raise Cannot("the window did not fill the screen all the time")
-            even = evenness([(t, None) for t in shown if begun <= t <= ended], 1 / a.pace if a.pace else 0)
+            even = evenness([(t, None) for t in shown if begun <= t <= ended], a.hz)
             del even["beware"]
             rounds.append(even | {"dropped": int(last["dropped"])} | {k: later[k] - counts[k] for k in counts} | {"units": worked(*units, ended - begun)} | ours(looks, ended - begun))
             print(json.dumps({k: v for k, v in rounds[-1].items() if k != "units"}), flush=True)
@@ -252,14 +256,16 @@ def clients(proc: Path = Path("/proc")) -> dict[int, str]:
 
 LINE = re.compile(r"^.*?\s\[\d+\]\s+(?:\S+\s+)?(\d+\.\d+): (\w+): (.*)$")
 FLIP, JOB, DONE = re.compile(r"file=(\S+), crtc=(\d+), seq=(\d+)"), re.compile(r"dev=(\S+), fence=(\d+:\d+), ring=(\S+),.*client_id:(\d+)"), re.compile(r"fence=(\d+:\d+)")
-ONE_DRAWING = 0.001            # KWin gives the card its work for a picture in pieces, one right after the other; the next picture comes 2 ms later at the earliest (500 Hz)
+ONE_DRAWING = 0.002            # KWin gives the card its work for a picture in pieces, one right after the other; the next picture comes 4.17 ms later at 240 Hz
+KERNELS = 1 << 63              # client numbers from here on are the kernel's own (amdgpu_job.h: they count down from 2^64 - 1)
 
 
 def read(lines, kwin: set[int]) -> dict:
     """The trace: the flips of each screen; of each piece of KWin's drawing the card, when it was handed in, when the card began with it and when it was done; how long each client's pieces took in the queue
     that draws; how long each card's queue that draws was busy; how much work each client gave; the events that the kernel had no room for.
 
-    The queue that draws takes one piece after the other, in the order in which they came to it. So the card begins with a piece when it came to the queue (_run) or when the one before it was done, whichever is later."""
+    The queue that draws takes one piece after the other, in the order in which they came to it. So the card begins with a piece when it came to the queue (_run) or when the one before it was done, whichever is later.
+    The first piece of each queue, and those that were handed in before the recording, only say when the next one could begin."""
     screens, waiting, last, work, took, busy, given, lost = {}, {}, {}, [], {}, Counter(), Counter(), 0
     for line in lines:
         if m := re.search(r"\[LOST (\d+) EVENTS\]", line):
@@ -274,12 +280,14 @@ def read(lines, kwin: set[int]) -> dict:
             given[int(m[4])] += 1
             if m[3].startswith("gfx"):
                 waiting[m[2]] = [(m[1], m[3]), int(m[4]), t, t]
-        elif event == "drm_sched_job_run" and (m := JOB.search(rest)) and m[2] in waiting:
-            waiting[m[2]][3] = t
+        elif event == "drm_sched_job_run" and (m := JOB.search(rest)) and m[3].startswith("gfx"):
+            waiting.setdefault(m[2], [(m[1], m[3]), int(m[4]), None, t])[3] = t
         elif event == "drm_sched_job_done" and (m := DONE.search(rest)) and m[1] in waiting:
             queue, client, queued, came = waiting.pop(m[1])
-            begun = min(t, max(came, last.get(queue, 0)))
-            last[queue] = t
+            before, last[queue] = last.get(queue), t
+            if before is None or queued is None:
+                continue
+            begun = min(t, max(came, before))
             busy[queue] += t - begun
             took.setdefault(client, array("d")).append(1000 * (t - begun))
             if client in kwin:
@@ -304,7 +312,7 @@ def judged(found: dict, hz: float = 0, fps: float = 0, names: dict[int, str] | N
     """The screen with the most flips, KWin's part in them, and the program that drew most."""
     if not found["screens"]:
         raise Cannot("no picture reached a screen in this time")
-    names = names or {}
+    called = lambda client: ("the kernel" if client >= KERNELS else (names or {}).get(client, f"client {client}, a program that has ended"))
     shown = sorted(max(found["screens"].values(), key=len))
     result = evenness(shown, hz)
     beware, seconds = [result.pop("beware")], shown[-1][0] - shown[0][0]
@@ -319,32 +327,36 @@ def judged(found: dict, hz: float = 0, fps: float = 0, names: dict[int, str] | N
         says = f"cannot tell: KWin worked on {cards} cards"
     elif fps and result["per_second"] > 1.1 * fps:
         says = "cannot tell: not every flip was a picture of the game"
-        beware.append(f"the screen changed {result['per_second']:.0f} times a second and the game drew {fps:g} pictures: a pointer that moves, or something over the game. The lines above are not about the game alone")
+        beware.append(f"the screen changed {result['per_second']:.0f} times a second, and --fps says that the game drew {fps:g} pictures. Either a pointer moved or something lay over the game, and then the lines below are not about "
+                      "the game alone; or --fps is too low: then work the recording out again with the right one, or with --fps 0")
     elif a_second < max(2, 0.05 * result["per_second"]):
         says = "no"                                                          # now and then something small, such as a clock
     elif share > 1.5:
         says = "cannot tell: KWin draws more often than the screen changes"  # a recording or a shared screen
     else:
         says = "yes" if share >= 0.9 else "partly"
+    if fps and result["per_second"] < 0.95 * fps:
+        beware.append(f"the screen showed {result['per_second']:.0f} pictures a second, and --fps says that the game drew {fps:g}: the rest never reached the screen, or the game did not hold its rate")
     result |= {"flips_for_s": round(seconds, 1), "drawn_by_kwin": says, "kwin_draws_per_second": round(a_second, 1), "lost_events": found["lost"]}
-    if len(drawn) >= 10:
+    if says != "no" and len(drawn) >= 10:
+        result["drawn_but_not_shown_percent"] = round(max(0, 100 - 100 / share), 1)
         for what, ms in ("", [b - a for a, b, _ in drawn]), ("waited_", [b - a - c for a, b, c in drawn]), ("drew_", [c for *_, c in drawn]):
             ms = sorted(1000 * x for x in ms)
             result |= {f"kwin_{what}median_ms": round(statistics.median(ms), 2), f"kwin_{what}p99_ms": at(ms, 0.99), f"kwin_{what}worst_ms": at(ms, 1)}
     who, pieces = Counter(), {}
     for client, ms in found["took"].items():
-        name = names.get(client, f"client {client}, a program that has ended")
+        name = called(client)
         who[name] += sum(ms)
         pieces.setdefault(name, array("d")).extend(ms)
-    if game := next((name for name, _ in who.most_common() if not name.startswith("kwin_wayland")), None):
+    if game := next((name for name, _ in who.most_common() if not name.startswith(("kwin_wayland", "the kernel"))), None):
         ms = sorted(pieces[game])
         result |= {"most_drawn_by": game, "its_pieces_per_flip": round(len(ms) / len(shown), 2), "its_piece_median_ms": round(statistics.median(ms), 2), "its_piece_p99_ms": at(ms, 0.99), "its_piece_worst_ms": at(ms, 1)}
     if found["busy"]:
         result["card_draws_percent"] = round(100 * max(found["busy"].values()) / seconds, 1)
     given = Counter()
     for client, n in found["given"].items():
-        given[names.get(client, "a program that has ended")] += n
-    return result | {"work_for_the_card": ", ".join(f"{name} {n}" for name, n in given.most_common(5)), "beware": "; ".join(x for x in beware if x)}
+        given[re.sub("^client .*, ", "", called(client))] += n
+    return {"beware": "; ".join(x for x in beware if x)} | result | {"work_for_the_card": ", ".join(f"{name} {n}" for name, n in given.most_common(5))}
 
 
 class Listening:
@@ -352,13 +364,14 @@ class Listening:
 
     def __init__(self, trace: Path = TRACE):
         self.trace, self.clock, self.pipe, self.stopped = trace, None, None, False
+        self.events = [*EVENTS, *(e for e in MORE if (trace / "events" / e / "enable").exists())]
 
     def __enter__(self):
         t = self.trace
         if missing := [e for e in EVENTS if not (t / "events" / e / "enable").exists()]:
             raise Cannot(f"the kernel has no {', '.join(missing)}")
         if (t / "current_tracer").read_text().strip() != "nop" or (t / "set_event").read_text().strip():
-            raise Cannot("something else uses the kernel's trace")
+            raise Cannot("something else uses the kernel's trace. If a run of this program was killed (kill -9), a restart of the PC puts it right")
         if (t / "tracing_on").read_text().strip() != "1":
             raise Cannot("somebody switched the kernel's trace off")
         self.clock = re.search(r"\[(\S+)\]", (t / "trace_clock").read_text())[1]
@@ -368,7 +381,7 @@ class Listening:
             raise Cannot(f"something else reads the kernel's trace ({why.strerror})") from None
         try:
             (t / "trace_clock").write_text("mono")                           # this also empties the buffer
-            for e in EVENTS:
+            for e in self.events:
                 (t / "events" / e / "enable").write_text("1")
         except BaseException:
             self.__exit__()
@@ -379,7 +392,7 @@ class Listening:
         """A closed terminal sends its signal twice, and the second one must not end this in the middle."""
         before = {s: signal.signal(s, signal.SIG_IGN) for s in ENDS}
         failed = []
-        for file, word in [(self.trace / "events" / e / "enable", "0") for e in EVENTS] + [(self.trace / "trace_clock", self.clock)]:
+        for file, word in [(self.trace / "events" / e / "enable", "0") for e in self.events] + [(self.trace / "trace_clock", self.clock)]:
             try:
                 file.write_text(word)
             except OSError as why:
@@ -391,9 +404,14 @@ class Listening:
             raise Cannot(f"the kernel's trace is not as it was before; a restart of the PC puts it right: {'; '.join(failed)}")
 
     def write_down(self, seconds: float, file) -> float:
-        """What the kernel says goes to FILE as it is. It looks twenty times a second and does not wait for the events: that would wake it with each of them, thousands of times a second, beside the game."""
-        begun = time.monotonic()
+        """What the kernel says goes to FILE as it is, and once a second what is counted. It looks twenty times a second and does not wait for the events: that would wake it with each of them, thousands of times a
+        second, beside the game."""
+        begun = told = time.monotonic()
+        rest = b""                                                           # a line that has come only in part: the counts go between two lines
         while (now := time.monotonic()) < begun + seconds and not self.stopped:
+            if now >= told:
+                file.write(b"# " + json.dumps({"t": round(now, 3)} | counted()).encode() + b"\n")
+                told += 1
             time.sleep(0.05)
             while True:
                 try:
@@ -402,7 +420,9 @@ class Listening:
                     break
                 if not got:
                     break
-                file.write(got)
+                whole, end, rest = (rest + got).rpartition(b"\n")
+                file.write(whole + end)
+        file.write(rest)
         if [(self.trace / x).read_text().strip() for x in ("tracing_on", *(f"events/{e}/enable" for e in EVENTS))] != ["1"] * (1 + len(EVENTS)):
             raise Cannot("somebody switched the kernel's trace off meanwhile")
         return now - begun
@@ -415,39 +435,48 @@ def watch(a) -> dict:
     kwin = [n for n, name in names.items() if name.startswith("kwin_wayland")]
     if not kwin:
         raise Cannot("no KWin with a graphics card")
+    recording = Path(a.out).with_suffix(".trace.gz") if a.out else None
+    if there := [str(x) for x in (recording, a.out and Path(a.out)) if x and x.exists()]:
+        raise Cannot(f"{' and '.join(there)}: there already. Choose another name")
     folder = Path(a.out).absolute().parent if a.out else Path("/var/tmp")
     handle, part = tempfile.mkstemp(prefix="screenpace-", suffix=".part", dir=folder)    # before the game: whether something can be written there at all
     try:
         with os.fdopen(handle, "wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", compresslevel=1) as file:
+            with Listening() as trace, open(os.devnull, "wb") as nowhere:    # and whether the trace can be used
+                trace.write_down(0.2, nowhere)
             print(f"screenpace: the recording begins in {a.after:g} seconds and lasts {a.seconds:g}: go to the game", file=sys.stderr, flush=True)
             time.sleep(a.after)
-            told = {"format": FORMAT, "note": a.note, "hz": a.hz, "fps": a.fps, "kernel": os.uname().release, "kwin": kwin}
+            told = {"format": FORMAT, "note": a.note, "hz": a.hz, "fps": a.fps or 0, "kernel": os.uname().release, "kwin": kwin}
             file.write(b"# " + json.dumps(told).encode() + b"\n")
             counts, programs = counted(), processor()
             with Listening() as trace:
-                signal.signal(signal.SIGINT, lambda *_: setattr(trace, "stopped", True))    # Ctrl+C: enough recorded
+                signal.signal(signal.SIGINT, lambda *_: setattr(trace, "stopped", True))    # Ctrl+C: enough recorded. It stays so until the recording has its name
                 listened = trace.write_down(a.seconds, file)
-            signal.signal(signal.SIGINT, signal.default_int_handler)
+            print("screenpace: the recording has ended\a", file=sys.stderr, flush=True)
             later = counted()
             told = {"listened_s": round(listened, 1), "names": names | clients(), "programs": busiest(programs, processor(), max(listened, 0.1))} | {k: later[k] - counts[k] for k in counts}
             file.write(b"# " + json.dumps(told).encode() + b"\n")
-        if not a.out:
-            return again(part)
-        os.chmod(part, 0o644)
-        os.replace(part, recording := Path(a.out).with_suffix(".trace.gz"))
-        return again(str(recording))
+        if recording:
+            os.chmod(part, 0o644)
+            os.replace(part, recording)
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        try:
+            return again(str(recording or part))
+        except KeyboardInterrupt:
+            raise Cannot(f"stopped. The recording is in {recording}; `screenpace.py again` works it out" if recording else "stopped") from None
     finally:
         Path(part).unlink(missing_ok=True)
 
 
-def again(path: str, hz: float = 0, fps: float = 0) -> dict:
-    """What a recording of `watch` says."""
+def again(path: str, hz: float | None = None, fps: float | None = None) -> dict:
+    """What a recording of `watch` says. HZ and FPS: other ones than were told then."""
     told: list[dict] = []
 
     def events(file):
         for x in file:
             if x.startswith("# {"):
-                told.append(json.loads(x[2:]))
+                if "t" not in (line := json.loads(x[2:])):                   # those of each second are for later questions
+                    told.append(line)
             else:
                 yield x
     try:
@@ -463,9 +492,8 @@ def again(path: str, hz: float = 0, fps: float = 0) -> dict:
         raise Cannot(f"{path} is no whole recording")
     begin, end = told
     names = {int(n): name for n, name in end.pop("names").items()}
-    result = judged(found, hz or begin["hz"], fps or begin["fps"], names)
-    beware = result.pop("beware")
-    return {"format": FORMAT, "kind": "watch", "note": begin["note"], "kernel": begin["kernel"], "rounds": [result | end | {"beware": beware}]}
+    hz, fps = begin["hz"] if hz is None else hz, begin["fps"] if fps is None else fps
+    return {"format": FORMAT, "kind": "watch", "note": begin["note"], "kernel": begin["kernel"], "hz": hz, "fps": fps, "rounds": [judged(found, hz, fps, names) | end]}
 
 
 # --- what comes out ----------------------------------------------------------------------------------------------------------------------------------------
@@ -495,6 +523,18 @@ def side_by_side(*results: dict) -> str:
     if rows := sorted({n for u in units for n in u}, key=most, reverse=True)[:30]:
         lines += ["", "per mille of one processor, the median of the rounds:"] + [f"{n[:46]:46}" + "".join(f"{u.get(n, 0):12.2f}" for u in units) for n in rows]
     return "\n".join(lines)
+
+
+def not_alike(one: dict, two: dict) -> list[str]:
+    """What makes two results hard to compare."""
+    said = [f"worked out with --{x} {one.get(x):g} and {two.get(x):g}" for x in ("hz", "fps") if one.get(x) != two.get(x) and None not in (one.get(x), two.get(x))]
+    rates = [r["rounds"][0].get("refresh_hz") for r in (one, two)]
+    if (NOT_WHOLE in rates) and rates[0] != rates[1]:
+        said.append("in one of them the pictures came at whole refreshes and in the other they did not: adaptive sync or tearing was not the same. The times in ms and refreshes_each can't be compared")
+    pace = [middle(r, "per_second") for r in (one, two)]
+    if None not in pace and abs(pace[0] - pace[1]) > 0.05 * max(pace):
+        said.append(f"{pace[0]:.0f} pictures a second against {pace[1]:.0f}: how even a normal game is depends on its frame rate. Compare with a limit that both runs hold")
+    return said
 
 
 def result_of(path: str) -> dict:
@@ -531,12 +571,13 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--seconds", type=float, default=120)
     b.add_argument("--rounds", type=int, default=5)
     b.add_argument("--pace", type=float, default=0.0, help="at most one picture every so many seconds; 0, the default: as fast as the desktop asks")
+    b.add_argument("--hz", type=float, default=60, help="the screen's rate: `uneven` and `stops` count in its refreshes")
     b.add_argument("--units", default="*tgos*", help="ask systemd for the processor time of the services with such names, also of those that end meanwhile")
     g = sub.add_parser("again")
     g.add_argument("recording")
     for x in w, g:
-        x.add_argument("--hz", type=float, default=0, required=x is w, help="the screen's highest rate, as the desktop's display settings show it")
-        x.add_argument("--fps", type=float, default=0, help="the game's own frame rate. With it a pointer that moves over the game is noticed")
+        x.add_argument("--hz", type=float, required=x is w, help="the screen's highest rate, as the desktop's display settings show it")
+        x.add_argument("--fps", type=float, help="the limit that is set in the game, if there is one: with it a pointer that moves over the game is noticed. 0: not known")
     for x in w, b, g:
         x.add_argument("--out")
     c = sub.add_parser("compare")
@@ -548,7 +589,8 @@ def main(argv: list[str] | None = None) -> int:
             one, two = result_of(a.before), result_of(a.after)
             if one["kind"] != two["kind"]:
                 raise Cannot("these are results of different kinds")
-            print(f"{'':28}{'before':>14}{'after':>14}\n{side_by_side(one, two)}")
+            print(f"before: {a.before}  {one.get('note', '')}\nafter:  {a.after}  {two.get('note', '')}")
+            print("".join(f"BEWARE: {x}\n" for x in not_alike(one, two)) + f"{'':28}{'before':>14}{'after':>14}\n{side_by_side(one, two)}")
             return 0
         for s in signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT:              # so that the trace is switched off then too, also when the terminal is closed
             if signal.getsignal(s) != signal.SIG_IGN:                        # nohup
