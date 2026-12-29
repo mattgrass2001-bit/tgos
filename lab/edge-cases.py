@@ -3575,7 +3575,7 @@ def a_card_waits_until_the_pc_is_unlocked(v: Edge):
 
 
 
-WHERE = "findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL="
+CARD_AT = "findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL="
 
 
 @case("12.4 KI-513 KI-514", 30)
@@ -3598,7 +3598,7 @@ def cards_with_errors_and_cards_of_others(v: Edge):
             + f" -drive file={games},if=none,id=games,format=qcow2 -device ide-hd,drive=games,bus=ide.2,serial=labgames")
 
     def there(name: str, seconds: int = 60) -> str:
-        return v.answer(f"for i in $(seq {seconds}); do at=$({WHERE}{name}) && break; sleep 1; done; echo \"$at\"").strip()
+        return v.answer(f"for i in $(seq {seconds}); do at=$({CARD_AT}{name}) && break; sleep 1; done; echo \"$at\"").strip()
 
     v.out("d=$(readlink -f /dev/disk/by-id/ata-QEMU_HARDDISK_labgames); printf 'label: gpt\n,\n' | sudo sfdisk -q $d; sudo udevadm settle; sudo mkfs.ext4 -q -L steamgames ${d}1; sync; sudo systemctl unmask plasmalogin.service")
     v.restart()
