@@ -12212,10 +12212,77 @@ def steam_goes_on_without_a_helper(v: Edge) -> None:
     v.out("systemctl --user stop " + " ".join(units) + "; systemctl --user reset-failed")
 
 
-@case("12.3 KI-325", 80, p0=True)
-def a_program_takes_all_the_memory(v: Edge):
-    """E-560 again, on a PC with 12 GB: a game plays, and a script keeps a journal in memory, 220 MiB more each second. With this version's settings and with those until 0.1.10, --rounds times in turns,
-    every other time at the second start of the game. Then two shortages in which everything fits and nobody may be ended, and an app that has too little memory for all of its processes."""
+STEAM_UNIT = "app-steam@lab.service"
+# Steam's client, and programs that prepare shaders, each smaller than it. One more starts every two seconds until the kernel has ended one of them.
+STEAMS_PROGRAMS = """#!/bin/bash
+cd "$(dirname "$0")" || exit 1
+./steam client 2 900 100 100 650 - &
+sleep 10
+for i in $(seq 90); do [ -e enough ] && break; ./fossilize_replay shaders 1 900 0 0 300 - & sleep 2; done >/dev/null 2>&1
+exec sleep 900
+"""
+
+
+def a_game_with(share: tuple[int, int, int]) -> str:
+    """For the shell: the game's stand-in with these parts of the memory (in percent: used all the time, now and then, never again) and 5 percent of files, until it plays."""
+    hot, warm, cold = share
+    return (f"sleep 25; rm -f {SHORT}/*.txt; total=$(awk '/^MemTotal/ {{print int($2 / 102400)}}' /proc/meminfo); [ -s {SHORT}/game.bin ] || head -c $((total * 5))M /dev/urandom >{SHORT}/game.bin; "
+            + IN_A_SCOPE.format(GAME_UNIT, f"{SCORE}env BUSY_MS=5 {SHORT}/frames game 60 900 $((total * {hot})) $((total * {warm})) $((total * {cold})) {SHORT}/game.bin", "game")
+            + f"; for i in $(seq 200); do grep -q ready {SHORT}/game.txt && break; sleep 1; done; sleep 15")
+
+
+def a_game_that_is_too_large(v: Edge, name: str, what: str) -> None:
+    """The game needs four fifths of the memory, which is more than what may stay out of the swap, and a script keeps a journal in memory. The game is the largest program by far, so the kernel can choose it when it chooses among all.
+    With the old settings that is only written down. With the new ones the script is ended at its limit, and the game goes on (GM-04, KI-566)."""
+    hog = "app-org.example.Hog-1.scope"
+    v.ssh(UNTIL_THE_DESKTOP)
+    v.out(a_game_with((20, 35, 25)), 400)
+    before = v.out(DESKTOP)
+    now = v.out(f"cat {APPS}/{GAME_UNIT}/memory.swap.max {APPS}/{GAME_UNIT}/memory.max | xargs echo larger:; journalctl --user -b -o cat -u tgos-game-memory.service | grep '^the games need'; free -m | xargs")
+    left = v.out(IN_A_SCOPE.format(hog, f"{SCORE}python3 {SHORT}/journal_hog.py 220", "hog") + f"; for i in $(seq 60); do [ 1 ]; systemctl --user is-active -q {hog} && break; sleep 1; done; for i in $(seq 600); do [ 1 ]; awk '/^SwapFree/ {{print int($2 / 1024)}}' /proc/meminfo; "
+                 f"systemctl --user is-active -q {hog} && systemctl --user is-active -q {GAME_UNIT} || break; sleep 0.5; done | tail -n 3 | xargs echo swap:", 1200)
+    alive = v.out(f"sleep 5; systemctl --user is-active {GAME_UNIT} {hog} | xargs echo alive:")
+    limit = v.out(f"journalctl --user -b -o cat -u tgos-game-memory.service | grep '^{hog} has grown by' | tail -n 1")
+    same = v.out(DESKTOP) == before and len(before.split()) > 2
+    ended = v.out(ENDED_BY)
+    v.out(f"pkill -TERM -x frames; systemctl --user kill -s KILL {hog} || true; for i in $(seq 60); do pgrep -x frames >/dev/null || break; sleep 1; done")
+    v.r.say(f"{what}: {now}\n{left}, {alive}\n{limit}\n{ended}\n" + v.out(f"grep -h '^{{' {SHORT}/game.txt"))
+    if name == "until-0.1.10":
+        v.r.check("Out of memory: Killed process" in ended, f"{what}: the memory ran out, and the kernel chose among all programs ({ended or 'nobody was ended'})")
+        return
+    v.r.check("larger: max max" in now and "the games need" in now, f"{what}: the game needs more than what may stay out of the swap, and has no limit ({now.splitlines()[:1]})")
+    v.r.check("it may take that and no more" in limit, f"{what}: the program that takes the memory got a limit beside such a game ({limit or 'none'})")
+    v.r.check(bool(ended) and all(re.search(r"\(python3\)|Hog-1", x) for x in ended.splitlines()) and alive == "alive: active failed", f"{what}: the kernel ended that program and nobody else, and the game goes on ({ended or 'nobody'}; {alive})")
+    v.r.check(same, f"{what}: the desktop is the same as before")
+    the_unit_ends(v, what)
+
+
+def steams_own_group_fills_the_memory(v: Edge) -> None:
+    """Steam's own programs take all that is left while a game plays that fits. Their group gets a limit, and the kernel ends the largest process there, which can be Steam's client. Without the limit it would choose among all programs, and
+    there the game comes first (D-479). Which process it was is written down. What has to hold: the game and the desktop go on, and so does Steam's unit (GM-11, KI-566)."""
+    what, own = "Steam's own programs", ("steam", "fossilize_repla")                    # the kernel cuts a name after 15 letters
+    v.ssh(UNTIL_THE_DESKTOP)
+    v.out(f"rm -f {SHORT}/enough; for n in steam fossilize_replay; do cp {SHORT}/frames {SHORT}/$n; done; " + a_game_with((12, 16, 12)), 400)
+    before = v.out(DESKTOP)
+    now = v.out(f"systemd-run --user --quiet --slice=app.slice --unit={STEAM_UNIT} {SCORE}{SHORT}/steam.sh; for i in $(seq 240); do [ 1 ]; sudo journalctl -b -k --no-pager -o cat | grep -q 'Killed process' && break; sleep 1; done; touch {SHORT}/enough; sleep 5; "
+                f"systemctl --user is-active {GAME_UNIT} {STEAM_UNIT} | xargs echo beside Steam:; echo in the swap: $(($(cat {APPS}/{GAME_UNIT}/memory.swap.current) >> 20)); journalctl --user -b -o cat -u tgos-game-memory.service | grep '^{STEAM_UNIT} has grown by' | head -n 1", 600)
+    ended = v.out(ENDED_BY)
+    v.r.say(f"{what}: {now}\n{ended}\n" + v.out("free -m | xargs"))
+    first = re.findall(r"Memory cgroup out of memory: Killed process \d+ \(([^)]*)\)", ended)
+    v.r.check("it may take that and no more" in now, f"{what}: their group got a limit")
+    v.r.check(bool(first) and set(first) <= set(own) and len(first) == len(ended.splitlines()),
+              f"{what}: the kernel ended only some of them, at that limit; first {'the client' if first[:1] == ['steam'] else 'a smaller one' if first else 'nobody'} ({ended or 'nobody'})")
+    v.r.check("beside Steam: active active" in now, f"{what}: the game and Steam's unit go on")
+    v.r.check(0 <= int((re.findall(r"in the swap: (\d+)", now) or [-1])[0]) <= 100, f"{what}: nothing of the game went into the swap")
+    v.r.check(v.out(DESKTOP) == before and len(before.split()) > 2, f"{what}: the desktop is the same as before")
+    v.out(f"systemctl --user kill -s TERM {GAME_UNIT}")
+    the_unit_ends(v, what)                                                               # they still run, so a limit that is left behind would show
+    v.out(f"systemctl --user stop {STEAM_UNIT}; systemctl --user reset-failed")
+
+
+@contextlib.contextmanager
+def a_pc_with_12_gb(v: Edge):
+    """With an open desktop and the programs of bench/memshort. Afterward it has its own memory again."""
     conf = v.dir / "vm.conf"
     was = conf.read_text()
     v.off()
@@ -12226,6 +12293,20 @@ def a_program_takes_all_the_memory(v: Edge):
         for name in ("journal_hog.py", "probe.py"):
             put(v, name, (REPO / "bench/memshort" / name).read_bytes())
         the_desktop_stays_open(v)
+        yield
+        v.out(f"rm -r {SHORT}")
+        v.verdict()
+        v.off()
+    finally:
+        conf.write_text(was)
+    v.start()
+
+
+@case("12.3 KI-325", 80, p0=True)
+def a_program_takes_all_the_memory(v: Edge):
+    """E-560 again, on a PC with 12 GB: a game plays, and a script keeps a journal in memory, 220 MiB more each second. With this version's settings and with those until 0.1.10, --rounds times in turns,
+    every other time at the second start of the game. Then two shortages in which everything fits and nobody may be ended, and an app that has too little memory for all of its processes."""
+    with a_pc_with_12_gb(v):
         at_the_limit = []
         for n in range(1, v.rounds + 1):
             for name, settings in SHORTAGES.items():
@@ -12243,12 +12324,21 @@ def a_program_takes_all_the_memory(v: Edge):
         a_big_app_was_there_first(v)
         v.restart()
         steam_goes_on_without_a_helper(v)
-        v.out(f"rm -r {SHORT}")
-        v.verdict()
-        v.off()
-    finally:
-        conf.write_text(was)
-    v.start()
+
+
+@case("12.3 KI-566", 60)
+def a_shortage_beside_a_game_that_is_too_large(v: Edge):
+    """On a PC with 12 GB: a game that needs more than what may stay out of the swap, and a program that takes all the memory, with this version's settings and with those until 0.1.10, --rounds times in turns.
+    Then Steam's own programs fill the memory beside a game that fits. Both can only be seen with a real kernel: whom it ends, and at which limit (E-955)."""
+    with a_pc_with_12_gb(v):
+        for n in range(1, v.rounds + 1):
+            for name, settings in SHORTAGES.items():
+                v.out(settings)
+                v.restart()
+                a_game_that_is_too_large(v, name, f"round {n}, a large game, {name}")
+        put(v, "steam.sh", STEAMS_PROGRAMS.encode())
+        v.restart()
+        steams_own_group_fills_the_memory(v)
 
 
 @case("KI-560", 45)

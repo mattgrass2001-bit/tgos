@@ -1,0 +1,25 @@
+Tried and left out (E-955, KI-566): while a game that does not fit grows, another app gets a limit only if it has grown by more than the game has.
+The difference to the program that run-e955.txt names (sha256 8cfd627f...), then the shortages of review.py and bound.py with it. The lines of the program itself are in simulation/run-e955.txt.
+
+--- tgos-game-memory
++++ while-the-game-grows.py
+@@ -298 +298 @@
+-            self.looks = [x for x in self.looks if now - x[0] <= LAST] + [(now, rest, {app: needs(app) for app in others(apps)}, m.get("GPUActive", 0))]
++            self.looks = [x for x in self.looks if now - x[0] <= LAST] + [(now, rest, {app: needs(app) for app in [*others(apps), *played]}, m.get("GPUActive", 0))]
+@@ -324,0 +325 @@
++        itself = max((needs(game) - min(look[2].get(game, 0) for look in self.looks) for game in played if read(game / "memory.swap.max") != "0"), default=0)
+@@ -326 +327 @@
+-        if most and grew[most] > exactly and (end or grew[most] > taken / 2) and (not self.capped or now - self.enough >= NEXT and all(app.exists() for app in self.capped)) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
++        if most and grew[most] > max(exactly, itself) and (end or grew[most] > taken / 2) and (not self.capped or now - self.enough >= NEXT and all(app.exists() for app in self.capped)) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
+
+== review.py 100
+over: while-the-game-grows.py: of 100 the game was ended in 1, limited in 0; the program that runs away was ended in 0; 16 other apps in 14, 0 of them though they fitted; the game under half of its files for 0.9 s in all, over 1 s in 0; 4107 MiB of it lay in the swap, its setting changed 0 times at most
+over, hog: while-the-game-grows.py: of 100 the game was ended in 17, limited in 0; the program that runs away was ended in 83; 22 other apps in 19, 0 of them though they fitted; the game under half of its files for 7.1 s in all, over 1 s in 2; 4696 MiB of it lay in the swap, its setting changed 1 times at most
+leak: while-the-game-grows.py: of 100 the game was ended in 75, limited in 0; the program that runs away was ended in 0; 43 other apps in 30, 1 of them though they fitted; the game under half of its files for 1009.7 s in all, over 1 s in 60; 249 MiB of it lay in the swap, its setting changed 1 times at most
+near: while-the-game-grows.py: of 100 the game was ended in 17, limited in 0; the program that runs away was ended in 41; 19 other apps in 19, 0 of them though they fitted; the game under half of its files for 19.7 s in all, over 1 s in 2; 366 MiB of it lay in the swap, its setting changed 1 times at most
+
+== bound.py 100
+crossing, while-the-game-grows.py: 100 PCs, the program that runs away was ended in 100, at its limit in 100; the game in 0, others in 0; the game under half of its files for 6.5 s in all, over 1 s in 3; its setting changed 1 times at most
+swinging, while-the-game-grows.py: 100 PCs, the program that runs away was ended in 100, at its limit in 100; the game in 0, others in 0; the game under half of its files for 6.0 s in all, over 1 s in 3; its setting changed 1 times at most
+large, while-the-game-grows.py: 100 PCs, the program that runs away was ended in 100, at its limit in 100; the game in 0, others in 0; the game under half of its files for 0.9 s in all, over 1 s in 0; its setting changed 0 times at most
+fits, while-the-game-grows.py: 100 PCs, the browser was ended in 0; the game in 0, others in 0; the game under half of its files for 1.4 s in all, over 1 s in 0; its setting changed 0 times at most

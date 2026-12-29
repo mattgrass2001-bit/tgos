@@ -749,12 +749,20 @@ class Dry(ec.Edge):
                 "ended beside the big app": "", "ended beside a full swap": "", "| xargs echo left:": "left: 900 6000 400\nlate: 9 max\napp-org.example.Late-1.scope has grown by 1500 MiB in 2 s",
                 "awk '/^file_mapped / {print": "596 600", "at the second start": "2 600", "grep -cE 'Traceback": "0", "awk '/^MemAvailable/ {print": "3000",
                 "for u in app-org.example.Idle-1.scope ": "active\nactive\nactive", "Killed process [0-9]": "Memory cgroup out of memory: Killed process 4711 (python3)", "| xargs echo memory:": "memory: current 5 high max swap.max 0 swap.current 0 current 9 high max swap.max max swap.current 7",
+                "| xargs echo larger:": "larger: max max\nthe games need 9520 MiB, and only 9046 MiB can stay out of the swap: they may go there\nMem: 11924 11700", "| xargs echo swap:": "swap: 900 400 20", "| xargs echo alive:": "alive: active failed",
+                "grep '^app-org.example.Hog-1.scope has grown by'": "app-org.example.Hog-1.scope has grown by 2100 MiB in 10 s, and 1900 MiB are left: it may take that and no more",
+                "| xargs echo beside Steam:": "beside Steam: active active\nin the swap: 0\napp-steam@lab.service has grown by 1500 MiB in 10 s, and 1400 MiB are left: it may take that and no more",
+                "ended beside a large game": "Memory cgroup out of memory: Killed process 4711 (python3)", "ended among all programs": "Out of memory: Killed process 4242 (frames)",
+                "ended in Steam's own group": "Memory cgroup out of memory: Killed process 4300 (steam)\nMemory cgroup out of memory: Killed process 4322 (fossilize_repla)",
                 "-u systemd-suspend.service | tail": "now 0\ntgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap",
                 "for u in app-steam-app236390-4711.scope ": "active\nactive\nfailed",
                 "sleep 20; for u in app-steam-app1-1.scope": "app-steam-app1-1.scope active success continue\napp-steam@lab.service active success continue\napp-org.example.Other-1.scope failed oom-kill stop",
                 "ended in a group without memory": "\n".join(f"Memory cgroup out of memory: Killed process {n} (tail)" for n in (7, 8, 9)),
                 "for i in $(seq 25); do case $(systemctl --user is-active tgos-game-memory.service)": "inactive success\na game runs",
                 "$PWD/lab-reads.py": "\n".join(f"{name}: {'opened' if may else 'refused'}" for name, (*_, may) in ec.TYPING.items()), "gamemoderun LAB_SETTING=": "two words, the game"}
+
+    # what the kernel ended in a shortage, by a part of the command that begins it
+    endings = {"Big-1.scope": "ended beside the big app", "Idle-1.scope": "ended beside a full swap", "Other-1.scope": "ended in a group without memory", "$((total * 35))": "ended beside a large game", "cp ~/lab-short/frames ~/lab-short/$n": "ended in Steam's own group"}
 
     def second(self, name):
         (self.dir / name).mkdir()
@@ -766,9 +774,9 @@ class Dry(ec.Edge):
         """A healthy PC: an update that is asked for is loaded, but on a full disk."""
         self.asked.append(("ssh", command))
         assert not re.search(r"(?<![$%\w])\{[A-Za-z_]+\}", command), f"a name of Python's in the shell's text: {command}"
-        self.beside = "ended beside the big app" if "Big-1.scope" in command else "ended beside a full swap" if "Idle-1.scope" in command else "ended in a group without memory" if "Other-1.scope" in command else self.beside
+        self.beside = next((name for mark, name in self.endings.items() if mark in command), self.beside)
         if self.beside and "Killed process [0-9]" in command:
-            return 0, self.programs[self.beside]
+            return 0, self.programs["ended among all programs" if self.beside == "ended beside a large game" and self.old_settings else self.beside]
         if "mask tgos-game-memory.service" in command:
             self.old_settings = "unmask" not in command
         if "for i in $(seq 900); do [" in command:
@@ -4902,6 +4910,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-disk-that-had-errors-is-told-of", "/devinfo/1/error_stats"), ("a-disk-that-had-errors-is-told-of", "lab-notices.service; journalctl"), ("a-disk-that-had-errors-is-told-of", "findmnt -no SOURCE"), ("a-disk-that-had-errors-is-told-of", "sudo dmsetup load"),
     ("a-damaged-signature-rule", "sudo truncate"), ("a-damaged-signature-rule", "policy.json.damaged"), ("a-damaged-signature-rule", "bootc switch --enforce"), ("a-damaged-signature-rule", "-u tgos-update-rule.service"),
     ("a-forgotten-login-password", "su -c true"), ("a-forgotten-login-password", "sudo stat -c"), ("a-forgotten-login-password", "journalctl -b -1"), ("a-new-passphrase-with-the-pin", "--test-passphrase"), ("a-new-passphrase-with-the-pin", "luksDump"), ("a-new-passphrase-with-the-pin", "unshare -m"), ("a-new-passphrase-with-the-pin", "mkfs.btrfs"),
+    ("a-shortage-beside-a-game-that-is-too-large", "Killed process [0-9]"), ("a-shortage-beside-a-game-that-is-too-large", "| xargs echo beside Steam:"),
     ("the-three-keys-on-a-second-keyboard", "base64 -d | sudo python3 -I -"), ("the-three-keys-on-a-second-keyboard", "is-system-running"), ("the-three-keys-on-a-second-keyboard", "journalctl -b -1"), ("the-three-keys-on-a-second-keyboard", "lab.keys=1 /proc/cmdline")])
 def test_a_lost_connection_is_not_the_answer_nothing(name, part, tmp_path, monkeypatch):
     """KI-411: "no module is loaded" and "nobody answered" were the same to these checks. Each answer to the question is lost once, and the case must not pass then."""
@@ -5388,7 +5397,8 @@ class Idle(Dry):
     ("two-controllers-with-the-same-ids", ["only one of the two reports the button"]), ("the-dashboard-ends", ["the dashboard has ended"]),
     ("general-mode-chosen-and-taken-back", ["General mode is chosen"]), ("a-firmware-update-that-loses-the-settings", ["Secure Boot is named"]), ("the-worst-possible-tuesday", ["while the update came"]),
     ("a-program-takes-all-the-memory", ["the memory ran out, and 0 MiB of the game", "the kernel ended the program that took the memory", "the longest frame of the game took None ms", "for the sleep the game may", "the swap was nearly full, and the app took", "the limit ended the program in 0 of 1 rounds",
-                                        "round 1, shipped: the unit ran"])])
+                                        "round 1, shipped: the unit ran"]),
+    ("a-shortage-beside-a-game-that-is-too-large", ["the memory ran out, and the kernel chose", "the kernel ended that program and nobody else", "the kernel ended only some of them"])])
 def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeypatch):
     """Second review of D-176, 6: a check of the end alone is content when nothing was cut off, chosen, filled or put to sleep."""
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
@@ -5429,14 +5439,58 @@ def test_a_case_that_did_not_happen_does_not_pass(name, words, tmp_path, monkeyp
     ("systemctl --user show -P CPUWeight app-steam", "240\n0", "the setting is there again"),
     ("| xargs echo memory:", "memory: current 5 high max swap.max 0 swap.current 3000000000 current 9 high max swap.max max swap.current 7", "nothing of the game went into the swap"),
     ("-u systemd-suspend.service | tail", "now max\nfor the sleep, app-steam-app236390-4711.scope may go into the swap", "for the sleep the game may")])
-def test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, tmp_path, monkeypatch):
+def test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, tmp_path, monkeypatch, name="a-program-takes-all-the-memory"):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
     v = Dry(tmp_path)
     assert [ask for ask in v.programs if asked in ask or ask in asked], "the dry PC has no answer for this"
     v.programs = {asked: answer} | {k: x for k, x in v.programs.items() if k != asked}
-    ec.CASES["a-program-takes-all-the-memory"][0](v)
+    ec.CASES[name][0](v)
     failed = [line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED")]
     assert failed and all(any(x in line for x in said.split("|")) for line in failed), failed
+
+
+GREW = "app-steam@lab.service has grown by 1500 MiB in 10 s, and 1400 MiB are left: it may take that and no more"
+
+
+@pytest.mark.parametrize("asked, answer, said", [
+    ("| xargs echo larger:", "larger: 0 max\nMem: 11924 9000", "the game needs more than what may stay out of the swap"),
+    ("| xargs echo larger:", "larger: max max\nMem: 11924 9000", "the game needs more than what may stay out of the swap"),
+    ("| xargs echo larger:", "larger: max 9000000000\nthe games need 9520 MiB, and only 9046 MiB can stay out of the swap: they may go there", "the game needs more than what may stay out of the swap"),
+    ("grep '^app-org.example.Hog-1.scope has grown by'", "", "got a limit beside such a game"),                                    # the version before E-955
+    ("ended beside a large game", "Out of memory: Killed process 4242 (frames)", "ended that program and nobody else"), ("ended beside a large game", "", "ended that program and nobody else"),
+    ("ended beside a large game", "Memory cgroup out of memory: Killed process 4711 (python3)\nOut of memory: Killed process 9 (plasmashell)", "ended that program and nobody else"),
+    ("| xargs echo alive:", "alive: failed active", "and the game goes on"), ("| xargs echo alive:", "", "and the game goes on"),
+    ("ended among all programs", "", "the memory ran out"), ("ended among all programs", "Memory cgroup out of memory: Killed process 4711 (python3)", "the memory ran out"),
+    ("pgrep -u tgos -x plasmashell; pgrep", "0", "the desktop is the same"),
+    ("for i in $(seq 25); do case $(systemctl --user is-active", "inactive success\n/sys/fs/cgroup/x/app-steam@lab.service/memory.max\na game runs", "no app has a limit"), ("grep -cE 'Traceback", "1", "has not failed in between"),
+    ("| xargs echo beside Steam:", f"beside Steam: failed active\nin the swap: 0\n{GREW}", "the game and Steam's unit go on"), ("| xargs echo beside Steam:", f"beside Steam: active failed\nin the swap: 0\n{GREW}", "the game and Steam's unit go on"),
+    ("| xargs echo beside Steam:", "beside Steam: active active\nin the swap: 0", "their group got a limit"), ("| xargs echo beside Steam:", f"beside Steam: active active\nin the swap: 900\n{GREW}", "nothing of the game went into the swap"),
+    ("| xargs echo beside Steam:", f"beside Steam: active active\nin the swap: \n{GREW}", "nothing of the game went into the swap"),
+    ("ended in Steam's own group", "Out of memory: Killed process 4242 (frames)", "ended only some of them"), ("ended in Steam's own group", "", "ended only some of them"),
+    ("ended in Steam's own group", "Memory cgroup out of memory: Killed process 4300 (steam)\nOut of memory: Killed process 4242 (frames)", "ended only some of them"),
+    ("ended in Steam's own group", "Out of memory: Killed process 4300 (steam)", "ended only some of them")])
+def test_the_case_with_a_game_that_is_too_large_notices_each_fault(asked, answer, said, tmp_path, monkeypatch):
+    test_the_case_of_a_memory_shortage_notices_each_fault(asked, answer, said, tmp_path, monkeypatch, "a-shortage-beside-a-game-that-is-too-large")
+
+
+@pytest.mark.parametrize("ended, says", [("steam", "first the client"), ("fossilize_repla", "first a smaller one")])
+def test_which_of_steams_programs_the_kernel_has_ended_is_written_down(ended, says, tmp_path, monkeypatch):
+    """At a limit that is the largest one, and that can be the client (KI-566). The case is there to see it, and either is right."""
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None); monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    v = Dry(tmp_path); v.programs = v.programs | {"ended in Steam's own group": f"Memory cgroup out of memory: Killed process 12 ({ended})"}
+    ec.CASES["a-shortage-beside-a-game-that-is-too-large"][0](v)
+    assert not v.r.bad and says in (tmp_path / "case.txt").read_text()
+
+
+def test_steams_stand_in_is_a_script_that_runs_and_ends_with_the_first_one_that_was_ended(tmp_path):
+    """The client is larger than each of the others, and nobody starts another one when the case has seen the end of one."""
+    for name in ("steam", "fossilize_replay"):
+        (tmp_path / name).write_text(f"#!/bin/bash\necho {name} $* >>{tmp_path}/started\n"); (tmp_path / name).chmod(0o755)
+    sizes = [[int(x) for x in line.split(" - ")[0].split()[-3:]] for line in ec.STEAMS_PROGRAMS.replace("- &", " - &").splitlines() if line.startswith(("./steam", "for i"))]
+    assert sum(sizes[0]) > 2 * sum(sizes[1]) > 0
+    script = ec.STEAMS_PROGRAMS.replace("sleep 10", "true").replace("sleep 900", "true").replace("sleep 2;", f"[ $i != 3 ] || touch {tmp_path}/enough;")
+    (tmp_path / "steam.sh").write_text(script); r = subprocess.run(["bash", tmp_path / "steam.sh"], capture_output=True, text=True, timeout=30)
+    time.sleep(0.3); assert r.returncode == 0 and r.stderr == "" and sorted(line.split()[0] for line in (tmp_path / "started").read_text().splitlines()) == ["fossilize_replay"] * 3 + ["steam"]
 
 
 @pytest.mark.parametrize("kills, passes", [("LLLLL", True), ("LELLL", True), ("LEELL", False), ("LELLEL", True), ("EEEEE", False), ("LTLLL", False), ("LBLLL", True), ("LBBLL", False), ("LNLLL", False), ("LHLLL", False), ("LELELL", False)])

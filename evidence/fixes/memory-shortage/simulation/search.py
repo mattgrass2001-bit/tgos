@@ -1,4 +1,5 @@
-"""search.py PROGRAM FROM TO SECONDS [EXAMPLES]: made-up PCs and shortages, one for each number from FROM to TO, judged against the same one without the limits."""
+"""search.py PROGRAM FROM TO SECONDS [EXAMPLES] [large]: made-up PCs and shortages, one for each number from FROM to TO, judged against the same one without the limits.
+large: the game has so much of what idle apps have in the others that it is 1 to 15 % above the bound up to which it is kept out of the swap."""
 import collections, sys, time
 from sim import *
 G = "app-steam-app10-1.scope"; B = "app-firefox@1.service"
@@ -14,6 +15,11 @@ def build(seed, use, module, levels=True):
     pc = base(ram, swap=swap, free_swap=fs, game=r.uniform(.08, .3) * ram, hot=hot, avail=av, pack=pack, browser=(r.uniform(.02, .08) * ram, r.uniform(0, .08) * ram),
               share=r.choice([.1, .3, .5, .9]), blind=r.choice([0, .1, .3, 1]), zram=kind == "zram", disk_rate=r.choice([500, 1000, 3000]), module=module, use=use)
     if pc is None: return None
+    if "large" in sys.argv:
+        g = pc.groups[G]; more = (ram - 1500 - max(ram / 5, 2560)) * random.Random(seed).uniform(1.01, 1.15) - g.anon
+        for idle in [x for n, x in pc.groups.items() if "idle" in n]:
+            y = max(min(idle.anon - 1, more), 0); idle.anon -= y; g.anon += y; more -= y; y = max(min(idle.swapped, more), 0); idle.swapped -= y; g.swapped += y; more -= y
+        if more > 1: return None
     left = av + fs * (1 - pack * pc.zram)
     what = r.choice(["finite", "finite", "hog", "hog+browser", "two hogs"])
     note = [f"{ram} {kind} pack {pack:.2f} share {pc.share} blind {pc.blind} hot {hot:.0f} swapfree {fs:.0f} avail {av:.0f}", what]

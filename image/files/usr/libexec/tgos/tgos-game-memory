@@ -7,7 +7,8 @@ swap, and the picture stands still for seconds until the kernel ends a program. 
 How. The unit tgos-game-memory.service runs `on` while a game of Steam's runs. It looks at the control groups of these games and says for each whether its memory may go into the swap
 (memory.swap.max "max", the kernel's own value) or not ("0"). It may not while both of these hold:
 - The games fit. What the kernel and the graphics driver hold is taken off the PC's memory, and a fifth of the memory, 2.5 GiB at least, stays for the desktop and the other programs. Without a
-  way out the kernel would have to end a larger game instead.
+  way out the kernel would have to end a larger game instead. Two people can be logged in at once, so what the games need that are kept out of the swap for another account is taken off as well.
+  Games that were too large come back when they need a 64th of the PC's memory less than the bound, also when it was a second game that made them so and has ended (D-479).
 - The game is played. One that has used less than a fifth of one processor core for five minutes was only left open, and the programs in use need the memory more. A game with less than a tenth
   of the memory takes little from them and counts as played, because a card game needs no more of the processor than that.
 The other programs give up memory first, and one that never stops is ended by the kernel sooner. So that it is not the game: the game's processes get the score 100 for that choice, where a
@@ -19,14 +20,19 @@ was half full. If it has grown by more in about ten seconds than what is left, i
 had without the files that are mapped into the memory of the game and of KDE, as their code is. The ones that the kernel has just taken from them count as well, or the limit would grow with each of
 them. The limit follows when more or less is left for another reason. An app that stops before that lives on; one that goes on is ended by the kernel at this limit, while the game still has most of its
 files. The limit goes away when there is room again, with the game, and after a minute unless nothing is left. If the memory runs out later, the app that fills it gets a new one.
+All this goes on for a game that is played and does not fit, too (D-479). When an app with a limit has ended and the files that it wrote to /tmp or /dev/shm still fill the memory, the journal says so.
 
 Before the PC sleeps the graphics driver moves the card's memory into the main memory, so everything may go into the swap then: /usr/lib/systemd/system-sleep/tgos-game-memory.
 
 Not covered: games that Steam did not start through systemd (other launchers, Steam as a Flatpak), and a Flatpak program that was added to Steam, which moves into a group of its own. A game's files
 are not covered as long as the swap has room: they are read again from the disk when the kernel needed their place. Of a game with several processes that use different files only those of the largest
 count. A game that was left open but goes on working counts as played. What takes memory outside of the person's apps (a virtual machine of the system's, a container, a service) gets no limit. Neither
-does an app that takes less than about 0.4 MiB each second on a PC with 32 GiB (half of that with 16). A game that this program does not know is an app like the others: while a game of Steam's is
-played beside it, it can get a limit too.
+does an app that takes less than about 0.4 MiB each second on a PC with 32 GiB (half of that with 16). What a program takes through the graphics driver belongs to no group: it is only said in the
+journal. Two of Steam's apps at once that do not fit together may both go into the swap, and neither gets a limit, also when one of them is a tool that fills the memory: a game that has just been started
+beside one that was left open looks the same, and it would get the limit (KI-566). Of two accounts whose games do not fit together the one whose folder sorts first keeps its game out of the swap,
+also when that game was started last and has grown since. Beside files in /tmp that fill the memory the next app that needs a little is ended as well: only the game's files could make room for it (KI-566).
+When Steam's own group fills the memory, the kernel can end Steam's client at the limit, and a game can need it. Without a limit it would choose among all programs, and there a large game comes before
+the client (KI-566). A game that this program does not know is an app like the others: while a game of Steam's is played beside it, it can get a limit too.
 
 To switch it off for one user, in this order: `systemctl --user stop tgos-game-memory.service`, then `systemctl --user mask tgos-game-memory.service`. (`mask --now` hides the unit's last
 command first, so a running game would keep the setting, and an app its limit.) To switch it on again: `unmask`. It starts with the next game. Whoever sets MemorySwapMax=0 for a game himself has to do this too:
@@ -51,6 +57,7 @@ LAST = 10                # seconds back that an app's growth is looked at when t
 MISSED = 120             # seconds until half of the files that the kernel has taken from the game are forgotten
 NEXT = 0.5               # seconds that the kernel takes files of the game although an app has a limit, until a second app gets one
 MINUTE = 60              # seconds that a limit lasts, longer when nothing is left
+SMALL = 256 * MIB        # files that an ended app has left behind are worth a line in the journal from this size on
 CAPPED = "user.tgos.capped"                                                                                                 # the mark of a group with a limit from here
 GAME = re.compile(r"app-steam-app[^/]*\.scope")
 told: set[str] = set()
@@ -100,6 +107,13 @@ def room() -> int:
     return (m["MemTotal"] - max(system, 0) - max(m["MemTotal"] // 5, 2560 * 1024)) * 1024
 
 
+def elsewhere(apps: Path, holding: bool) -> int:
+    """What the games need that are kept out of the swap for other accounts, because the bound is that of the whole PC. When two accounts hold games that do not fit together, only the one whose folder
+    sorts later gives way, or both would let go and come back in turns. An account that holds nothing yet waits for the other one in any case (KI-566)."""
+    return sum(needs(game) for game in CGROUP.glob("user.slice/user-*.slice/user@*.service/app.slice/app-steam-app*.scope")
+               if GAME.fullmatch(game.name) and game.parent != apps and (not holding or game.parent < apps) and read(game / "memory.swap.max") == "0")
+
+
 def let(game: Path, value: str) -> None:
     """What may go into the swap: "max" or "0". Another value is somebody else's setting and stays."""
     file = game / "memory.swap.max"
@@ -122,9 +136,10 @@ def spare(game: Path) -> None:
                 pass
 
 
-def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
-    """One round; the answer is the games that stay out of the swap. `seen` holds for each game its processor time at the last look, when that was, and when the game was last at work."""
-    now, need, little = time.monotonic(), {}, numbers(PROC / "meminfo")["MemTotal"] * 1024 // 10
+def look(apps: Path, seen: dict[Path, tuple[int, float, float]], held: list[Path] | None) -> tuple[list[Path], list[Path]]:
+    """One round; the answer is the games that stay out of the swap, and the games that are played: one that is too large is played as well. `seen` holds for each game its processor time at the last look,
+    when that was, and when the game was last at work. `held` is what the last look has kept out of the swap: [] when the games were too large for it, None when there was no game to keep."""
+    now, need, total = time.monotonic(), {}, numbers(PROC / "meminfo")["MemTotal"] * 1024
     for game in games(apps):
         spare(game)
         used = numbers(game / "cpu.stat").get("usage_usec", 0)
@@ -133,19 +148,19 @@ def look(apps: Path, seen: dict[Path, tuple[int, float, float]]) -> list[Path]:
             worked = now
         seen[game] = used, now, worked
         size = needs(game)
-        if now - worked < IDLE or size < little:
+        if now - worked < IDLE or size < total // 10:
             need[game] = size
         elif f"idle {game.name}" not in told:
             told.add(f"idle {game.name}")
             print(f"{game.name} is only left open: it may go into the swap while it does nothing", flush=True)
-    most = room()
+    most = max(room() - elsewhere(apps, bool(held)) - (total // 64 if held == [] else 0), 0)                                # games that were let go come back a little below the bound, or a need that swings around it would change the setting again and again
     fit = sum(need.values()) <= most
     if not fit and "large" not in told:
         told.add("large")
         print(f"the games need {sum(need.values()) // MIB} MiB, and only {most // MIB} MiB can stay out of the swap: they may go there", flush=True)
     for game in seen:
         let(game, "0" if fit and game in need else "max")
-    return list(need) if fit else []
+    return list(need) if fit else [], [game for game in need if now - seen[game][2] < IDLE]                                 # not a small one that was left open
 
 
 def others(apps: Path) -> list[Path]:
@@ -202,12 +217,13 @@ class Last:
     """The last tenth of the swap."""
     def __init__(self) -> None:
         self.half: dict[Path, int] | None = None                                                                            # the size of each app when half of the swap was used
-        self.looks: list[tuple[float, float, dict[Path, int]]] = []                                                         # every two seconds for ten seconds: when, what was left, and the size of each app
+        self.looks: list[tuple[float, float, dict[Path, int], int]] = []                                                    # every two seconds for ten seconds: when, what was left, the size of each app, and what the graphics driver has
         self.files: dict[str, tuple[int, int, int]] = {}                                                                    # what mapped() said at the last look, and KDE's files
         self.missing: dict[str, float] = {}                                                                                 # the files that the kernel has taken lately from each process of the games and from KDE
         self.missed = 0.0                                                                                                   # and all that counts of them
         self.at, self.stolen = 0.0, 0                                                                                       # when that was counted, and all that the kernel had taken by then
         self.enough = 0.0                                                                                                   # when the limits were last enough, or the newest one was set
+        self.shared: tuple[int, dict[Path, int]] = 0, {}                                                                    # the shared memory of the whole PC and of each app with a limit, at the last look or when it got the limit: files in /tmp and /dev/shm are part of it
         self.capped: dict[Path, tuple[float, int, list[int]]] = {}                                                          # the apps with a limit: since when, how much each had grown, and the limit
 
     def lift(self, app: Path, why: str) -> None:
@@ -249,10 +265,20 @@ class Last:
         self.missed = sum(self.missing[name] for name in most)
         return sum(self.files[name][0] for name in most)
 
+    def left_behind(self, shmem: int) -> None:
+        """The files that a program has written to /tmp and /dev/shm stay in the memory when it ends. Then nothing is free again, and the next app that needs a little is ended too. The journal says why (KI-566)."""
+        before, of = self.shared
+        ended = {app: size for app, size in of.items() if not app.exists()}
+        stay = sum(ended.values()) - max(before - shmem, 0)
+        if stay > SMALL:
+            print(f"{max(ended, key=ended.get).name} has ended at its limit, and {stay / (1 << 30):.1f} GiB of shared memory that it had are still in use: most likely files in /tmp or /dev/shm, which stay until somebody deletes them", flush=True)
+        self.shared = shmem, {app: numbers(app / "memory.stat").get("shmem", 0) for app in self.capped}
+
     def look(self, apps: Path, played: list[Path]) -> None:
         self.capped = {app: limit for app, limit in self.capped.items() if app.exists()}                                    # one that was ended is not the first anymore. Before the numbers: they are still those of the shortage when it ends now
         m, now = {name: size * 1024 for name, size in numbers(PROC / "meminfo").items()}, time.monotonic()
         free, swap, much = m["SwapFree"], m["SwapTotal"], m["MemTotal"] // 512
+        self.left_behind(m.get("Shmem", 0))
         if free * 2 > swap:
             self.half = None
         elif self.half is None:
@@ -265,7 +291,7 @@ class Last:
         packed = min(4096 * numbers(PROC / "vmstat").get("nr_zspages", 0) / max(swap - free, 1), 1)                         # the memory that a byte in zram takes
         rest = m["MemAvailable"] + m.get("GPUReclaim", 0) + free * (1 - packed)
         if due := not self.looks or now - self.looks[-1][0] >= EVERY:
-            self.looks = [x for x in self.looks if now - x[0] <= LAST] + [(now, rest, {app: needs(app) for app in others(apps)})]
+            self.looks = [x for x in self.looks if now - x[0] <= LAST] + [(now, rest, {app: needs(app) for app in others(apps)}, m.get("GPUActive", 0))]
         taken = max(look[1] for look in self.looks) - rest
         if not due and not self.capped and taken < much // 4:                                                               # mostly this: nobody took much
             return
@@ -281,6 +307,10 @@ class Last:
                 self.renew(app, left, into_swap, much)
         if free * 10 > swap or taken < much // 4 and left > much:
             return
+        driver = m.get("GPUActive", 0) - min(look[3] for look in self.looks)
+        if driver > max(taken / 2, much) and "driver" not in told:
+            told.add("driver")
+            print(f"most of what went away in the last {now - self.looks[0][0]:.0f} s is memory that the graphics driver has taken: {driver // MIB} MiB. It belongs to no app's group, so no limit holds it", flush=True)
         sizes = {app: needs(app) for app in others(apps) if app not in self.capped}
         grew = {app: size - min(look[2].get(app, 0) for look in self.looks) for app, size in sizes.items()}
         # Who fills the memory: the app that grows now and has grown since half of the swap was used. As long as something is left it also has to be the one that takes most of it, and at the end a quarter.
@@ -290,17 +320,17 @@ class Last:
         if most and grew[most] > exactly and (end or grew[most] > taken / 2) and (not self.capped or now - self.enough >= NEXT and all(app.exists() for app in self.capped)) and read(most / "memory.max") == read(most / "memory.swap.max") == "max":
             if values := cap(most, left - into_swap, into_swap):
                 self.capped[most], self.enough = (now, grew[most], values), now                                             # the next one waits until this one's limit has had its time, too
+                self.shared[1][most] = numbers(most / "memory.stat").get("shmem", 0)                                        # a quick one can be ended before the next look
                 print(f"{most.name} has grown by {grew[most] // MIB} MiB in {now - self.looks[0][0]:.0f} s, and {left // MIB} MiB are left: it may take that and no more", flush=True)
 
 
 def on() -> int:
-    apps, last, seen, swap = apps_slice(), time.monotonic(), {}, Last()
+    apps, last, seen, held, played, swap = apps_slice(), time.monotonic(), {}, [], [], Last()
     for app in others(apps):
         uncap(app)
-    print(f"a game runs: it stays out of the swap while it needs {room() // MIB} MiB at most", flush=True)
+    print(f"a game runs: it stays out of the swap while it needs {max(room() - elsewhere(apps, False), 0) // MIB} MiB at most", flush=True)
     while time.monotonic() - last < GRACE:
-        held = look(apps, seen)
-        played = [game for game in held if time.monotonic() - seen[game][2] < IDLE]                                         # not a small one that was left open
+        held, played = look(apps, seen, held if held or played else None)                                                   # nothing held and nothing played: none was too large then
         for _ in range(TIMES):
             time.sleep(EVERY / TIMES)
             for game in held:
