@@ -1,0 +1,24 @@
+windows-from-the-boot-menu: cases KI-492, D-431. VIRTUAL. 2026-12-24 20:18:03Z, seed 1798142843, db97444d1ff93eaed8fd8afe813062a801b3357e, localhost/tgos:pc (id 9725853266e66e4a5bfcc44272663adb494716ab5baf3397597f4e1360c85177)
+the PC runs sha256:2f95bb99f15e1f40e00d26607294be8e92ec0d361c6493c9c2dcc5882d399dd8: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
+UUID=9DD5-4F7F /boot/efi vfat umask=0077,shortname=winnt 0 2
+a stand-in
+Generating grub configuration file ...
+Found Windows Boot Manager on /dev/vda1@/EFI/Microsoft/Boot/bootmgfw.efi
+Adding boot menu entry for UEFI Firmware Settings ...
+done
++++ ok: the menu has a line for Windows (and the step that puts the count back stands in it 1 times)
++++ ok: with GRUB's own menu: no service is started again and again
+with GRUB's own menu: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with GRUB's own menu (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:2f95bb99f15e1f40e00d26607294be8e92ec0d361c6493c9c2dcc5882d399dd8 greenboot_next_deployment_id=sha256:2f95bb99f15e1f40e00d26607294be8e92ec0d361c6493c9c2dcc5882d399dd8 boot_counter=4)
++++ ok: after four starts of Windows: no service is started again and again
+after four starts of Windows: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after four starts of Windows (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:2f95bb99f15e1f40e00d26607294be8e92ec0d361c6493c9c2dcc5882d399dd8 greenboot_next_deployment_id=sha256:2f95bb99f15e1f40e00d26607294be8e92ec0d361c6493c9c2dcc5882d399dd8 boot_counter=4)
++++ ok: nobody is told of a version that did not start: {"format": "tgos-update-notice/1", "boot_id": "d273ee31-a72a-4cf5-a30e-f43d5e5ce68a", "kind": "none", "left": "", "now": "0.9.0"} no list
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: an update that was loaded before four starts of Windows: no service is started again and again
+an update that was loaded before four starts of Windows: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an update that was loaded before four starts of Windows (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8b2520ddbe540383e22284f629e4720ecdda3fc4d8e68bab011f25ee8b9f1217 greenboot_next_deployment_id=sha256:8b2520ddbe540383e22284f629e4720ecdda3fc4d8e68bab011f25ee8b9f1217 boot_counter=4)
++++ ok: updates skip nothing: no list
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

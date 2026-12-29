@@ -32,7 +32,7 @@ def test_only_the_time_to_stop_is_limited(dropin, limit):
 
 # --- the daily update that gave up for the day (KI-188, D-163) ------------------------------------------------------------------------------
 def test_a_failed_daily_update_starts_the_timer_and_only_the_daily_one():
-    assert lines(SYSTEM / "uupd.service.d/40-tgos-retry.conf") == ["[Unit]", "OnFailure=tgos-update-retry.timer"]
+    assert lines(SYSTEM / "uupd.service.d/40-tgos-retry.conf") == ["[Unit]", "OnFailure=tgos-update-retry.timer", "OnSuccess=tgos-update-retry.timer"]       # the second: KI-495
     assert not (SYSTEM / "uupd-manual.service.d/40-tgos-retry.conf").exists()                        # started by hand: the person sees the error
 
 
@@ -45,11 +45,11 @@ def test_the_daily_update_says_that_a_loaded_version_waits_for_a_restart():
 
 
 def test_the_timer_runs_once_an_hour_later_and_can_be_started_again():
-    """Without RemainAfterElapse=no a timer that ran stays active, and the next failure's start of it does nothing. Without an [Install] section nothing starts it but a failure."""
+    """Without RemainAfterElapse=no a timer that ran stays active, and the next failure's start of it does nothing. Each start of the PC starts it once, by a link that the build makes (KI-495)."""
     got = lines(SYSTEM / "tgos-update-retry.timer")
     assert "[Install]" not in got and got[got.index("[Timer]"):] == ["[Timer]", "OnActiveSec=1h", "AccuracySec=5min", "RemainAfterElapse=no"]
     build = (REPO / "image/build/build.sh").read_text()
-    assert "enable tgos-update-retry" not in build and not list(SYSTEM.glob("*.wants/tgos-update-retry*"))
+    assert "enable tgos-update-retry" not in build and "\nln -sfn ../tgos-update-retry.timer /usr/lib/systemd/system/timers.target.wants/tgos-update-retry.timer\n" in build
 
 
 def test_the_retry_asks_before_it_starts_the_update_and_does_not_wait_for_it():
@@ -57,9 +57,8 @@ def test_the_retry_asks_before_it_starts_the_update_and_does_not_wait_for_it():
     assert got[got.index("[Service]"):] == ["[Service]", "Type=oneshot",
                                             "ExecCondition=/usr/bin/systemctl --quiet is-active uupd.timer",
                                             "ExecCondition=/usr/bin/systemctl --quiet is-enabled uupd.timer",     # `systemctl disable` without --now changes only this
-                                            "ExecCondition=/usr/bin/systemctl --quiet is-failed uupd.service",
-                                            "ExecCondition=/usr/bin/bash -c 'journalctl --quiet --unit=uupd.service --invocation=0 --output=cat"
-                                            " | grep --quiet \"Hardware checks failed\"'",                        # uupd refused to run: no message was shown
+                                            "ExecCondition=/usr/bin/bash -c '[[ $$(systemctl show --property=LoadState --value uupd.service) == loaded ]]'",         # masked: starting it would only fail
+                                            next(line for line in got if "journalctl" in line),                   # uupd refused to run: no message was shown (test_metered_updates.py)
                                             "ExecStart=/usr/bin/systemctl reset-failed uupd.service",
                                             "ExecStart=/usr/bin/systemctl --no-block start uupd.service"]
 

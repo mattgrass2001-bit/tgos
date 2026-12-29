@@ -322,6 +322,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-420](#d-420) | What the system says about itself says TGOS; Bazzite is named where it is the credit and where a program goes by the name; the names in the start wait until after 0.9 | accepted, for version 0.9; VIRTUAL (the first login), the rest UNIT | 2026-12-24 |
 | [D-425](#d-425) | A developer build has the number of the version it leads up to and is called its pre-release; the development PC follows these builds and keeps the last tested version | accepted, changes how [D-028](#d-028)'s addresses are used on the development PC; UNIT, the way there and back VIRTUAL | 2026-12-24 |
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
+| [D-431](#d-431) | A line for another system in GRUB's own menu puts the count of starts back, and the notice names that system when a menu without this step has sent the PC back | accepted, for version 0.9, adds to [D-112](#d-112) and [D-135](#d-135) |
+| [D-432](#d-432) | A version whose next starts end twice within two weeks goes on the list of skipped versions, and nothing is counted while greenboot's check is switched off | accepted, for version 0.9, adds to [D-135](#d-135); UNIT |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
 | [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-24 |
@@ -3164,7 +3166,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Consequences:**
   - A version that works but whose first four starts all end before greenboot's check passes (switched off at the login screen four
     times, power losses) is left and skipped like a failed one until the next version. Every pass through GRUB counts, also the
-    "UEFI Firmware Settings" entry and TGOS's key entry; Windows starts through the firmware and does not.
+    "UEFI Firmware Settings" entry and TGOS's key entry; Windows starts through the firmware and does not. *Corrected on 2026-12-24:* a menu that `ujust regenerate-grub` or
+    `ujust grub-timeout` wrote has a line for Windows, and its starts were counted until [D-431](#d-431) (KI-492).
   - An update of kernel parameters only has the running version's id: when its count ends greenboot sees its own deployment, the
     old entry's check passes and clears the count, and the next start is the hanging entry again, without a count. Not worse than
     before.
@@ -4510,6 +4513,7 @@ Open decisions that only the maintainer can take are not recorded here until the
      next update can bring the version again. If its starts fail then, `arm`'s count of that update lists it. The same holds for a
      version whose counted starts fail greenboot's check (review R-1): it passed that check on this PC before, so the fault may lie in
      this PC's state rather than in the version. The cost is at most one more count of four starts when the next update brings it again.
+     *Later (2026-12-24, for version 0.9):* that cost came back with every daily update. A second end within 14 days lists the version ([D-432](#d-432)).
   3. Fall back to General mode of the same version. That would cover a PC-wide fault too, such as a TPM that refuses every extension.
      But it leaves Protected Gaming Mode, and with it the games that need it, for faults that the previous version does not have. It
      also needs a second counter in GRUB's own script. The boot menu stays the way out there.
@@ -5234,7 +5238,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     running image, and say how to go on with the running one of two such entries.
 - **Rejected alternatives and why:**
   1. Leave it to greenboot and send a patch: greenboot's missing trigger has one (E-334), bootc's refusal is bootc's, and a PC needs it now.
-  2. Do it before the check: a version that fails the check must not become the default.
+  2. Do it before the check: a version that fails the check must not become the default. *Changed by [D-430](#d-430), item 8, for a PC with an added package and three lines or more:* there the other choice is not "nothing", it is
+     an old version that nobody picked.
   3. Never have three entries: a person's own pin makes them too.
 - **Consequences:**
   - A choice in the boot menu at the first start after an update becomes the default also on a PC with extra packages, as it did without them
@@ -5360,6 +5365,10 @@ Open decisions that only the maintainer can take are not recorded here until the
     change in the update's own line alone is not seen, and the update would then wait for the next day as before.
   - After a refusal and then a successful `ujust update` by hand, the update still runs once more within the hour and finds nothing to do.
   - The hour is counted while the PC is awake.
+  - *Later (2026-12-24, for version 0.9, E-859, [KI-495](known-issues.md)):* a metered connection counts as such a refusal too. `uupd` ends without an error there, so its end was taken for an update that went well, and a laptop that was on a phone's hotspot at 4 a.m. got its update a
+    day later. Now `uupd.service` starts the timer after each end without an error as well, and the hourly look goes on while the last run says "network is metered". Homebrew's programs wait with it (KI-429).
+  - *The same, 2026-12-29:* each start of the PC starts the timer too. A laptop that was switched off within the hour had no other try on that day, because `uupd.timer` makes up for 4 a.m. only once. The look asks what the last run said, also when that was in the start before, for "Hardware checks failed" and for
+    "network is metered", and also for a run that waited for a game ([D-433](#d-433)). Shown with the image's real systemd over two starts (UNIT, [output](../evidence/fixes/real-systemd/retry-after-restart.txt)).
 - **Evidence:** E-327, [record](../evidence/fixes/real-systemd/README.md).
 
 ### D-164
@@ -7527,11 +7536,11 @@ does (2026-12-22)**
 
 - **Status:** accepted, for 0.1.10 (E-559). Shown in a VM with the whole image and the real Homebrew; **[UNTESTED]** on a PC.
 - **Context:** `uupd` updates the system, the programs from Flathub and those of Homebrew, once a day and whenever somebody asks for it. Its part for Homebrew has more rights than it needs ([KI-324](known-issues.md)). Its makers get the details first.
-- **Decision:** `/usr/lib/uupd/config.json` switches that part off (`modules.brew.disable`). `tgos-homebrew-update.service` does the same work, `brew update` and `brew upgrade`, after each successful update of the system. It starts as the account with the number 1000 (`User=`), to which the base gives Homebrew's folder, and cannot get more rights (`NoNewPrivileges=`). The build asks
+- **Decision:** `/usr/lib/uupd/config.json` switches that part off (`modules.brew.disable`). `tgos-homebrew-update.service` (a template since version 0.9, `tgos-homebrew-update@.service`: [D-433](#d-433)) does the same work, `brew update` and `brew upgrade`, after each successful update of the system. It starts as the account with the number 1000 (`User=`), to which the base gives Homebrew's folder, and cannot get more rights (`NoNewPrivileges=`). The build asks
   `uupd config-dump` whether the setting arrived, and stops when it did not.
 - **Rejected:** (1) To keep `uupd`'s part and guard it from outside: nothing that was thought of is certain. (2) To repair `uupd` here: it is a compiled program of another project, and gets a report. (3) The base's own `brew-update.timer` and `brew-upgrade.timer`, which also work as account 1000: they run every six and eight hours, also in the middle of a
   game.
-- **Consequences:** Homebrew's programs are updated after the system and no longer when the system's update failed; the next successful one brings them. `ujust update` ends before they are done, and does not show their lines: `journalctl -u tgos-homebrew-update` does. The message that a program needs `sudo` for its update is in that journal too, no longer on the screen. Where Homebrew belongs to another
+- **Consequences:** Homebrew's programs are updated after the system and no longer when the system's update failed; the next successful one brings them. `ujust update` ends before they are done, and does not show their lines: `journalctl -u 'tgos-homebrew-update@*'` does. The message that a program needs `sudo` for its update is in that journal too, no longer on the screen. Where Homebrew belongs to another
   account than number 1000, nothing updates it, and its owner runs `brew upgrade`. A file `/etc/uupd/config.json` replaces the whole setting: whoever makes one has to put `"brew": {"disable": true}` into it.
 - **Evidence:** E-559, [record](../evidence/fixes/homebrew-owner/README.md), `tests/test_homebrew_owner.py`, the VM case `homebrews-folder-is-run-only-for-its-owner`.
 
@@ -8524,6 +8533,20 @@ does (2026-12-22)**
      failed ones, except the one in the second line when this PC had noted already that it left it. `ujust tgos-updates` in that start, which makes this version the first line, counts the starts anew before and after it turns the menu around, as `back` does.
      One thing changes with two lines too ([D-176](#d-176)): when the count was for an update that never got into the menu, and the second line was picked at that restart, the starts of the first line are counted from there on. Before, the count was only cleared, and a first line that had
      stopped starting beside a second one that fails its check went on for good.
+  8. **Where the second line runs and `rpm-ostree` would go back, TGOS does it instead** (E-864). greenboot goes back when another version than the expected one runs. On a PC with an added package it has `rpm-ostree` do that, and `rpm-ostree` makes the entry *after* the running one the
+     first line: with a pinned version that is the third line, an old version that nobody picked. TGOS put it right in the same start, but only after a passed check. A start that was cut short, or whose check failed once, left it so, and the next daily update there removed the version with
+     the settings in use. Now `unfinalized` makes the running version the first line before greenboot's check (`ostree admin set-default`; [D-158](#d-158) had left that to the time after the check), says so in greenboot's journal, and removes greenboot's trigger. When the trigger names the running version itself, only the trigger goes. Everything else stays greenboot's:
+     two lines, a PC without added packages (`bootc rollback` takes the running version), a start in which `bootc` or `rpm-ostree` gives no answer, and a PC with a second ostree system in the same boot menu (`bootc` does not say then what starts next).
+     **An ended count means the second line.** With `boot_counter` at 0 or -1 GRUB starts the second line at every start until a check has passed. That is right for as long as the version that was left is the first line, and wrong from the moment in which the menu is turned around: then the second line is the broken one. So, on every PC:
+     - Whoever turns the menu around begins the count anew *before* that: `unfinalized` in greenboot's place, `record`, `ujust tgos-updates` and its `back`. A power loss in between then costs up to four starts of the broken version, and never leaves it for good. When the count cannot be written, `back` changes nothing and says so.
+     - When `ostree` cannot turn the menu around, greenboot's trigger goes all the same, and GRUB's `fallback` with it, and 0 is written: GRUB goes on with the second line, does not wait at its menu for a version that it cannot load, and does not try the other one again after each start. Each later start tries once more to turn the menu around. The same when greenboot itself could not and the check then fails:
+       before, each failed check restarted the PC, and GRUB tried the broken version in between. 0 is written only when ostree's own files say that the running version is the second line.
+     - The version that was left is noted (`tgos_left`) also when greenboot alone had counted it, or GRUB could not load it, so that no later count of the good one ends there.
+     - `record` leaves its note that the check has passed also when `rpm-ostree` tells it nothing. Without that note nothing counts the next starts ([D-112](#d-112)): an update that never starts, loaded in that session, was started at every start.
+     - `arm` gives the loaded update the name by which it will name itself. greenboot names it in the running version's way, which is another one when the last added package was removed.
+  9. **A version that Windows was counted against has the settings too** (E-864's review, 2026-12-29). Where an old boot menu counts the starts of Windows ([D-431](#d-431)), the PC ends in the older version although nobody picked it, and that one is the first line then. `record` notes the version that was in use, and
+     updates wait for it as in items 1 and 2, on seven days at most, while the notice says how to get it back. When it runs again, they go on at once, and so they do when somebody decides for the older one with `ujust tgos-updates` or its `back`.
+  10. **When the version that ran last is not on the PC anymore,** nobody can say which one has the settings: something that a person loaded by hand took its place. Updates in a picked version wait then too, on seven days at most.
 - **What does not wait:** before the restart that `ujust tgos-updates back` asks for, the version that runs is the one with the settings. The same when an update, a package or a kernel parameter was written into the boot menu and never started ([KI-417](known-issues.md)): the update takes that entry's place.
   What a person has loaded by hand in the picked version has taken the place already. And who makes the picked version the next start and then turns the boot menu around again, before any restart, counts as using the picked one.
 - **Rejected alternatives and why:**
@@ -8537,6 +8560,8 @@ does (2026-12-22)**
   7. To remove greenboot's mark alone when the third line runs, and to turn the first two lines round there when the count had ended. The form before this one: a start that is meant to change nothing changed the boot menu, a version that works could get on the list of failed ones, and an
      update could get more than its four starts. Random walks through the boot menu, by a second model of the PC, found all three.
   8. To count the week from the first update that waited. Of two short visits more than a week apart the second would lose the settings at once where the version in use has no such program (0.1.10) and leaves the note.
+  9. For item 8: to put the menu right once the check has passed or failed (`record`, `settle`), as before. A power loss between greenboot's step and that one leaves the old version first. And to remove greenboot's trigger alone: the version that did not start would stay the first line,
+     and each later start would wait for its four tries again.
 - **Consequences:** the repair works when the version that was *picked* has it. 0.1.10 and earlier ones do not wait, also beside version 0.9; [the guide](install-and-recovery.md#61-an-older-version-for-one-start) says what to do there. What a person loads by hand in the picked version (`sudo bootc upgrade`,
   `sudo rpm-ostree install NAME`) still takes the other version's place, as the guide says; `ujust tgos-updates dev`, `nvidia` and `desktop` ask first.
 - **Limits,** each found by the walks through every power loss or by random walks (UNIT):
@@ -8552,9 +8577,107 @@ does (2026-12-22)**
      works, and there that step costs the settings.
   8. GRUB counts before anything else runs. A start of the third line that ends before greenboot's check still takes one of the first line's four starts.
   9. An update that is loaded in the third line, and that ostree then cannot write into the boot menu, takes the place of the first line's count. If that line never starts, it gets four starts more, and it is told but not put on the list.
-  10. Open, and the same in 0.1.10: on a PC with an added package and three lines, GRUB or a person starts the second line, and that start is cut short or fails its check once. greenboot then goes back with `rpm-ostree rollback`, which makes the third line the first one, without a notice, and the
-      next daily update removes the version with the newer settings. The repair (`ostree admin set-default` for the running entry, in `settle`) was tried in the model and comes with a later change.
+  10. In 0.1.10 and earlier the third line still becomes the first one where item 8 describes it.
+  11. When ostree's own files on `/boot` cannot be read and `ostree` cannot turn the menu around either, nothing says which line runs: 0 is not written, and a PC whose GRUB cannot load the first line waits at the boot menu for up to four starts. The same after `sudo ostree admin set-default` by hand in a start that followed
+      an ended count, when the power goes before the next check: that command knows nothing of the count. `ujust tgos-updates` does.
+  12. In a start in which greenboot's check did not pass, an update that is loaded is not counted ([D-112](#d-112), the third rejected way).
+  13. After the way back of item 8 the version that did not start is the second line, and so the next starts of the good one are not counted ([D-176](#d-176)): GRUB would go on to the broken one. That is so on every PC after a way back, and until the next version is published. Before item 8, a PC with an
+      added package and a pinned version had the pinned one as the second line there, and would have gone on to it by itself if the good one had stopped starting too. Now that one has to be picked in the boot menu.
 - **Evidence:** E-855, [record](../evidence/older-version-once/README.md), `tests/test_ask_first.py`, `tests/test_settings_model.py` (every order of starts, picks, updates and packages), `lab/edge-cases.py the-older-version-once-and-the-daily-update` and `the-older-version-from-the-third-line`.
+
+### D-431
+
+**A line for another system in GRUB's own menu puts the count of starts back (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-857, [KI-492](known-issues.md)). VIRTUAL. It adds to [D-112](#d-112) and [D-135](#d-135).
+- **Context:** GRUB takes one off greenboot's count of starts each time its menu comes up, whatever is picked there. Since 0.1.9 the count runs at every start. The menu that a TGOS installation has does not list Windows, but `ujust regenerate-grub` and
+  `ujust grub-timeout` write a new one with `grub2-mkconfig`, and that one does (`/etc/grub.d/30_os-prober`). Four starts of Windows in a row through that line looked like four starts of TGOS that failed: the PC went back to the older version, said that the
+  newer one "didn't start properly", and put it on the list of skipped versions if it was a new update.
+- **Decision:**
+  1. The image build adds a step to `30_os-prober`: each line that it writes adds the one again and saves the count before the other system starts.
+  2. The build stops when that script has no place for the step anymore, or when Fedora's part of greenboot counts in another way.
+  3. A menu that was written before has no such step, and stays as it is until somebody has it written again. So after an ended count TGOS looks into the menu. If it has a line for another system without the step, the notice names that system and says that nothing
+     is wrong if it was started from there each time. The help page says what to do: `ujust regenerate-grub` once, then start the newer version from the boot menu and keep it. Updates wait for that version meanwhile, on seven days at most ([D-430](#d-430), item 9): it has the
+     latest settings, and the daily update comes within a quarter of an hour after a start.
+  4. A version is still listed as before when such a menu is there: the four starts can have been real ones too.
+- **Rejected alternatives and why:**
+  1. To count in the lines for TGOS only, not when the menu comes up. greenboot's file `08_fallback_counting` decides about the way back before the menu is shown. It would have to be replaced as a whole, and a start that hangs before a line is read would not be counted.
+  2. To write the menu again at every PC when 0.9 starts for the first time. A menu is a person's own file after `grub2-mkconfig`, and a power loss while it is written is a risk for every start.
+  3. To forget the ended count as soon as the menu has a line for Windows. A version that really stops would then come back forever on every PC with such a menu.
+- **Consequences:** the count goes up again only when the line is really picked, so a start of the firmware's settings, or a menu that is left with the power button, counts as before. The step writes one value more on `/boot` when Windows is started.
+- **Evidence:** E-857, [record](../evidence/windows-from-the-menu/README.md), `tests/test_windows_in_the_boot_menu.py`, `lab/edge-cases.py windows-from-the-boot-menu`.
+
+### D-432
+
+**A version whose next starts end twice within two weeks is skipped, and without greenboot's check nothing is counted (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-860, [KI-497](known-issues.md)). UNIT. It adds to [D-135](#d-135), whose rejected alternative 2 it takes back for the second time only.
+- **Context:** a version that passed its check once and then stops at every start is told and not listed ([D-135](#d-135)), because four stopped starts can have another cause. The next daily update loads it again. It passes its first check again, stops at the next four starts again, and so on:
+  each day the PC needs four starts that stop before it works. And a person can switch greenboot's check off (`systemctl disable` or `mask`). Then no start ever passes it, so a count that runs, or that a later shutdown begins, always ends in the older version.
+- **Decision:**
+  1. The end of such a count is noted with the version (`count-ended.json`). When a count of the **same** version ends once more within 14 days, the version goes on the list of skipped versions, as one that failed at its first starts does.
+     The note is deleted when that version has come back and has passed its check in three starts: it is none that stops soon after each update, and the end had another cause.
+  2. Not when the boot menu has a line for another system without [D-431](#d-431)'s step: its starts were counted too, and such an end is not noted either.
+  3. While `greenboot-healthcheck.service` is disabled or masked, TGOS begins no count and ends one that runs. The page Updates and `ujust tgos-updates status` say that the check is off, what that means, and how to switch it on again.
+     GRUB's own way back for a kernel that cannot be loaded stays. What was set aside for a start of the third line ([D-430](#d-430), item 7) goes too, or an old count would come back once the check is on again.
+- **Rejected alternatives and why:**
+  1. To list the version at the first end, as for a new update. D-135's reasons against it stay: four starts switched off early would keep out a version that works.
+  2. To switch the check on again at the next start. Somebody switched it off on purpose, and TGOS cannot know why.
+- **Consequences:** for a version that stops after one or two good starts, the worst case is two rounds of four stopped starts instead of one round after each update. One that passes three or more each time is never skipped by itself, as before. The version that the PC goes back to decides about the list, so this holds when that one has the repair too; with 0.1.10 as the older version every day brings a round, as before.
+  Starts of Windows through a line that a person wrote by hand, or through the firmware's settings, still count (D-431). Two such ends within two weeks, with fewer than three good starts in between, put a good version on the list until the next one is published. A person can take the version off the list by starting it from the boot menu, as every listed one.
+- **Evidence:** E-860, [record](../evidence/update-cases-round-two/README.md), `tests/test_update_cases_round_two.py`.
+
+### D-433
+
+**The daily update waits while a game is played, on three days at most (2026-12-29)**
+
+- **Status:** accepted, for version 0.9 (E-1125, [KI-740](known-issues.md)). UNIT, with the image's real systemd and a stand-in for the game. @@LEVEL433@@
+- **Context:** `uupd.timer` starts the daily update at 4 a.m., and on a PC that was off then within a quarter of an hour after its start. That is when many people begin to play. `uupd` looks at the PC before it begins, and puts the update off when the network is busy, the memory is full or the load is high
+  ([D-163](#d-163)). Its limits are a load of 50 % of the processor, 90 % of the memory and 700 kB/s on the network (`uupd config-dump` of the image, uupd 1.5.10). Many games stay below them, so the update began beside the game: a few GB from the network, which an online game notices, and then many small files to read, check and write.
+- **Decision:**
+  1. `uupd.service` asks `tgos-update-may-start` first (`ExecCondition=`). When a game is played, the run is left out. The unit has not failed then, no notice comes, and what TGOS keeps about failed updates stays as it is.
+     Only the exit code 75 leaves it out. A program that is missing, has a mistake in it or is killed ends with another one, and the update starts.
+  2. **A game** is a control group of one that Steam started (`app-steam-app*.scope`), or one in which a Windows program runs: its helper process is called `wineserver` in every launcher. It is **played** when it uses a fifth of a processor core or more over five seconds, in one of twelve looks within a minute: a pause
+     or a loading screen that needs next to nothing does not end the wait. One that was only left open stays below that in each look, and the update starts after that minute. (`tgos-game-memory` has another measure, because it asks something else: which of several games has the memory.)
+  3. Ten minutes later it looks again (`tgos-update-after-game.timer`), and the update starts by itself once the game has ended. A look puts no load on the PC. The first one that finds a game ends after five seconds.
+  4. **After three days a game holds it back no longer.** These are 72 hours by the clock from the first run that was left out, also while the PC is off. They end only with an update that has worked: a try beside the game that `uupd` puts off, or one that fails, does not begin them anew.
+     A PC that is switched on only to play must get its security fixes too. Who plays once a week gets the update at the second time, beside the game. It has a small share of the processor then ([D-434](#d-434)). The limits of `uupd` itself hold as before; when it puts the update off, TGOS tries again every hour, also beside the game.
+  5. `ujust update` and the updater app never wait: somebody asked for the update.
+  6. The page Updates and `ujust tgos-updates status` say that it waits, why, and for how long at most. No notice: nothing is wrong, and nobody has to do anything.
+  7. When the question cannot be answered, the update starts.
+- **Rejected alternatives and why:**
+  1. To lower the limits of `uupd`. It looks at the whole PC, not at a game: a download or a video would put the update off too, and a game that needs little would not. To raise them after the three days would let an update in beside a big download.
+  2. To stop an update that runs already when a game starts. What was loaded is kept, but the last part of an update cannot be broken off at any moment, and every game would mean another half update. D-434 is for that case.
+  3. To ask KDE or `gamemoded` whether a game runs. KDE knows a full-screen window, which a video is as well, and the games that ask for GameMode are few.
+  4. To wait without an end, or for a week as in [D-430](#d-430). There a restart ends the wait and settings are at stake. Here nothing is lost by the update.
+- **What systemd does with such a run,** which its manual says only in part (seen with systemd 262, E-1125): it leaves out `ExecStartPre=` and `ExecStart=`, but it runs `ExecStopPost=` and starts the units in `OnSuccess=`. So `tgos-failed-updates after`, `tgos-update-kargs` and `tgos-homebrew-update` ask for the result
+  `exec-condition` and do nothing then. Without that, Homebrew's update ran beside the game each ten minutes. A run that is stopped while the program looks has the result `signal` and no exit code, and counts as one that was left out too. systemd tells a unit how the run before it ended
+  (`MONITOR_SERVICE_RESULT`) only when a single loaded unit can have started it, and a PC always has both updaters loaded. So Homebrew's unit became a template: `tgos-homebrew-update@uupd.service` for the daily update and `tgos-homebrew-update@uupd-manual.service` for the other one, and its program lets only one of them work at a time.
+- **Limits:** on a PC that is on only while a demanding game runs, `uupd`'s own limit for the processor keeps the update away after the three days too, as before this change; after two weeks TGOS tells of it ([D-387](#d-387)). A game made for Linux that no Steam started is not seen, and neither is one that needs less than a fifth of a core, such as a card game. When the clock of the PC jumps ahead by days, the wait ends early. An app from Flathub that a person installed for the own account only is updated by `uupd` under that account, with `machinectl` (read in its program, not tried), which has neither this wait nor the small share. What the download does to an online game was not measured.
+- **Evidence:** E-1125, E-1127, [record](../evidence/updates-during-a-game/README.md), `tests/test_updates_and_games.py`, `lab/edge-cases.py a-game-is-played-when-the-daily-update-comes`.
+
+### D-434
+
+**Work in the background runs in a slice of its own, with a small share of the processor (2026-12-29)**
+
+- **Status:** accepted, for version 0.9 (E-1126, [KI-741](known-issues.md)). UNIT: the slice in the image's real systemd, and its share measured with a stand-in for a game. @@LEVEL434@@
+- **Context:** an update can still run beside a game: it began before the game, it waited for three days ([D-433](#d-433)), or somebody asked for it. After an update `tgos-verity-migrate` reads each of its files, and once a week the disks are trimmed. `Nice=19` on such a service does not help a game: Linux shares the processor between
+  control groups first, and systemd's top level has `system.slice` with everything that belongs to the system and `user.slice` with everything that a person started, both with the same share. When a game needs the whole processor, a busy process in `system.slice` takes half of the core that it runs on or more, whatever its
+  `Nice=` or its own `CPUWeight=` is.
+- **Decision:** `uupd.service`, `rpm-ostreed.service` (which loads the update on a PC with added packages), `tgos-homebrew-update@.service`, `tgos-verity-migrate.service` and `fstrim.service` run in `tgosbackground.slice`, beside the other two, with a share of 5 against their 100. That is a limit only while there is not enough
+  for all. While the PC starts it is 100 (`StartupCPUWeight=`): the check at the start asks `rpm-ostree`, and nothing is played yet. The rule by which `systemd-oomd` ends a service of `system.slice` when memory is short holds for the new slice too, so only the processor's share changes.
+- **What the share comes to** depends on how many cores are busy, because Linux divides a group's weight among the cores on which it runs. An update with a single thread beside a game that fills *n* cores gets about w / (w + 100 / *n*) of its own core, with w its share. With 5 that is 5, 9, 14 and 16 % of it for 1 to 4 busy
+  cores (measured), and by the same rule 29 % for 8 and 44 % for 16 (calculated, not measured). With the share of before it is 50 % for one core and already 79 % for 4. An update that keeps all cores busy gets 5 of 105 parts of each of them.
+- **What was measured** (E-1126, 4 cores, a stand-in for a game that fills the processor): alone it made 156 frames a second, beside an update with the share of before 68, with a share of 10 123, with 5 137, with 2 144. A piece of work of 5 ms in the background, which can hold a lock of the file system, then took
+  up to 14, 21, 53 and 101 ms. A game with a limit of 60 frames that needs a third of the processor kept 58 to 59 of them with each of the small shares.
+- **Rejected alternatives and why:**
+  1. `CPUWeight=idle`, or a share of 1 or 2. Work that hardly runs can hold a lock of the file system that the game waits for: from 5 to 2 the game wins 5 % of its frames, and the longest wait doubles.
+  2. A fixed limit (`CPUQuota=`). It would slow every update down at night too.
+  3. `Nice=19`, `SCHED_BATCH` or a lower `CPUWeight=` on each service. They count only inside `system.slice`.
+  4. A higher share for the game's own group. It is inside `user.slice`, and the line is drawn between that and the system.
+  5. A smaller share of the disk (`IOWeight=`). The base uses the scheduler `kyber` for SSDs (`60-schedulers.rules`), which knows no shares, so it would promise something that does not happen.
+- **Limits:** frames in a real game were not measured, neither were the disk and the network, nor a processor with more than 4 cores. The share is 100 for as long as systemd calls the PC starting, also for an update that begins in that time. What the kernel does for such work in threads of its own (checksums and compression of btrfs, the trim) has no slice. An update that a person starts in the updater app runs in `uupd-manual.service`, which stays as it is: they asked for it. On a PC with added packages `rpm-ostreed.service` does most of its work, and that one has the small share.
+- **Evidence:** E-1125 (the slice), E-1126 (the numbers), E-1127 (a whole virtual PC), [record](../evidence/updates-during-a-game/README.md), `tests/test_updates_and_games.py`.
 
 ### D-335
 

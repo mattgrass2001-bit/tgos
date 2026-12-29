@@ -1,0 +1,8 @@
+The first start, on a metered connection:
+[1 s] tries=1 uupd=inactive retry.timer=active
+switched off before the hour is over
+The next start, on another connection: is the timer a part of it? tgos-update-retry.timer
+[1 s] tries=1 uupd=inactive retry.timer=active
+[9 s] tries=2 uupd=inactive retry.timer=active
+one more hour:
+[25 s] tries=2 uupd=inactive retry.timer=inactive

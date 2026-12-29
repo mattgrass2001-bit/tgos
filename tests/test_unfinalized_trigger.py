@@ -91,6 +91,10 @@ class PC:
             return json.dumps({"deployments": [{"booted": x["booted"], "staged": x["staged"], "checksum": x["checksum"],
                                                 "container-image-reference-digest": x["digest"], "pinned": x["pinned"]}
                                                for x in self.deps], "transaction": None})
+        if cmd[:3] == ["ostree", "admin", "set-default"]:                    # E-864
+            order = [x for x in self.deps if not x["staged"]]
+            self.deps = [x for x in self.deps if x["staged"]] + [order.pop(int(cmd[3]))] + order
+            return ""
         if cmd == ["mount", "-o", "remount,rw", "/boot"]:
             self.boot = "rw"
             return ""
@@ -101,14 +105,15 @@ class PC:
 
     def greenboot(self):
         """What greenboot 0.16.4 to 0.16.7 then does at this start, before its checks: if another deployment than the trigger's runs,
-        `bootc rollback` / `rpm-ostree rollback` (with two deployments of one stateroot: a swap of the first two), then it clears the
-        trigger. Returns the deployment that starts next."""
+        `bootc rollback` / `rpm-ostree rollback` (with two deployments of one stateroot: a swap of the first two; with three, rpm-ostree
+        takes the one after the running one), then it clears the trigger. Returns the deployment that starts next."""
         order = [x for x in self.deps if not x["staged"]]
         booted = next(x for x in order if x["booted"])
         ident = booted["checksum"] if self.local_changes else booted["digest"]
         expected = self.env.get("greenboot_next_deployment_id")
         if expected and expected != ident:
-            order[0], order[1] = order[1], order[0]
+            i = order.index(booted)
+            order.insert(0, order.pop(i + 1 if self.local_changes and i + 1 < len(order) else i or 1))
             for k in ("greenboot_next_deployment_id", "fallback"):
                 self.env.pop(k, None)
         return order[0]["digest"]
@@ -211,18 +216,88 @@ def test_the_message_is_not_one_that_record_reads_as_greenboots_way_back(fu):
 # --- what stays greenboot's ---------------------------------------------------------------------------------------------------------------
 def test_a_real_grub_fallback_is_left_to_greenboot(fu):
     # The update was written into the boot menu and is the default one; GRUB could not start it and started entry 1 (or the person chose
-    # it). greenboot then makes the running version the default one, as before.
+    # it). greenboot then makes the running version the default one, as before. TGOS only notes which one was left: no later count of the running version may end in it.
     pc = on(fu, PC([d(LISTED), d(RUNNING, booted=True)], trigger(LISTED)))
     assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
-    assert pc.env == trigger(LISTED)
-    assert not [c for c in pc.calls if c[0] == "mount" or "unset" in c]
+    assert pc.env == trigger(LISTED) | {"tgos_left": LISTED}
+    assert not [c for c in pc.calls if "unset" in c]
     assert pc.greenboot() == RUNNING
 
 
 def test_a_real_grub_fallback_on_the_rpm_ostree_path_is_left_to_greenboot(fu):
     pc = on(fu, PC([d(LISTED), d(RUNNING, booted=True)], trigger(LISTED[7:]), local_changes=True))
     fu.main(["tgos-failed-updates", "unfinalized"])
-    assert pc.env == trigger(LISTED[7:])
+    assert pc.env == trigger(LISTED[7:]) | {"tgos_left": LISTED[7:]}
+
+
+NONE = {k: v for k, v in trigger("").items() if k not in ("greenboot_next_deployment_id", "fallback")}
+
+
+def second_of_three(ident=LISTED[7:], local_changes=True):
+    """GRUB or a person started the second line, and the third one is pinned."""
+    return PC([d(LISTED), d(RUNNING, booted=True), d(OLDER, pinned=True)], trigger(ident), local_changes=local_changes)
+
+
+def test_with_a_third_line_rpm_ostree_would_make_the_oldest_version_the_next_start(fu):
+    """KI-490, D-430: so TGOS goes back in greenboot's place where the running version has a package that was added on this PC."""
+    assert second_of_three().greenboot() == OLDER
+    pc = on(fu, second_of_three())
+    assert fu.main(["tgos-failed-updates", "unfinalized"]) == 0
+    assert [x["digest"] for x in pc.deps] == [RUNNING, LISTED, OLDER] and pc.env == NONE | {"tgos_left": LISTED[7:]}
+    assert pc.greenboot() == RUNNING
+
+
+def test_the_line_about_it_names_both_versions_as_greenboots_own_does(fu):
+    on(fu, second_of_three())
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    line = next(msg for _, msg in fu.logged if fu.OWN_WAY in msg)
+    assert fu.EXPECTED.search(line)[1] == LISTED[7:] and f"booted {RUNNING[7:]}." in line and fu.CAME_BACK not in line and fu.GRUB_CHOSE not in line
+
+
+def test_bootc_takes_the_running_version_and_stays_greenboots(fu):
+    pc = on(fu, second_of_three(LISTED, local_changes=False))
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert pc.env == trigger(LISTED) | {"tgos_left": LISTED} and not [c for c in pc.calls if c[0] == "ostree"]
+    assert pc.greenboot() == RUNNING
+
+
+def test_a_trigger_that_names_the_running_version_in_the_second_line_only_goes(fu):
+    """Loaded again, never written into the menu, and the older copy was picked: a check that fails would go back from it to the third line."""
+    pc = on(fu, second_of_three(RUNNING[7:]))
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert [x["digest"] for x in pc.deps] == [LISTED, RUNNING, OLDER] and pc.env == NONE and not any(fu.OWN_WAY in msg for _, msg in fu.logged)
+
+
+def test_when_ostree_cannot_turn_the_menu_around_the_oldest_version_does_not_start_either(fu):
+    pc = on(fu, second_of_three())
+    pc.fail.add("ostree")
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert pc.greenboot() == LISTED and any("could not be made the boot menu's first entry" in msg for _, msg in fu.logged)
+    assert pc.env == NONE | {"boot_counter": "0", "boot_success": "0", "tgos_counted": "", "tgos_left": LISTED[7:]}                 # GRUB starts the second line again
+
+
+def test_an_rpm_ostree_that_is_too_slow_once_does_not_change_it(fu, monkeypatch):
+    """KI-281: at a start that follows a way back another program can hold ostree's lock for longer than rpm-ostree's one question may take."""
+    pc, asked = on(fu, second_of_three()), []
+
+    def run(cmd, timeout=30):
+        if cmd[0] == "rpm-ostree":
+            asked.append(cmd)
+            if len(asked) == 1:
+                raise subprocess.TimeoutExpired(cmd, timeout)
+        return pc.run(cmd, timeout)
+
+    monkeypatch.setattr(fu, "run", run)
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert [x["digest"] for x in pc.deps] == [RUNNING, LISTED, OLDER] and pc.env == NONE | {"tgos_left": LISTED[7:]}
+
+
+@pytest.mark.parametrize("tool", ["bootc", "rpm-ostree"])
+def test_without_an_answer_about_the_three_lines_greenboot_does_what_it_did(fu, tool):
+    pc = on(fu, second_of_three())
+    pc.fail.add(tool)
+    fu.main(["tgos-failed-updates", "unfinalized"])
+    assert pc.env == trigger(LISTED[7:]) and not [c for c in pc.calls if c[0] == "ostree"] and any("left alone" in msg for _, msg in fu.logged)
 
 
 @pytest.mark.parametrize("counter", ["2", "0", "-1"])
@@ -681,6 +756,25 @@ def test_where_greenboot_set_no_trigger_arm_sets_it_with_the_count(fu, env, loca
     assert [c for c in pc.calls if c[2:3] == ["set"]] == [["grub2-editenv", "/boot/grub2/grubenv", "set", f"greenboot_next_deployment_id={ident}", "fallback=1",
                                                           "boot_counter=4", "boot_success=0", f"tgos_counted={ident}"]]          # one write: all or nothing
     assert pc.boot == "ro" and not [c for c in pc.calls if c[0] == "rpm-ostree"] and any("KI-186" in m for _, m in fu.logged)
+
+
+def test_an_update_without_the_package_of_the_running_version_is_named_as_it_will_name_itself(fu, monkeypatch):
+    """The last added package was removed. greenboot names what is loaded in the running version's way, by rpm-ostree's checksum, and the loaded version has an image's digest once it runs. With two names for one
+    version nothing knew at the end of the count that it was the one that was left: GRUB tried it four times again after each start of the older one."""
+    staged(fu)
+    pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}))
+    assert shutdown(fu, pc, NEW[7:]) == 0
+    assert pc.env == {"boot_success": "0", "boot_counter": "4", "tgos_counted": NEW, "greenboot_next_deployment_id": NEW, "fallback": "1"}
+
+
+def test_where_bootc_names_it_by_the_checksum_too_or_not_at_all_the_trigger_stays(fu):
+    for silent in (False, True):
+        staged(fu)
+        pc = on(fu, PC([d(NEW, staged=True), d(RUNNING, booted=True)], {"boot_success": "1"}, local_changes=True))
+        if silent:
+            pc.fail.add("bootc")
+        assert shutdown(fu, pc, NEW[7:]) == 0
+        assert pc.env["greenboot_next_deployment_id"] == pc.env["tgos_counted"] == NEW[7:] and pc.env["boot_counter"] == "4"
 
 
 @pytest.mark.parametrize("local_changes", [False, True])
@@ -1309,7 +1403,7 @@ def test_the_environment_is_read_from_the_disk_and_not_from_the_kernels_memory(f
     monkeypatch.setattr(fu, "GRUBENV", env)
     monkeypatch.setattr(fu.os, "posix_fadvise", lambda fd, at, n, advice: did.append((advice, at, n)))
     monkeypatch.setattr(fu, "grub_vars", lambda: did.append("read") or dict(pc.env))
-    monkeypatch.setattr(fu, "count_next", lambda env, turning_to=None: 0)
+    monkeypatch.setattr(fu, "count_next", lambda env, turning_to=None, anew=False: 0)
     assert after_the_check(fu) == 0 and did == [(fu.os.POSIX_FADV_DONTNEED, 0, 0), "read"]
 
 

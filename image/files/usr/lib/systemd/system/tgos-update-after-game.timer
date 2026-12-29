@@ -1,0 +1,11 @@
+[Unit]
+Description=TGOS: ten minutes after the daily update waited for a game
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# KI-740, D-433. Started by uupd.service when it is left out because a game is played (70-tgos-games.conf), never by itself: no [Install] section.
+# tgos-update-retry.service then starts it again, and it looks again. RemainAfterElapse=no: the timer is inactive again after it ran, so that the next look can start it.
+
+[Timer]
+Unit=tgos-update-retry.service
+OnActiveSec=10min
+AccuracySec=1min
+RemainAfterElapse=no

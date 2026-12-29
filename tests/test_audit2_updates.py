@@ -281,6 +281,9 @@ def run_rule(tmp_path: Path, monkeypatch, raw_policy: bytes | None, image_policy
         mine = (keys or {}).get(rel.name, (FILES / "etc" / rel).read_bytes())
         if mine is not None:
             (etc / rel).write_bytes(mine)
+    for d in (etc, image_etc):
+        (d / "containers/registries.d").mkdir(exist_ok=True)
+        (d / "containers/registries.d/tgos.yaml").write_text(us.registries(SRC))
     for name, f in (("RULES", tmp_path / "rules.json"), ("POLICY", etc / "containers/policy.json"),
                     ("FROM_IMAGE", image_etc / "containers/policy.json"), ("ROOTS_OWN", tmp_path / "roots-own.json")):
         monkeypatch.setattr(m, name, f)

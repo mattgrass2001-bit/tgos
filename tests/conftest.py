@@ -49,6 +49,33 @@ def _fedora_vector_entries() -> bootfiles.BootFilesList:
 FEDORA_VECTOR_KERNELS = _fedora_vector_entries()
 
 
+def _own_notes() -> dict[str, int]:
+    """When each file in the folders in which TGOS's programs keep their notes was written."""
+    at = {}
+    for top in ("/var/lib/tgos", "/run/tgos"):
+        for folder, _, names in os.walk(top):
+            for path in (folder, *(os.path.join(folder, n) for n in names)):
+                try:
+                    at[path] = os.lstat(path).st_mtime_ns
+                except OSError:                             # gone meanwhile
+                    continue
+    return at
+
+
+@pytest.fixture(autouse=True)
+def _the_machines_own_notes_stay():
+    """A program under test keeps its notes in a folder of the test. One that wrote to the machine's own folder changed the result of other tests, on that machine only (found on 2026-12-28). Not looked at on a TGOS PC,
+    whose own services write there."""
+    if os.path.exists("/run/ostree-booted"):
+        yield
+        return
+    before = _own_notes()
+    yield
+    after = _own_notes()
+    changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
+    assert not changed, f"the test wrote to this machine's own notes: {', '.join(changed)}. Give the program under test a folder of the test's own."
+
+
 @pytest.fixture(autouse=True)
 def _umask_ends_with_the_test():
     """A program that a test runs in this process may set its umask (lab/suite/physical_restarts.py: 077). Left behind, it changes the

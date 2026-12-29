@@ -58,6 +58,8 @@ a list of the versions that failed here, by the digest of their image:
                 and the next start goes on as if this one had not been: what greenboot counts is set aside in tgos_picked before the check (`set_aside`) and put back once it
                 has passed (`arm-next`), once it has failed (`rest`), or at the next start when the power went before that. greenboot would take such a start for its own way
                 back and make that line the first one for good, and the next update would take the place of the version with the settings.
+                When the second line runs on a PC with an added package, greenboot goes back with rpm-ostree, which makes the line after it the first one:
+                with a pinned version that is an old one that nobody picked. Then this makes the running version the first line in greenboot's place (`go_back_first`).
   rest          runs after greenboot's health check has failed for good (the same drop-in; D-176): when the only other version is an update
                 that never passed the check here, GRUB stays with the running one instead of starting that one at every start.
                 `unfinalized` does the same before the check of each later start, and `arm` counts an update that is loaded meanwhile.
@@ -153,9 +155,11 @@ BEFORE = Path("/run/tgos")                                 # loaded-before-<unit
 # (BootState::PreviousRollback). image/build/build.sh stops on another greenboot version until a person has read it.
 CAME_BACK = "FALLBACK BOOT DETECTED!"
 GRUB_CHOSE = "GRUB kernel fallback detected"               # the other case: not noted (see above)
-# The rest of that line names the version that should have started, as greenboot names it: "expected deployment ID, booted ID".
+OWN_WAY = "TGOS goes back here in greenboot's place:"      # what `go_back_first` writes to the same journal instead
+# The rest of these lines names the version that should have started, as greenboot names it: "expected deployment ID, booted ID".
 EXPECTED = re.compile(r"expected deployment (?:sha256:)?([0-9a-f]{64}),")
-JOURNAL = ["journalctl", "-q", "-b", "0", "-u", "greenboot-healthcheck.service", "-o", "cat", "--no-pager"]
+CHECK_UNIT = "greenboot-healthcheck.service"
+JOURNAL = ["journalctl", "-q", "-b", "0", "-u", CHECK_UNIT, "-o", "cat", "--no-pager"]
 # What greenboot itself looks for in the journal of the start before (src/main.rs, check_previous_rollback), and how all its own lines look there.
 WENT_BACK, ITS_LINE = "Rollback successful", re.compile(r"\bgreenboot(::\w+)* +> ")
 FORMAT = "tgos-failed-updates/1"
@@ -190,6 +194,8 @@ ENTRY = re.compile(r"[0-9a-f]{64}(\.[0-9]{1,6})?")            # `entry_of`
 # where it keeps its update trigger, the trigger's two variables, and the mark of an ostree system. image/build/build.sh stops on another
 # greenboot version until a person has read it again (evidence/fixes/boot-counting/).
 GRUBENV = Path("/boot/grub2/grubenv")
+GRUB_CFG = Path("/boot/grub2/grub.cfg")
+OTHER_SYSTEMS = re.compile(r"^[ \t]*menuentry ([^\n]*'osprober-[^\n]*)\{\n(.*?)^[ \t]*\}", re.M | re.S)     # the lines that grub2-mkconfig's 30_os-prober writes
 ENV_START, ENV_SIZE = b"# GRUB Environment Block\n", 1024                 # what grub2-editenv and GRUB take for one (include/grub/lib/envblk.h)
 TRIGGER = ("greenboot_next_deployment_id", "fallback")
 # greenboot's count of starts (src/lib/grub.rs set_boot_counter, set_boot_status; 08_greenboot.cfg: GRUB counts down while boot_counter is
@@ -235,14 +241,18 @@ BOOT_COMPLETE, NOT_WRITTEN = "ostree-boot-complete.service", re.compile(r"failed
 # ostree says these once the boot menu has the new version (ostree-sysroot-deploy.c and -cleanup.c): it runs now, and nothing is lost.
 WRITTEN = ("Cleaning ", "Generating deployment refs", "Reloading deployments after commit")
 FULL, NO_ROOM = {"/boot": "the boot partition (/boot) was full", "/sysroot": "the disk was full"}, "there was no room for it"          # notice.py knows the second
+HARD, HARD_OFF = 3, "the PC was switched off without shutting down"                # so many loaded updates in a row were lost like that (KI-499); notice.py
+POLICY = "SELinux's rules couldn't be built for it"                                  # ostree builds them anew for each version, with the modules of this PC (KI-499); notice.py
+MODULES = Path("/etc/selinux/targeted/active/modules"), Path("/usr/etc/selinux/targeted/active/modules")             # NUMBER/NAME in each: what this PC has, and what its version brings
 LITTLE = 1 << 29                                           # bytes: less room than a kernel and its initramfs need (288 MB in 0.1.8), with some to spare
 LAST_FORMAT = "tgos-last-start/1"                          # last_file()
 STATUS_FORMAT = "tgos-updates-status/1"                    # `status --json`, read by src/tgos/dashboard/updates.py
 # Updates that do not come (D-387). `tried` notes after every run of an updater whether its system part worked, and since when none has, in
-# tries_file(). Days: how long none may work before `record` tells the person, how often it tells them again, and the longest gap between two
-# runs that still counts as one row of them (a PC that was off, or a clock that was wrong, begins anew).
+# tries_file(). Days: how long none may work before `record` tells the person, how often it tells them again, how much a gap between two runs counts at most, and the
+# longest one after which they are still one row (a PC that was off for longer, or a clock that was wrong, begins anew).
 TRIES_FORMAT, DAY = "tgos-update-tries/1", 86400
-STALE, TELL_AGAIN, AWAY = 14, 7, 10
+STALE, TELL_AGAIN, AWAY, GONE = 14, 7, 10, 30
+TWICE, WELL = 14, 3                                         # days, for two ended counts of one version (`ended_before`); so many starts of it that pass in between, and the next end is a first one
 ENABLED = ("enabled", "enabled-runtime", "static", "alias", "indirect", "generated")            # of the timer: a next start has it
 # What happened, whether the next daily run may well work without the person, and the one thing to do.
 NOW = "To try now, run `ujust update` in Terminal."
@@ -257,8 +267,15 @@ TROUBLE = {
     "signature": ("This PC refused the last update, because TGOS's signature on it couldn't be verified.", False,
                   "Restart the PC. If this comes again, section 6 of TGOS's guide \"Installing, updating and recovering TGOS\" says what to do."),
     "package": ("The last update didn't work, because a package that you added doesn't fit it.", False,
-                "In Terminal, `rpm-ostree status` lists what you added (LayeredPackages). Remove it with `sudo rpm-ostree uninstall NAME`, then run `ujust update`."),
+                "In Terminal, `rpm-ostree status` lists what you added. `sudo rpm-ostree uninstall NAME` removes it (under LocalOverrides: `sudo rpm-ostree override reset NAME`). Then run `ujust update`."),
+    "source": ("The last update didn't work, because one of this PC's package sources didn't answer.", True,
+               "In Terminal, `ujust update` names it. If it's gone for good, write enabled=0 in its file in /etc/yum.repos.d."),
+    "clock": ("The last update didn't work, because the update server's certificate isn't valid on this PC's date.", False,
+              "Set the date and time in System Settings, then run `ujust update` in Terminal."),
+    "gone": ("The last update didn't work, because the update server didn't hand it out.", False, "If that goes on for days, look for news on TGOS's releases page on GitHub."),
     "policy": ("The last update didn't work, because this PC's rules for signed updates are damaged.", False, "Restart the PC, then run `ujust update` in Terminal."),
+    "store": ("The last update didn't work, because a file in /etc/containers/registries.d has a mistake in it.", False,
+              "In Terminal, `ujust update` names it. Move that file out of the folder, then run `ujust update` again."),
     "waits": ("Updates wait for a restart, because an update from this version would lose the settings that you changed in the one that starts next.", False,
               "Restart the PC: after seven days of waiting updates go on, and those settings are lost."),
     "behind": ("A newer version of TGOS is out, but the update server didn't offer it at the last update.", True, "The help page on the Updates page of TGOS Security says how to load it."),
@@ -266,10 +283,14 @@ TROUBLE = {
 }
 # What bootc, rpm-ostree and ostree print when they give up, as uupd 1.5.10 passes it on.
 GAVE_UP = (("full", re.compile(r"no space left|min-free-space|not enough (free|disk) space|disk is full", re.I)),
-           ("policy", re.compile(r"invalid policy in", re.I)),                              # tgos-update-rule repairs it at the next start (D-388), and only another run ends the message
+           ("policy", re.compile(r"invalid policy in|specifies a default of", re.I)),                              # tgos-update-rule repairs it at the next start (D-388), and only another run ends the message
+           ("store", re.compile(r"signature storage configuration|parsing /etc/containers/registries\.d", re.I)),       # a slip, or two files for the same address (KI-496)
            ("package", re.compile(r"depsolve|packages not found|forbidden base package|cannot be verified and repo", re.I)),      # the last: another maker's key, not TGOS's
+           ("source", re.compile(r"cannot update repo", re.I)),                              # rpm-ostree, with added packages: every source that is switched on has to answer (KI-494)
            ("signature", re.compile(r"signature was required|signature verification failed|rejected by policy|image rejected|signature for identity .* is not accepted|"
                                     r"none of the signatures were accepted", re.I)),      # containers/image; `skopeo copy` alone puts "Source image rejected" before it
+           ("clock", re.compile(r"certificate has expired or is not yet valid", re.I)),
+           ("gone", re.compile(r"\bunauthorized\b|403 \(forbidden\)|(manifest|name) unknown|access to the resource is denied", re.I)),
            ("server", re.compile(r"x509:|failed to verify certificate|dial tcp|no such host|connection (refused|reset|timed out)|i/o timeout|handshake timeout|deadline exceeded|network is "
                                  r"unreachable|no route to host|unexpected eof|toomanyrequests|bad gateway|service unavailable|unexpected http status: 5", re.I)))
 # The project's page of releases, for `held_back` (KI-427, D-396). A version that was taken back has "withdrawn" in the name of its release there.
@@ -384,10 +405,10 @@ def write_json(path: Path, doc: dict) -> None:
 
 
 def greenboot_said() -> tuple[str, str]:
-    """(greenboot's line about its way back after failed health checks, its line about GRUB's choice) in THIS start's journal."""
+    """(greenboot's line about its way back after failed health checks, its line about GRUB's choice or that of `go_back_first`) in THIS start's journal."""
     lines = run(JOURNAL, 30).splitlines()
     find = lambda s: next((ln.strip() for ln in lines if s in ln), "")  # noqa: E731
-    return find(CAME_BACK), find(GRUB_CHOSE)
+    return find(CAME_BACK), find(GRUB_CHOSE) or find(OWN_WAY)
 
 
 def failed_one(deps: list[dict]) -> dict | None:
@@ -425,41 +446,74 @@ def second_left(deps: list[dict]) -> dict | None:
     return second if left and left in (digest(second), second.get("checksum")) else None
 
 
-def put_first() -> None:
-    """GRUB started the running version by itself, and its check has passed now: make it the boot menu's first entry where greenboot's own
+def put_first() -> bool:
+    """GRUB started the running version by itself, and its check has passed now, or greenboot would make an older one the next start (`go_back_first`): make it the boot menu's first entry where greenboot's own
     step did not (KI-192, D-158). greenboot has bootc or rpm-ostree go back. bootc refuses when the version that did not start has local
     rpm-ostree changes: that version stays first, and the next restart ends in it again. rpm-ostree takes the entry AFTER the running
     one, which is an even older version when there is one. An error changes nothing else here. The list is read right before, and a second
     time if the running version is not first afterward: an update that is loaded while ostree waits for its lock moves every place.
-    `put-first` does the same for a person who started this version from the boot menu."""
+    `put-first` does the same for a person who started this version from the boot menu. The answer: whether the running version starts next.
+    With an ended count (boot_counter 0 or -1) GRUB starts the second line until a check has passed. That is this version until the menu is turned around, and the one that was left from then on. So the count
+    begins anew before it, and a power loss right after it leaves neither of the two for good. When the menu could not be turned around, GRUB goes on with the second line."""
+    ended = False
     for _ in range(2):
         try:
             deps = deployments()
             i, me = next(((n, d) for n, d in enumerate(deps) if d.get("booted") is True), (0, None))
             if me is None or next_start(deps) is me:
-                return
+                return me is not None
             if (new := loaded(deps)) is not None:           # set-default would drop it, and the shutdown removes the others anyway
                 log(6, f"{name(me)} is not the boot menu's first entry, but {name(new)} is loaded for the next start already: left so")
-                return
+                return False
+            try:
+                env = grub_vars()
+            except (OSError, subprocess.SubprocessError) as exc:
+                log(4, f"GRUB's environment cannot be read ({exc!r}): whether a count of starts has ended is not known")
+                env = {}                                    # nearly always it has not, and the first line can be a version that nobody picked
+            if env.get(COUNT[0]) in ("0", "-1"):
+                counted = env.get(COUNTED, "")              # `count_ended` knows the end by -1 where `settle` could not note it
+                note = env[COUNT[0]] == "-1" and counted not in ("", UNNAMED) and not env.get(LEFT, "").startswith((ENDED, TOLD)) and version(counted) not in (digest(me), me.get("checksum"))
+                edit_env("set", f"{COUNT[0]}={attempts() + 1}", f"{COUNT[1]}=0", *([f"{LEFT}={ENDED}{counted}"] if note else []))
+                ended = True
             run(["ostree", "admin", "set-default", str(i)], 120)
             now = next_start(deployments()) or {}
         except (OSError, subprocess.SubprocessError, ValueError, KeyError) as exc:
             log(4, f"the running version could not be made the boot menu's first entry ({reason(exc)}); `ujust tgos-updates status` shows what "
                    "starts next")
-            return
+            break
         if now.get("booted") is True:
             log(5, f"{name(me)}, which runs, is the boot menu's first entry now")
-            return
+            return True
         log(4, f"another program changed the boot menu at the same time. {MEANWHILE}")
-    log(4, f"{name(me)} is still not the boot menu's first entry: the next start runs {name(now)}")
+    else:
+        log(4, f"{name(me)} is still not the boot menu's first entry: the next start runs {name(now)}")
+    if ended:
+        go_on_with_second()
+    return False
+
+
+def go_on_with_second(*more: str) -> None:
+    """The running version is the boot menu's second line, and the first one is a version that this PC left: GRUB starts the second one by itself until a check has passed. Not when ostree's files don't say
+    that it is the second one: then the count goes on, and GRUB starts the first line a few times at most."""
+    if line_here() != 1:
+        return
+    try:
+        edit_env("set", f"{COUNT[0]}=0", f"{COUNT[1]}=0", *more)
+    except (OSError, subprocess.SubprocessError) as exc:
+        log(4, f"GRUB's environment could not be written ({exc!r}): the next starts may be of the boot menu's first line")
 
 
 def record() -> int:
-    said, grub = greenboot_said()
-    deps = patiently(4)                                     # a way back is noted in this start or never: one slow answer must not cost it
-    if grub:
-        put_first()
-        deps = patiently(4)
+    try:
+        said, grub = greenboot_said()
+        deps = patiently(4)                                 # a way back is noted in this start or never: one slow answer must not cost it
+        if grub:
+            put_first()
+            deps = patiently(4)
+    except UNREAD:
+        with contextlib.suppress(OSError):
+            tell("none", None, None)                        # the check has passed all the same, which `checked_now` reads from this note: without it nothing would count the next starts (D-430)
+        raise
     entries = load()
     running = next((d for d in deps if d.get("booted") is True), None)
     # The version that should have started instead, if one did not; and the same if no other entry has its image. Of two entries of one image,
@@ -493,6 +547,11 @@ def record() -> int:
         which = "running"                                   # greenboot's own way back ended arm-next's count (review R-1 of E-273)
     ended = which == "update"
     stopped = which == "running"                            # arm-next's count of the version's next starts (KI-151, D-135)
+    ran, counts = stopped, stopped and another is not None and not counted_too()      # not for Windows's starts (KI-492)
+    twice = counts and ended_before(another)
+    if twice:                                               # it passes one check after each update and then stops again: without the list each daily update would load it anew (D-432)
+        log(4, f"it is the second time within {TWICE} days that the count of {who}'s next starts ended: updates skip it from now on (KI-497)")
+        stopped, ended = False, not said
     if stopped and not said:
         log(4, f"version {who} did not finish starting, several times in a row (no start passed greenboot's "
                f"check before the count of starts ended), and GRUB started {name(back_to or {})}. "
@@ -559,6 +618,11 @@ def record() -> int:
         kind, left = "updated", last
     try:
         why = not_written(running, before)
+        if why or before and digest(running) != before:
+            with contextlib.suppress(OSError):              # a disk that takes no writes: the reason is told all the same
+                loaded_file().unlink(missing_ok=True)       # it was lost for another reason than the switch, or a version has come: the row begins anew
+        elif went_off(deps):
+            why = HARD_OFF
     except Exception as exc:                                # noqa: BLE001  whatever it is: the rest of this program matters more
         log(4, f"whether the last update was written into the boot menu could not be told ({exc!r})")
         why = ""
@@ -578,6 +642,18 @@ def record() -> int:
             kind = "no_updates"
     except Exception as exc:                                # noqa: BLE001  as above
         log(4, f"whether updates come could not be told ({exc!r})")
+    if kind in ("count_ended", "count_ended_unlisted", "start_count_ended") and (menu := counted_too()):
+        log(4, f"the boot menu has a line for {menu}, and GRUB counts its starts as well: if it was started from there each time, nothing is wrong with "
+               f"{who}. `ujust regenerate-grub` writes a menu that does not count them (KI-492)")
+        late = {"menu": menu}
+        if kind == "start_count_ended" and another is not None:                 # it was in use: updates wait for it as for one that was picked away from, or the next one takes its place with the settings of this one
+            with contextlib.suppress(OSError):
+                write_json(waits_file(), {"format": WAITS_FORMAT, "for": entry_of(another), "days": 0, "last": int(time.time()), "counted": True})
+    if ran:                                                 # its settings can be newer than those of this version (KI-497)
+        late["ran"] = True
+    if kind in ("went_back", "count_ended"):                # `ujust tgos-updates` had ended the hold, and it holds again
+        with contextlib.suppress(OSError, ValueError):
+            late |= {"held": True} if follows(back_to or {}, json.loads(SOURCE.read_text())).startswith(HELD) else {}
     try:
         tell(kind, left, back_to if said else running, why, lost, late)
     except OSError as exc:
@@ -596,13 +672,49 @@ def record() -> int:
             log(4, f"{tries_file()} cannot be written ({exc}): the message that no update came is repeated at the next start")
     if unsaved is not None:
         raise unsaved
-    if said or not third:
-        forget_ended()
+    if (said or not third) and forget_ended() and counts and not twice:      # in this order: noted first, or where the mark could not be written, one end would count as two
+        note_ended(another)
+    elif not ran and ended_before(running or {}):
+        note_runs_again()
     return 0
 
 
-def forget_ended() -> None:
-    """The end of a count has been told, and the list is saved. The version's name stays: `count_next` reads it, and `rest` how it was left."""
+def ended_file() -> Path:
+    return STATE.with_name("count-ended.json")
+
+
+def ended_before(d: dict) -> bool:
+    """Whether a count of D's next starts has ended on this PC in the last TWICE days already (`note_ended`)."""
+    try:
+        doc = json.loads(ended_file().read_text())
+        return doc["digest"] == digest(d) and 0 <= time.time() - doc["at"] <= TWICE * DAY and doc["boot"] != BOOT_ID.read_text().strip()      # the check can run again in one start
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
+def note_ended(d: dict) -> None:
+    write_ended({"digest": digest(d), "at": int(time.time())})
+
+
+def write_ended(doc: dict) -> None:
+    try:
+        write_json(ended_file(), doc | {"boot": BOOT_ID.read_text().strip()})
+    except OSError as exc:
+        log(4, f"{ended_file()} cannot be written ({exc}): a second end of such a count will not be known as one")
+
+
+def note_runs_again() -> None:
+    """The version whose count has ended came back and has passed its check in this start. After WELL of them it is none that stops soon after each update (D-432): a later end is a first one again."""
+    doc = json.loads(ended_file().read_text())
+    doc["well"] = doc.get("well", 0) + 1
+    if doc["well"] < WELL:
+        return write_ended(doc)
+    with contextlib.suppress(OSError):
+        ended_file().unlink()
+
+
+def forget_ended() -> bool:
+    """The end of a count has been told, and the list is saved. The version's name stays: `count_next` reads it, and `rest` how it was left. False: the next start will read the same end again."""
     try:
         left = grub_vars().get(LEFT, "")
         if left.startswith(ENDED):
@@ -610,6 +722,8 @@ def forget_ended() -> None:
             edit_env("set", f"{LEFT}={TOLD if name.startswith(RUNNING) else ''}{name}")
     except (OSError, subprocess.SubprocessError) as exc:
         log(4, f"that the end of a count has been told could not be written to GRUB's environment ({exc!r})")
+        return False
+    return True
 
 
 def updated_from(deps: list[dict], now: dict | None) -> dict | None:
@@ -728,6 +842,17 @@ def label(d: dict, other: dict | None) -> str:
     return name
 
 
+def counted_too() -> str:
+    """The other system in GRUB's own menu whose starts are counted as TGOS's are, "" when there is none (KI-492). grub2-mkconfig wrote such lines without a step that
+    puts the count back until TGOS's image added one (D-431), and a menu stays as it is until somebody has it written again."""
+    try:
+        menu = GRUB_CFG.read_text(errors="replace")
+    except OSError:
+        return ""                                           # bootupd's fixed menu has no such line, and without a menu nothing is known
+    titles = [m[1] for m in OTHER_SYSTEMS.finditer(menu) if "increment boot_counter" not in m[2]]
+    return "Windows" if any("Windows" in t for t in titles) else "another system" if titles else ""
+
+
 def tell(kind: str, left: dict | None, now: dict | None, why: str = "", lost: str = "", late: dict | None = None) -> None:
     """The note for `tgos-dashboard --update-notice` (E-222, D-110). Written at every healthy start, also with nothing to tell ("none"),
     so that the notice knows that this start has been looked at and need not wait any longer. 0644 in a folder that only root writes:
@@ -772,6 +897,8 @@ def judged(said: str) -> str | None:
     if refused:
         return ("offline" if "not online" in refused else "battery" if "battery percent" in refused or "power-saver" in refused else
                 "busy" if " above " in refused else "failed")
+    if os.environ.get("SERVICE_RESULT") == "timeout":       # it hung for a day (TimeoutStartSec=, KI-497)
+        return "failed"
     if os.environ.get("EXIT_STATUS") == "TERM":
         return "cut" if stopping() else None
     if docs and os.environ.get("SERVICE_RESULT") == "success":
@@ -808,13 +935,19 @@ def tried(unit: str) -> None:
     """After every run of an updater, whatever `after` did: note how it went (D-387). Never an error."""
     try:
         why = judged(ask(["journalctl", "-q", f"--unit={unit}.service", "--invocation=0", "-o", "cat", "--no-pager"], 15))
-        if why is None:
-            return
         now, was = int(time.time()), tries()
+        if why == "" or why is None and os.environ.get("SERVICE_RESULT") == "success":
+            STATE.with_name("update-after-game.json").unlink(missing_ok=True)                   # the days on which a game holds an update back begin anew (tgos-update-may-start, D-433)
+        if why is None:
+            if was.get("why") == "metered" and os.environ.get("SERVICE_RESULT") == "success":        # it got past that question, and Homebrew's programs wait for this word (KI-429)
+                write_json(tries_file(), was | {"why": ""})
+            return
         if not why:                                         # no answer in this run: it is as it was, until this version starts next as well
             why = "waits" if (answered() or was.get("why") == "waits" and picked_here() and "waits") == "waits" else "behind" if held_back(was.get("why") == "behind") else ""
-        if not (why and was.get("why") and 0 <= now - was["last"] <= AWAY * DAY):
-            was = {"since": now, "told": 0}
+        if not (why and was.get("why") and 0 <= now - was["last"] <= GONE * DAY):
+            was = {"since": now, "last": now, "told": 0}
+        # A time without a run counts as AWAY days at most. A PC that is used every second weekend must be told too, but a pause alone is no reason to say that updates don't come (KI-497).
+        was["since"] += max(0, now - was["last"] - AWAY * DAY)
         write_json(tries_file(), {"format": TRIES_FORMAT, "why": why, "since": was["since"], "last": now, "told": was["told"], "unit": unit})
     except Exception as exc:                                # noqa: BLE001  the update is done, and `after` has said what matters
         log(4, f"how this update went could not be noted ({exc!r})")
@@ -824,7 +957,7 @@ def overdue(running: dict | None, picked: bool = True) -> dict:
     """For `record`'s note: that no update has worked for two weeks, and why; {} otherwise. Not while the daily update is off or this PC is held on one
     version, which a person chose, and at most once a week. A run that found nothing newer has worked. That updates wait for a restart is told where they do, in the version that was PICKED."""
     doc, now = tries(), int(time.time())
-    if not doc.get("why") or doc["last"] - doc["since"] < STALE * DAY or not 0 <= now - doc["last"] <= AWAY * DAY or 0 <= now - doc["told"] < TELL_AGAIN * DAY:
+    if not doc.get("why") or doc["last"] - doc["since"] < STALE * DAY or not 0 <= now - doc["last"] <= GONE * DAY or 0 <= now - doc["told"] < TELL_AGAIN * DAY:
         return {}
     if doc["why"] == "waits" and not picked or not comes_by_itself() or follows(running or {}, json.loads(SOURCE.read_text())).startswith(HELD):
         return {}
@@ -851,10 +984,10 @@ def no_space() -> tuple[str, str]:
         return "No space left on device", "No space left on device"
 
 
-def full() -> str:
+def full(folders=tuple(FULL)) -> str:
     """Which of /boot and the disk has too little room for a version: the one with less of it, in words, or ""."""
     room = {}
-    for folder in FULL:
+    for folder in folders:
         try:
             s = os.statvfs(folder)
             room[os.stat(folder).st_dev] = (s.f_bavail * s.f_frsize, FULL[folder])        # /boot may be a folder on the disk: then the disk is named
@@ -891,8 +1024,22 @@ def not_written(running: dict | None, before: str) -> str:
     log(4, f"the version that was loaded at the last shutdown could not be written into the boot menu: {said[1]}. This PC keeps its version until that works")
     if any(words in said[1] for words in no_space()):
         return full() or NO_ROOM
+    if "Finalizing SELinux policy" in said[1]:              # with no more than semodule's exit code: a full disk looks the same (evidence/update-recovery-edges/out/soft/full-disk-at-the-restart.txt)
+        return full(("/sysroot",)) or POLICY + added_modules()         # the rules are built on the disk; a /boot of 1 GB always looks full
     why = "".join(c for c in said[1] if c.isprintable())
     return why if len(why) <= 200 else why[:197] + "..."
+
+
+def added_modules() -> str:
+    """The SELinux modules that this PC has and its version does not bring, in words after POLICY: ": this PC has the module NAME (NUMBER) of its own", "" without one. Bazzite adds some with the
+    number 400 too, so the number alone does not tell whose a module is."""
+    try:
+        mine, brought = ({(d.parent.name, d.name) for d in folder.glob("[0-9]*/*") if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", d.name)} for folder in MODULES)
+    except OSError:
+        return ""
+    own = sorted(mine - brought) if brought else []         # without the version's own list nothing is known
+    names = ", ".join(f"{name} ({number})" for number, name in own[:3])
+    return f": this PC has the module{'s' * (len(own) > 1)} {names}{' and others' if len(own) > 3 else ''} of its own" if own else ""
 
 
 def loaded(deps: list[dict]) -> dict | None:
@@ -909,6 +1056,42 @@ def older(new: dict | None, now: dict | None) -> bool:
 def failed_here(entries: list[dict]) -> list[dict]:
     """The versions of the list that failed or were left here, without one that is only older than the running one: that one is a good way back."""
     return [e for e in entries if e.get("by") != OLDER]
+
+
+def loaded_file() -> Path:
+    return STATE.with_name("update-loaded.json")
+
+
+def loaded_note() -> dict:
+    """What the last update left loaded for the next start: {"digest", "boot": the start in which it was loaded, "" once `went_off` has counted it, "lost": how many were lost in a row}."""
+    try:
+        doc = json.loads(loaded_file().read_text())
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) and type(doc.get("lost")) is int and isinstance(doc.get("boot"), str) and DIGEST.fullmatch(str(doc.get("digest"))) else {}
+
+
+def note_loaded(new: dict) -> None:
+    """Never an error: the update is loaded, and this is only for a message."""
+    note, boot = loaded_note(), BOOT_ID.read_text().strip()
+    if (note.get("digest"), note.get("boot")) != (digest(new), boot):
+        write_json(loaded_file(), {"digest": digest(new), "boot": boot, "lost": note.get("lost", 0)})
+
+
+def went_off(deps: list[dict]) -> bool:
+    """Whether HARD loaded updates in a row were lost before they were in the boot menu. ostree writes one there while the PC shuts down, so a PC that is switched off at the power strip each evening loads
+    the same update every day, and nobody would be told why it never comes (KI-499)."""
+    note = loaded_note()
+    if not note or note["boot"] in ("", BOOT_ID.read_text().strip()):
+        return False
+    if not deps:
+        return False
+    if any(digest(d) == note["digest"] for d in deps):
+        loaded_file().unlink(missing_ok=True)
+        return False
+    lost = note["lost"] + 1
+    write_json(loaded_file(), note | {"boot": "", "lost": lost})
+    return lost % HARD == 0
 
 
 def before_file(unit: str) -> Path:
@@ -1227,7 +1410,7 @@ def in_use_now() -> int:
     somebody stopped it for now."""
     deps = patiently(2)
     now = next((d for d in deps if d.get("booted") is True), None)
-    if now is None or now is not next_start(deps) or not waits_note():
+    if now is None or now is not next_start(deps) or not waits_note() or counted_out(deps, now):
         return 0
     no_wait()
     if comes_by_itself() and unit_says(DAILY[0], "ActiveState").get("ActiveState") == "active" and unit_says(DAILY[1], "ExecMainStartTimestampMonotonic").get("ExecMainStartTimestampMonotonic") in ("", "0"):
@@ -1266,9 +1449,17 @@ def starts_instead(deps: list[dict], now: dict | None) -> dict | None:
 
 
 def picked_here() -> bool:
-    """`starts_instead` in a running system."""
+    """`starts_instead` in a running system, or `counted_out`."""
     deps = deployments()
-    return starts_instead(deps, next((d for d in deps if d.get("booted") is True), None)) is not None
+    now = next((d for d in deps if d.get("booted") is True), None)
+    return (starts_instead(deps, now) or counted_out(deps, now)) is not None
+
+
+def counted_out(deps: list[dict], now: dict | None) -> dict | None:
+    """The version that was in use until the count of its starts ended, on a PC whose boot menu counts those of Windows too (`record` notes it, KI-492). Most likely nothing is wrong with it, and it has the
+    person's settings. This one starts next, unlike after a pick, so the notice says how to get the other one back."""
+    note = waits_note()
+    return next((d for d in deps if d is not now and note.get("counted") is True and entry_of(d) == note.get("for")), None)
 
 
 def in_use(deps: list[dict], now: dict | None) -> dict | None:
@@ -1278,9 +1469,21 @@ def in_use(deps: list[dict], now: dict | None) -> dict | None:
     which the PC does not start (KI-417)."""
     first = starts_instead(deps, now)
     if first is None:
-        return None
-    noted = ran_before() and (tgos_version(first) or (0,)) >= (0, 1, 9)
+        return counted_out(deps, now)
+    if waits_note().get("counted") is True and waits_note().get("for") == entry_of(now or {}):
+        return None                                         # the one that was in use runs again, picked in the boot menu as the help page says
+    noted = ran_before() in {digest(d) for d in deps if digest(d)} and (tgos_version(first) or (0,)) >= (0, 1, 9)            # it may be gone: a version that was loaded by hand took its place
     return first if not noted or ran_last(first) or used_unchecked(first) or not ran_last(now) and any(ran_last(d) for d in deps if d.get("staged") is not True) else None
+
+
+def why_it_waits(deps: list[dict], now: dict | None) -> str:
+    """TROUBLE["waits"] for this PC; "" when this version starts next as well since then."""
+    if (first := starts_instead(deps, now)) is None and (first := counted_out(deps, now)) is not None:
+        said = (f"Updates wait, because this PC started this version by itself after several starts of Windows, or of another system, and {words(first)} has your latest settings. The help page on the "
+                "Updates page of TGOS Security says how to get them back. After seven days of waiting updates go on, and those settings are lost.")
+    else:
+        said = " ".join(TROUBLE["waits"][::2]) if first is not None else ""
+    return said.replace("those settings are lost", f"{short(first)} stays in the boot menu with those settings") if (first or {}).get("pinned") is True else said
 
 
 def waits_for(deps: list[dict], now: dict | None) -> dict | None:
@@ -1292,7 +1495,7 @@ def waits_for(deps: list[dict], now: dict | None) -> dict | None:
         return None
     note, mine, t = waits_note(), entry_of(first), int(time.time())
     if note.get("for") != mine or t - note["last"] > 26 * WAIT * DAY:
-        note = {"format": WAITS_FORMAT, "for": mine, "days": 0, "last": 0}
+        note = {"format": WAITS_FORMAT, "for": mine, "days": 0, "last": 0} | {k: v for k, v in note.items() if k == "counted" and note.get("for") == mine}
     today, that_day = (time.localtime(x - 4 * 3600)[:3] for x in (t, note["last"]))         # uupd.timer's days begin at 4 a.m.: it runs once in each, at whatever hour the PC is on
     if note["days"] == 0 or today != that_day:
         note |= {"days": note["days"] + (t >= note["last"]), "last": t}                     # not when the clock went back
@@ -1372,12 +1575,13 @@ def asked(tool: str) -> str:
         log(6, f"{address(now)} names {name(now)}, which runs. There is no update that could wait for the version that starts next.")
         return "left"
     elif (first := waits_for(deps, now)) is not None:
-        log(4, f"no update was looked for: version {name(now or {})} was picked in the boot menu, and {name(first)} starts next. An update from here would take that one's place with the settings of this "
+        how = "was picked in the boot menu" if starts_instead(deps, now) else "started because Windows, or another system, was started several times in a row"
+        log(4, f"no update was looked for: version {name(now or {})} {how}, and {name(first)} {'starts next' if starts_instead(deps, now) else 'was in use before'}. An update from here would take that one's place with the settings of this "
                f"one, and what was changed there (a password, an account, a Wi-Fi network) would be gone. Updates go on when that one runs again. In this one they go on after {WAIT} days on which one waited.")
-        log(4, json.dumps({"output": " ".join(TROUBLE["waits"][::2])}))                      # `ujust update` shows such lines of the journal, and says "completed" otherwise
+        log(4, json.dumps({"output": why_it_waits(deps, now)}))                      # `ujust update` shows such lines of the journal, and says "completed" otherwise
         return "waits"
     elif (first := in_use(deps, now)) is not None and first.get("pinned") is not True:
-        log(4, f"an update has waited here on {WAIT} days for {name(first)}, which starts next. From now on a new version takes its place, and what was changed there goes with it. A restart keeps it.")
+        log(4, f"an update has waited here on {WAIT} days for {name(first)}{', which starts next' if starts_instead(deps, now) else ''}. From now on a new version takes its place, and what was changed there goes with it. A restart into it keeps it.")
     # Whose address TOOL follows, and what it compares with. rpm-ostree takes the first deployment, also when it is neither loaded nor running, as after `back`
     # (rpmostree_syscore_get_origin_merge_deployment); bootc what is loaded, otherwise the running version (its status.rs, `spec`).
     first = next((d for d in deps if d.get("osname") == (now or {}).get("osname")), None) if tool == "rpm-ostree" else loaded(deps)
@@ -1388,7 +1592,7 @@ def asked(tool: str) -> str:
     if not DIGEST.fullmatch(digest(new)):
         return ""
     if loaded(deps) is None and digest(new) == digest(in_use(deps, now)):
-        log(6, f"{address(source)} names {name(new)} now, which is on this PC and starts next. It is not loaded once more.")
+        log(6, f"{address(source)} names {name(new)} now, which is on this PC and {'starts next' if starts_instead(deps, now) else 'was in use before'}. It is not loaded once more.")
         return "left"
     if digest(new) == digest(source):
         return "goes on"                                    # TOOL finds nothing new
@@ -1457,6 +1661,11 @@ def after_locked(unit: str, entries: dict) -> int:
             forget_still()
         if new is not None and digest(new) != was:
             forget_older()
+        if digest(new):
+            try:
+                note_loaded(new)
+            except (OSError, ValueError) as exc:
+                log(4, f"{loaded_file()} cannot be written ({exc})")
             if note and digest(now) and (first := in_use(deps, now)) is not None and waited_enough(first):
                 try:                                        # it has this version's settings: from here on this one is in use, also when it is picked again before the new one has run
                     note_last(now)
@@ -1520,7 +1729,7 @@ def after_locked(unit: str, entries: dict) -> int:
             log(4, replaced(info))
         return 0
     if e.get("by") == FIRST:
-        log(4, f"the update loaded version {name(new)}, which {on_list(e)}. {gone} updates go on when the version that starts next runs again, or here after {WAIT} days on which one waited.")
+        log(4, f"the update loaded version {name(new)}, which {on_list(e)}. {gone} updates go on when that one runs again, or here after {WAIT} days on which one waited.")
         return 0
     log(4, f"the update loaded version {name(new)} again, which {on_list(e)}. {gone} the next version that is published is loaded as usual.")
     if isinstance(info, dict) and info.get("name"):
@@ -1530,7 +1739,16 @@ def after_locked(unit: str, entries: dict) -> int:
 
 # --- an update that was never written into the boot menu (KI-116, D-089) ---------------------------------------------------------------
 def grub_vars() -> dict[str, str]:
-    return dict(line.split("=", 1) for line in run(["grub2-editenv", str(GRUBENV), "list"], EDITENV_WAIT).splitlines() if "=" in line)
+    return dict(line.split("=", 1) for line in editenv("list").splitlines() if "=" in line)
+
+
+def editenv(*args: str) -> str:
+    """grub2-editenv, a second time when it is too slow: a start with a lot to do can hold it up (KI-281), and between two of its writes GRUB may still act on what the first one was meant to end."""
+    cmd = ["grub2-editenv", str(GRUBENV), *args]
+    try:
+        return run(cmd, EDITENV_WAIT)
+    except subprocess.TimeoutExpired:
+        return run(cmd, EDITENV_WAIT)
 
 
 def running() -> tuple[str, str, bool | None] | None:
@@ -1573,7 +1791,7 @@ def edit_env(*args: str) -> None:
     if was is False:
         run(["mount", "-o", "remount,rw", "/boot"], EDITENV_WAIT)
     try:
-        run(["grub2-editenv", str(GRUBENV), *args], EDITENV_WAIT)
+        editenv(*args)
         to_disk(GRUBENV)
     finally:
         if was is False:
@@ -1594,16 +1812,23 @@ def clear_trigger(counted: bool = False, picked: bool = False) -> None:
     edit_env("unset", *TRIGGER, *((COUNT[0], COUNTED) if counted else ()), *((PICKED,) if picked else ()))
 
 
-def third_line() -> bool:
-    """`far_down`, at the start: from ostree's own files, because every line counts here, also one of another system, and no program has to answer. rpm-ostree is asked when they do not say it."""
+def line_here() -> int | None:
+    """The running version's line in the boot menu, from 0, by ostree's own files: every line counts here, also one of another system, and no program has to answer. None when they do not say it."""
     try:
         mine = next(word for word in CMDLINE.read_text().split() if word.startswith("ostree="))
         for entry in MENU.glob("ostree-*.conf"):
             lines = dict(line.split(None, 1) for line in entry.read_text().splitlines() if len(line.split(None, 1)) == 2)
             if mine in lines.get("options", "").split():
-                return int(PLACE.search(lines["title"].strip())[1]) > 1
+                return int(PLACE.search(lines["title"].strip())[1])
     except (OSError, ValueError, KeyError, TypeError, StopIteration) as exc:
         log(5, f"the place of the running version in the boot menu cannot be read from {MENU} ({exc!r}); rpm-ostree is asked")
+    return None
+
+
+def third_line() -> bool:
+    """`far_down`, at the start. rpm-ostree is asked when ostree's files do not say it."""
+    if (line := line_here()) is not None:
+        return line > 1
     try:
         return far_down(patiently(2))
     except UNREAD as exc:
@@ -1638,11 +1863,62 @@ def put_back(env: dict[str, str], missing: bool = False) -> dict[str, str]:
     return env | was
 
 
+def go_back_first() -> None:
+    """greenboot goes back right after this when its trigger names another version than the one that runs. TGOS does that here instead, by making the running version the first line, in two cases. Then the trigger goes.
+    1. The running version has changes of this PC's own. greenboot has rpm-ostree go back, and rpm-ostree makes the entry AFTER the running one the first line. With a pinned version that is the third line, an old
+    version that nobody picked. `record` puts it right in the same start (`put_first`), but a start that failed its check or was cut short left it so, and the next daily update then removed the version with the
+    settings in use (KI-490, D-430).
+    2. A count of starts has ended, greenboot's own or TGOS's for the second time (`settle`). GRUB starts the second line until a check has passed, and once greenboot has turned the menu around that is the version
+    that does not start, for good after a power loss. `put_first` begins the count anew before that.
+    The trigger can name the running version itself in the second line: it was loaded again, that never got into the menu, and somebody picked the older copy. greenboot would go back from it in the same way once its
+    check fails. Then only the trigger goes."""
+    if line_here() not in (1, None):                        # GRUB starts the first line at nearly every start: nothing more is asked then
+        return
+    env = grub_vars()
+    expected, ended = env.get(TRIGGER[0], ""), env.get(COUNT[0]) in ("0", "-1")
+    if not expected:
+        return                                              # nothing to go back from
+    now = named_twice()
+    if now is None:
+        if ended and line_here() == 1:                      # greenboot may turn the menu around now
+            edit_env("set", f"{COUNT[0]}={attempts() + 1}", f"{COUNT[1]}=0")
+        log(4, "which version greenboot would go back to cannot be told: left alone")
+        return
+    if now[1] is not False:
+        return
+    if not ended:
+        try:
+            if DIGEST.fullmatch(now[0]) or not any(d.get("booted") is True for d in [d for d in patiently(2) if d.get("staged") is not True][:-1]):
+                return                                      # bootc goes back, or there is no line below: that takes the running version
+        except UNREAD as exc:
+            log(4, f"which version greenboot would go back to cannot be told ({reason(exc)}): left alone")
+            return
+    if now[0] != expected:
+        left = now[2] or expected
+        once_more = version(env.get(LEFT, "")) == left and env.get(COUNTED) == ""           # written below in an earlier start, whose `record` has told of this
+        if version(env.get(LEFT, "")) != left:
+            edit_env("set", f"{LEFT}={left}")               # whose starts ended the count, so that no later count of the running one ends there
+        done = put_first()
+        if not done:
+            go_on_with_second(f"{COUNTED}=")                # `fallback` goes below, and GRUB would wait at its menu when it cannot load the first line. No name: the next -1 is no count that ended
+        if done or not once_more:
+            log(4, f"{OWN_WAY} expected deployment {expected}, booted {now[0]}. " + ("The count of starts had ended (D-176)" if ended else "rpm-ostree would make the boot menu's third line the next start (D-430)"))
+    edit_env("unset", *TRIGGER)                             # also when `put_first` failed: `record` tries again once the check has passed, and `left_again` at the next start
+
+
 def unfinalized() -> int:
-    """Clear greenboot's trigger when the update it names never became the default, and settle a count of starts that TGOS started, so
-    that no later start follows an old one (`settle`). Anything unclear leaves it alone: then greenboot does what it did before."""
+    """`before_the_check`, and greenboot's way back where greenboot would take the wrong version."""
     if not OSTREE_BOOTED.exists():
         return 0
+    try:
+        return before_the_check()
+    finally:                                                # a program can be too slow for its one question there (KI-281)
+        go_back_first()
+
+
+def before_the_check() -> int:
+    """Clear greenboot's trigger when the update it names never became the default, and settle a count of starts that TGOS started, so
+    that no later start follows an old one (`settle`). Anything unclear leaves it alone: then greenboot does what it did before."""
     make_env_usable()
     env = grub_vars()
     if PICKED in env:
@@ -1684,7 +1960,7 @@ def unfinalized() -> int:
         # (health_check: "Boot counter exhausted and next-deployment-id is set"). Its own fallback step then goes back at once.
         log(5, f"greenboot's trigger names {expected[:19]} as the next start while greenboot counts failed starts "
                f"(boot_counter={env['boot_counter']}): left to greenboot")
-        return 0
+        return 0                                            # and to `go_back_first` once the count has ended
     now = running()
     if now is None:
         log(4, f"greenboot's trigger names {expected[:19]} as the next start, but the running deployment cannot be named: left alone")
@@ -1696,7 +1972,9 @@ def unfinalized() -> int:
         if default is None:
             log(4, f"greenboot's trigger names {expected[:19]} as the next start and {ident[:19]} runs, but {manager} cannot tell "
                    "whether it is the default one: left alone")
-        return 0                                            # GRUB's fallback or a choice in the boot menu: greenboot's own case
+        elif not counting:
+            edit_env("set", f"{LEFT}={expected}")           # GRUB's fallback or a choice in the boot menu. greenboot goes back, and no later count of the running version ends in the other one
+        return 0                                            # greenboot's own case
     clear_trigger()
     log(4, never_written(expected, ident, manager, ""))
     return 0
@@ -1771,8 +2049,12 @@ def first_again(ident: str, first: str) -> None:
 def left_again(left: str) -> int:
     """greenboot's own count of failed starts ended without a trigger to go back with, so GRUB starts the boot menu's second entry, at every
     start until that one passes the check. When that is the version this PC left, the first entry gets a start again: with a count of
-    1 greenboot restarts once after the failed check, GRUB starts the first entry, and there greenboot restarts no more (D-176)."""
+    1 greenboot restarts once after the failed check, GRUB starts the first entry, and there greenboot restarts no more (D-176).
+    When the version this PC left is still the first entry, the menu could not be turned around so far."""
     now = booted_by_bootc()
+    if now is not None and now[1] is False and now[2] == left != now[0]:
+        edit_env("set", f"{TRIGGER[0]}={left}")             # the menu could not be turned around in an earlier start: `go_back_first` tries it once more, right after this
+        return 0
     if now is not None and now[0] == left and now[1] is False:
         edit_env("set", f"{COUNT[0]}=1", f"{COUNT[1]}=0")
         log(5, f"{left[:19]} runs, which this PC left before it passed greenboot's check, because greenboot's own count of failed starts ended: "
@@ -1800,11 +2082,19 @@ def rest() -> int:
         if not env[PICKED].partition(",")[0] and COUNT[0] in env:
             edit_env("unset", COUNT[0])                     # greenboot's own count of the failed start
         return 0
-    counting, left = env.get(COUNT[0], ""), env.get(LEFT, "")
-    if not counting or env.get(TRIGGER[0]):
+    counting, left, expected = env.get(COUNT[0], ""), env.get(LEFT, ""), env.get(TRIGGER[0], "")
+    if not counting:
         return 0
     now = booted_by_bootc()
-    if now is None or now[1] is not True:
+    if expected and now is not None and now[1] is False and expected not in (now[0], "") and line_here() == 1:
+        # greenboot could not make this version the first line before its check. Each failed check restarts the PC while the count goes on: GRUB would start the other one in between, or never load it, for good.
+        if version(left) != (now[2] or expected):
+            edit_env("set", f"{LEFT}={now[2] or expected}")
+        go_on_with_second(f"{COUNTED}=")
+        edit_env("unset", *TRIGGER)
+        log(4, f"{now[0][:19]} did not pass greenboot's check, and greenboot could not make it the boot menu's first line: GRUB goes on with it, and not with {expected[:19]}, until that works ({COUNT[0]}=0; D-430)")
+        return 0
+    if expected or now is None or now[1] is not True:
         return 0
     if now[3] is None:
         what = "it is the only version"
@@ -1850,6 +2140,17 @@ def never_written(expected: str, ident: str, manager: str, count: str) -> str:
             f"menu's other entry the next start ({manager}'s way back; KI-116, D-089)")
 
 
+def named_twice() -> tuple[str, bool | None, str | None, str | None] | None:
+    """`booted_by_bootc`, asked a second time when it gives no answer: another program may hold ostree's lock for a moment."""
+    for again in (5, 0):
+        try:
+            return booted_by_bootc()
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            log(4, f"bootc's status cannot be read ({exc!r})")
+            time.sleep(again)
+    return None
+
+
 def settle(expected: str, counting: str, counted: str, left: str) -> int:
     """At a start while a count that TGOS started is in GRUB's environment, before greenboot reads it (D-176). GRUB acts on the count at
     every start until a check passes, and at its end (boot_counter 0 or -1) it starts the boot menu's SECOND entry. greenboot's way back
@@ -1862,14 +2163,7 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
     the first one next, when its trigger is set. Until that is done the count must bring the PC back here, and once it is done it must
     not count against this version: both hold when the count starts again now. GRUB then starts the first entry that many times
     whichever version it is, and each start of this version that comes this far clears the count."""
-    now = None
-    for again in (5, 0):                                    # without an answer greenboot makes a version that was picked in the boot menu the default: another program may hold ostree's lock for a moment
-        try:
-            now = booted_by_bootc()
-            break
-        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
-            log(4, f"bootc's status cannot be read ({exc!r})")
-            time.sleep(again)
+    now = named_twice()                                     # without an answer greenboot makes a version that was picked in the boot menu the default
     if now is None:
         log(4, f"GRUB counts the starts of {version(counted)[:19]} ({COUNT[0]}={counting}), but the running deployment cannot be named: "
                "left alone")
@@ -1935,9 +2229,14 @@ def settle(expected: str, counting: str, counted: str, left: str) -> int:
                    f"({', '.join(TRIGGER)}) is cleared, so that greenboot keeps the choice for this start only and does not make "
                    f"{ident[:19]} the default (KI-151)")
         return 0
+    if counting == "-1" and left == ENDED + counted:
+        # The second time: the menu could not be turned around after the first. The count stays as it is, `go_back_first` tries it right after this, and GRUB starts the running version until that works.
+        edit_env("set", f"{TRIGGER[0]}={whose}")
+        log(4, f"the count of {whose[:19]}'s starts has ended once more, because the boot menu could not be turned around after the first time: TGOS tries it now")
+        return 0
     n = attempts() + 1
     edit_env("set", f"{TRIGGER[0]}={whose}", f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={counted}",
-             *([] if taken else [f"{LEFT}={ENDED if ended else ''}{counted}"]))              # taken: it never got a start
+             *([] if taken and counting != "-1" else [f"{LEFT}={ENDED if ended else ''}{counted}"]))              # taken: perhaps it never got a start
     log(5, f"{ident[:19]} runs instead of {whose[:19]} " + ("because the count of its starts ended" if ended else
            "(a kernel that GRUB could not start, or a choice in the boot menu)") + f": greenboot makes it the default now. The count starts "
            f"again ({COUNT[0]}={n}), so that a power loss before greenboot's check has passed does not start {whose[:19]} for good (KI-207, "
@@ -1974,11 +2273,29 @@ def checked_now() -> bool:
     return isinstance(doc, dict) and doc.get("format") == NOTE_FORMAT and bool(me) and doc.get("boot_id") == me and doc.get("kind") != CHECK_FAILED
 
 
+def check_is_off() -> str:
+    """How greenboot's check was switched off on this PC, "" when it is on or systemd doesn't answer. Without it nothing ends a count of starts, and after four good ones GRUB would
+    start the older version at every start (KI-497)."""
+    said = unit_says(CHECK_UNIT, "LoadState", "UnitFileState")
+    return next((word for word in ("masked", "disabled") if word in (said.get("LoadState"), said.get("UnitFileState", "").removesuffix("-runtime"))), "")
+
+
+def stop_counting(how: str) -> None:
+    """greenboot's `fallback` stays: with it GRUB starts the older version when it cannot load a new one, and that needs no check."""
+    env = {k: v for k, v in grub_vars().items() if k in (COUNT[0], COUNTED, TRIGGER[0], PICKED)}      # PICKED: `put_back` would bring the rest back once the check is on again
+    if env:
+        edit_env("unset", *env)
+        log(4, f"{CHECK_UNIT} is {how}, so no start passes its check: the count of starts is ended ({env}), and nothing goes back to the older version by itself (KI-497)")
+
+
 def arm() -> int:
     """At the shutdown, right after greenboot wrote its trigger: start greenboot's count of starts for the update that is to be written
     into the boot menu. Anything unclear leaves GRUB's environment as it is: then greenboot does what it did before."""
     if not OSTREE_BOOTED.exists() or not STAGED.exists():
         return 0                                            # nothing is loaded: nothing is written into the boot menu
+    if how := check_is_off():
+        stop_counting(how)
+        return 0
     env = grub_vars()
     # greenboot's check has failed for good, and a person can still use this version. With the ended count GRUB would pass over the update, which
     # may be the one that repairs this PC, and after `rest` an update that never starts would hold it.
@@ -2022,6 +2339,10 @@ def arm() -> int:
         trigger = [f"{TRIGGER[0]}={expected}", f"{TRIGGER[1]}=1"]
         log(4, f"an update is loaded, but greenboot's trigger names none (greenboot could not ask rpm-ostree?): set here for "
                f"{expected[:19]}, as bootc names it (KI-186, D-162)")
+    elif not DIGEST.fullmatch(expected) and DIGEST.fullmatch(named := loaded_id() or ""):
+        # greenboot names it in rpm-ostree's way, as the running version with its added package. The loaded one has none, so it is another name once it runs, or once the way back asks which one was left.
+        trigger = [f"{TRIGGER[0]}={named}"]
+        expected = named
     n = attempts() + 1                                      # the first start and greenboot's own count after it
     edit_env("set", *trigger, f"{COUNT[0]}={n}", f"{COUNT[1]}=0", f"{COUNTED}={expected}")
     if PICKED in env:
@@ -2089,14 +2410,26 @@ def arm_next(turning_to: dict | None = None) -> int:
     TURNING_TO: the deployment that `back_now` makes the first entry right after this (`count_next`)."""
     if not OSTREE_BOOTED.exists():
         return 0
+    if how := check_is_off():                               # before the next line: greenboot's trigger, and `arm` with it, can be switched off too
+        stop_counting(how)
+        return 0
     if STAGED.exists() and stopping():
         return 0                                            # an update is loaded: `arm` counts its starts, or nothing does (D-112)
     read_afresh(GRUBENV)
     env = grub_vars()
+    if PICKED in env and not checked_now():                 # all the same: `record` had no answer, or greenboot ended before its check
+        env = put_back(env)
+    if anew := turning_to is not None and env.get(COUNT[0]) in ("0", "-1"):     # GRUB starts the second line by it, which is the version that was left once the menu is turned around
+        env |= {COUNT[0]: str(attempts() + 1), COUNT[1]: "0"}
+        edit_env("set", *(f"{k}={env[k]}" for k in COUNT))
     if not checked_now():
         log(5, "greenboot's check has not passed in this start (no note of `record` for it): the next starts are not counted (D-135)")
-        if PICKED in env:                                   # all the same: `record` had no answer, or greenboot ended before its check
-            put_back(env)
+        if PICKED in env:
+            return 0
+        if env.get(COUNT[0]):
+            return rest()                                   # `back` or `put-first` may have turned the menu around in this session, and an ended count means the other line then
+        if env.get(LEFT, "") and line_here() == 1 and (now := booted_by_bootc()) is not None:
+            go_on_here(env, now)
         return 0
     if PICKED in env and turning_to is not None:
         env = put_back(env)                                 # `count_next` leaves the count of an update as it is: it holds until the menu is turned around, and the next start of this version ends it
@@ -2117,7 +2450,18 @@ def arm_next(turning_to: dict | None = None) -> int:
         if env.get(COUNTED, "").startswith(RUNNING) and env.get(COUNT[0], n) != n:
             edit_env("set", f"{COUNT[0]}={n}", f"{COUNT[1]}=0")
         return 0
-    return count_next(env, turning_to)
+    return count_next(env, turning_to, anew)
+
+
+def go_on_here(env: dict[str, str], now: tuple[str, bool | None, str | None, str | None]) -> bool:
+    """Whether the first line is still the version that this PC left, because the menu could not be turned around. Then its starts are not counted, and GRUB goes on with the running one. NOW: `booted_by_bootc`."""
+    ident, default, first, _ = now
+    if default is not False or first is None or version(env.get(LEFT, "")) != first:
+        return False
+    edit_env("unset", *TRIGGER)
+    go_on_with_second(f"{COUNTED}=")
+    log(4, f"the boot menu's first entry, {first[:19]}, is one that this PC left before it passed greenboot's check, and the menu could not be turned around: GRUB starts {ident[:19]}, which runs, until that works")
+    return True
 
 
 def read_afresh(path: Path) -> None:
@@ -2135,14 +2479,17 @@ def read_afresh(path: Path) -> None:
         os.close(fd)
 
 
-def count_next(env: dict[str, str], turning_to: dict | None = None) -> int:
+def count_next(env: dict[str, str], turning_to: dict | None = None, anew: bool = False) -> int:
     """Count the next starts of the boot menu's first entry, or of TURNING_TO, which becomes that in a moment. Counted before the menu is turned
-    around, no power loss leaves it uncounted; one in between leaves the running version first, and that start clears the count (`settle`)."""
-    ours = env.get(COUNTED, "").startswith(RUNNING) and env.get(COUNT[0], "") != "" or PICKED in env    # counted since this start's check passed, or put back then
+    around, no power loss leaves it uncounted; one in between leaves the running version first, and that start clears the count (`settle`).
+    ANEW: a count had ended, and `arm_next` began it again."""
+    ours = anew or env.get(COUNTED, "").startswith(RUNNING) and env.get(COUNT[0], "") != "" or PICKED in env    # counted since this start's check passed, or put back then
     if not ours and (env.get(COUNT[0], "") != "" or env.get(TRIGGER[0], "")):
         log(5, f"a count of starts or greenboot's trigger is in GRUB's environment ({COUNT[0]}={env.get(COUNT[0], '')!r}, "
                f"{TRIGGER[0]}={env.get(TRIGGER[0], '')[:19]!r}): left as it is; the next starts are not counted anew (D-135)")
         return 0
+    if not ours and env.get(COUNTED) == "" and env.get(LEFT, "") and turning_to is None:
+        go_on_with_second()                                 # `go_back_first` could not turn the menu around. Said again below, but bootc may give no answer
     now = booted_by_bootc()
     if now is None:
         log(4, "the running deployment cannot be named from bootc's status: the next starts are not counted (D-135)")
@@ -2168,6 +2515,8 @@ def count_next(env: dict[str, str], turning_to: dict | None = None) -> int:
             clear_trigger(True, PICKED in env)
         log(6, f"the next starts are not counted: at the end of a count GRUB starts {other[:19]}, which this PC left before it passed "
                "greenboot's check (D-176)")
+        return 0
+    elif turning_to is None and go_on_here(env, now):
         return 0
     n = attempts() + 1
     want = {TRIGGER[0]: first, COUNT[0]: str(n), COUNT[1]: "0", COUNTED: RUNNING + first}
@@ -2304,6 +2653,10 @@ def plan(doc: dict, skipped: set[str]) -> dict | No:
             return No(f"You run version {name(booted)}, and there is no other version in the boot menu to go back to. Nothing changed.",
                       f"There's no other version on this PC to go back to yet. After the next update, {short(booted)} stays on the PC so that you can.")
     vb, vo = tgos_version(booted), tgos_version(other)
+    if vo is None and address(other).rpartition("/")[0] != address(booted).rpartition("/")[0]:        # Bazzite after the switch, for example: it has no `ujust tgos-updates`
+        do = f"run `sudo ostree admin set-default {deps.index(other)}` in Terminal, then restart"
+        return No(f"You run version {name(booted)}; the other version in the boot menu is {name(other)}, which is not one of TGOS's. Nothing changed. To go back to it, {do}.",
+                  f"The other version on this PC, {words(other)}, isn't one of TGOS's. To go back to it, {do}.")
     if vb is None or vo is None or vb == vo:
         return No(f"You run version {name(booted)}; the other version in the boot menu is {name(other)}. Which of the two is the newer TGOS "
                   "version cannot be told (two developer builds of one version, or a version that is not TGOS's). Nothing changed. "
@@ -2431,8 +2784,8 @@ def daily() -> tuple[str, str]:
     update did not do, with the next step (D-387), "" when it worked or runs now."""
     timer = unit_says(DAILY[0], "LoadState", "UnitFileState", "ActiveState", "NextElapseUSecRealtime")
     run = unit_says(DAILY[1], "LoadState", "ActiveState", "SubState", "Result", "ExecMainExitTimestamp")
-    noted, worked = tries(), run.get("Result") == "success"
-    failed = bool(run.get("Result")) and not worked
+    noted, worked, game = tries(), run.get("Result") == "success", run.get("Result") == "exec-condition"        # GAME: left out because of one (D-433)
+    failed = bool(run.get("Result")) and not worked and not game
     why = noted.get("why", "failed" if failed else "")
     what, again, do = TROUBLE.get(why, ("", False, ""))
     load, state, active = timer.get("LoadState"), timer.get("UnitFileState", ""), timer.get("ActiveState") == "active"
@@ -2456,6 +2809,8 @@ def daily() -> tuple[str, str]:
         last, trouble = "its last run failed, and it tries again within a minute", ""
     elif run.get("ActiveState") in ("activating", "active", "deactivating", "reloading", "refreshing"):
         last, trouble = "it runs now", ""
+    elif game:
+        last = "it waits while a game is played, at most three days, and looks again every ten minutes" if active and state in ENABLED else "its last run was left out because a game was played"
     elif run.get("ExecMainExitTimestamp"):
         # uupd ends without an error on a metered connection too, and with one when only another part of it failed.
         last = f"last run ended {run['ExecMainExitTimestamp']}" + (
@@ -2521,6 +2876,13 @@ def could_not_be_written(why: str, deps: list[dict]) -> str:
     if why == FULL["/sysroot"]:
         return (f"The last update couldn't be installed, because {why}. Free some space, then "
                 + ("restart the PC." if new else "run `ujust update` in Terminal and restart the PC."))
+    if why == HARD_OFF:
+        return (f"The last updates couldn't be installed, because {why}. TGOS finishes an update while it shuts down. " +
+                ("Choose Restart in the start menu once." if new else "Run `ujust update` in Terminal, then choose Restart in the start menu once."))
+    if why.startswith(POLICY + ":"):
+        own = re.findall(r"([\w.-]+) \(([0-9]+)\)", why)
+        return (f"The last update couldn't be installed, because {why}. " + (f"If it doesn't fit, remove it with `sudo semodule -X {own[0][1]} -r {own[0][0]}`" if len(own) == 1 else
+                "Remove the one that doesn't fit with `sudo semodule -X NUMBER -r NAME`") + " in Terminal, then " + ("restart the PC." if new else "run `ujust update` and restart the PC."))
     if why not in (FULL["/boot"], NO_ROOM):
         return f"The last update couldn't be installed: {why}. " + (
             "The next restart tries what's loaded now." if new else
@@ -2557,7 +2919,9 @@ def facts() -> dict:
     if running is None:
         return out | {"error": "rpm-ostree names no running version."}
     out |= {"running": words(running), "follows": follows(running, source), "loaded": None, "next": None, "not_written": could_not_be_written(in_note("why"), deps),
-            "check": f"This start didn't pass its checks. {check}" if (check := in_note("trouble", CHECK_FAILED)) else "",
+            "check": f"This start didn't pass its checks. {check}" if (check := in_note("trouble", CHECK_FAILED)) else
+                     f"The check at each start is switched off on this PC ({CHECK_UNIT} is {how}), so TGOS doesn't go back by itself after an update that doesn't work. To turn it on again, run "
+                     f"`sudo systemctl unmask {CHECK_UNIT}` and `sudo systemctl enable {CHECK_UNIT}` in Terminal." if (how := check_is_off()) else "",
             "lost": f"This start runs without what you changed with rpm-ostree: {lost}. If you still need it, make the change again."
                     if (lost := in_note("lost")) and staged is None else ""}                # the notice has room for the first ones only
     if staged is not None:
@@ -2585,10 +2949,8 @@ def facts() -> dict:
     out["daily"], trouble = daily()
     if trouble.startswith(TROUBLE["behind"][0]) and not out["follows"].startswith(TESTED):
         trouble = ""                                        # on hold since then, or at another address: that was the person's choice
-    if trouble.startswith(TROUBLE["waits"][0]) and (other := starts_instead(deps, running)) is None:
-        trouble = ""                                        # this version starts next as well since then
-    elif trouble.startswith(TROUBLE["waits"][0]) and other.get("pinned") is True:
-        trouble = trouble.replace("those settings are lost", f"{short(other)} stays in the boot menu with those settings")
+    if trouble.startswith(TROUBLE["waits"][0]):
+        trouble = why_it_waits(deps, running)
     out["trouble"] = "" if out["updating"] or out["not_written"] else at_stake(deps, running) or ("" if staged is not None else trouble)          # what is loaded came after it, or matters more
     entries = failed_here(entries)
     p = plan(doc, {e["digest"] for e in entries})           # root reads the list again in back-now: this person may not read it
@@ -2597,6 +2959,8 @@ def facts() -> dict:
                                                          "now. Try again in a minute."}}
     if isinstance(p, str):
         return out | {"back": {"possible": False, "why": p.short}}
+    if out["next"] and p["restart"] and not p["moves"]:      # the newer version runs, started from the boot menu, and the older one that `back` put first starts next
+        out["next"]["stay"] = f"To stay with {words(running)} instead, run `sudo {SELF} put-first` in Terminal."
     by = None if p["moves"] else next((e.get("by") or "greenboot" for e in entries if e["digest"] == digest(p["bad"])), None)
     return out | {"back": {"possible": True, "leave": short(p["bad"]), "keep": short(p["good"]), "restart": p["restart"],
                            "drop": p["drop"], "missing": missing(p), "instead": twin(deps), "done": by == "user", "failed": by not in (None, "user"), "digest": digest(p["bad"]),
@@ -2606,15 +2970,17 @@ def facts() -> dict:
 def at_stake(deps: list[dict], now: dict) -> str:
     """For `facts`, once updates wait no longer for the version that starts next: what becomes of the settings that were changed there, and how to keep them. From the state, not from what the last update
     noted: that one worked, and says nothing (KI-490)."""
-    first = starts_instead(deps, now)
+    instead = starts_instead(deps, now)
+    first = instead or counted_out(deps, now)
     if first is None or first.get("pinned") is True or in_use(deps, now) is None and not waited_enough(first):
         return ""
     if loaded(deps) is not None:                            # `drop_loaded` does it in the same way; `rpm-ostree cleanup -p` would remove both
-        return (f"The restart removes TGOS {short(first)} with the settings that you changed there. To keep them, run `sudo ostree admin set-default {deps.index(first)}` in Terminal, "
-                f"then restart. TGOS {short(first)} starts then.")
+        return (f"The restart removes {words(first)} with the settings that you changed there. To keep them, run `sudo ostree admin set-default {deps.index(first)}` in Terminal, "
+                f"then restart. {words(first)} starts then.")
     if waited_enough(first):
-        return (f"The next new version replaces TGOS {short(first)} and the settings that you changed there, because updates have waited for {WAIT} days. To keep them, restart the PC now. "
-                f"TGOS {short(first)} starts then.")
+        return (f"The next new version replaces {words(first)} and the settings that you changed there, because updates have waited for {WAIT} days. To keep them, "
+                f"{'restart the PC now' if instead else f'run `sudo ostree admin set-default {deps.index(first)}` in Terminal, then restart'}. "
+                f"{words(first)} starts then.")
     return ""
 
 
@@ -2633,7 +2999,7 @@ def show_status() -> int:
         print(f"Loaded for the next start: {f['loaded']['version']}. A restart starts it. Updates then follow: {f['loaded']['follows']}.")
     elif f["next"]:
         print(f"The next start runs {f['next']['version']}{'' if f['next']['same'] else ', not the version that runs now'}. "
-              f"Updates then follow: {f['next']['follows']}.")
+              f"Updates then follow: {f['next']['follows']}.{' ' + f['next']['stay'] if 'stay' in f['next'] else ''}")
     else:
         print("Nothing is loaded for the next start.")
     for what in ("check", "not_written", "lost", "trouble"):
@@ -2678,7 +3044,7 @@ def back() -> int:
     mine = any(e["digest"] == digest(bad) and e.get("by") == "user" for e in entries)
     if mine and not p["moves"]:
         print(f"Already done: {name(good)} starts next, and updates do not load {name(bad)} again."
-              + (" Restart the computer now." if p["restart"] else ""))
+              + (f" Restart the computer now. To stay with {short(bad)} instead: `sudo {SELF} put-first`." if p["restart"] else ""))
         return 0
     if good.get("booted") is True:
         print(f"You run version {name(good)}. The newer version {name(bad)} is in the boot menu too.")
@@ -2735,6 +3101,14 @@ def count_again(turning_to: dict | None = None) -> None:
         log(4, f"the next starts could not be counted ({exc!r}); the shutdown tries it again")
 
 
+def still_over() -> bool:
+    """Whether a count of starts has ended and could not be begun anew: with the menu turned around now, GRUB would start the version that was left, at every start."""
+    try:
+        return grub_vars().get(COUNT[0]) in ("0", "-1")
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def keep_running_one() -> None:
     """`put_first` as a person's wish. In the third line the count of the first line may be at its end, and with that GRUB starts the second line, which the first one is once the menu is turned around: so the
     starts are counted anew before it and after it, as in `back_now`."""
@@ -2779,6 +3153,9 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
         # does; ostree drops a loaded update that is not first. Right before, the status is read and planned again, and no update may
         # run, so that the index is the one planned (review R-4, S-1). The count comes before that look, because it asks bootc, which takes a while.
         count_again(good)                                   # before the menu is turned around, and again after it, whatever became of it (D-176)
+        if still_over():
+            print("GRUB's environment on /boot couldn't be written. Nothing changed. Restart the computer, then run it again.")
+            return 1
         try:
             doc = status()
         except UNREAD:
@@ -2825,6 +3202,7 @@ def back_now(bad_digest: str, good_entry: str, drop_entry: str = "") -> int:
     if p["restart"]:
         print(f"Done. Restart the computer now: {name(good)} starts.")
     else:
+        no_wait()                                           # this version was chosen: nothing waits for the other one
         print(f"Done. {name(good)} starts next as well, and no restart is needed.")
     print(f"Updates don't load {name(bad)} again; the next new version is loaded as usual. To try it once more later, "
           f"run in {short(good)}: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.")
@@ -2864,7 +3242,9 @@ def main(argv: list[str]) -> int:
                 return 1
             keep_running_one()
             try:
-                stays(patiently(2))
+                stays(deps := patiently(2))
+                if (first := next_start(deps)) is not None and first.get("booted") is True:
+                    no_wait()                               # also where the last start noted this version already: the count of the other one's had ended (KI-492)
             except UNREAD as exc:                           # `before` of the next update asks again
                 log(4, f"whether the running version starts next could not be read ({exc!r})")
             return 0
@@ -2883,6 +3263,8 @@ def main(argv: list[str]) -> int:
             return arm_next()
         if argv[1] == "in-use":
             return in_use_now()
+        if argv[1] == "after" and (os.environ.get("SERVICE_RESULT") == "exec-condition" or os.environ.get("SERVICE_RESULT") == "signal" and "EXIT_CODE" not in os.environ):
+            return 0                                        # systemd runs this also when the updater never ran: a game is played (D-433), or the run was stopped while TGOS looked for one. The note of `before` is an older run's then
         if argv[1] == "after":
             try:
                 return after(unit)

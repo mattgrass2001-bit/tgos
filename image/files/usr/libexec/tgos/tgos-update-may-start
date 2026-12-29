@@ -1,0 +1,86 @@
+#!/usr/bin/python3 -I
+"""Whether the daily update may start now: not while a game is played (KI-740, D-433).
+
+Why. uupd.timer runs at 4 a.m., and on a PC that was off then within a quarter of an hour after its start, which is when many people begin to play. uupd itself puts an
+update off when more than half of the processor is loaded, 90 % of the memory is used or the network carries more than 700 kB/s. Many games stay below all three. The download then takes the network from an
+online game, and the processor and the disk from every game.
+
+How. This is ExecCondition= of uupd.service. The exit code 75 means that the update waits; every other one lets it start, so that a mistake in this program never keeps the updates away. A game is a control
+group of one that Steam started (app-steam-app*.scope), or one in which a Windows program runs (its helper is called "wineserver" in every launcher). It is played when it uses a fifth of a processor core or
+more in one of twelve looks within a minute. So one that was only left open does not count, and a pause or a loading screen does not end the wait. tgos-update-after-game.timer then has tgos-update-retry.service
+look again ten minutes later.
+
+Not without an end. Three days (72 hours by the clock) after the first run that was left out a game holds the update back no longer, or a PC that is switched on only to play would get no fixes. uupd's own limits
+hold as before, so it can take more than one try: the days begin anew only when an update has worked (`tgos-failed-updates after` removes the note). The update takes a small share of the processor then, as one
+does that ran already when the game was started (tgosbackground.slice).
+
+Not covered: a game that runs on Linux itself and that Steam did not start, and one that needs less than that, such as a card game. An update that somebody asks for (`ujust update`) never waits."""
+import json
+import sys
+import time
+from pathlib import Path
+
+CGROUP, PROC = Path("/sys/fs/cgroup"), Path("/proc")
+STEAM = "user.slice/user-*.slice/user@*.service/app.slice/app-steam-app*.scope"
+NOTE = Path("/var/lib/tgos/update-after-game.json")
+PLAYED, LOOK, LOOKS = 0.2, 5, 12                            # so much of one processor core, over so many seconds, in one of so many looks
+DAYS, WAIT = 3, 75
+SAYS = "A game is played, so the daily update waits"        # tgos-update-retry.service looks for these words
+
+
+def games() -> set[Path]:
+    """The control groups with a game."""
+    found = set(CGROUP.glob(STEAM))
+    for name in PROC.glob("[0-9]*/comm"):
+        try:
+            if name.read_text().strip() in ("wineserver", "wineserver64"):
+                own = next(line[3:] for line in name.with_name("cgroup").read_text().splitlines() if line.startswith("0::"))
+                found |= {CGROUP / own.lstrip("/")} if own.startswith("/user.slice/") else set()
+        except (OSError, StopIteration):                    # it ended meanwhile
+            continue
+    return found
+
+
+def used(group: Path) -> int:
+    """Microseconds of processor time so far."""
+    try:
+        return next(int(line.split()[1]) for line in (group / "cpu.stat").read_text().splitlines() if line.startswith("usage_usec "))
+    except (OSError, StopIteration, ValueError):
+        return 0
+
+
+def played() -> bool:
+    for _ in range(LOOKS):
+        before = {g: used(g) for g in games()}
+        if not before:
+            return False
+        time.sleep(LOOK)
+        if any(used(g) - n >= PLAYED * LOOK * 1e6 for g, n in before.items()):
+            return True
+    return False
+
+
+def main() -> int:
+    if not played():
+        return 0
+    now = int(time.time())
+    try:
+        since = json.loads(NOTE.read_text())["since"]
+        since = since if type(since) is int and since <= now else now                # the clock went back
+    except (OSError, ValueError, KeyError, TypeError):
+        since = now
+    if now - since >= DAYS * 86400:
+        print(f"A game is played, but the daily update has waited for {DAYS} days: it starts now, with a small share of the processor.")
+        return 0
+    NOTE.parent.mkdir(mode=0o755, exist_ok=True)
+    NOTE.write_text(json.dumps({"since": since}) + "\n")
+    print(f"{SAYS}. It is tried again in ten minutes, and after {DAYS} days it starts all the same (D-433).")
+    return WAIT
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as exc:                                # noqa: BLE001  no room for the note, for one: an update beside a game is better than none for good
+        print(f"Whether a game is played could not be told or noted ({exc!r}): the daily update starts.")
+        sys.exit(0)

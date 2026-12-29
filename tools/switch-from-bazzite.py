@@ -60,6 +60,7 @@ p3QloDgfOGih2KkoPjRYc8KGeZRlyinx5jba7qzw1HCELYhG4WxfcaKtCQ==
 }
 RULE = [{"type": "sigstoreSigned", "keyPaths": list(KEYS), "signedIdentity": {"type": "matchRepository"}}]
 POLICY = "/etc/containers/policy.json"
+MENU = "/boot/grub2/grub.cfg"
 REGISTRIES = "/etc/containers/registries.d/tgos.yaml"
 REGISTRIES_TEXT = f"docker:\n  {NAMESPACE}:\n    use-sigstore-attachments: true\n"
 UBLUE_KEY = "/etc/pki/akmods/certs/akmods-ublue.der"
@@ -190,6 +191,19 @@ def secure_boot_notes(sb_state: str, key_enrolled: bool | None) -> list[str]:
     return []
 
 
+BACK = "If TGOS does not start: restart, and choose the second line in the boot menu. It is Bazzite, as it was."
+
+
+def menu_note(menu: Path) -> list[str]:
+    """greenboot's part of the boot menu counts the starts that do not finish and goes back by itself. A Bazzite from before it can still have a menu without (KI-497)."""
+    try:
+        counts = "boot_counter" in menu.read_text(errors="replace")
+    except OSError:
+        return []
+    return [] if counts else [f"This PC's boot menu ({menu}) is from an older Bazzite and does not count starts, so the PC cannot go back by itself when a version does not start. "
+                              "Choose the second line in the boot menu then: it is the version before."]
+
+
 def password_note(passwd_status: str) -> list[str]:
     """`passwd -S USER`: the second word is P (a password), NP (none) or L (locked)."""
     words = passwd_status.split()
@@ -301,7 +315,7 @@ def main(argv: list[str] | None = None, runner=run, ask=input, root: Path = Path
         problem = f"{POLICY} could not be read ({exc})."
     if problem:
         problems.append(problem + " Nothing in it was changed; look at it by hand.")
-    notes += secure_boot_notes(sb_state, enrolled) + password_note(pw)
+    notes += secure_boot_notes(sb_state, enrolled) + menu_note(root / MENU.lstrip("/")) + password_note(pw)
     for n in notes:
         log(f"Note: {n}")
     if problems:
@@ -310,6 +324,7 @@ def main(argv: list[str] | None = None, runner=run, ask=input, root: Path = Path
         log("Nothing was changed.")
         return 1
     log(f"This PC can switch to TGOS: {target}, every image only with the signature of TGOS's key.")
+    log(BACK)
     if a.dry_run:
         log("--dry-run: nothing was changed.")
         return 0
@@ -340,6 +355,7 @@ def main(argv: list[str] | None = None, runner=run, ask=input, root: Path = Path
         log(f"The switch failed; the message above says why. This PC stays on Bazzite. {harmless}")
         return 2
     log("Done. Restart the PC: it starts TGOS in Protected Gaming Mode. Then check it with: sudo tgos status")
+    log(BACK)
     log("To drop the switch before that restart: sudo rpm-ostree cleanup -p. To go back to Bazzite after it: sudo bootc rollback, then restart.")
     return 0
 

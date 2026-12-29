@@ -171,6 +171,11 @@ class PC:
             return "Staged deployment is now " + ("finalization locked\n" if lock else "queued to apply on shutdown\n")
         if cmd == JOURNAL_CMD:
             return self.journal
+        if cmd[:3] == ["grub2-editenv", "/boot/grub2/grubenv", "set"] and getattr(self, "grubenv", None) is not None:     # an ended count begins anew before the menu is turned around
+            self.grubenv |= dict(x.split("=", 1) for x in cmd[3:])
+            return ""
+        if cmd == ["sync", "-f", "/boot/grub2/grubenv"]:
+            return ""
         if cmd == ["grub2-editenv", "/boot/grub2/grubenv", "list"]:   # E-224: whether GRUB's count of starts ended
             if getattr(self, "grubenv", None) is None:
                 raise subprocess.CalledProcessError(1, cmd, "", "error: cannot open /boot/grub2/grubenv")
@@ -1005,7 +1010,8 @@ def test_status_names_a_loaded_update_and_another_next_start(fu, capsys):
     assert lines[3] == ("Loaded for the next start: TGOS 0.1.9. A restart starts it. Updates then follow: nothing newer: held on version 0.1.9 "
                         "of the desktop image (`ujust tgos-updates` ends that).")
     lines = looked(fu, capsys, [dep("45.20261207-tgos.0.1.7", BAD), dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])
-    assert lines[3] == "The next start runs TGOS 0.1.7, not the version that runs now. Updates then follow: the tested versions of the desktop image."
+    assert lines[3] == ("The next start runs TGOS 0.1.7, not the version that runs now. Updates then follow: the tested versions of the desktop image. "
+                        "To stay with TGOS 0.1.8 instead, run `sudo /usr/libexec/tgos/tgos-failed-updates put-first` in Terminal.")
 
 
 def test_status_tells_developer_builds_apart_by_their_digest(fu, capsys):
@@ -1178,11 +1184,21 @@ RAN = TIMER_ON["uupd.service"]
     (ON, {**RAN, "ActiveState": "active", "SubState": "exited"}, "; it runs now."),
     (ON, {**RAN, "ActiveState": "deactivating", "SubState": "stop-sigterm"}, "; it runs now."),
     (ON, {**RAN, "ActiveState": "reloading"}, "; it runs now."),
+    # left out because of a game (KI-740): no error, and systemd names no end of a run
+    (ON, {**RAN, "Result": "exec-condition", "ExecMainExitTimestamp": ""}, "; it waits while a game is played, at most three days, and looks again every ten minutes."),
+    ({**ON, "UnitFileState": "disabled", "ActiveState": "inactive"}, {**RAN, "Result": "exec-condition", "ExecMainExitTimestamp": ""}, "turns it on again; its last run was left out because a game was played."),
+    ({**ON, "UnitFileState": "disabled"}, {**RAN, "Result": "exec-condition", "ExecMainExitTimestamp": ""}, "; its last run was left out because a game was played."),
 ])
 def test_status_says_what_the_daily_update_does(fu, capsys, timer, service, says):
     lines = looked(fu, capsys, [dep("45.20261214-tgos.0.1.8", GOOD, booted=True)], {"uupd.timer": timer, "uupd.service": service})
     daily = next(ln for ln in lines if ln.startswith("Daily update: "))
     assert says in daily, daily
+
+
+@pytest.mark.parametrize("result, trouble", [("exec-condition", ""), ("success", ""), ("exit-code", "The last update didn't work.")])
+def test_a_wait_for_a_game_is_no_trouble(fu, result, trouble):
+    on(fu, PC([dep("45.20261214-tgos.0.1.8", GOOD, booted=True)])).shows = {"uupd.timer": ON, "uupd.service": {**RAN, "Result": result, "ExecMainExitTimestamp": ""}}
+    assert fu.daily()[1].startswith(trouble) and bool(fu.daily()[1]) == bool(trouble)
 
 
 def test_status_without_the_address_file_or_a_running_version(fu, capsys, tmp_path):
@@ -1367,7 +1383,8 @@ def test_what_the_page_sends_to_back_now_is_what_back_now_accepts(fu, capsys, mo
     assert fu.main(["x", *args]) == 0 and pc.next_start() == GOOD and listed(fu) == [BAD]
     capsys.readouterr()
     after = page(fu, capsys, None, pc=PC(pc.deps))
-    assert after["next"] == {"version": "TGOS 0.1.8", "same": False, "follows": "the tested versions of the desktop image"}
+    assert after["next"] == {"version": "TGOS 0.1.8", "same": False, "follows": "the tested versions of the desktop image",
+                             "stay": "To stay with TGOS 0.1.9 instead, run `sudo /usr/libexec/tgos/tgos-failed-updates put-first` in Terminal."}
     assert after["back"]["done"] is True and after["back"]["restart"] is True and after["skipped"][0].startswith(f"0.1.9 ({BAD[7:19]}), left with")
     restart(pc)
     after = page(fu, capsys, None, pc=PC(pc.deps))
@@ -1525,7 +1542,7 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     (gave_up("error: write: No space left on device"), "exit-code", "the disk is full", "Free some space"),
     (gave_up("error: Get \"https://ghcr.io/v2/\": dial tcp: lookup ghcr.io: no such host"), "exit-code", "couldn't be reached", "`ujust update`"),
     (UNSIGNED_UPDATE, "exit-code", "signature on it couldn't be verified", "Restart the PC"),
-    (gave_up("error: Could not depsolve transaction; 1 problem detected:\n Problem: conflicting requests"), "exit-code", "a package that you added", "rpm-ostree uninstall NAME"),
+    (gave_up("error: Could not depsolve transaction; 1 problem detected:\n Problem: conflicting requests"), "exit-code", "a package that you added", "rpm-ostree override reset NAME"),
     # another maker's key, or a certificate that a hotel's network put in between: neither is TGOS's signature (review of E-760)
     (gave_up("error: package some-app-1.2-1.x86_64 cannot be verified and repo some-app is GPG enabled: /var/cache/x.rpm could not be verified.\n digests SIGNATURES NOT OK"), "exit-code",
      "a package that you added", "rpm-ostree status"),
@@ -1535,6 +1552,26 @@ def test_weeks_without_an_update_are_told_once_a_week_with_the_reason(days):
     # the proxy's own words, through which bootc and rpm-ostree load images; `skopeo copy` alone puts "Source image rejected" before them
     (gave_up('error: Pulling: Creating importer: failed to invoke method OpenImage: Signature for identity "ghcr.io/mattgrass2001-bit/tgos-dev:latest" is not accepted\n'), "exit-code", "couldn't be verified", "Restart the PC."),
     (gave_up("error: Pulling: None of the signatures were accepted, reasons: Signature for identity x is not accepted; y\n"), "exit-code", "couldn't be verified", "Restart the PC."),
+    # KI-494: the lines of the base's rpm-ostree 2026.x with a source that is gone, of its bootc 1.17.1 with a default rule that accepts everything, and of skopeo against a registry
+    # that refuses. A source can answer 403 as well: then it is the source.
+    (gave_up("error: Updating rpm-md repo 'extra': cannot update repo 'extra': Cannot download repomd.xml: Cannot download repodata/repomd.xml: All mirrors were tried; Last error: Status code: 404 for "
+             "http://localhost/repodata/repomd.xml"), "exit-code", "one of this PC's package sources", "enabled=0 in its file in /etc/yum.repos.d"),
+    (gave_up("error: Updating rpm-md repo 'extra': cannot update repo 'extra': Cannot download repomd.xml: Curl error (7): Could not connect to server"), "exit-code", "package sources", "`ujust update`"),
+    (gave_up("error: cannot update repo 'extra': Status code: 403 (Forbidden)"), "exit-code", "package sources", "`ujust update`"),
+    # the words of the base's skopeo 1.25.1 for a copy of tgos.yaml and for a slip in another file of that folder (KI-496)
+    (gave_up('error: Upgrading: Creating importer: failed to invoke method OpenImage: Error parsing signature storage configuration: "docker" namespace "ghcr.io/mattgrass2001-bit" defined both in '
+             '"/etc/containers/registries.d/tgos-old.yaml" and "/etc/containers/registries.d/tgos.yaml"'), "exit-code", "a file in /etc/containers/registries.d has a mistake",
+     "In Terminal, `ujust update` names it"),
+    (gave_up("error: Upgrading: Creating importer: failed to invoke method OpenImage: parsing /etc/containers/registries.d/other.yaml: yaml: line 2: mapping values are not allowed in this context"),
+     "exit-code", "a file in /etc/containers/registries.d has a mistake", "Move that file out of the folder"),
+    (gave_up("error: Preparing import: Fetching manifest: containers-policy.json specifies a default of `insecureAcceptAnything`; refusing usage"), "exit-code", "rules for signed updates are damaged",
+     "Restart the PC, then run `ujust update` in Terminal."),
+    (gave_up('error: Get "https://ghcr.io/v2/": tls: failed to verify certificate: x509: certificate has expired or is not yet valid: current time 2019-01-01T00:00:00Z is before 2026-02-03T00:00:00Z'),
+     "exit-code", "isn't valid on this PC's date", "Set the date and time"),
+    (gave_up("error: unable to retrieve auth token: invalid username/password: unauthorized"), "exit-code", "didn't hand it out", "releases page"),
+    (gave_up("error: Requesting bearer token: invalid status code from registry 403 (Forbidden)"), "exit-code", "didn't hand it out", "releases page"),
+    (gave_up("error: reading manifest stable in ghcr.io/x/tgos: manifest unknown"), "exit-code", "didn't hand it out", "releases page"),
+    (gave_up("error: Could not open /etc/x: Permission denied"), "exit-code", "The last update didn't work.", "To see why"),
     (gave_up("error: something that nobody has seen yet"), "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),
     ("", "exit-code", "The last update didn't work.", "To see why, run `ujust update`"),                                        # uupd did not even begin
 ])
@@ -2801,7 +2838,7 @@ def test_both_updaters_run_it_before_and_after_and_it_never_fails_them(dropin):
     assert lines == ["[Unit]", "After=greenboot-healthcheck.service", "After=rpm-ostreed.service", "[Service]",
                      "ExecStartPre=-/usr/libexec/tgos/tgos-failed-updates before %N",
                      "ExecStopPost=-/usr/libexec/tgos/tgos-failed-updates after %N", "Environment=UUPD_BOOTC_BINARY=/usr/libexec/tgos/tgos-ask-first-bootc",
-                     "Environment=UUPD_RPMOSTREE_BINARY=/usr/libexec/tgos/tgos-ask-first-rpm-ostree", "TimeoutStopSec=180"]
+                     "Environment=UUPD_RPMOSTREE_BINARY=/usr/libexec/tgos/tgos-ask-first-rpm-ostree", *(["TimeoutStartSec=1day"] if dropin == DROPINS[0] else []), "TimeoutStopSec=180"]
 
 
 def test_the_build_checks_the_script_and_the_greenboot_it_was_read_for():

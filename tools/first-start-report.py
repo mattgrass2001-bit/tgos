@@ -569,7 +569,8 @@ def check_greenboot(pc: PC) -> Check:
     lines = [ln for ln in out.splitlines() if ln.strip()]
     passed = any("health-check passed" in ln.lower() for ln in lines)
     # greenboot 0.16.x: "GRUB kernel fallback detected" and "FALLBACK BOOT DETECTED! ..."; "disarming GRUB fallback" is a good start's line
-    fallback = [ln for ln in lines if "fallback" in ln.lower() and "detected" in ln.lower()]
+    # On a PC with changes of its own and a third version TGOS goes back in greenboot's place, and greenboot says nothing (D-430)
+    fallback = [ln for ln in lines if "fallback" in ln.lower() and "detected" in ln.lower() or "TGOS goes back here in greenboot's place" in ln]
     raw = {"greenboot.txt": f"systemctl show greenboot-healthcheck.service:\n{show}\njournal of this start:\n{out}\n"
            + "GRUB's environment (greenboot's, GRUB's and TGOS's variables only):\n"
            + ("".join(f"  {k}={v}\n" for k, v in env.items()) or ("  (none of them)\n" if all_env is not None else

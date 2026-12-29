@@ -142,10 +142,12 @@ def _few(what: str, most: int = 60) -> str:
     return f"{whole} and more" if whole else f"{what[:most]}..."
 
 
-def _fit(*sentences: str) -> str:
-    """As many of the sentences as the desktop shows. The least important one is the last."""
+def _fit(*sentences: str | tuple[str, str]) -> str:
+    """As many of the sentences as the desktop shows. The least important one is the last. Of a pair the second one is taken where the first is too long."""
     body = sentences[0]
     for s in filter(None, sentences[1:]):
+        if isinstance(s, tuple):
+            s = s[0] if len(body) + 1 + len(s[0]) <= BODY else s[1]
         if len(body) + 1 + len(s) > BODY:
             break
         body += f" {s}"
@@ -165,7 +167,13 @@ def update_notice_for(note: dict) -> LoginNotice | None:
     what, end = f"The update {left or 'that was loaded'}", f"so this PC runs {now or 'the previous version'} again."
     if lost and not left:                                   # no update: the running version with that change
         what, end, missing = f"The start with what you changed with rpm-ostree ({lost})", f"so this PC runs {now or 'this version'} without that change.", ""
-    skip = f"Updates skip {left or 'that version'}; you'll get the next version as usual."
+    other = _version(note.get("menu"))                      # another system in GRUB's menu whose starts were counted like TGOS's own (KI-492)
+    counted = f"If you started {other} from the boot menu each time, nothing is wrong: this PC counted those starts too. The help page on {page} says"
+    ran = note.get("ran") is True                           # the version that was left had been in use: this one has older passwords, accounts and settings (KI-497)
+    other = "" if not other else (f"{counted} how to get your settings back.", f"{counted} what to do.") if ran else f"{counted} what to do."
+    settings = f"Passwords, accounts and other system settings are as they were in {now or 'that one'}." if ran and not other else ""     # no room for both
+    skip = (f"Updates skip {left or 'that version'}; you'll get the next version as usual." if note.get("held") is not True else
+            f"This PC is on hold at {now or 'that version'} again. Once a version newer than {left or 'that one'} is out, \"ujust tgos-updates\" in Terminal gets updates again.")
     again = f"Updates can load {left} again. To skip it, open {page}." if left else ""
     if kind == "updated":                                   # the first healthy start of a newer version (E-311)
         return LoginNotice(f"TGOS was updated{f' to {now}' if now else ''}",
@@ -187,7 +195,8 @@ def update_notice_for(note: dict) -> LoginNotice | None:
                                 "Either the start with it didn't work, or the other line was picked in the boot menu.", "If you still need the change, make it again."), page="updates")
     if kind == "not_written":                               # ostree could not write it at the shutdown, a full /boot for example (KI-250)
         why = _version(note.get("why"), 300)
-        do = "Free some space." if why == "the disk was full" else f"The help page on {page} says what to do."
+        do = {"the disk was full": "Free some space.", "the PC was switched off without shutting down":
+              "TGOS finishes an update while it shuts down. From now on, switch the PC off with Shut Down in the start menu."}.get(why, f"The help page on {page} says what to do.")
         return LoginNotice("TGOS couldn't install the last update",
                            _fit(f"This PC still runs {now or 'the version before'}. The update couldn't be saved at {'an earlier' if note.get('kept') else 'the last'} shutdown{f': {textwrap.shorten(why, 90, placeholder='...')}' if why else ''}.", do,
                                 "The daily update tries again, if it's on.", "A change that you made yourself has to be made again."), page="updates")
@@ -195,12 +204,12 @@ def update_notice_for(note: dict) -> LoginNotice | None:
         # greenboot took it back after failed checks, or GRUB started the previous version when the count of starts ended (D-112). "unlisted": it could not be put on the list of versions that updates skip.
         how = "didn't pass its checks at the start" if kind.startswith("went_back") else "didn't finish starting, several times in a row"
         then = [again] if kind.endswith("_unlisted") else [skip, UNTIL_THEN.format(leave=left or "that version")]
-        return LoginNotice("TGOS went back to the previous version", _fit(f"{what} {how}, {end}", missing, *then), page="updates")
+        return LoginNotice("TGOS went back to the previous version", _fit(f"{what} {how}, {end}", settings, other, missing, *then), page="updates")
     if kind == "start_count_ended":                         # the count of the running version's next starts ended (KI-151, D-135)
         return LoginNotice("TGOS started the previous version",
                            _fit(f"{f'Version {left}' if left else 'The version that ran before'} didn't finish starting, or didn't pass its checks at the start, "
-                                f"several times in a row, so this PC now runs {now or 'the previous version'}.", missing, f"Updates can load {left or 'that version'} again.",
-                                f"If this happens again, the help page on {page} says what to do."), page="updates")
+                                f"several times in a row, so this PC now runs {now or 'the previous version'}.", settings, other, missing, "" if other else f"Updates can load {left or 'that version'} again.",
+                                "" if other else f"If this happens again, the help page on {page} says what to do."), page="updates")
     if kind == "not_started":
         return LoginNotice("TGOS started the previous version",
                            _fit(f"This start runs {now or 'the previous version'} instead of the update {left or 'that was loaded'}.", missing,

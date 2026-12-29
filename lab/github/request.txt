@@ -9,3 +9,7 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
+windows on-this-checkout updates windows-from-the-boot-menu homebrews-folder-is-run-only-for-its-owner
+older-once on-this-checkout updates the-older-version-once-and-the-daily-update the-older-version-once-with-an-added-package
+third-line on-this-checkout updates the-older-version-from-the-third-line the-second-line-with-an-added-package-and-a-third-one
+game on-this-build updates a-game-is-played-when-the-daily-update-comes

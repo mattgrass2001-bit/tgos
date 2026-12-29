@@ -21,6 +21,8 @@ TimeoutStopSec=5min
 ManagedOOMPreference=omit
 OOMScoreAdjust=-900
 Nice=19
+# Nice= counts only among the services of the system, not against a game (KI-741, D-434).
+Slice=tgosbackground.slice
 IOSchedulingClass=idle
 # The first run reads the whole repository; the page cache it fills (most of 2.4 GB in E-231 step 8b) is reclaimed from this
 # unit first, not from a running game's.

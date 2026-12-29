@@ -265,6 +265,20 @@ def test_a_yes_writes_the_rule_and_then_switches_with_the_signature_checked(tmp_
     assert sw.install_rule(tmp_path) == []                                            # a second run writes nothing
 
 
+def test_the_way_back_to_bazzite_is_named_and_a_boot_menu_that_does_not_count_starts(tmp_path, root, capsys):
+    """KI-497: the first start of TGOS is not counted, and a menu from before greenboot's part never goes back by itself."""
+    for name, menu in (("new", 'if [ -n "${boot_counter}" ]; then'), ("old", "menuentry x {\n}\n"), ("none", None)):
+        (d := tmp_path / name).mkdir()
+        if menu is not None:
+            (d / "boot/grub2").mkdir(parents=True)
+            (d / "boot/grub2/grub.cfg").write_text(menu)
+        asked = []
+        assert sw.main([], PC(d), lambda q: asked.append(capsys.readouterr().out) or "y", d) == 0
+        out = asked[0] + capsys.readouterr().out
+        assert "If TGOS does not start: restart, and choose the second line in the boot menu. It is Bazzite, as it was." in asked[0] and out.count("If TGOS does not start") == 2
+        assert ("does not count starts" in out) is (name == "old")
+
+
 def test_local_changes_are_said_before_the_question_and_do_not_stop_it(tmp_path, root, capsys):
     pc = PC(tmp_path, booted={"requested-packages": ["htop"]})
     asked = []

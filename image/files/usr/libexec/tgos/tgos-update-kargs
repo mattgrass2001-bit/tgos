@@ -312,6 +312,8 @@ def main(argv: list[str]) -> int:
     if not (len(argv) == 3 and argv[1] in ("before", "apply") and re.fullmatch(r"[A-Za-z0-9_.@-]{1,64}", argv[2])):
         print(f"usage: {Path(argv[0]).name} before UNIT | apply UNIT", file=sys.stderr)
         return 2
+    if argv[1] == "apply" and (os.environ.get("SERVICE_RESULT") == "exec-condition" or os.environ.get("SERVICE_RESULT") == "signal" and "EXIT_CODE" not in os.environ):
+        return 0                                            # the updater never ran: a game is played (D-433), or the run was stopped while TGOS looked for one. The note of "before" is an older run's then
     try:
         STATE.mkdir(mode=0o755, parents=True, exist_ok=True)
         with open(STATE / "kargs.lock", "w") as lock:      # the two updaters one after the other, but never wait forever

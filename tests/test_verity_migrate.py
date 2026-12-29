@@ -1463,11 +1463,11 @@ def test_the_commands_have_no_limit_after_which_they_are_killed(monkeypatch):
 
 
 def test_systemd_waits_for_the_program_and_nothing_else_ends_it():
-    """The base's own limit is 15 s (/etc/systemd/system.conf.d/timeout.conf), after which systemd kills. Whatever else can end the program is not set."""
+    """The base's own limit is 15 s (/etc/systemd/system.conf.d/timeout.conf), after which systemd kills. Whatever else can end the program is not set. Its slice only shares the processor (D-434): systemd stops one after the units in it."""
     unit = _unit("tgos-verity-migrate.service")
     service = [x.split("=", 1) for x in unit[unit.index("[Service]") + 1:]]
     ends = [(k, v) for k, v in service if k.startswith(("Kill", "Send", "Timeout", "Watchdog", "RuntimeMax", "FinalKill", "RestartKill", "OOM", "ManagedOOM", "Memory", "ExecStop", "Slice", "JobTimeout"))]
-    assert sorted(ends) == [("ManagedOOMPreference", "omit"), ("MemoryHigh", "512M"), ("OOMScoreAdjust", "-900"), ("TimeoutStopSec", "5min")]
+    assert sorted(ends) == [("ManagedOOMPreference", "omit"), ("MemoryHigh", "512M"), ("OOMScoreAdjust", "-900"), ("Slice", "tgosbackground.slice"), ("TimeoutStopSec", "5min")]
 
 
 def test_the_service_runs_this_program_and_nothing_else():
