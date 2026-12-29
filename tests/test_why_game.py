@@ -1445,7 +1445,7 @@ def test_who_ends_a_game_from_the_taskbar_hears_of_no_crash(pc, line, stopped):
             return crashes(argv, **k)
         s = W.sessions(pc.home)[-1]
         assert f"--since=@{int(s.end) - 30}" in argv and f"--until=@{int(s.end) + 5}" in argv and f"_UID={os.getuid()}" in argv
-        return types.SimpleNamespace(returncode=0, stdout=line + "\n", stderr="")
+        return types.SimpleNamespace(returncode=0, stdout=json.dumps({"MESSAGE": line}) + "\n", stderr="")
     f, w, _text = explained(pc, run)
     assert f.ended is stopped and (w.cause == "stopped" and not w.notify and not w.save) is stopped
 
@@ -1458,12 +1458,15 @@ def test_a_process_of_a_game_that_was_ended_from_the_taskbar(pc):
 
     def run(argv, **k):
         asked.append(argv)
-        return types.SimpleNamespace(returncode=0, stdout=f"ended 2 processes of app-steam@1f.service: 5 {max(s.pids)}\n", stderr="")
+        return types.SimpleNamespace(returncode=0, stdout=json.dumps({"MESSAGE": f"ended 2 processes of app-steam@1f.service: 5 {max(s.pids)}"}) + "\n", stderr="")
     assert W.by_end_task(s, run)
     s.flatpak = True                                             # the numbers in its log are the sandbox's own
     assert not W.by_end_task(s, run)
     s.flatpak, s.end = False, None
     assert not W.by_end_task(s, run) and len(asked) == 2
+    s.end = T0 + 100
+    for broken in "no JSON", "[]", "{}", '{"MESSAGE": null}', '{"MESSAGE": 5}':
+        assert not W.by_end_task(s, lambda argv, text=broken, **k: types.SimpleNamespace(returncode=0, stdout=text + "\n", stderr=""))
 
 
 def test_a_signal_that_the_launcher_wrote_is_not_a_crash_that_the_system_recorded():

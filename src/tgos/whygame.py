@@ -1205,10 +1205,11 @@ def by_end_task(s: Session, run=gamelogs.run_bounded) -> bool:
     if s.clock_moved or s.end is None:
         return False
     try:
-        told = run(["journalctl", "--quiet", "--no-pager", "--lines=50", "--output=cat", f"--since=@{int(s.end) - 30}", f"--until=@{int(s.end) + 5}", f"_UID={os.getuid()}", "SYSLOG_IDENTIFIER=tgos-end-task"]).stdout
-    except (OSError, ValueError, subprocess.SubprocessError):
+        told = run(["journalctl", "--quiet", "--no-pager", "--lines=50", "--output=json", "--output-fields=MESSAGE", f"--since=@{int(s.end) - 30}", f"--until=@{int(s.end) + 5}", f"_UID={os.getuid()}", "SYSLOG_IDENTIFIER=tgos-end-task"]).stdout
+        lines = [gamelogs.whole(json.loads(x)["MESSAGE"]) for x in told.splitlines()[:50]]
+    except (OSError, ValueError, KeyError, TypeError, RecursionError, subprocess.SubprocessError):
         return False
-    for line in told.splitlines()[:50]:
+    for line in lines:
         if m := re.fullmatch(r"ended \d+ processes of ([^:]*(?::[^ ][^:]*)*): ([\d ]+)", line[:4096]):
             if s.launcher == "steam" and any((u := gamelogs.STEAM_UNIT.fullmatch(x)) and u[1] == s.app for x in m[1].split()) or not s.flatpak and s.pids & set(map(int, m[2].split())):
                 return True
