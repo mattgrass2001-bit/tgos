@@ -1,4 +1,4 @@
-// The PC is on its way to off. Nothing on the desktop can be answered from here, so there is a way back when it takes long.
+// The PC is on its way to off. Nothing on the desktop can be answered from here, so when it takes long the screens can be used again.
 import QtQuick
 
 Rectangle {
@@ -7,6 +7,7 @@ Rectangle {
     property bool calm: false
     property bool held: false
     property string text
+    property string about                // what holds it up. KDE has asked a program and waits, and nothing here can call that off
     readonly property bool long: waited >= 20
     property int waited: 0
     function move(x: int, y: int): bool { return nudge.go(x, y) }
@@ -32,8 +33,8 @@ Rectangle {
             Ring { anchors.verticalCenter: parent.verticalCenter; calm: leaving.calm }
             Text { text: leaving.text; color: Look.text; font { pixelSize: 44; weight: Font.DemiBold } }
         }
-        Text { visible: leaving.long; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("A program on the desktop may be asking something."); color: Look.mute; font.pixelSize: 32 }
+        Text { visible: leaving.long; anchors.horizontalCenter: parent.horizontalCenter; text: leaving.about; color: Look.mute; font.pixelSize: 32 }
     }
-    Hint { visible: leaving.long; anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 } button: "no"; text: qsTr("Back") }
+    Hint { visible: leaving.long; anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 } button: "no"; text: qsTr("Hide") }
     Nudge { id: nudge; calm: leaving.calm }
 }

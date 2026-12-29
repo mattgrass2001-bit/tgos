@@ -297,6 +297,24 @@ def stop(value: dict, patience: float = 3.0) -> dict:
     return {"ended": len(ended)}
 
 
+def alive(value: dict, units: Path | None = None) -> dict:
+    """Whether a game still runs that has no window at the moment: its own launcher may close a while before the game opens. Steam gives each game a unit. In that of
+    another launcher, Wine's server is there as long as a Windows game is."""
+    name, units = str(value.get("unit", "")), units or Path(f"/sys/fs/cgroup/user.slice/user-{os.getuid()}.slice/user@{os.getuid()}.service")
+
+    def text(file: Path) -> str:
+        try:
+            return file.read_text(errors="replace")
+        except OSError:                                         # it has ended meanwhile
+            return ""
+    if not re.fullmatch(r"app-[\w@.:\\-]+\.(scope|service)", name):
+        return {"alive": False}
+    folders = list(units.rglob(name))
+    if re.match(r"app-steam-app\d", name):
+        return {"alive": any("populated 1" in text(folder / "cgroup.events") for folder in folders)}
+    return {"alive": any(text(Path(f"/proc/{pid}/comm")).strip() == "wineserver" for folder in folders for file in folder.rglob("cgroup.procs") for pid in text(file).split())}
+
+
 def kill(fd: int, how: signal.Signals) -> None:
     try:
         signal.pidfd_send_signal(fd, how)
@@ -338,7 +356,7 @@ def games() -> dict:
 
 PICTURE = Picture()
 ANSWERS = {
-    "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop,
+    "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop, "alive": alive,
     "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
