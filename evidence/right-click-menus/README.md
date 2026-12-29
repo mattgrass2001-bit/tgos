@@ -51,5 +51,19 @@ programs, files, folders and games.
 | Both compiled parts taken away | the desktop, the start menu and Files come up, with KDE's entries |
 | The keyboard alone (the menu key, arrows, Enter) | every entry can be reached |
 
+## How fast they open (E-1116)
+
+`bench/uiperf.py` with the four right-click steps of `bench/ui/desktop.json`, eight times each, in the same container. It draws without a graphics card, so the numbers compare two builds and say nothing about a real PC.
+"Without" is the same look with both compiled parts taken away, that is with KDE's entries. The files are in [speed](speed).
+
+| Right click on | First new picture, median of each run in ms, with our entries (3 runs) | Without (2 runs) | Longest gap between two pictures |
+|---|---|---|---|
+| the start button | 27.0, 25.4, 23.6 | 24.4, 25.5 | 16.7 ms in all of them, so no picture was late |
+| the bar | 17.1, 13.1, 16.7 | 14.1, 16.1 | the same |
+| a file in Files | 21.6, 22.5, 20.7 | 18.6, 14.2 | the same |
+| the desktop | 23.5, 24.1, 21.6 | 24.1, 25.3 | the same |
+
+The menu of a file opens 2 to 8 ms later than KDE's, less than half of one picture at 60 Hz. The others show no difference beyond what two runs of the same build differ by. The limit in the repository is 100 ms.
+
 **Not shown:** a whole PC, virtual or real; Steam, Heroic and Lutris themselves behind a game's shortcut; "Uninstall" of a program from the Store; "Send To" with a Bluetooth device or a real plugged-in drive;
 "Restart" and "Shut Down" from the start button's menu, which the container does not offer.
