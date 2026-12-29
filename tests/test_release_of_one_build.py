@@ -19,7 +19,7 @@ def test_a_suite_that_passed_on_another_vm_with_another_build_does_not_count(tmp
     lab.say("runs-tgos-second", f"tgos {(lab.root / 'world/storage-tgos').read_text()}")
     assert lab.script("vm-snapshot.sh", "tgos-second", "create", snapshot).returncode == 0
     assert lab.script("release-all.sh", *FROM, build="B", breaks="suite").returncode != 0
-    assert lab.judged_stages()[1] == dict.fromkeys(("update", "fallback", "runtime", "leave", "nvidia"), True) | {"suite": False}
+    assert lab.judged_stages()[1] == dict.fromkeys(("update", "fallback", "runtime", "leave", "nvidia", "nvidia-update"), True) | {"suite": False}
 
     assert lab.script("release-test.sh", VER, "--vm", "tgos-second", "--stages", "suite").returncode == 0
     assert (lab.root / "world/runs-tgos-second").read_text() != (lab.root / f"world/snap-tgos-dev-{snapshot}").read_text()

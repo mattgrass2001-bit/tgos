@@ -205,7 +205,7 @@ def on_the_host(tmp_path, script, files, **env):
         (repo / f).write_text(text)
     bin_.mkdir()
     (bin_ / "sudo").write_text('#!/usr/bin/env bash\n[[ "$1" == --preserve-env=* ]] || exit 0\nprintf "%s\\n" "$@" >"$SEEN"; env >>"$SEEN"\nfor a; do [[ "$a" != *:/signatures.json:ro ]] || cp "${a%%:*}" "$SEEN.signatures"; done\n')
-    (bin_ / "git").write_text('#!/usr/bin/env bash\n[[ "$3" == fetch ]] && { echo "${@: -1}" >"$SEEN.branch"; exit 0; }\n[[ "$3" == show ]] && { f="$BRANCHES/$(sed "s,.*/,," "$SEEN.branch")"; [[ -f "$f" ]] && cat "$f"; exit; }\n')
+    (bin_ / "git").write_text('#!/usr/bin/env bash\n[[ "$1" != ls-remote ]] || { printf "%s\\trefs/heads/dev\\n" "$SHA"; exit 0; }\n[[ "$3" == fetch ]] && { echo "${@: -1}" >"$SEEN.branch"; exit 0; }\n[[ "$3" == show ]] && { f="$BRANCHES/$(sed "s,.*/,," "$SEEN.branch")"; [[ -f "$f" ]] && cat "$f"; exit; }\n')
     for f in bin_.iterdir():
         f.chmod(0o755)
     seen = tmp_path / "seen"

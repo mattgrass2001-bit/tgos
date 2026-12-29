@@ -48,7 +48,7 @@ reboot_wait() {   # reboot; done = ssh answers with a NEW boot_id and systemd ha
     (( SECONDS - t0 < 600 )) || { echo "no new boot within 600s"; tail -40 "$(vm_dir "$VM")/logs/serial.log" 2>/dev/null; return 1; }
     sleep 3
   done
-  echo "ssh up in the new boot after $((SECONDS - t0))s; system state: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
+  echo "ssh up in the new boot after $((SECONDS - t0))s; $(vm_state "$VM")"
 }
 
 verify() {  # verify LABEL : what is booted, is it protected, are General entries there, does attestation hold
@@ -63,14 +63,8 @@ for k in (\"booted\",\"staged\",\"rollback\"):
     echo "--- lockdown $(cat /sys/kernel/security/lockdown) kexec_load_disabled=$(cat /proc/sys/kernel/kexec_load_disabled) iommu types: $(cat /sys/kernel/iommu_groups/*/type | sort | uniq -c | tr "\n" " ")"
     echo "--- tgos mode status"; tgos mode status
     echo "--- General entries (custom.cfg)"; sudo grep -E "^menuentry|tgos.mode" /boot/grub2/custom.cfg 2>/dev/null | sed "s/ --id.*//" | cut -c1-160
-    echo "--- TGOS ujust recipes"; ujust --summary 2>/dev/null | tr " " "\n" | grep -E "^(tgos-|install-epic|install-eac)" || echo "(none)"
-    echo "--- update rule: $(sudo python3 -I -c "import json, os
-r = \"/usr/share/tgos/update-rules.json\"
-if not os.path.exists(r):
-    print(\"none in this version\")
-else:
-    want, have = json.load(open(r)), json.load(open(\"/etc/containers/policy.json\"))[\"transports\"][\"docker\"]
-    print(\"in force\" if all(have.get(k) == v for k, v in want.items()) else \"MISSING\")" 2>&1)"' 2>&1
+    echo "--- TGOS ujust recipes"; ujust --summary 2>/dev/null | tr " " "\n" | grep -E "^(tgos-|install-epic|install-eac)" || echo "(none)"' 2>&1
+  vm_update_rule "$VM"
   key=$(curl -fs http://127.0.0.1:8080/v1/verifier | python3 -c 'import json,sys; print(json.load(sys.stdin)["public_key"])')
   # plain http:// to 10.0.2.2 (QEMU user networking) must be allowed explicitly; only builds that know the flag get it
   flag=$(gssh "tgos attest --help 2>/dev/null | grep -q -e --allow-insecure-http" && echo --allow-insecure-http || true)
@@ -200,7 +194,7 @@ EOF
       (( SECONDS - t0 < 1500 )) || { echo "the previous version did not come back within 1500s"; tail -40 "$(vm_dir "$VM")/logs/serial.log" 2>/dev/null; break; }
       sleep 5
     done
-    echo "after $((SECONDS - t0))s; system state: $(gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1)"
+    echo "after $((SECONDS - t0))s; $(vm_state "$VM")"
     echo "--- health check results of every start"; gssh "cat $LOGF" 2>&1
     echo "--- grubenv: $(gssh 'sudo grub2-editenv - list' 2>&1 | tr '\n' ' ')"
     echo "--- what greenboot said in the last starts"

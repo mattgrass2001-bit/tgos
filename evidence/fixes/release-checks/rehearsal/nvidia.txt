@@ -1,0 +1,123 @@
+2026-12-24T22:49:24.6482182Z === [22:49:24] the stages update,suite,nvidia,nvidia-update
+2026-12-24T22:49:24.7787337Z [lab 22:49:24] stage update: tgos-dev from m6-protected-0.1.10 to 0.9.0
+2026-12-24T22:49:24.8353586Z [lab 22:49:24] reverted tgos-dev to m6-protected-0.1.10
+2026-12-24T22:50:09.3063035Z [lab 22:50:09] ssh is up after ~18s
+2026-12-24T22:50:11.8604691Z system state: running
+2026-12-24T22:50:11.8605546Z --- failed units: none
+2026-12-24T22:57:57.3213977Z PASS  unsigned image: bootc switch failed: rc=1
+2026-12-24T22:57:57.3214892Z PASS  unsigned image: refused because of its signature: A signature was required, but no signature exists
+2026-12-24T22:57:57.3215449Z PASS  unsigned image: nothing staged: None
+2026-12-24T22:57:57.3216793Z PASS  foreign image: bootc switch failed: rc=1
+2026-12-24T22:57:57.3217614Z PASS  foreign image: refused because of its signature: cryptographic signature verification failed
+2026-12-24T22:57:57.3218422Z PASS  foreign image: nothing staged: None
+2026-12-24T22:57:57.3218819Z RESULT: PASS (6/6 facts)
+2026-12-24T22:57:57.3273267Z ##### unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+2026-12-24T22:57:57.3578925Z PASS  before: booted tgos 0.1.10: 45.20261221-tgos.0.1.10
+2026-12-24T22:57:57.3579578Z PASS  before: attestation: not_met, trust untrusted, authenticated, mode protected, seal ok, key proof missing, failing TPM-1
+2026-12-24T22:57:57.3580028Z PASS  signed switch accepted: rc=0
+2026-12-24T22:57:57.3580967Z PASS  after update: booted tgos 0.9.0: 45.20261221-tgos.0.9.0
+2026-12-24T22:57:57.3581509Z PASS  after update: the tgos image of this build: tgos:0.9.0 sha256:ae7f994afcc2
+2026-12-24T22:57:57.3582151Z PASS  after update: no service failed: running
+2026-12-24T22:57:57.3582692Z PASS  after update: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok, key proof certified, failing none
+2026-12-24T22:57:57.3583259Z PASS  after update: updates accepted only with TGOS's signature: in force
+2026-12-24T22:57:57.3583683Z PASS  rolled back: booted tgos 0.1.10: 45.20261221-tgos.0.1.10
+2026-12-24T22:57:57.3584008Z PASS  rolled back: no service failed: running
+2026-12-24T22:57:57.3584507Z PASS  rolled back: attestation: not_met, trust untrusted, authenticated, mode protected, seal ok, key proof missing, failing TPM-1
+2026-12-24T22:57:57.3585046Z PASS  rolled back: updates accepted only with TGOS's signature: in force
+2026-12-24T22:57:57.3585427Z PASS  rolled forward: booted tgos 0.9.0: 45.20261221-tgos.0.9.0
+2026-12-24T22:57:57.3588085Z PASS  rolled forward: the tgos image of this build: tgos:0.9.0 sha256:ae7f994afcc2
+2026-12-24T22:57:57.3588465Z PASS  rolled forward: no service failed: running
+2026-12-24T22:57:57.3589029Z PASS  rolled forward: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok, key proof certified, failing none
+2026-12-24T22:57:57.3589809Z PASS  rolled forward: updates accepted only with TGOS's signature: in force
+2026-12-24T22:57:57.3590181Z RESULT: PASS (17/17 facts)
+2026-12-24T22:57:57.3633991Z ##### update 0.1.10 -> 0.9.0, rollback, roll-forward: RESULT: PASS (17/17 facts)
+2026-12-24T22:57:58.4627351Z deployments of tgos-dev (/work/tgos/evidence/M5/0.9.0/deployments-update.json), exit 0:
+2026-12-24T22:57:58.4628211Z   booted tgos 0.9.0 build id release cfs_sha256 ff11a97d2950148e7ebd8f4a973f648e4cda32c62055cf4ddc549ef42acb9244
+2026-12-24T22:57:58.4629181Z          tgos 0.1.10 build id release cfs_sha256 74ad452c56f0a7cb955e632a6a51c29958f2f06285ffa32c9bb8b38288f4002b
+2026-12-24T22:57:58.4998098Z PASS  0.9.0/deployments-update.json: booted tgos 0.9.0, build id release, digest read: ad554fdfb80b08f6168e: image 'tgos', version '0.9.0', build id 'release', cfs_sha256 'ff11a97d2950148e7ebd8f4a973f648e4cda32c62055cf4ddc549ef42acb9244'
+2026-12-24T22:57:58.5000502Z PASS  tgos: one .ostree.cfs digest in 1 or more reads: cfs_sha256 ff11a97d2950148e7ebd8f4a973f648e4cda32c62055cf4ddc549ef42acb9244 (0.9.0/deployments-update.json)
+2026-12-24T22:57:58.5003071Z RESULT: PASS (2/2 facts)
+2026-12-24T22:57:58.5079957Z ##### deployment of 0.9.0 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+2026-12-24T22:58:01.5864805Z [lab 22:58:01] snapshot m6-protected-0.9.0 created
+2026-12-24T22:58:01.5875845Z [lab 22:58:01] stage suite (complete security suite)
+2026-12-24T22:58:01.6840223Z [lab 22:58:01] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T22:58:51.6713969Z [lab 22:58:51] ssh is up after ~18s
+2026-12-24T22:58:54.2369665Z system state: running
+2026-12-24T22:58:54.2370088Z --- failed units: none
+2026-12-24T23:13:56.2832254Z PASS  complete suite: 35 tests recorded, 35 expected; missing: none; twice or unknown: none
+2026-12-24T23:13:56.2832953Z PASS  no failed or errored test: 30 passed
+2026-12-24T23:13:56.2833925Z PASS  only the tests no lab VM can run (X-*) not executable: X-01, X-02, X-03, X-04, X-05
+2026-12-24T23:13:56.2834670Z PASS  no passed test left a part of its attack out: none
+2026-12-24T23:13:56.2835233Z PASS  no service failed in the start of a phase: 10 phases
+2026-12-24T23:13:56.2835665Z RESULT: PASS (5/5 facts)
+2026-12-24T23:13:56.2894628Z ##### security suite: RESULT: PASS (5/5 facts)
+2026-12-24T23:13:56.2910579Z [lab 23:13:56] stage nvidia (NVIDIA-open image, no GPU)
+2026-12-24T23:14:00.4065252Z [lab 23:14:00] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:14:45.4900198Z [lab 23:14:45] ssh is up after ~18s
+2026-12-24T23:14:47.6340827Z system state: running
+2026-12-24T23:14:47.6341315Z --- failed units: none
+2026-12-24T23:21:18.1609935Z PASS  NVIDIA image 0.9.0 booted: tgos-nvidia:0.9.0 45.20261221-tgos.0.9.0 sha256:11e66ccf1035
+2026-12-24T23:21:18.1610511Z PASS  NVIDIA variant: VARIANT_ID bazzite-nvidia-open
+2026-12-24T23:21:18.1611149Z PASS  NVIDIA image: no service failed: degraded, as in every VM without a card: nvidia-cdi-refresh.path nvidia-cdi-refresh.service
+2026-12-24T23:21:18.1612197Z PASS  all five NVIDIA modules signed by Universal Blue: nvidia: ublue kernel, nvidia_drm: ublue kernel, nvidia_modeset: ublue kernel, nvidia_peermem: ublue kernel, nvidia_uvm: ublue kernel
+2026-12-24T23:21:18.1613017Z PASS  kernel accepted the driver's signature in Protected Gaming Mode: could not insert 'nvidia': No such device
+2026-12-24T23:21:18.1613485Z PASS  local status: met_on_virtual_tpm []
+2026-12-24T23:21:18.1613983Z PASS  NVIDIA image: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok, key proof certified, failing none
+2026-12-24T23:21:18.1615970Z PASS  NVIDIA image: updates accepted only with TGOS's signature: in force
+2026-12-24T23:21:18.1621057Z PASS  NVIDIA image: the tgos-nvidia image of this build: tgos-nvidia:0.9.0 sha256:11e66ccf1035
+2026-12-24T23:21:18.1621724Z RESULT: PASS (9/9 facts)
+2026-12-24T23:21:18.1624289Z ##### NVIDIA-open image: RESULT: PASS (9/9 facts)
+2026-12-24T23:25:30.3581197Z PASS  read at least 300 s into the start: 300 s
+2026-12-24T23:25:30.3582065Z PASS  the restarts of the services were read: 89 services (at least 20 expected)
+2026-12-24T23:25:30.3582422Z PASS  the read is whole: last line: end of the services: exit 0
+2026-12-24T23:25:30.3582893Z PASS  after five minutes: no service failed: degraded, as in every VM without a card: nvidia-cdi-refresh.path nvidia-cdi-refresh.service
+2026-12-24T23:25:30.3583461Z PASS  no service was started again more than 2 times: highest 5
+2026-12-24T23:25:30.3583998Z PASS  no service that was started again is still waiting for its next try or starting: none
+2026-12-24T23:25:30.3584521Z RESULT: PASS (6/6 facts)
+2026-12-24T23:25:30.3643921Z ##### no service of the NVIDIA image started again and again: RESULT: PASS (6/6 facts)
+2026-12-24T23:25:30.9373337Z deployments of tgos-dev (/work/tgos/evidence/M5/0.9.0/deployments-nvidia.json), exit 0:
+2026-12-24T23:25:30.9374112Z          tgos 0.9.0 build id release cfs_sha256 ff11a97d2950148e7ebd8f4a973f648e4cda32c62055cf4ddc549ef42acb9244
+2026-12-24T23:25:30.9377955Z   booted tgos-nvidia 0.9.0 build id release cfs_sha256 e74fd8cc50e6ee71949112ade1508c0f99a7620cead78ffe05da353f821c1702
+2026-12-24T23:25:30.9744526Z PASS  0.9.0/deployments-nvidia.json: booted tgos-nvidia 0.9.0, build id release, digest read: e3b8d68d7c27f614bd55: image 'tgos-nvidia', version '0.9.0', build id 'release', cfs_sha256 'e74fd8cc50e6ee71949112ade1508c0f99a7620cead78ffe05da353f821c1702'
+2026-12-24T23:25:30.9745692Z PASS  tgos-nvidia: one .ostree.cfs digest in 1 or more reads: cfs_sha256 e74fd8cc50e6ee71949112ade1508c0f99a7620cead78ffe05da353f821c1702 (0.9.0/deployments-nvidia.json)
+2026-12-24T23:25:30.9746191Z RESULT: PASS (2/2 facts)
+2026-12-24T23:25:30.9802267Z ##### deployment of the NVIDIA image 0.9.0 read for K-11: RESULT: PASS (2/2 facts)
+2026-12-24T23:25:30.9814323Z [lab 23:25:30] stage nvidia-update (a PC that has the NVIDIA-open image already)
+2026-12-24T23:25:34.5239901Z [lab 23:25:34] reverted tgos-dev to m6-protected-0.1.10
+2026-12-24T23:26:16.0851372Z [lab 23:26:16] ssh is up after ~15s
+2026-12-24T23:26:19.3534198Z system state: running
+2026-12-24T23:26:19.3534746Z --- failed units: none
+2026-12-24T23:39:13.1844065Z PASS  signed switch to the published image accepted: rc=0
+2026-12-24T23:39:13.1844583Z PASS  before: the published NVIDIA image of 0.1.10: tgos-nvidia:0.1.10 45.20261221-tgos.0.1.10 sha256:e07207a37774, published sha256:e07207a37774
+2026-12-24T23:39:13.1845229Z PASS  before: no service failed: degraded, as in every VM without a card: nvidia-cdi-refresh.path nvidia-cdi-refresh.service
+2026-12-24T23:39:13.1845794Z PASS  before: attestation: not_met, trust untrusted, authenticated, mode protected, seal ok, key proof missing, failing TPM-1
+2026-12-24T23:39:13.1846275Z PASS  before: updates accepted only with TGOS's signature: in force
+2026-12-24T23:39:13.1846558Z PASS  signed switch to this build accepted: rc=0
+2026-12-24T23:39:13.1846885Z PASS  NVIDIA image 0.9.0 booted: tgos-nvidia:0.9.0 45.20261221-tgos.0.9.0 sha256:11e66ccf1035
+2026-12-24T23:39:13.1847228Z PASS  NVIDIA variant: VARIANT_ID bazzite-nvidia-open
+2026-12-24T23:39:13.1847664Z PASS  NVIDIA image: no service failed: degraded, as in every VM without a card: nvidia-cdi-refresh.path nvidia-cdi-refresh.service
+2026-12-24T23:39:13.1848487Z PASS  all five NVIDIA modules signed by Universal Blue: nvidia: ublue kernel, nvidia_drm: ublue kernel, nvidia_modeset: ublue kernel, nvidia_peermem: ublue kernel, nvidia_uvm: ublue kernel
+2026-12-24T23:39:13.1849153Z PASS  kernel accepted the driver's signature in Protected Gaming Mode: could not insert 'nvidia': No such device
+2026-12-24T23:39:13.1849523Z PASS  local status: met_on_virtual_tpm []
+2026-12-24T23:39:13.1849949Z PASS  NVIDIA image: attestation: met_on_virtual_tpm, trust virtual, authenticated, mode protected, seal ok, key proof certified, failing none
+2026-12-24T23:39:13.1854880Z PASS  NVIDIA image: updates accepted only with TGOS's signature: in force
+2026-12-24T23:39:13.1855376Z PASS  NVIDIA image: the tgos-nvidia image of this build: tgos-nvidia:0.9.0 sha256:11e66ccf1035
+2026-12-24T23:39:13.1855978Z PASS  rollback accepted: rc=0
+2026-12-24T23:39:13.1856395Z PASS  rolled back: the published NVIDIA image of 0.1.10: tgos-nvidia:0.1.10 45.20261221-tgos.0.1.10 sha256:e07207a37774, published sha256:e07207a37774
+2026-12-24T23:39:13.1857003Z PASS  rolled back: no service failed: degraded, as in every VM without a card: nvidia-cdi-refresh.path nvidia-cdi-refresh.service
+2026-12-24T23:39:13.1857589Z PASS  rolled back: attestation: not_met, trust untrusted, authenticated, mode protected, seal ok, key proof missing, failing TPM-1
+2026-12-24T23:39:13.1858071Z PASS  rolled back: updates accepted only with TGOS's signature: in force
+2026-12-24T23:39:13.1858421Z RESULT: PASS (20/20 facts)
+2026-12-24T23:39:13.1877198Z ##### NVIDIA update 0.1.10 -> 0.9.0, rollback: RESULT: PASS (20/20 facts)
+2026-12-24T23:39:17.0002048Z [lab 23:39:16] reverted tgos-dev to m6-protected-0.9.0
+2026-12-24T23:39:17.0013261Z # TGOS 0.9.0 release test on tgos-dev, stages update,suite,nvidia,nvidia-update, finished 2026-12-24T23:39:17+00:00 (VIRTUAL lab)
+2026-12-24T23:39:17.0015915Z unsigned and foreign-signed images refused: RESULT: PASS (6/6 facts)
+2026-12-24T23:39:17.0016297Z update 0.1.10 -> 0.9.0, rollback, roll-forward: RESULT: PASS (17/17 facts)
+2026-12-24T23:39:17.0016629Z deployment of 0.9.0 read for K-11 (updated VM): RESULT: PASS (2/2 facts)
+2026-12-24T23:39:17.0016907Z security suite: RESULT: PASS (5/5 facts)
+2026-12-24T23:39:17.0017125Z NVIDIA-open image: RESULT: PASS (9/9 facts)
+2026-12-24T23:39:17.0017414Z no service of the NVIDIA image started again and again: RESULT: PASS (6/6 facts)
+2026-12-24T23:39:17.0017768Z deployment of the NVIDIA image 0.9.0 read for K-11: RESULT: PASS (2/2 facts)
+2026-12-24T23:39:17.0018107Z NVIDIA update 0.1.10 -> 0.9.0, rollback: RESULT: PASS (20/20 facts)
+2026-12-24T23:39:17.0018453Z RELEASE TEST: PASS
+2026-12-24T23:39:17.1006653Z 
