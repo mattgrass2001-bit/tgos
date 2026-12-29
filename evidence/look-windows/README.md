@@ -146,7 +146,7 @@ Left as KDE has them: two quick presses on the cross close two maximized windows
 
 ## Runs that are still to be made
 
-1. `a-dragged-window-leaves-no-trail` in a VM without another window behind its three, or with [KI-622](../../docs/known-issues.md) repaired.
+1. `a-dragged-window-leaves-no-trail` in a VM without the window Welcome behind its three ([KI-622](../../docs/known-issues.md)); the case marks it as seen now, so it does not open.
 2. The drags by hand on the development PC's real screen: as it is, with every picture drawn whole while a window moves, and with HDR and wide color off.
 3. On a PC with a graphics card: how even the motion is, and two screens.
 

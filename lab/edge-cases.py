@@ -9926,7 +9926,7 @@ def a_dragged_window_leaves_no_trail(v: Edge):
     and without a frame. While it moves, the picture that is on the screen has the window in one place only. When it rests, the picture is the same as one that KWin draws anew as a whole. All of it again with a color profile, with which KWin
     draws the picture first and converts it afterward."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
-          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"{WELCOMED}; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "      # behind the three windows the welcome would keep a line of the red one (KI-622)
           f"echo {base64.b64encode(THE_COLORS.encode()).decode()} | base64 -d > ~/lab-colors.py")
     v.off()
     v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
