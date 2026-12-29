@@ -15,3 +15,7 @@ Environment=SYSTEMD_FORCE_MEASURE=1
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/libexec/tgos-measure-deployment
+# KI-535, D-460: after a failure, choose General mode for the next start and say why, before FailureAction= restarts the PC. systemd counts the
+# unit as failed only when this has ended, so nothing of the start goes on meanwhile, and its own result ("-") changes nothing. It does nothing after a success.
+ExecStopPost=-/usr/libexec/tgos-cannot-measure
+TimeoutStopSec=90

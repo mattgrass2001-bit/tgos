@@ -1,0 +1,165 @@
+an-update-that-cannot-use-the-chip: cases KI-535. VIRTUAL. 2026-12-24 21:29:09Z, seed 1798146533, f3db1a6207c58922757c0c19ac82bfc919cc9d19, localhost/tgos:pc (id 32694771c78dafaf4d3ca2f04faad6925eb2e05c7d1ade95603a65209ce4c232)
+the PC runs sha256:22a043e7b4125d43b573930e60148006781b7f0500d4a1351c36654f0f8fe08f: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gae80e48 on Bazzite Stable (F45.20261221)
++++ ok: only /etc/fstab names /boot: options root=UUID=8dc3208d-d878-4c98-a4cb-b895fda25ee1 rw quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync ostree=/ostree/boot.0/default/7a4d1e262c0651966ccecf4ec78276e38be81abd14f4b30679b0cda74463555e/1
+options root=UUID=8dc3208d-d878-4c98-a4cb-b895fda25ee1 rw quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync ostree=/ostree/boot.0/default/7a4d1e262c0651966ccecf4ec78276e38be81abd14f4b30679b0cda74463555e/0
+UUID=e6331b0d-3db1-49db-8856-7a51fc1861a7 /boot auto ro 0 0
+0
+uupd.service: exit 0
++++ ok: the update "no-driver" is loaded (+no-driver | *older | 0.9.0)
+--- start 1
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=44211c07a96f4939b6feaf1365791960;user=root;hostname=tgos;machineid=96bb888b072a4c5d92646acc00056b8e;bootid=8b78140885ab4be1a2a89f5ff7e46d4e;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: this start could not be measured; restarting, and GRUB counts the first starts of this update
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=7160d9442faa47899b2ed48892087523\[   18.364550] reboot: Restarting system
+--- start 2
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=f6af7d7be2314064b02da16cc93f9574;user=root;hostname=tgos;machineid=281cd5fb171746b0a7ad5baaf071f4c3;bootid=d6d5a89a2f2d432c88832171bad00960;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (7s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: this start could not be measured; restarting, and GRUB counts the first starts of this update
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=1c6d391244084d05b2faff39a3295d6f\[   17.968604] reboot: Restarting system
+--- start 3
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=b8ffe51f13d3430eaf53fa8966b6b039;user=root;hostname=tgos;machineid=16a51cf7a9f84e79ae8c0788ca9bf5cf;bootid=85819c1d3dbf48bf97ccec7ad24b4cdc;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (5s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (7s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (8s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: this start could not be measured; restarting, and GRUB counts the first starts of this update
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=459cf3a20e244b2eb765908f447d086d\[   17.810376] reboot: Restarting system
+--- start 4
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=47a6a4f7251a4061a8539a3198896856;user=root;hostname=tgos;machineid=a56c3ef2cf294a70a80e14fa7d4c8c6c;bootid=e55f1c853da941d58c754b0bec0fc61e;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (7s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: this start could not be measured; restarting, and GRUB counts the first starts of this update
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=b798e66390a043d28b3babd91a5d55e3\[   17.950023] reboot: Restarting system
++++ ok: the update's four starts end, and the fifth stays; starts began after [0, 36, 66, 102, 132] s
++++ ok: the version before: no service is started again and again
+the version before: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version before (boot menu: *older | no-driver; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:28f0aa9208cd96557fe6129fce03369628cef9dbf688e289a2bb7332264baa7d tgos_left=sha256:28f0aa9208cd96557fe6129fce03369628cef9dbf688e289a2bb7332264baa7d)
++++ ok: it runs in Protected Gaming Mode
++++ ok: General mode is not chosen for the next start
++++ ok: tgos status: exit 3
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *older | no-driver; check passed: True; grubenv: boot_success=1 tgos_left=sha256:28f0aa9208cd96557fe6129fce03369628cef9dbf688e289a2bb7332264baa7d)
+RESULT: PASS (10 checks passed, 0 failed)
