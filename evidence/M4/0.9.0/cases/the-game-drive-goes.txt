@@ -1,0 +1,11 @@
+the-game-drive-goes: cases 3.4. VIRTUAL. 2026-12-29 08:27:22Z, seed 1798527514, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+LABEL=games /var/mnt/games ext4 nofail,x-systemd.device-timeout=10 0 0
+Running as unit: lab-use.service; invocation ID: 317d841c3405468595d51e9728911004
++++ ok: the system goes on without the drive
++++ ok: tgos status: exit 3
++++ ok: a start without the drive: no service is started again and again
+a start without the drive: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start without the drive (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (5 checks passed, 0 failed)

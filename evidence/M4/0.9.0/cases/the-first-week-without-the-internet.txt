@@ -1,0 +1,77 @@
+the-first-week-without-the-internet: cases 5.12. VIRTUAL. 2026-12-29 09:54:06Z, tgos-45.20261221-tgos.0.9.0-x86_64-installer.iso (sha256 a72cd436acce2cc48f9d592e67dca4f1bc46885ee238a51aedfa0d3d70bc2151), 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+without the internet: the installer has finished after 708 s
++++ ok: without the internet: the installation goes through
++++ ok: day 1: the PC says Mi 30. Dez 08:55:58 UTC 2026
+LOCAL
++++ ok: day 1: there is no way to the internet
+day 1: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: day 1: the start is healthy
++++ ok: day 1: tgos status: exit 3
++++ ok: day 1: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 1: the daily update gives up by itself, and nothing else fails with it (exit 1; failed: none)
++++ ok: day 1: the login screen is there
++++ ok: day 1: the desktop opens
+picture: without-the-internet-day-1.png
++++ ok: day 1: nothing of the person's has failed
++++ ok: day 1: the PC has switched itself off
++++ ok: day 2: the PC says Do 31. Dez 08:55:47 UTC 2026
+LOCAL
++++ ok: day 2: there is no way to the internet
+day 2: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: day 2: the start is healthy
++++ ok: day 2: tgos status: exit 3
++++ ok: day 2: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 2: the PC has switched itself off
++++ ok: day 3: the PC says Fr 1. Jan 08:55:46 UTC 2027
+LOCAL
++++ ok: day 3: there is no way to the internet
+day 3: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: day 3: the start is healthy
++++ ok: day 3: tgos status: exit 3
++++ ok: day 3: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 3: the PC has switched itself off
++++ ok: day 4: the PC says Sa 2. Jan 08:55:46 UTC 2027
+LOCAL
++++ ok: day 4: there is no way to the internet
+day 4: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: day 4: the start is healthy
++++ ok: day 4: tgos status: exit 3
++++ ok: day 4: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 4: the PC has switched itself off
++++ ok: day 5: the PC says So 3. Jan 08:55:46 UTC 2027
+LOCAL
++++ ok: day 5: there is no way to the internet
+day 5: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: day 5: the start is healthy
++++ ok: day 5: tgos status: exit 3
++++ ok: day 5: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 5: the PC has switched itself off
++++ ok: day 6: the PC says Mo 4. Jan 08:55:46 UTC 2027
+LOCAL
++++ ok: day 6: there is no way to the internet
+day 6: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: day 6: the start is healthy
++++ ok: day 6: tgos status: exit 3
++++ ok: day 6: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 6: the PC has switched itself off
++++ ok: day 7: the PC says Di 5. Jan 08:55:47 UTC 2027
+LOCAL
++++ ok: day 7: there is no way to the internet
+day 7: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: day 7: the start is healthy
++++ ok: day 7: tgos status: exit 3
++++ ok: day 7: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: day 7: the daily update gives up by itself, and nothing else fails with it (exit 1; failed: none)
++++ ok: day 7: the login screen is there
++++ ok: day 7: the desktop opens
+picture: without-the-internet-day-7.png
++++ ok: day 7: nothing of the person's has failed
++++ ok: day 7: the PC has switched itself off
+the first day with the internet: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the first day with the internet: the start is healthy
++++ ok: the first day with the internet: tgos status: exit 3
++++ ok: the first day with the internet: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ FAILED: it finds the server of the updates: error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+exit 1
+RESULT: FAIL (54 checks passed, 1 failed)

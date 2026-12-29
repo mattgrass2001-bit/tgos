@@ -1,0 +1,55 @@
+a-slow-disk: cases 7.12. VIRTUAL. 2026-12-29 07:33:19Z, seed 1798527336, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+Startup finished in 1.133s (kernel) + 30.663s (initrd) + 1min 56.791s (userspace) = 2min 28.588s 
+graphical.target reached after 1min 52.868s in userspace.
+● input-remapper.service loaded failed failed Service to inject keycodes without the GUI application
++++ ok: a start with 8 MB/s: no service is started again and again
+a start with 8 MB/s: failed units: input-remapper.service
+[   52.872666] systemd[1]: Starting input-remapper.service - Service to inject keycodes without the GUI application...
+[   98.036061] systemd[1]: input-remapper.service: start operation timed out. Terminating.
+[   98.056672] systemd[1]: input-remapper.service: Failed with result 'timeout'.
+[   98.056948] systemd[1]: Failed to start input-remapper.service - Service to inject keycodes without the GUI application.
+[    2.337492] kernel: clocksource: Watchdog remote CPU 1 read timed out
+[    2.337717] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.337723] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    2.911083] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    2.971290] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    2.972640] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    2.992565] systemd-udevd[459]: Using default interface naming scheme 'v261'.
+[    2.998671] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.035580] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.103163] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.103864] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.107257] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[   29.230576] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[   29.230688] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[   29.231387] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[   29.291381] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[   29.291642] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[   29.291902] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[   29.291973] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[   29.292146] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[   29.292206] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[   29.293108] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[   29.306640] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[   29.306795] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[   42.351852] kernel: zram: Added device: zram0
+[   42.351906] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[   42.351954] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[   42.352230] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[   42.352292] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[   42.352302] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[   42.352307] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[   42.352312] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[   42.352420] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[   42.352425] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[   42.352526] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[   42.389916] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[   42.389430] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   42.391043] kernel: audit: type=1130 audit(1798529726.352:8): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[   44.624332] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[   44.938724] systemd-udevd[866]: Using default interface naming scheme 'v261'.
+a start with 8 MB/s: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with 8 MB/s (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (3 checks passed, 0 failed)

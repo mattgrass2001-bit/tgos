@@ -1,0 +1,210 @@
+a-start-after-a-walk-that-stopped: cases KI-232. VIRTUAL. 2026-12-29 09:17:10Z, seed 1798529924, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: no walk goes on beside the case: inactive inactive
+Digest: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
++++ ok: the first update is loaded (+good | *0.9.0)
+=== the walk stopped at c0
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none; /usr/lib/systemd/systemd-pcrextend is f265f969, has none
+without fs-verity: 44363 of 177027 files, the first c0015567; the newest image: enabled, not marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- S…ycodes without the GUI application.
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+tgos-ostree-setting.servi…
+s-verity-migrate.service (D-320)...
+] Finished
+tgos-ostree-setting.servi…
+gos-verity-migrate.service (D-320).
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+the system for current hardware...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+re the system for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=8832df4a6f0d47dbad6f7684058fd886;user=root;hostname=tgos-lab;machineid=bcfbf37109c9423f825709d8da9a7d85;bootid=c3a1be46c94a459884eb33dcd2482d0e;pid=2432;pidfdid=5017;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=b416e2846efc496788e10a914ae74002;type=service\P+q6E61
+TGOS 0.9.0 pre-release (Bazzite-based)
+Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at c0, and nothing requires fs-verity: login after 46 s; waited for: no device; the update runs
++++ ok: the start has its compressed memory
++++ ok: no walk goes on beside the case: inactive inactive
+Digest: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
++++ ok: the first update is loaded (+good | *0.9.0)
+=== the walk stopped at g, without /usr/lib/udev/rules.d/99-systemd.rules
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has fs-verity; /usr/lib/systemd/system/emergency.service is ec4246ea, has fs-verity; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has none; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 1 of 177027 files, the first c5f16593; the newest image: enabled, not marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- TPM PCR Barrier (User).
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+tgos-ostree-setting.servi…
+s-verity-migrate.service (D-320)...
+] Finished
+tgos-ostree-setting.servi…
+gos-verity-migrate.service (D-320).
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+the system for current hardware...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+re the system for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=98fda55ae4ac4320b728d3970a1742de;user=root;hostname=tgos-lab;machineid=bcfbf37109c9423f825709d8da9a7d85;bootid=d4346007e1f940b4b0fb1cadb84b6634;pid=2459;pidfdid=500;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=6e22079578fc4de5ac0ddc9ced36d814;type=service\P+q6E616
+TGOS 0.9.0 pre-release (Bazzite-based)
+Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at g, without /usr/lib/udev/rules.d/99-systemd.rules, and nothing requires fs-verity: login after 47 s; waited for: no device; the update runs
++++ ok: the start has its compressed memory
++++ ok: no walk goes on beside the case: inactive inactive
+Digest: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
++++ ok: the first update is loaded (+good | *0.9.0)
+=== the walk stopped at g, without /usr/lib64/libblkid.so.1 /usr/lib/systemd/system/emergency.service
+/usr/lib64/libgcc_s.so.1 is b5240572, has fs-verity; /usr/lib/systemd/system-generators/zram-generator is a8cf130c, has fs-verity; /usr/lib64/libblkid.so.1 is ed248c6c, has none; /usr/lib/systemd/system/emergency.service is ec4246ea, has none; /usr/lib/udev/rules.d/99-systemd.rules is c5f16593, has fs-verity; /usr/lib/systemd/systemd-pcrextend is f265f969, has fs-verity
+without fs-verity: 2 of 177027 files, the first ec4246ea; the newest image: enabled, not marked; the walk: -; not possible: []
+--- the console, the end of start 1:
+- S…ycodes without the GUI application.
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+tgos-ostree-setting.servi…
+s-verity-migrate.service (D-320)...
+] Finished
+tgos-ostree-setting.servi…
+gos-verity-migrate.service (D-320).
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+the system for current hardware...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+re the system for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=fab732a6565342138cd30e48daeaeea0;user=root;hostname=tgos-lab;machineid=bcfbf37109c9423f825709d8da9a7d85;bootid=da035b4da0ec4cd7a3e77a55a9573afe;pid=2460;pidfdid=12775;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=cc2c0eae44c045fba5fa3a9b6c46cb39;type=service\P+q6E6
+TGOS 0.9.0 pre-release (Bazzite-based)
+Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: the walk stopped at g, without /usr/lib64/libblkid.so.1 /usr/lib/systemd/system/emergency.service, and nothing requires fs-verity: login after 46 s; waited for: dev-zram0.device 4 s; the update runs
++++ ok: the start has its compressed memory
+RESULT: PASS (12 checks passed, 0 failed)

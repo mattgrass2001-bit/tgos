@@ -1,0 +1,90 @@
+a-firmware-update-that-loses-the-settings: cases 11.8. VIRTUAL. 2026-12-29 08:53:53Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: a start with Secure Boot off: no service is started again and again
+a start with Secure Boot off: failed units: systemd-modules-load.service
+[    9.054321] systemd-modules-load[772]: Module 'ryzen_smu' is deny-listed (by kmod)
+[    9.055141] systemd-modules-load[772]: Failed to insert module 'kvmfr': Key was rejected by service
+[    9.055972] systemd-modules-load[772]: Failed to insert module 'gcadapter_oc': Key was rejected by service
+[    9.062419] systemd-modules-load[772]: Failed to insert module 'system76': Key was rejected by service
+[    9.066631] systemd-modules-load[772]: Failed to insert module 'system76_io': Key was rejected by service
+[    9.066684] systemd-modules-load[772]: Module 'vhba' is deny-listed (by kmod)
+[    9.066819] systemd-modules-load[772]: Failed to insert module 'nct6687': Key was rejected by service
+[    9.067489] systemd-modules-load[772]: Failed to insert module 'system76_thelio_io': Key was rejected by service
+[    9.079264] systemd-modules-load[772]: Failed to insert module 'v4l2loopback': Key was rejected by service
+[    9.080783] systemd[1]: systemd-modules-load.service: Main process exited, code=exited, status=1/FAILURE
+[    9.080903] systemd[1]: systemd-modules-load.service: Failed with result 'exit-code'.
+[    9.081149] systemd[1]: Failed to start systemd-modules-load.service - Load Kernel Modules.
+[    2.483042] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.483050] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.090114] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.143171] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.144580] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.166408] systemd-udevd[457]: Using default interface naming scheme 'v261'.
+[    3.172949] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.218957] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.293239] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.293666] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.304212] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.684169] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    6.684270] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.685271] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    6.733328] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[    6.733644] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    6.736050] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[    6.736154] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[    6.737303] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[    6.737351] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[    6.739330] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[    6.763886] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[    6.764143] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[    9.013142] kernel: zram: Added device: zram0
+[    9.013212] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    9.013277] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.013659] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    9.013755] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    9.013771] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    9.013779] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    9.013786] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    9.013958] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    9.013966] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    9.050279] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    9.049277] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.054418] kernel: audit: type=1130 audit(1798534504.020:7): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.126735] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    9.125277] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.129488] kernel: audit: type=1130 audit(1798534504.096:10): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.490036] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+a start with Secure Boot off: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start with Secure Boot off (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 1, and Secure Boot is named (SB-1)
+, which scope 2 ignores and Wine's server needs (D-006). Root, and for a game in Steam's container any program of the account, are held back by TGOS's memory guard alone (KI-385); K-13 says whether it was in.
+  [PASS] CPU-1  CPU memory protections (SMEP/SMAP/UMIP)  (runtime)
+           SMEP, SMAP, UMIP active; CET shadow stack/IBT not reported
+  [PASS] PM-1   Protected Gaming Mode boot entry  (measured)
+           Measured boot entry marker tgos.mode=protected.
+  [PASS] PM-2   Protected Gaming Mode runtime enforcement  (runtime)
+           Enforcement in force (read from this machine's running kernel and /run/tgos): the IOMMU domain type lock of this boot is active (CAP_SYS_RAWIO is not in PID 1's or the usermode helper's bounding set, and no live process from before the drop holds it), tgos-protected-hardening.service and tgos-protected-sysctl.service are neither masked nor failed, and the measured sysctl values are unchanged since boot (as measured; see K-9 for TGOS's baseline).
+  [WARN] VIRT-1 Virtualization disclosed  (runtime)
+           Running under kvm. Signs of a virtual machine: a start-up log of firmware for virtual machines (2024.02-2ubuntu0.10); ACPI tables made by a program for virtual machines (BOCHS); ACPI devices that only virtual machines have (QEMU0002); PCI devices that only virtual machines have (subsystem 1af4:1100); a TPM that says it is a program (IBM SWTPM). Results validate software behavior only; anti-cheat vendors may legitimately refuse VMs.
+
+EAC Linux v2 platform requirements: NOT_MET  failing: MB-2, SB-1, SB-2, K-1, K-10
+  Local/development verification of Epic's published EAC Linux v2 platform requirements (TPM-1, MB-1, MB-2, SB-1..SB-3, K-1..K-5, IO-1), plus the measured kernel command-line integrity (K-6: no integrity-weakening or boot-control parameter) and, on TGOS Protected Gaming Mode boots, its runtime enforcement (PM-2; attester-reported in remote attestation, n/a elsewhere) and the published kernel and initrd of a TGOS release (K-10; unknown on a start without TGOS's mark, which is therefore not met). Not an Easy Anti-Cheat decision: Epic's service performs its own checks.
+
+This PC's TPM: a virtual TPM (inside a virtual machine: kvm), firmware 8217.4131.22.13878
+  [INFO] What a virtual TPM measures describes the virtual machine, not a PC. The local check TPM-1 warns about it.
+
+This PC's board: a board that the firmware does not name, BIOS 2024.02-2ubuntu0.10 from 2026-09-23 (inside a virtual machine: kvm; this is the virtual machine's board)
+  Kernel DMA Protection: the firmware does not offer it (ACPI DMAR flag not set)
+
+Secure Boot certificates: the firmware has no Secure Boot keys (setup mode) (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: empty
+  db: empty
+  dbx: empty
+
+This PC doesn't meet the anti-cheat requirements
+Not met: a complete record of the start, Secure Boot and the start files. Games with Easy Anti-Cheat for Linux may not start. TGOS Security says what to do.
++++ ok: Secure Boot is on again: no service is started again and again
+Secure Boot is on again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: Secure Boot is on again (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)

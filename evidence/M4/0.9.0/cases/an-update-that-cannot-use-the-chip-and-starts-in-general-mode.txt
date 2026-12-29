@@ -1,0 +1,192 @@
+an-update-that-cannot-use-the-chip-and-starts-in-general-mode: cases KI-535. VIRTUAL. 2026-12-29 08:20:36Z, seed 1798527334, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: only /etc/fstab names /boot, as after an installation from the ISO: options ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/1 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync
+options ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/0 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync
+UUID=b6a35a2b-e4ea-46ff-81ba-b46ed4f202ed /boot auto ro 0 0
+0
++++ ok: before the update: it is noted that the chip recorded this version's start (tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
+uupd.service: exit 0
++++ ok: the update "no-driver" is loaded (+no-driver | *older | 0.9.0)
+/boot is mounted read-only; remounted read-write in a private mount namespace
+next boot (once): tgos-general-0 = TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
++++ ok: the update's first start is the General one that was chosen; starts began after [0] s
++++ ok: the update: no service is started again and again
+the update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update (boot menu: *no-driver | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c38f72307cf9146c1dbcc60bdbdec3a1f57c16c2328db0a4c69e520ae689ab8c next_entry= greenboot_next_deployment_id=sha256:c38f72307cf9146c1dbcc60bdbdec3a1f57c16c2328db0a4c69e520ae689ab8c boot_counter=4)
++++ ok: General mode doesn't stay in it
+--- start 1
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=41f6b5b95d4c411b8ed409a65fe07f0d;user=root;hostname=tgos;machineid=935bf79eaa7a46d3b8e0ddbb14e71d2b;bootid=c0f5b30055254625a609835373fe4a8c;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (7s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: The BIOS says this PC has a security chip (TPM), but it isn't answering. TGOS tries this version again. If that doesn't help, it goes back by itself. The PC restarts in 10 seconds.
+The BIOS says this PC has a security chip (TPM), but it isn't answering.
+TGOS tries this version again. If that doesn't help, it goes back by itself.
+The PC restarts in 10 seconds.
+] Job tgos-measure-deployment.service/start running (12s / 1min 40s)
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=092cc40b480a4f13b93245697a2be8b8\[   27.663493] reboot: Restarting system
+--- start 2
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=831e0cace4c34423b9c4e514a460dfe4;user=root;hostname=tgos;machineid=161f8c79e40148d4baba800ff995b2af;bootid=22595088a309499d913df2d3110f43ee;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (10s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: The BIOS says this PC has a security chip (TPM), but it isn't answering. TGOS tries this version again. If that doesn't help, it goes back by itself. The PC restarts in 10 seconds.
+The BIOS says this PC has a security chip (TPM), but it isn't answering.
+TGOS tries this version again. If that doesn't help, it goes back by itself.
+The PC restarts in 10 seconds.
+] Job tgos-measure-deployment.service/start running (12s / 1min 40s)
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=ae99d813512a40f89c578b9b6a526bd4\[   27.787771] reboot: Restarting system
+--- start 3
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=9ad73e8bd6dc477583d69bc600e853aa;user=root;hostname=tgos;machineid=76d9cfd907504af49f2c379a80e960ce;bootid=c01406c2fb1e412094fdf3d398671196;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: The BIOS says this PC has a security chip (TPM), but it isn't answering. TGOS tries this version again. If that doesn't help, it goes back by itself. The PC restarts in 10 seconds.
+The BIOS says this PC has a security chip (TPM), but it isn't answering.
+TGOS tries this version again. If that doesn't help, it goes back by itself.
+The PC restarts in 10 seconds.
+] Job tgos-measure-deployment.service/start running (12s / 1min 40s)
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=ade42ba8c2264c39ba33bef3e8f8ec66\[   27.637095] reboot: Restarting system
+--- start 4
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=b527e4b67c384a91b3b9042c250649fa;user=root;hostname=tgos;machineid=a9ac26ca213e42ef85c79a73d358d8f7;bootid=75f217ce1bb44bb0ad234bd3f7826680;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (7s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: The BIOS says this PC has a security chip (TPM), but it isn't answering. TGOS goes back to the version that worked before. The PC restarts in 10 seconds.
+The BIOS says this PC has a security chip (TPM), but it isn't answering.
+TGOS goes back to the version that worked before.
+The PC restarts in 10 seconds.
+] Job tgos-measure-deployment.service/start running (12s / 1min 40s)
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=1ed47e244b554403a453e1cde93bed2f\[   27.693696] reboot: Restarting system
++++ ok: the update's four starts end, and the fifth stays; starts began after [0, 42, 84, 126, 168] s
++++ ok: each of the four says so: ['again', 'again', 'again', 'back', '']
++++ ok: the version before: no service is started again and again
+the version before: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version before (boot menu: *older | no-driver; check passed: True; grubenv: boot_success=1 tgos_counted=running:sha256:c38f72307cf9146c1dbcc60bdbdec3a1f57c16c2328db0a4c69e520ae689ab8c tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_count_seen= tgos_left=told:running:sha256:c38f72307cf9146c1dbcc60bdbdec3a1f57c16c2328db0a4c69e520ae689ab8c)
++++ ok: it runs in Protected Gaming Mode
++++ ok: General mode is not chosen for the next start
++++ ok: tgos status: exit 3
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *older | no-driver; check passed: True; grubenv: boot_success=1 tgos_counted=running:sha256:c38f72307cf9146c1dbcc60bdbdec3a1f57c16c2328db0a4c69e520ae689ab8c tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_count_seen= tgos_left=told:running:sha256:c38f72307cf9146c1dbcc60bdbdec3a1f57c16c2328db0a4c69e520ae689ab8c)
+RESULT: PASS (16 checks passed, 0 failed)

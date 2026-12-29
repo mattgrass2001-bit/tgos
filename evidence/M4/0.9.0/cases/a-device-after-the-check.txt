@@ -1,0 +1,7 @@
+a-device-after-the-check: cases 7.7. VIRTUAL. 2026-12-29 08:51:14Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: tgos status: exit 3
++++ ok: one more PCI device: 0000:01:00.0
++++ ok: the new device is behind the IOMMU (DMA)
++++ ok: tgos status: exit 3
+RESULT: PASS (4 checks passed, 0 failed)

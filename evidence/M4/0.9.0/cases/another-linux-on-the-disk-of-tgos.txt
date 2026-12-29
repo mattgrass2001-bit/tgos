@@ -1,0 +1,86 @@
+another-linux-on-the-disk-of-tgos: cases KI-512. VIRTUAL. 2026-12-29 09:10:22Z, seed 1798534917, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: another Linux is hibernated on the disk of TGOS: ['swsuspend']
+mark: swsuspend
+swap: /dev/zram0
+mounted:
+by-itself:
++++ ok: after a start of TGOS its session is still there: ['swsuspend']
++++ ok: TGOS uses the swap in its own memory and no other: ['/dev/zram0']
++++ ok: systemd takes nothing by the types of the partitions: []
++++ ok: its home folders and its server data are there: ['933ac7e1-2eb4-4f13-b844-0e14e2aef915', 'ext4', '3b8f8425-20e0-4f3b-907f-1a25a76f98e8', 'ext4']
+--- the console, the end of start 1:
+Manager Script Dispatcher Service.
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+Starting
+tgos-ostree-setting.servi…
+s-verity-migrate.service (D-320)...
+] Finished
+tgos-ostree-setting.servi…
+gos-verity-migrate.service (D-320).
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+the system for current hardware...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+re the system for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+]3008;start=2b4cda99f01b4e9cb4eeb8590e92021f;user=root;hostname=tgos-lab;machineid=bf2882735706400f986ba9dea226bc1b;bootid=8920c11119534a99bf441723b6a9be53;pid=1501;pidfdid=12657;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=c57a181354444bcaac98bfd7783fb923;type=service\P+q6E6
+TGOS 0.9.0 pre-release (Bazzite-based)
+Kernel 7.3.9-ogc1.1.fc45.x86_64 on x86_64 (ttyS0)
+tgos-lab login:
++++ ok: TGOS starts beside them: login after 32 s; waited for: no device
+mark: swsuspend
+swap: /dev/zram0
+mounted:
+by-itself:
++++ ok: and mounts neither: []
++++ ok: its session is there after this start too: ['swsuspend']
++++ ok: tgos status: exit 3
+mark: swap
+swap: /dev/vda4 /dev/zram0
+mounted:
+by-itself:
++++ ok: a swap that a person has written into /etc/fstab is used: ['/dev/vda4', '/dev/zram0']
+RESULT: PASS (10 checks passed, 0 failed)

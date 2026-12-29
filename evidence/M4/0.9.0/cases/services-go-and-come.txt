@@ -1,0 +1,10 @@
+services-go-and-come: cases 7.2, 7.4, 7.14. VIRTUAL. 2026-12-29 08:44:26Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the journal has ended
++++ ok: tgos-protected-hardening.service runs again without a journal
++++ ok: tgos-protected-sysctl.service runs again without a journal
++++ ok: tgos status: exit 3
++++ ok: tgos status: exit 3
+--- one setting undone: tgos status exit 1
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)

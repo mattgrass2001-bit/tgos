@@ -1,0 +1,98 @@
+a-sign-in-or-a-lock-that-fails: cases D-511, KI-630, KI-638. VIRTUAL. 2026-12-29 10:52:18Z, seed 1798535394, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the files of TGOS's pages are gone
+picture: fails-01-kdes-sign-in.png
++++ ok: the sign-in screen has KDE's own page: KDE's own page
++++ ok: and the password opens the desktop there
+picture: fails-02-kdes-lock.png
++++ ok: the lock has KDE's own page, and the password opens it: KDE's own page
+picture: fails-03-kdes-restart.png
++++ ok: the screen for restarting has KDE's own page: KDE's own page
++++ ok: the files are back
++++ ok: the lock has TGOS's page again, and the password opens it: the page stands
++++ ok: TGOS's lock stands after 287 ms, KDE's own after 369 ms; more than 400 ms later is too slow
++++ ok: when it wakes it draws 17 pictures, the longest wait for one is 25 ms; KDE's own 34 and 80 ms; more than that and than 200 ms is too slow
++++ ok: the program of the lock crashes: the PC stays locked, and there is a new page: Class=user LockedHint=yes, the page stands
++++ ok: and the password opens it
+picture: fails-04-after-a-crash.png
++++ ok: the sign-in program crashes, and there is a new one: 8408, then 8891
++++ ok: the new one has KDE's own page
++++ ok: and the password opens the desktop
++++ ok: it crashes again and again (3 times), and there is a sign-in screen again
+picture: fails-05-after-five-crashes.png
++++ ok: and the password opens the desktop
++++ ok: its KWin crashes, and there is a sign-in screen again: 13894, then 14380
+picture: fails-06-after-a-crash-of-kwin.png
++++ ok: and the password opens the desktop
+picture: fails-07-the-check-does-not-answer.png
+picture: fails-08-a-new-screen.png
++++ ok: a password check never answers: after a minute there is a new screen, and the password opens the desktop: the page stands
++++ ok: the kernel says late that the console has changed (KI-638), and the desktop comes all the same: the page stands, the signal was sent 1 times
+picture: fails-09-after-a-desktop-that-ended-at-once.png
++++ ok: a desktop ends at once: the sign-in screen comes back, and the password opens the desktop: the page stands, a desktop has ended 1 times
+picture: fails-10-the-password-must-be-changed.png
+the password of an account has to be changed first: no page after it (KI-631)
++++ ok: a password that has to be changed first leaves a sign-in screen
++++ ok: and other people can sign in
+==> what the sign-in screen's units said <==
+[  559.635506] plasma-login-greeter[23080]: There are no outputs - creating placeholder screen
+[  559.675919] systemd[22858]: Stopped target plasma-login-wayland.target.
+[  559.677754] systemd[22858]: Stopping plasma-login.service - Plasma Login...
+[  559.707547] systemd[22858]: Stopped plasma-login.service - Plasma Login.
+[  559.707685] systemd[22858]: plasma-login.service: Consumed 1.689s CPU time over 8.676s wall clock time, 137.3M memory peak.
+[  559.709270] systemd[22858]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  559.828132] systemd[22858]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  559.828303] systemd[22858]: plasma-login-kwin_wayland.service: Consumed 3.617s CPU time over 9.289s wall clock time, 238.5M memory peak.
+[  559.886450] systemd[22858]: Starting plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  560.362198] systemd[22858]: Started plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  560.363650] systemd[22858]: Started plasma-login.service - Plasma Login.
+[  560.364708] systemd[22858]: Reached target plasma-login-wayland.target.
+[  561.151227] plasma-login-greeter[23601]: tgos-sign-in: the page stands
+[  569.201965] plasma-login-greeter[23601]: There are no outputs - creating placeholder screen
+[  569.209048] plasma-login-wallpaper[23602]: There are no outputs - creating placeholder screen
+[  574.010959] systemd[22858]: Stopped target plasma-login-wayland.target.
+[  574.011547] systemd[22858]: Stopping plasma-login.service - Plasma Login...
+[  574.067592] systemd[22858]: Stopped plasma-login.service - Plasma Login.
+[  574.067729] systemd[22858]: plasma-login.service: Consumed 1.621s CPU time over 13.703s wall clock time, 138.9M memory peak.
+[  574.069965] systemd[22858]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  574.223503] systemd[22858]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  574.223622] systemd[22858]: plasma-login-kwin_wayland.service: Consumed 3.521s CPU time over 14.336s wall clock time, 238M memory peak.
+[  589.774435] systemd[25002]: Starting plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  590.313147] systemd[25002]: Started plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  590.314406] systemd[25002]: Started plasma-login.service - Plasma Login.
+[  590.315378] systemd[25002]: Reached target plasma-login-wayland.target.
+[  591.102753] plasma-login-greeter[25232]: tgos-sign-in: the page stands
+[  595.140897] systemd[25002]: Stopped target plasma-login-wayland.target.
+[  595.141486] systemd[25002]: Stopping plasma-login.service - Plasma Login...
+[  595.175202] systemd[25002]: Stopped plasma-login.service - Plasma Login.
+[  595.175736] systemd[25002]: plasma-login.service: Consumed 1.381s CPU time over 4.860s wall clock time, 138.8M memory peak.
+[  595.176435] systemd[25002]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  595.287169] systemd[25002]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  595.287291] systemd[25002]: plasma-login-kwin_wayland.service: Consumed 2.988s CPU time over 5.512s wall clock time, 243.3M memory peak.
+[  596.130913] systemd[25526]: Starting plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  596.619086] systemd[25526]: Started plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  596.620387] systemd[25526]: Started plasma-login.service - Plasma Login.
+[  596.621474] systemd[25526]: Reached target plasma-login-wayland.target.
+[  597.433837] plasma-login-greeter[25758]: tgos-sign-in: the page stands
+[  781.422407] systemd[25526]: Stopped target plasma-login-wayland.target.
+[  781.422748] systemd[25526]: Stopping plasma-login.service - Plasma Login...
+[  781.466599] systemd[25526]: Stopped plasma-login.service - Plasma Login.
+[  781.466721] systemd[25526]: plasma-login.service: Consumed 5.124s CPU time over 3min 4.846s wall clock time, 141.1M memory peak.
+[  781.467342] systemd[25526]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  781.553923] systemd[25526]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  781.554088] systemd[25526]: plasma-login-kwin_wayland.service: Consumed 13.833s CPU time over 3min 5.422s wall clock time, 242.4M memory peak.
+[  787.378236] systemd[30875]: Starting plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  787.878201] systemd[30875]: Started plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  787.879738] systemd[30875]: Started plasma-login.service - Plasma Login.
+[  787.880859] systemd[30875]: Reached target plasma-login-wayland.target.
+[  788.698145] plasma-login-greeter[31108]: tgos-sign-in: the page stands
+[  796.122992] plasma-login-greeter[31108]: There are no outputs - creating placeholder screen
+[  796.125125] plasma-login-wallpaper[31109]: There are no outputs - creating placeholder screen
+[  801.007842] systemd[30875]: Stopped target plasma-login-wayland.target.
+[  801.011456] systemd[30875]: Stopping plasma-login.service - Plasma Login...
+[  801.095554] systemd[30875]: Stopped plasma-login.service - Plasma Login.
+[  801.097167] systemd[30875]: plasma-login.service: Consumed 1.717s CPU time over 13.215s wall clock time, 138.9M memory peak.
+[  801.103249] systemd[30875]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[  801.310793] systemd[30875]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[  801.310904] systemd[30875]: plasma-login-kwin_wayland.service: Consumed 3.842s CPU time over 13.932s wall clock time, 238M memory peak.
+RESULT: PASS (23 checks passed, 0 failed)

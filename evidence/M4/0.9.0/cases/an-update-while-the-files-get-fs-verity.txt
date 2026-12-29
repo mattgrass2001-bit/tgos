@@ -1,0 +1,136 @@
+an-update-while-the-files-get-fs-verity: cases 2.2, 1.1. VIRTUAL. 2026-12-29 07:17:16Z, seed 1798527450, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+--- 0 of 177027 files of the repository have no fs-verity; ostree's setting: no
+3edb27b24e58.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+c556b0452f12.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+--- 0 of 177027 files of the repository have no fs-verity; ostree's setting: no
+3edb27b24e58.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+c556b0452f12.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: it has begun, and ostree switches fs-verity on for nothing
++++ FAILED: it ended between two files, before all were done:
+Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+tgos-verity-migrate: the files of every deployment have fs-verity already
+tgos-verity-migrate.service: Deactivated successfully.
+bootc upgrade: Added layers:     0     Size: 0 bytes
++++ ok: the update is loaded (+good | *older | 0.9.0)
+--- 0 of 177027 files of the repository have no fs-verity; ostree's setting: no
+3edb27b24e58.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+706a33e2ac01.0: the image has fs-verity: True, the mark: False, files of it without fs-verity: 0 []
+c556b0452f12.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: the update that was loaded meanwhile: no service is started again and again
+the update that was loaded meanwhile: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update that was loaded meanwhile (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
+--- 0 of 177027 files of the repository have no fs-verity; ostree's setting: no
+3edb27b24e58.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+706a33e2ac01.0: the image has fs-verity: True, the mark: False, files of it without fs-verity: 0 []
+--- Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+tgos-verity-migrate: fs-verity switched on for 0 objects without the sysroot lock (177027 had it, 19431 skipped, 0 left without)
+tgos-verity-migrate: the walk synced its filesystem 1 times in 0.1 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.1 s, and rested 0.0 s
+tgos-verity-migrate: every file of 706a33e2ac01 has fs-verity: marked
+tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+tgos-verity-migrate.service: Deactivated successfully.
+tgos-verity-migrate.service: Consumed 3.131s CPU time over 3.456s wall clock time, 108.9M memory peak.
+--- 0 of 177027 files of the repository have no fs-verity; ostree's setting: no
+3edb27b24e58.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+706a33e2ac01.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: the start after the rest is done: no service is started again and again
+the start after the rest is done: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after the rest is done (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' into PCR 11
+Extended PCR index 11 with 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:31cf17f1b37e7bed8956970452099c9dc50e359743330a9e4699cbecfad9148f' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:31cf17f1b37e7bed8956970452099c9dc50e359743330a9e4699cbecfad9148f' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+Stopping tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+--- 0 of 177027 files of the repository have no fs-verity; ostree's setting: no
+3edb27b24e58.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+706a33e2ac01.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: the start set ostree right:
+[   12.952496] systemd[1]: Starting tgos-ostree-setting.service - TGOS: ostree and bootc leave fs-verity to tgos-verity-migrate.service (D-320)...
+[   14.719318] tgos-verity-migrate[1088]: tgos-verity-migrate: ex-integrity.fsverity = no (was maybe): only this program switches fs-verity on, and not while an update is loaded
+[   14.928761] systemd[1]: tgos-ostree-setting.service: Deactivated successfully.
+[   14.929629] systemd[1]: Finished tgos-ostree-setting.service - TGOS: ostree and bootc leave fs-verity to tgos-verity-migrate.service (D-320).
+[   16.628371] systemd[1]: Starting tgos-ostree-setting.service - TGOS: ostree and bootc leave fs-verity to tgos-verity-migrate.service (D-320)...
+[   16.888279] systemd[1]: tgos-ostree-setting.service: Deactivated successfully.
+[   16.888662] systemd[1]: Finished tgos-ostree-setting.service - TGOS: ostree and bootc leave fs-verity to tgos-verity-migrate.service (D-320).
+
+it counts
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *good | older)
++++ ok: the daily update switched fs-verity on for no file (files by program: {})
+--- 0 of 177029 files of the repository have no fs-verity; ostree's setting: no
+39ef1eea0241.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+3edb27b24e58.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+706a33e2ac01.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: the next update has its mark before the restart
++++ ok: the first start of the next update: no service is started again and again
+the first start of the next update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the first start of the next update (boot menu: *big | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:f85d94790d168869bf1741f52287f0f43b26bc8044ee9368a3a43e28197d5245 greenboot_next_deployment_id=sha256:f85d94790d168869bf1741f52287f0f43b26bc8044ee9368a3a43e28197d5245 boot_counter=4)
+--- 0 of 177029 files of the repository have no fs-verity; ostree's setting: no
+39ef1eea0241.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
+706a33e2ac01.0: the image has fs-verity: True, the mark: True, files of it without fs-verity: 0 []
++++ ok: this start is pinned: Starting tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode)...
+tgos-pin-config: composefs with fs-verity required on this start
+Finished tgos-pin-config.service - TGOS: require fs-verity for the deployment once its files have it (Protected Gaming Mode).
+Starting tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment: measuring 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' into PCR 11
+Extended PCR index 11 with 'tgos-posture:v3;lockdown=integrity;lsm=lockdown,capability,yama,selinux,bpf,landlock,ipe,ima,evm;sig_enforce=Y;kexec_load_disabled=1;iommus=1;groups=DMA:6;no_group=none;kernel=7.3.9-ogc1.1.fc45.x86_64;mem_encrypt=0;identity=none;guard=on' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' into PCR 11
+Extended PCR index 11 with 'tgos-settings:v1;services=0;dropins=0;switches=7;loader=0;kernel=0;devices=0;rights=7;scripts=0;programs=0;extensions=0;mounts=0;other=many' (banks sha1, sha256).
+tgos-measure-deployment: measuring 'tgos-deployment:composefs-verity:cfs-sha256:4d194d705489fde848416e392c6aebab53358bf867d5c10a94c022a8e4377e4a' into PCR 11
+Extended PCR index 11 with 'tgos-deployment:composefs-verity:cfs-sha256:4d194d705489fde848416e392c6aebab53358bf867d5c10a94c022a8e4377e4a' (banks sha1, sha256).
+Finished tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+Stopping tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11...
+tgos-measure-deployment.service: Deactivated successfully.
+Stopped tgos-measure-deployment.service - TGOS: measure the deployment's composefs image into PCR 11.
+--- the shutdown before
+[   12.647894] tgos-lab systemd[1]: Started tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[   47.084061] tgos-lab systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[   47.084740] tgos-lab systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[  204.741793] tgos-lab systemd[1]: Finished ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[  266.395250] tgos-lab systemd[1]: Started tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[  266.399837] tgos-lab systemd[1]: Starting tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115)...
+[  266.422588] tgos-lab systemd[1]: Started tgos-verity-migrate.service - TGOS: give the deployment's files fs-verity, so Protected Gaming Mode can pin it (D-115).
+[  271.328116] tgos-lab tgos-verity-migrate[2285]: tgos-verity-migrate: fs-verity switched on for 2 objects without the sysroot lock (177027 had it, 19431 skipped, 0 left without)
+[  271.328116] tgos-lab tgos-verity-migrate[2285]: tgos-verity-migrate: the walk synced its filesystem 1 times in 0.2 s (0 for its own data, 0 for the system's Dirty, 1 at its end), the longest 0.2 s, and rested 0.0 s
+[  271.377613] tgos-lab tgos-verity-migrate[2285]: tgos-verity-migrate: every file of 39ef1eea0241 has fs-verity: marked
+[  271.415818] tgos-lab tgos-verity-migrate[2285]: tgos-verity-migrate: done; the next protected start mounts the deployment with fs-verity required
+[  271.426261] tgos-lab systemd[1]: tgos-verity-migrate.service: Deactivated successfully.
+[  271.426953] tgos-lab systemd[1]: tgos-verity-migrate.service: Consumed 4.417s CPU time over 5.026s wall clock time, 451.4M memory peak.
+[  281.786232] tgos-lab systemd[1]: tgos-verity-migrate.path: Deactivated successfully.
+[  281.786708] tgos-lab systemd[1]: Stopped tgos-verity-migrate.path - TGOS: look at the files of an update as soon as it is loaded, so that its first start is pinned (D-115, D-214).
+[  282.299327] tgos-lab systemd[1]: Stopping ostree-finalize-staged.service - OSTree Finalize Staged Deployment...
+[  282.405911] tgos-lab ostree[2572]: Finalizing staged deployment
+[  284.431066] tgos-lab ostree[2572]: Copying /etc changes: 22 modified, 1 removed, 41 added
+[  284.431564] tgos-lab ostree[2572]: Copying /etc changes: 22 modified, 1 removed, 41 added
+[  284.456205] tgos-lab ostree[2572]: Refreshing SELinux policy
+[  286.618252] tgos-lab ostree[2572]: Refreshed SELinux policy in 2162 ms
+[  286.625396] tgos-lab ostree[2572]: Finalized deployment
+[  286.626499] tgos-lab ostree[2572]: bootfs is sufficient for calculated new size: 0 bytes
+[  286.627323] tgos-lab ostree[2572]: Starting syncfs for system repo
+[  286.715332] tgos-lab ostree[2572]: Completed syncfs() for system repo in 88 ms
+[  286.715354] tgos-lab ostree[2572]: Starting freeze/thaw cycle for boot
+[  286.736681] tgos-lab ostree[2572]: Completed freeze/thaw cycle for boot in 21 ms
+[  286.737279] tgos-lab ostree[2572]: Transaction complete; bootconfig swap: no; bootversion: boot.0.1, deployment count change: 0
+[  286.737410] tgos-lab ostree[2572]: Transaction complete; bootconfig swap: no; bootversion: boot.0.1, deployment count change: 0
+[  286.737712] tgos-lab ostree[2572]: Finished writing deployment
+[  295.763829] tgos-lab ostree[2572]: Starting syncfs for system repo
+[  302.020769] tgos-lab ostree[2572]: Completed syncfs() for system repo in 6257 ms
+[  302.025661] tgos-lab ostree[2572]: Cleanup complete
+[  302.028608] tgos-lab systemd[1]: ostree-finalize-staged.service: Deactivated successfully.
+[  302.029169] tgos-lab systemd[1]: Stopped ostree-finalize-staged.service - OSTree Finalize Staged Deployment.
+[  302.031061] tgos-lab systemd[1]: ostree-finalize-staged.service: Consumed 8.763s CPU time over 1min 37.287s wall clock time, 166.9M memory peak.
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 578 in auditd's log, 694 in the journal
++++ ok: SELinux refused the mark nowhere: []
+RESULT: FAIL (16 checks passed, 1 failed)

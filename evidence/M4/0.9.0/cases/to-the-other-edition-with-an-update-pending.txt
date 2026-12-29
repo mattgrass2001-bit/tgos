@@ -1,0 +1,22 @@
+to-the-other-edition-with-an-update-pending: cases 2.10. VIRTUAL. 2026-12-29 09:10:53Z, seed 1798534647, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, localhost/tgos:new (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc) after localhost/tgos:pc (id cf794f2d4f31cd32a59adba70a2737c054aaf6878b968ff982b6430c79fa97dd)
+the PC runs sha256:f9c5ae6a34d1b0025980029d355fcab5e8da7055ce0cdbf5d6554e5ea152261e: VARIANT_ID=bazzite-nvidia-open BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "before-next" is loaded (+before-next | *before | 0.9.0)
+Updates come from registry.tgos.lab:5000/tgos:edge-desktop and must be signed with TGOS's key.
+layers already present: 190; layers needed: 69 (1.7 GB)
+Deploying...done (47 seconds)
+Pruned images: 0 (layers: 0, objsize: 7.8 kB)
+Queued for next boot: ostree-image-signed:docker://registry.tgos.lab:5000/tgos:edge-desktop
+  Version: 45.20261221-tgos.0.9.0
+  Digest: sha256:e8a06702612183d78554c81b2b702f4ae6e418777418e7aafe7189b71b6b9923
+Restart the computer now.
++++ ok: the desktop edition: no service is started again and again
+the desktop edition: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the desktop edition (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f,ac0e22b63f03c6be62d864fd089c4ecd4c16513b51c10df7fc9d9b2424158682 tgos_counted=running:sha256:e8a06702612183d78554c81b2b702f4ae6e418777418e7aafe7189b71b6b9923 greenboot_next_deployment_id=sha256:e8a06702612183d78554c81b2b702f4ae6e418777418e7aafe7189b71b6b9923 boot_counter=4)
++++ ok: with the NVIDIA edition that ran to go back to (*older | before)
++++ ok: tgos status: exit 3
+exit 0
++++ ok: and its updates arrive: no service is started again and again
+and its updates arrive: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and its updates arrive (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:445945836018dead10d10e854a713dd6d27efe4e23cd1b0f501240d916abce7e greenboot_next_deployment_id=sha256:445945836018dead10d10e854a713dd6d27efe4e23cd1b0f501240d916abce7e boot_counter=4)
+RESULT: PASS (7 checks passed, 0 failed)

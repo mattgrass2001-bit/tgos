@@ -10652,7 +10652,7 @@ does (2026-12-22)**
 
 **The other pop-ups are our own files over KDE's programs (2026-12-25)**
 
-- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
+- **Status:** accepted, with D-515. VIRTUAL (E-458).
 - **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
 - **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
   icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
@@ -10715,7 +10715,7 @@ does (2026-12-22)**
 
 **The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** a TGOS installed from its ISO has no program for any of these: a photo opens nothing, a video opens nothing (E-1060). Bazzite's own installer brings such programs as Flatpaks, TGOS's does not, and a PC that is offline at its first start could not load them.
 - **Decision:** Koko (Photos), Haruna (Videos), Elisa (Music), Okular (PDF Viewer) and Kalk (Calculator).
   1. They are in the image, as Fedora's packages: 22 with what they need, 84 MB installed. A PC loads about 75 MB for them, once for each Bazzite: 32 MB are the programs, the rest is rpm's list of all packages, which is one file. They open files at the first sign-in without a connection, take the colors, fonts and buttons of the system, and come and go with its versions.
@@ -10731,7 +10731,7 @@ does (2026-12-22)**
 
 **Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** without a browser every link in the dashboard opens nothing (IN-06), Plasma drops the browser's place in the bar for good at the first sign-in (UI-26), and the sign-in page of a Wi-Fi cannot be shown, so the PC cannot go online to get one (GL-06).
 - **Decision:**
   1. Firefox is Mozilla's own Flatpak. It gets its updates from Flathub within hours, which matters more for a browser than for any other program.
@@ -10747,7 +10747,7 @@ does (2026-12-22)**
 
 **A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose (2026-12-24)**
 
-- **Status:** accepted, with [D-530](#d-530); UNIT.
+- **Status:** accepted, with [D-530](#d-530); VIRTUAL (E-1068).
 - **Context:** KDE asks an account's own list first and the system's after it. Most people never write their own: a player from the Store opened their videos because it was the only one. With five programs in the image and a list of the system, that player would lose its files with an update.
 - **Decision:** `kde-mimeapps.list` names the programs for 100 kinds of files. Before the desktop of an account from before starts for the first time with it, `apps-for-this-account` works out what opened each kind until now, as KDE does it, and writes that into the account's own list, behind what is there. An account in Japanese, Korean or Chinese gets IBus, which is in the
   base and which nothing starts there, as its way of typing, once for each language; one that has chosen another way, or none, keeps it. A language that the account gets later is added to IBus's list, which IBus writes only once. Korean begins with Hangul and
@@ -10760,7 +10760,7 @@ does (2026-12-22)**
 
 **A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** the first thing that people from Windows do is to download an installer and open it. An `.exe` opened a list of programs to choose from, a `.deb` and a `.docx` opened as an archive, and no page of TGOS said how programs are installed (RR-10, RR-11).
 - **Decision:** a small window says what the file is and has one button to what works here: the page of that program in the Store for about thirty known names, Steam, Heroic or Lutris for game launchers, a search in the Store for others, LibreOffice for office files. It reads the file's name only, runs nothing and changes nothing. A program that somebody adds for such
   files is asked before it.
@@ -10772,7 +10772,7 @@ does (2026-12-22)**
 
 **What a player has no use for is taken out of sight and stays in the system (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** the start menu had two text editors, two viewers of logs, an editor for menus and a tool for Homebrew, and Settings offered the looks of Valve, Fedora and KDE's old versions, pages for cameras that do not show up as a drive and for copying audio CDs.
 - **Decision:** `tidy.py` marks them as hidden with KDE's own means, or takes away the one file by which KDE lists them. KDE's request for donations in December is off; the credit to KDE with the way to its site is in "About This PC".
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
@@ -10882,7 +10882,7 @@ does (2026-12-22)**
 
 **"Pair Device…" opens a window of our own in the place of KDE's wizard (2026-12-28)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** the status panel and Settings lead to `bluedevil-wizard`: a page of text, a plain list and "Next", in English of another kind than the rest. It is a compiled program with its pages inside, so no file of ours can stand in their place, and the style changes only their colors.
 - **Decision:** a small GTK window, `add-bluetooth-device`, like the ones for the browser and for installers. It shows what is near, controllers, headsets and keyboards first, and one press on a device pairs, trusts and connects it. It answers BlueZ's questions (a code to compare, to type there or here) only for the device
   that was pressed in it, and it stops the search and takes back a half-finished pairing when it closes. A program of ours stands before KDE's command in the image, and an entry of the same name before KDE's.
@@ -10894,7 +10894,7 @@ does (2026-12-22)**
 
 **KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English (2026-12-28)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** the window comes from a plug-in of `kded6` and said "Provide the secrets for the VPN connection". KDE's translations can't change an English text, and the plug-in has its texts inside.
 - **Decision:** the style, which is loaded in that program anyway, changes four texts of this one window right before it is drawn, when they are word for word KDE's English ones. An entry `org.kde.kded6.desktop` of ours, in the place of KDE's, gives the bar a picture for it.
 - **Rejected:** (1) An agent of our own for NetworkManager's passwords: whatever sits there sees every one of them, and it would have to know each kind of VPN. (2) A changed copy of the plug-in: it has to follow every version of KDE. (3) To leave it: the words are the first that somebody reads after a mistyped password.
@@ -10905,7 +10905,7 @@ does (2026-12-22)**
 
 **A program that is made with QML is redrawn by patches of its own files, which our style brings along (2026-12-29)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** Music, Photos, Videos, Calculator and System Updater draw their windows with QML files that are compiled into the program. The style reaches their buttons and fields, but not a gradient, a round button or a word that stands in such a file.
 - **Decision:** `packaging/look/build/style/qml/programs/PACKAGE.patch` changes files of one program. The build takes the originals out of the very program that goes into the image (`originals.py`), applies the patch without any tolerance, and puts the result into our style, which Qt asks before the program's own copy. A patch that doesn't fit stops
   the build and names the file.
@@ -10928,7 +10928,7 @@ does (2026-12-22)**
 
 **Qt no longer thickens bold letters by itself, in the whole session (2026-12-29)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** Qt 6.12.1 thickens the bold letters of a font that has every weight in one file a second time: a third more ink, measured ([record](../evidence/the-look/side-by-side.md#bold-letters-that-were-thickened-twice)). The look's font is such a file, and so is most of Noto.
 - **Decision:** `QT_NO_SYNTHESIZED_BOLD=1` for the session, in `/usr/lib/environment.d/60-tgos-bold-letters.conf`.
 - **Rejected:** (1) The font as one file for each weight: only our own font would be right, not Noto. (2) A changed Qt: its updates would wait for us. (3) Weight 600 everywhere: KDE's programs ask for 700 themselves.

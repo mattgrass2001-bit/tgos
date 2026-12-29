@@ -1,0 +1,18 @@
+network-goes-at-99-percent: cases 2.1. VIRTUAL. 2026-12-29 08:14:20Z, seed 1798527665, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+--- the layer that is new has 1073766634 bytes
+--- Started lab-cut.service - [systemd-run] /usr/sbin/bash -c "c=\$(ip -o route show default | sed -E \"s/.* dev ([^ ]+).*/\\1/\"); f=/sys/class/net/\$c/statistics/rx_bytes\na=\$(cat \$f); while [ \$(( \$(cat \$f) - a )) -lt 1063028967 ]; do sleep 0.01; done; ip link set \$c down; echo cut at \$(( \$(cat \$f) - a )) bytes; sleep 5; systemctl reboot".
+cut at 1063979130 bytes
+lab-cut.service: Deactivated successfully.
+Stopped lab-cut.service - [systemd-run] /usr/sbin/bash -c "c=\$(ip -o route show default | sed -E \"s/.* dev ([^ ]+).*/\\1/\"); f=/sys/class/net/\$c/statistics/rx_bytes\na=\$(cat \$f); while [ \$(( \$(cat \$f) - a )) -lt 1063028967 ]; do sleep 0.01; done; ip link set \$c down; echo cut at \$(( \$(cat \$f) - a )) bytes; sleep 5; systemctl reboot".
+lab-cut.service: Consumed 4.056s CPU time over 21.763s wall clock time, 2.8M memory peak.
++++ ok: the network went at 99 % of the download, then a restart: no service is started again and again
+the network went at 99 % of the download, then a restart: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the network went at 99 % of the download, then a restart (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: nothing of the update is in the boot menu
+uupd.service: exit 0
++++ ok: the update "big" is loaded (+big | *older | 0.9.0)
++++ ok: the update arrives at the next try: no service is started again and again
+the update arrives at the next try: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update arrives at the next try (boot menu: *big | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:43f95264c2a16708c3f6cbbe2e3d2c4b4f22a87e44e0f28e456bb3d51c44d314 greenboot_next_deployment_id=sha256:43f95264c2a16708c3f6cbbe2e3d2c4b4f22a87e44e0f28e456bb3d51c44d314 boot_counter=4)
+RESULT: PASS (6 checks passed, 0 failed)
