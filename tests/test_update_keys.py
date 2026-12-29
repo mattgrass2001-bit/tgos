@@ -8,6 +8,7 @@ import ctypes
 import fcntl
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -1285,6 +1286,8 @@ def test_what_else_stops_a_signature(world):
     world.pages[layer] = good
     world.mp.setattr(uk.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(urllib.error.URLError("no route to host")))
     assert sign(world) == 1 and "no route to host" in world.said[-1]
+    world.mp.setattr(uk.urllib.request, "urlopen", lambda *a, **k: (_ for _ in ()).throw(http.client.IncompleteRead(b"")))
+    assert sign(world) == 1 and "STOP: IncompleteRead" in world.said[-1]                                              # an answer that breaks off
     world.mp.setattr(uk.urllib.request, "urlopen", world.web)
     world.publish("0.9.0", public, label="0.9.1")
     assert sign(world) == 1 and "says that it is version 0.9.1" in world.said[-1]
@@ -1402,7 +1405,11 @@ def test_check_says_whether_the_project_has_these_keys(world):
     assert "Delete nothing and throw nothing away" in world.said[-1] and "somebody" in world.said[-1] and "worth nothing" not in world.said[-1]       # a stolen login can cause this
     for other in (b"[]", b"{}", b"x"):
         world.pages[page] = other
-        assert world.tool(0, "check") == 0 and "NOT compared" in world.said[-1]
+        assert world.tool(0, "check") == 0 and "NOT compared" in world.said[-1] and "worth nothing" not in world.said[-1]
+    for broken in (urllib.error.URLError("no route to host"), urllib.error.HTTPError(page, 503, "busy", {}, None), http.client.IncompleteRead(b"")):       # it says nothing about these keys
+        world.mp.setattr(uk.urllib.request, "urlopen", lambda *a, broken=broken, **k: (_ for _ in ()).throw(broken))
+        (world.sticks[0] / uk.FOLDER / "update-keys.json").unlink(missing_ok=True)
+        assert world.tool(0, "check") == 0 and "NOT compared" in world.said[-1] and "Try it again later" in world.said[-1] and "worth nothing" not in world.said[-1]
 
 
 def on_the_screen(sent: str, width: int) -> list[str]:
@@ -1672,8 +1679,10 @@ def test_no_second_make_once_a_developer_build_has_the_keys_of_the_first(world, 
     since = dict(world.secrets)
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "PCs trust the keys of an earlier `make` already" in world.said[-1] and "Leave TGOS_DEV_SIGNING_KEY on GitHub as it is" in world.said[-1]
     assert uk.GUIDE in world.said[-1] and not world.papers and not world.github and world.secrets == since and not any(list(s.iterdir()) for s in world.sticks)
-    world.pages.pop("https://ghcr.io/v2/mattgrass2001-bit/tgos-dev/manifests/latest")                                 # no answer is no "no"
-    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the newest developer build cannot be read" in world.said[-1] and not world.papers
+    latest = "https://ghcr.io/v2/mattgrass2001-bit/tgos-dev/manifests/latest"
+    for why in (urllib.error.HTTPError(latest, 503, "busy", {}, None), http.client.IncompleteRead(b"")):               # no answer is no "no"
+        world.mp.setattr(uk.urllib.request, "urlopen", lambda u, timeout=None, why=why: (_ for _ in ()).throw(why) if getattr(u, "full_url", u) == latest else world.web(u, timeout=timeout))
+        assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the newest developer build cannot be read" in world.said[-1] and not world.papers
 
 
 def test_a_first_make_does_not_need_the_developer_build(world):
@@ -1784,11 +1793,21 @@ def test_a_stick_says_whether_its_run_got_to_the_end(world):
     assert world.tool(0, "copy") == 0 and (new / "update-keys.json").read_bytes() == (stick / "update-keys.json").read_bytes(), world.said[-1]
 
 
-def test_a_stick_that_is_out_at_the_end_does_no_harm(world):
-    real = uk.write
-    world.mp.setattr(uk, "write", lambda f, d: (_ for _ in ()).throw(FileNotFoundError(2, "No such file")) if f.name == "update-keys.json" and f.parent.name == uk.FOLDER else real(f, d))
+@pytest.mark.parametrize("why", [FileNotFoundError(2, "No such file"), KeyboardInterrupt()])
+@pytest.mark.parametrize("where", ["the PC", "the sticks"])
+def test_nothing_after_the_last_step_makes_the_keys_worth_nothing(world, where, why):
+    """A stick that is out already, or a slow one and Ctrl and C, or the window closed: GitHub has the key, and the run is at its end."""
+    real, disk, tried = uk.write, uk.on_disk, []
+
+    def fails():
+        tried.append(1)
+        raise why
+    if where == "the PC":
+        world.mp.setattr(uk, "on_disk", lambda folder: fails() if folder == world.tmp and (folder / "update-keys.json").exists() else disk(folder))
+    else:
+        world.mp.setattr(uk, "write", lambda f, d: fails() if f.name == "update-keys.json" and f.parent.name == uk.FOLDER else real(f, d))
     world.make()
-    assert "Done." in world.said[-1]
+    assert len(tried) == (1 if where == "the PC" else 2) and "Done." in world.said[-1] and not any("worth nothing. Delete" in t for t in world.said)
 
 
 def test_the_stick_gets_the_program_that_was_started(world):

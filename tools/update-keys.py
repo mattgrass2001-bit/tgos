@@ -31,6 +31,7 @@ import errno
 import fcntl
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -718,11 +719,6 @@ def new_keys(a, out: Path) -> None:
         write(unready, halves)
         to_github(secret)
         os.replace(unready, out)                                    # last: whoever finds a file with this name may count on the key that GitHub has
-        with contextlib.suppress(OSError):                          # everything is done, and what is in the file is on the disk since before
-            on_disk(out.parent)
-        for stick in made:                                          # the sign that this run got to its end, and a second copy of the proofs, which cannot be made again
-            with contextlib.suppress(OSError):
-                write(stick.folder / PUBLIC_HALVES, halves)
     except BaseException:
         for file in (out, unready):
             file.unlink(missing_ok=True)
@@ -730,6 +726,11 @@ def new_keys(a, out: Path) -> None:
         say("\nThis run did not get to its end, so its new keys are worth nothing. " + (f"Delete {' and '.join(places)}. {TRASH} " if made else "") +
             f"Tear up every paper with {STARTED} on it, only those, and start again. PCs with TGOS and GitHub's key for them are as they were.")
         raise
+    with contextlib.suppress(OSError, KeyboardInterrupt):           # everything is done, and what is in the file is on the disk since before. So Ctrl and C ends nothing but the wait
+        on_disk(out.parent)
+    for stick in made:                                              # the sign that this run got to its end, and a second copy of the proofs, which cannot be made again
+        with contextlib.suppress(OSError, KeyboardInterrupt):
+            write(stick.folder / PUBLIC_HALVES, halves)
     say(f"  The public halves, with a proof for each key, are in\n  {out}\n  They are not secret. The project puts them into the next version (tools/new-update-keys.py).\n\n"
         + (f"Done. Take the stick out. From now on:\n"
            f"  - {STICK_RULES}\n"
@@ -771,7 +772,7 @@ def first_time() -> dict[str, str] | None:
         raise Stop(f"GitHub does not have the secret {OLD_SECRET}. PCs with 0.1.6 to 0.1.10 get their updates through its signature, so a version with new keys would not reach them.\n"
                    f"Nothing was made. Change nothing on GitHub, and do not add that secret yourself. What to do now: {GUIDE}")
     if have is None or DEV_SECRET in have:
-        say("\nA look at the newest developer build: do PCs trust the keys of an earlier `make` already? ...")
+        say("\nA look at the newest developer build: do PCs trust the keys of an earlier `make` already? This can take some minutes ...")
         with nothing_typed():
             if in_a_developer_build():
                 raise Stop(f"the newest developer build has a key for developer builds, so PCs trust the keys of an earlier `make` already. New keys would cut those PCs off from all later builds.\n"
@@ -791,7 +792,7 @@ def in_a_developer_build() -> bool:
     try:
         registry = Registry(f"{IMAGES[0]}-dev")
         return PKI + "tgos-dev.pub" in rule_in(registry, json.loads(registry.read("manifests", registry.digest("latest"))))
-    except (OSError, ValueError, KeyError, EOFError, tarfile.TarError) as e:
+    except (OSError, ValueError, KeyError, EOFError, tarfile.TarError, http.client.HTTPException) as e:
         raise Stop(f"the newest developer build cannot be read ({type(e).__name__}: {e}). Nothing was made. Look at this PC's network, and try again later") from None
 
 
@@ -1114,9 +1115,12 @@ def compare(stick: Stick) -> None:
     try:
         with urllib.request.urlopen(f"{RAW}/dev/release/update-keys.json", timeout=60) as r:
             public = json.load(r)["public"]
-    except (OSError, ValueError, KeyError, TypeError) as e:
+    except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException) as e:
+        why = f"NOT compared with the project's keys ({type(e).__name__}: {e}). "
+        if getattr(e, "code", None) != 404:                         # no network, or an answer that is none, says nothing about these keys
+            return say(f"{why}Try it again later.")
         done = (stick.folder / PUBLIC_HALVES).exists()
-        return say(f"NOT compared with the project's keys ({type(e).__name__}: {e}). Before the project has them, that is as it should be.\n"
+        return say(f"{why}Before the project has them, that is as it should be.\n"
                    + (f"The `make` that these keys come from got to its end. The file that the project needs from it is {stick.folder / PUBLIC_HALVES}." if done else
                       "This copy does not say whether the `make` that its keys come from got to its end. (A safe copy in a file never does, nor does a stick that was made from one.) If that run never said Done,\n"
                       "its keys are worth nothing: then start again."))
@@ -1182,7 +1186,7 @@ def main(argv: list[str]) -> int:
         return 0
     except Stop as e:
         why = f"{e}"
-    except (OSError, ValueError) as e:                              # no network, a full or read-only disk, an answer that is not JSON
+    except (OSError, ValueError, http.client.HTTPException) as e:   # no network, a full or read-only disk, an answer that is not JSON
         why = f"{type(e).__name__}: {e}"
     except (KeyboardInterrupt, EOFError):
         why = "stopped by you"
