@@ -10718,7 +10718,7 @@ def a_stick_that_is_plugged_in(v: Edge):
 
 
 # the windows of a drive, and the first name in each icon's file: the others are those of its menu
-DRIVE_WINDOW, DRIVES = "[t]gos-drives (open|erase|eject)", "/usr/libexec/tgos/tgos-drives"
+DRIVE_WINDOW, DRIVES_PROGRAM = "[t]gos-drives (open|erase|eject)", "/usr/libexec/tgos/tgos-drives"
 ICONS = "grep -h -m1 ^Name= ~/Desktop/tgos-drive-*.desktop 2>/dev/null | cut -d= -f2- | LC_ALL=C sort"
 WATCHES = "pgrep -fc '[t]gos-drives watch'"
 
@@ -10761,7 +10761,7 @@ def drives_that_come_and_go(v: Edge):
 
     def starts(what: str, *more: str) -> dict:
         """The program that an icon starts, and what stands in its window."""
-        in_the_desktop(v, f"lab-{what}", DRIVES, what, *more)
+        in_the_desktop(v, f"lab-{what}", DRIVES_PROGRAM, what, *more)
         wait(6)
         return in_app(v, DRIVE_WINDOW)
 
@@ -10817,7 +10817,7 @@ def drives_that_come_and_go(v: Edge):
     v.r.check(not said, "and its icon has the new name" + f": {said}" * bool(said))
     v.r.check(before == sha("plain"), "the stick beside it is the same to the last byte")
     v.out("echo hello > ~/lab-letter.txt")
-    in_the_desktop(v, "lab-open", DRIVES, "open", boot, v.answer("echo ~/lab-letter.txt"))
+    in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", boot, v.answer("echo ~/lab-letter.txt"))
     wait(5)
     v.r.check(v.answer("cat /run/media/tgos/*/lab-letter.txt 2>/dev/null") == "hello", "a file that is dropped on the icon is copied onto the stick")
     now = starts("eject", boot)
@@ -10846,7 +10846,7 @@ def drives_that_come_and_go(v: Edge):
     pull("blank")
     plug("blank")
     said = icons("1 GB USB")
-    in_the_desktop(v, "lab-open", DRIVES, "open", device("blank"))
+    in_the_desktop(v, "lab-open", DRIVES_PROGRAM, "open", device("blank"))
     wait(6)
     v.picture("drives-08-password")
     keys(v, 0.1, *"wrong", "ret")

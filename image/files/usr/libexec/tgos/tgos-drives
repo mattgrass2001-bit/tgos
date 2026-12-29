@@ -9,6 +9,7 @@
 DRIVE is /dev/sdb, /dev/sdb1, or the name that udisks and KDE have for it. Everything goes through udisks as the person who is signed in: this program has no rights of its own. An icon mounts nothing
 by itself, only a press on it does. What each drive is, tgos-drive-names has written down (/run/udev/data).
 """
+import contextlib
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -326,8 +327,9 @@ def put_out(bus, drive: Drive) -> bool:
     except GLib.Error as e:
         print(f"tgos-drives: {e.message}", file=sys.stderr)
     for file in there(Path(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DESKTOP) or "/nowhere")).values():
-        if re.search(rf"/dev/{re.escape(drive.device)}(p?\d+)?\b", file.read_text(errors="replace")):
-            file.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):                           # the other tgos-drives was faster
+            if re.search(rf"/dev/{re.escape(drive.device)}(p?\d+)?\b", file.read_text(errors="replace")):
+                file.unlink(missing_ok=True)
     return True
 
 
@@ -397,35 +399,40 @@ def says(page: str, drive: Drive | None, name: str = "", reason: str = "", holds
     """The words of a page of the window, and what its buttons do: (word, "open" | "ask" | "erase" | "eject" | "close")."""
     if not drive:
         return {"title": "This drive isn't there", "text": "It was taken out.", "main": None, "other": ("Close", "close")}
-    name = name or drive.called()
+    title = f"“{name or drive.called()}”" if name or len(drive.volumes) < 2 else f"This {drive.kind()}"
     set_up_ = ("Erase and Set Up…", "ask") if drive.outside else None
     if page == "nothing":
         return {"title": f"No files on this {drive.kind()}", "text": "It's empty, or set up for another system. Erase it to use it for files.", "main": set_up_, "other": ("Close", "close")}
     if page == "failed":
-        return {"title": f"“{name}” can't be opened", "text": reason, "main": ("Try Again", "open"), "other": ("Close", "close")}
+        return {"title": f"{title} can't be opened", "text": reason, "main": ("Try Again", "open"), "other": ("Close", "close")}
     if page == "in use":
-        return {"title": f"“{name}” is still in use", "text": reason, "main": ("Eject", "eject"), "other": ("Close", "close")}
+        return {"title": f"{title} is still in use", "text": reason, "main": ("Eject", "eject"), "other": ("Close", "close")}
     if page == "refused":
         return {"title": "This drive can't be erased", "text": reason, "main": None, "other": ("Close", "close")}
     if page == "working":
         return {"title": "Erasing…", "text": f"Leave the {drive.kind()} plugged in.", "main": None, "other": None}
     if page == "kept":
-        return {"title": f"“{name}” wasn't erased", "text": reason, "main": ("Try Again", "ask"), "other": ("Close", "close")}
+        return {"title": f"{title} wasn't erased", "text": reason, "main": ("Try Again", "ask"), "other": ("Close", "close")}
     if page == "not done":
-        return {"title": f"“{name}” isn't set up", "text": reason, "main": ("Try Again", "ask"), "other": ("Close", "close")}
-    return {"title": f"Erase “{name}”?" if name != drive.words else f"Erase this {drive.kind()}?",
-            "text": f"Everything on this {drive.kind()} is deleted and can't be brought back.{holds} After that it's empty and works with TGOS, Windows, and Mac.", "main": ("Erase", "erase"), "other": ("Cancel", "close")}
+        return {"title": f"{title} isn't set up", "text": reason, "main": ("Try Again", "ask"), "other": ("Close", "close")}
+    return {"title": f"Erase {title}?" if len(drive.volumes) == 1 and drive.called() != drive.words else f"Erase this {drive.kind()}?",
+            "text": f"Everything on this {drive.kind()} is deleted and can't be brought back.{holds} Then it's empty and works with TGOS, Windows, and Mac.", "main": ("Erase", "erase"), "other": ("Cancel", "close")}
 
 
 def what_it_holds(drive: Drive) -> str:
-    """As far as one sees it without opening anything."""
-    out = ""
+    """As far as one sees it without opening anything. Erasing takes all of the drive, also when it was asked for one of several volumes: then each has its name here."""
+    out = []
     for volume in drive.volumes:
+        said = ""
         for at in volume.at[:1]:
-            room = os.statvfs(at)
-            used = (room.f_blocks - room.f_bfree) * room.f_frsize
-            out += f" That is {GLib.format_size(used)} in “{volume.name}”" + (", with games from Steam." if any((Path(at) / x / "steamapps").is_dir() for x in ("", "SteamLibrary")) else ".")
-    return out
+            with contextlib.suppress(OSError):                       # it was taken out a moment ago
+                room = os.statvfs(at)
+                said = GLib.format_size((room.f_blocks - room.f_bfree) * room.f_frsize) + (" and games from Steam" if any((Path(at) / x / "steamapps").is_dir() for x in ("", "SteamLibrary")) else "")
+        if said or len(drive.volumes) > 1:
+            out.append(f"“{volume.name}”" + (f" with {said}" if said else ""))
+    if len(out) > 5:
+        out[4:] = [f"{len(out) - 4} more"]
+    return f" That includes {', '.join(out[:-1])}{', and ' if len(out) > 1 else ''}{out[-1]}." if out else ""
 
 
 def window(bus, drive: Drive | None, page: str, name: str = "", reason: str = "", again: str = "") -> int:

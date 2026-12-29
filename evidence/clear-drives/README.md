@@ -42,7 +42,7 @@ erased for ordinary use after a question.
 | Two presses on the icon | the drive is mounted and opens in Files. The icon alone mounts nothing |
 | Files dropped on the icon, also one called `50% [x] ü.txt` | they are copied onto the drive |
 | A boot stick | it opens, and a notice says that files fit on 1.1 of its 32 GB and offers "Erase and Set Up…" |
-| "Erase…" in the icon's menu, in Files' menu and in that notice | one window asks. It names the drive and how much is on it. Enter is "Cancel" |
+| "Erase…" in the icon's menu, in Files' menu and in that notice | one window asks. It names the drive, every partition on it that has files, and how much is on those that are open. Enter is "Cancel" |
 | "Erase" | the drive has one empty exFAT partition and opens in Files; its icon has the new name |
 | A program has a file open on it | nothing is erased, and the window names the program |
 | The disk with the system, a drive that was pulled out while the question was open | refused |

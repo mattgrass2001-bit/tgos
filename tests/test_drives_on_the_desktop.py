@@ -233,6 +233,68 @@ def test_opening_mounts_as_files_does_and_says_what_went_wrong(m, udisks, monkey
     assert m.mount(None, volume) == ""
 
 
+@pytest.fixture
+def pressed(m, udisks, monkeypatch):
+    """A stick that is mounted when somebody asks, and what tgos-drives starts, shows and offers. `answer` is whether the button of the notice is pressed."""
+    seen = types.SimpleNamespace(ran=[], windows=[], offers=[], answer=False, folder="/run/media/player/GPARTED")
+    monkeypatch.setattr(m, "mount", lambda bus, volume: seen.folder)
+    monkeypatch.setattr(m, "window", lambda bus, drive, page, *more: seen.windows.append((page, *more)) or 0)
+    monkeypatch.setattr(m, "offered", lambda drive, *words: seen.offers.append(words) or seen.answer)
+    monkeypatch.setattr(m.subprocess, "run", lambda argv, **k: seen.ran.append(argv))
+    return seen
+
+
+def test_a_press_opens_the_drive_and_a_boot_stick_is_offered_to_be_set_up(m, udisks, pressed):
+    udisks.disk("sdb")
+    udisks.part("sdb", 1, size=GB, kind=EFI, IdLabel="GPARTED")
+    drive = udisks.all()["sdb"]
+    m.open_(None, drive, drive.volumes[0], [])
+    assert pressed.ran == [["kde-open", "/run/media/player/GPARTED"]] and pressed.windows == [], "the notice alone changes nothing"
+    ((title, text, button),) = pressed.offers
+    assert title == "“GPARTED” is a boot drive" and "1.0 GB of this 32 GB USB drive" in text and button == "Erase and Set Up…"
+    pressed.answer = True
+    m.open_(None, drive, drive.volumes[0], [])
+    assert pressed.windows == [("ask",)], "the button asks first"
+
+
+@pytest.mark.parametrize("size, kind, outside, files", [(30 * GB, EFI, True, []), (GB, DATA, True, []), (GB, EFI, False, []), (GB, EFI, True, ["/tmp/a b.txt"])])
+def test_nothing_is_offered_for_any_other_drive_or_when_files_are_dropped(m, udisks, pressed, size, kind, outside, files):
+    udisks.disk("sdb", outside=outside)
+    udisks.part("sdb", 1, size=size, kind=kind, outside=outside)
+    drive = udisks.all()["sdb"]
+    m.open_(None, drive, drive.volumes[0], files)
+    assert pressed.offers == pressed.windows == []
+    assert pressed.ran == [["kioclient", "copy", "file:///tmp/a%20b.txt", "file:///run/media/player/GPARTED"] if files else ["kde-open", "/run/media/player/GPARTED"]]
+
+
+def test_what_does_not_open_says_why_and_a_password_that_nobody_gives_is_no_fault(m, udisks, pressed, monkeypatch):
+    udisks.disk("sdb")
+    m.open_(None, udisks.all()["sdb"], None, [])
+    assert pressed.windows == [("nothing",)] and pressed.ran == []
+    udisks.part("sdb", 1, IdLabel="Photos")
+    drive = udisks.all()["sdb"]
+    pressed.folder = ""
+    assert m.open_(None, drive, drive.volumes[0], []) == 1 and len(pressed.windows) == 1 and pressed.ran == []
+    def broken(bus, volume):
+        raise ValueError("Why.")
+    monkeypatch.setattr(m, "mount", broken)
+    m.open_(None, drive, drive.volumes[0], [])
+    assert pressed.windows[1:] == [("failed", "Photos", "Why.", drive.volumes[0].path)] and pressed.ran == []
+
+
+def test_the_longest_words_fit_into_a_notice_and_are_everyday_ones(m, udisks, pressed):
+    """95 characters of a title and 280 of a text is what Plasma shows beside an icon (E-760)."""
+    udisks.disk("sdb", words="999.9 GB USB")
+    udisks.part("sdb", 1, size=GB, kind=EFI, IdLabel="W" * 90)
+    drive = udisks.all()["sdb"]
+    m.open_(None, drive, drive.volumes[0], [])
+    ((title, text, _),) = pressed.offers
+    assert len(title) <= 95 and len(text) <= 280
+    pages = [m.says(x, drive, "", "Why.") for x in ("ask", "nothing", "failed", "in use", "refused", "working", "not done", "kept")] + [m.says("gone", None)]
+    for words in (title, text, *(x[k] for x in pages for k in ("title", "text")), *(means for _, means in m.REASONS)):
+        assert not re.search(r"(?i)\b(is|are|was|does|do|has) not\b|\bcannot\b|\b(it|that) is\b", words), words
+
+
 def test_what_uses_a_drive_is_named(m, tmp_path):
     (folder := tmp_path / "stick").mkdir()
     with subprocess.Popen(["sleep", "60"], cwd=folder) as used:
@@ -375,8 +437,8 @@ def test_the_window_asks_before_it_erases_and_says_what_goes(m, udisks):
     for page in "nothing", "failed", "in use", "refused", "working", "not done", "kept", "gone":
         said = m.says(page, drive if page != "gone" else None, "", "Why.")
         assert "erase" not in [b[1] for b in (said["main"], said["other"]) if b], page
-    said = m.says("ask", drive, "", "", " That is 1 GB in “GPARTED”.")
-    assert said["title"] == "Erase “GPARTED”?" and "Everything on this 32 GB USB drive is deleted and can't be brought back. That is 1 GB in “GPARTED”." in said["text"]
+    said = m.says("ask", drive, "", "", " That includes “GPARTED” with 1 GB.")
+    assert said["title"] == "Erase “GPARTED”?" and "Everything on this 32 GB USB drive is deleted and can't be brought back. That includes “GPARTED” with 1 GB. Then it's empty" in said["text"]
     assert said["main"] == ("Erase", "erase") and said["other"] == ("Cancel", "close")
     assert m.says("ask", m.Drive("", "sdc", "", "64 GB USB", 1, True, 1, True, False, False))["title"] == "Erase this 64 GB USB drive?"
     assert m.says("failed", drive, "A", "Why.")["main"] == ("Try Again", "open"), "a drive that can't be read may still hold somebody's files: the window doesn't propose to erase it"
@@ -390,7 +452,27 @@ def test_the_games_on_a_drive_are_named_before_they_go(m, udisks, tmp_path):
     (tmp_path / "stick/SteamLibrary/steamapps").mkdir(parents=True)
     udisks.disk("sdb")
     udisks.part("sdb", 1, IdLabel="Games", at=[str(tmp_path / "stick")])
-    assert re.fullmatch(r" That is [\d.]+ GB in “Games”, with games from Steam\.", m.what_it_holds(udisks.all()["sdb"]))
+    assert re.fullmatch(r" That includes “Games” with [\d.]+ GB and games from Steam\.", m.what_it_holds(udisks.all()["sdb"]))
+
+
+def test_every_name_on_the_drive_is_in_the_question(m, udisks, tmp_path):
+    """“Erase…” on the icon of the second volume asked about the first one only, and nothing said that both go."""
+    udisks.disk("sdb")
+    for number, name in enumerate(("GPARTED", "Photos"), 1):
+        udisks.part("sdb", number, IdLabel=name, at=[str(tmp_path)] if number == 1 else [])
+    drive = udisks.all()["sdb"]
+    said = m.says("ask", drive, "", "", m.what_it_holds(drive))
+    assert said["title"] == "Erase this 32 GB USB drive?" and re.search(r"That includes “GPARTED” with [\d.]+ .?B, and “Photos”\.", said["text"]), said
+    assert m.says("in use", drive)["title"] == "This 32 GB USB drive is still in use"
+    for number in range(3, 9):
+        udisks.part("sdb", number, IdLabel=f"Part {number}")
+    assert m.what_it_holds(udisks.all()["sdb"]).endswith("“Photos”, “Part 3”, “Part 4”, and 4 more.")
+
+
+def test_a_drive_that_goes_while_the_window_is_made_doesnt_stop_it(m, udisks, tmp_path):
+    udisks.disk("sdb")
+    udisks.part("sdb", 1, IdLabel="GPARTED", at=[str(tmp_path / "gone")])
+    assert m.what_it_holds(udisks.all()["sdb"]) == ""
 
 
 # --- how it starts -------------------------------------------------------------------------------------------------------------------------
