@@ -303,20 +303,31 @@ Window {
     property bool shell: false           // no desktop is behind it
     property bool drawn: false
     onFrameSwapped: { empty = next; if (lifts && empty) { up() } if (!drawn) { drawn = true; Qt.callLater(replace) } }
-    function replace(): void {
-        host.ask("alone", {}, answer => {
-            shell = !!answer.alone;
-            if (!active && !running && !over) { windows.item?.front() }          // KWin may leave a window that opens by itself behind the one in use
-            if (answer.busy && !later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") }
-            if (answer.busy || answer.error) { later.restart() }
-        });
+    property bool slow: false            // the desktop takes its time to end: a program that somebody opens meanwhile has the whole screen all the same, and stays in front afterwards
+    property bool copies: false          // or it can't end yet
+    property bool again: false
+    function replace(): void { toFront(); lasts.restart(); host.ask("alone", {}, replaced) }
+    function toFront(): void { if (!active && !running && !over && !slow && !again) { windows.item?.front() } }          // KWin may leave a window that opens by itself behind the one in use
+    function replaced(answer: var): void {
+        lasts.stop();
+        toFront();
+        shell = !!answer.alone;
+        copies = !!answer.busy;
+        slow = slow && !!answer.error;
+        if (answer.busy && !later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") }
+        if (answer.busy || answer.error) { later.restart() }
     }
-    Timer { id: later; interval: 5000; onTriggered: window.replace() }
+    function fill(): void { if (windows.item) { windows.item.fills = shell || slow || copies; windows.item.look() } }
+    onSlowChanged: fill()
+    onCopiesChanged: fill()
+    Timer { id: lasts; interval: 3000; onTriggered: window.slow = true }
+    Timer { id: later; interval: 5000; onTriggered: { window.again = true; window.replace() } }
     function desk(): void {
         if (going === "desktop") { return }
         const done = () => { aside.interval = Math.max(windows.item?.aside() ? 400 : 1, calm || !shell ? 1 : 300); goes.start(); aside.start() };
         later.stop();
-        if (!shell) { done(); return }
+        lasts.stop();
+        if (!shell && !slow) { done(); return }
         going = "desktop";
         leaving.text = qsTr("Opening your desktop…");
         over = "leaving";
@@ -331,7 +342,7 @@ Window {
     readonly property var held: notices.item?.held ?? null
     onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { asked = false; over = going = "" }         // somebody has answered it on the desktop. If the PC goes off, it does so without us
     onAskedChanged: windows.item?.fix(asked)
-    onShellChanged: if (windows.item) { windows.item.fills = shell; windows.item.look() }
+    onShellChanged: fill()
     onOverChanged: { settle(); if (!over && visiting) { Qt.callLater(returns) } if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
     function hold(): void {
         if (shell && held && !going) { going = "end" }                // somebody has asked for the end of the session elsewhere, and only here can it be answered

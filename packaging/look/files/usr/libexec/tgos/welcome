@@ -64,6 +64,17 @@ def on_the_desktop(env, root: Path = Path("/")) -> bool:
     return "KDE" in env.get("XDG_CURRENT_DESKTOP", "").split(":") and not env.get("GAMESCOPE_WAYLAND_DISPLAY") and not live and os.getuid() >= 1000
 
 
+def console_mode(env) -> bool:
+    """Whether TGOS's console mode opens in place of the desktop (packaging/console). This window needs a mouse, so it waits for a sign-in that leads to the desktop."""
+    if (folder(env, "XDG_RUNTIME_DIR", ".") / "tgos-console-first").exists():
+        return True
+    try:
+        said = subprocess.run(["systemctl", "--user", "is-active", "tgos-console-mode.service"], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return said in ("active", "activating")
+
+
 def steam_at_sign_in(env, on: bool, shipped: Path = STEAM) -> bool:
     """Puts the system's autostart file for Steam into the account, or takes it out. True: Steam is to start now."""
     file = folder(env, "XDG_CONFIG_HOME", ".config") / "autostart/steam.desktop"
@@ -509,7 +520,7 @@ def start_steam(on: bool, then) -> None:
 def main() -> int:
     file = state_file(os.environ)
     shown = times_shown(file)
-    if shown is None or not on_the_desktop(os.environ):
+    if shown is None or not on_the_desktop(os.environ) or console_mode(os.environ):
         return 0
     toolkit()
     windows = []

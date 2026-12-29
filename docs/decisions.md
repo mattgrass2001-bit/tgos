@@ -10047,7 +10047,7 @@ does (2026-12-22)**
 
 **The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** in Protected Gaming Mode a program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that starts games could read all of them. And a console that takes every new window for the game closes a browser with it: the first version did.
 - **Decision:**
   1. The person's systemd opens the launcher's entry of the start menu with the address of the game. Console mode is no parent of a game or a launcher, and nothing of it goes into a game: no library, no Vulkan layer, no made-up device.
@@ -10062,7 +10062,7 @@ does (2026-12-22)**
 
 **A service of the person reads the controllers, and hears only the center button while a game is in front (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC, with a made-up controller.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL, with a made-up controller.
 - **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
 - **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
   the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
@@ -10074,7 +10074,7 @@ does (2026-12-22)**
 
 **What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it (2026-12-28)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** somebody on the couch has no mouse and no keyboard. A black picture after a new resolution, Bluetooth that goes off with the only controller, or a question of KDE's behind the console leave them with nothing that answers.
 - **Decision:**
   1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails. While a picture is on trial there is a note of the old one, and an entry in the person's autostart list. So when the
@@ -10089,7 +10089,7 @@ does (2026-12-22)**
 
 **Console mode has limits for speed that fail, measured in two ways (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC. No graphics card has drawn it yet.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL. No graphics card has drawn it yet.
 - **Context:** the first concept hitched when somebody changed the tabs of the library, and a hitch on a television is seen by a whole room.
 - **Decision:** `bench/consoleperf.py` goes through every screen with a library of 300 games and reads from Qt when each picture was done: 50 ms to the first one and no stop longer than two refreshes on a graphics card, 100 ms each without one, and nothing may be drawn while nobody presses anything. `bench/uiperf.py` measures a shorter way
   through the installed system as it does for the desktop ([how](interface-performance.md)). Movements are springs that can turn around at any moment. The library is drawn once, unseen, before it is opened for the first time.
@@ -10101,7 +10101,7 @@ does (2026-12-22)**
 
 **The buttons of a controller are where the base's own SDL has them, and a stick is told from a pedal by where it rests (2026-12-29)**
 
-- **Status:** accepted, with [D-452](#d-452); UNIT, not yet on a whole virtual PC, with made-up controllers.
+- **Status:** accepted, with [D-452](#d-452); VIRTUAL, with made-up controllers.
 - **Context:** the meaning of a button came from its code and the driver's name. On controllers without a driver of their own the bottom button went back instead of opening, some did nothing at all, and the center button of an Xbox One S over Bluetooth was not heard, because it comes as a key. A pedal at rest counted as a stick that
   is held, and moved the choice without end.
 - **Decision:**
@@ -10117,7 +10117,7 @@ does (2026-12-22)**
 
 **The games are read in a process of their own, with four seconds for all launchers (2026-12-29)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** a drive that doesn't answer, for example a network share that is gone, held the reading in the kernel. The library stayed empty for good, and so did every other answer of the service: the TV's picture, updates and the security checks.
 - **Decision:** the service starts a second process for each reading. Each launcher has its own thread there, and after four seconds what has been found counts and the rest is named as left out. Every question of the screens is answered on its own, so a slow one holds up no other.
 - **Rejected:** threads alone: one that hangs in the kernel can't be ended, and then the service could not end either.
@@ -10128,7 +10128,7 @@ does (2026-12-22)**
 
 **Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does (2026-12-29)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** console mode kept its own window open as long as any other window was there ([D-453](#d-453)). KWin 6.8.4 asks only Wayland windows to close when the PC goes off. Steam and most games are X11 windows: nobody asked them, so they never closed, and each restart with one of them open took two minutes and a
   question that made no sense. And a window that closes said "the game has ended", which is wrong for a game whose own launcher closes long before the game opens.
 - **Decision:**
@@ -10147,7 +10147,7 @@ does (2026-12-22)**
 
 **A switcher by holding the center button, made from KDE's list of windows and without pictures of what is in them (2026-12-29)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** between a game, a chat and a browser the only way led over the desktop, with a mouse. Windows 11 has [Task View for this in its Xbox mode](https://support.microsoft.com/help/5070297), by holding the Xbox button.
 - **Decision:**
   1. The center button counts when it comes up, and after half a second as held. Held, it shows everything that is open side by side, anywhere: over a game, over a program and on our own screens. The menu has a line for it too, for a controller that sends no hold.
@@ -10164,7 +10164,7 @@ does (2026-12-22)**
 
 **Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there (2026-12-29)**
 
-- **Status:** accepted, for version 0.9, changes [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, for version 0.9, changes [D-450](#d-450); VIRTUAL.
 - **Context:** in its first version console mode was a full-screen program over the desktop. The desktop, its bar, the start menu and its notices ran on behind it: they took memory, could come to the front, and asked things that need a mouse. Somebody at a television wants an interface of its own and not a window.
 - **Decision:**
   1. The session stays the one of the desktop, with KWin as its compositor. Only Plasma's shell (`plasma-plasmashell.service`: the desktop, bar, start menu, tray and notices) ends when console mode opens, and starts again when it closes. No window notices the exchange, and nothing that runs has to close.
@@ -10182,7 +10182,7 @@ does (2026-12-22)**
 
 **Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else (2026-12-29)**
 
-- **Status:** accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); UNIT, not on an installed system, and with no real controller.
+- **Status:** accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); VIRTUAL, with a made-up controller and no real one.
 - **Context:** somebody on the couch has the controller in the hand, and the start menu wants a mouse. Steam already uses a short press of the center button, also on the desktop and in games.
 - **Decision:**
   1. `tgos-console-button.service`, a unit of the person's systemd, runs with the desktop session, and not on the sign-in page. It opens the controllers read-only, by the same tests as D-452, and the kernel leaves out everything but the center button (`EVIOCSMASK`): in a game nothing wakes it up. While the PC is locked, or nobody can say whether it is, no controller is open.
@@ -10198,7 +10198,7 @@ does (2026-12-22)**
 
 **Console mode has a compiled page in Settings, which asks console mode's own program for its two switches (2026-12-29)**
 
-- **Status:** accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT, not on an installed system yet.
+- **Status:** accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); VIRTUAL.
 - **Context:** the switches for console mode were in its own settings only, so somebody had to be in console mode to find them.
 - **Decision:**
   1. The page is a plugin for KDE's System Settings with KDE's own forms. It follows light and dark, the size of the screen and the keys by itself. It stands at the top of the list, below "Quick Settings".
@@ -10213,7 +10213,7 @@ does (2026-12-22)**
 
 **Whatever console mode opens over a program lies over it, and programs get KWin's own full screen (2026-12-29)**
 
-- **Status:** accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT, not on an installed system yet.
+- **Status:** accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); VIRTUAL.
 - **Context:** the menu lay over the game, and the settings from the menu took its place. A program from the desktop kept the size of its window, so the home screen could be seen around it. A window that asked for a password could end up behind our screens, where nothing led back to it.
 - **Decision:**
   1. One order: our page, the program, a question of somebody else's, our menu and everything it leads to. As long as somebody has come from a program, no page of ours is drawn, and when nothing lies over that program anymore, it is in front again.

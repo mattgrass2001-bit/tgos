@@ -124,9 +124,10 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | The center button on the desktop, with a controller that the kernel makes up: 3, 4.5 and 12 seconds, a second controller that says the same press, one that goes away while it is held, the lock | UNIT: the base's own kernel in a small virtual PC without TGOS, E-1163 | opens once after five seconds, and only then. 18.6 MB of memory, 9.8 MB of it its own. It didn't wake up once while a stick moved 5,794 times in 20 seconds |
 | The same in a whole session of the base, with a made-up controller: on the desktop, with a game in front, with the lock on, after a crash of the program, switched off | UNIT, in a container, E-1163 | console mode lies over the game, which stays open. systemd is its parent |
 | The page in Settings: both switches with a mouse, with the keys and as a screen reader finds them, a change that fails, one that is made elsewhere, the button that opens console mode, the search | UNIT, in a container with a whole session of the base, E-1164 | as described here. Console mode is a child of systemd, and Settings stays open and answers meanwhile |
+| The center button and the page on an installed system: held for 3, 6 and 12 seconds on the desktop and in a game, the lock, a controller that comes later, both switches from either side | VIRTUAL, E-1163 | 36 of 36 checks passed |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 95 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 96 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer

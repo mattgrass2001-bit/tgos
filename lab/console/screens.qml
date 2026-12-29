@@ -952,6 +952,34 @@ QtObject {
             yield ["the way back needs nothing", () => quits === 1];
             is("asked for", asked("desktop"), []);
         },
+        "a program that opens while the desktop is still ending stays in front, with the whole screen": function* () {
+            m.shell = false;
+            Pc.plasma = true;
+            Pc.answers = Object.assign({}, Pc.answers, { alone: () => null });
+            m.replace();
+            pass(4);
+            yield* moments();
+            open("kate", 41, "app-org.kde.kate@1.service", true);
+            Pc.windows.setProperty(Pc.windows.at("kate"), "IsMaximizable", true);
+            inFront("kate");
+            yield ["in front", () => !m.active && m.windowsItem.foremost?.name === "kate"];
+            yield ["the whole screen", () => Pc.of("full").length === 1];
+            Pc.plasma = false;
+            m.replaced({ alone: true });
+            yield* moments();
+            is("afterwards", [m.shell, m.active, Pc.of("full").length], [true, false, 1]);
+            m.shell = false;
+            Pc.plasma = true;
+            Pc.answers = Object.assign({}, Pc.answers, { alone: { alone: false, busy: true } });
+            const n = asked("alone").length;
+            m.replace();
+            yield* moments();
+            inFront("kate");
+            yield ["in front again", () => !m.active];
+            for (let i = 0; i < 2; i++) { yield* moments(); pass(6) }
+            yield ["asked again, because it still copies something", () => asked("alone").length > n + 2];
+            is("and nothing is taken from the front", m.active, false);
+        },
         "no answer about the desktop's end is asked for again": function* () {
             m.shell = false;
             Pc.answers = Object.assign({}, Pc.answers, { alone: { error: "no reply" } });

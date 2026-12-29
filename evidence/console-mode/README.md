@@ -238,7 +238,8 @@ In a container with a whole session of the base (UNIT, no graphics card), with [
 A walk through every screen with the controller alone found twenty things, of which these are repaired: from the third game on the home screen showed a blurred picture in place of the sharp one; a password window could get lost behind the home screen; the page of a running game had no way into it; after "Quit game" the screen was black until the question had gone, and then two titles faded through each other;
 "Power" began on "Sleep"; the words of a chosen line moved; two lists stood on different lines; dates read like a table's; a password that is too short didn't say so; a game that didn't start couldn't be started again from there. The rest is [KI-760](../../docs/known-issues.md).
 
-On the installed system in a VM, `the-console-mode-over-other-programs` passed with 18 of 18 checks (VIRTUAL, [`vm/over-2.txt`](vm/over-2.txt)): the settings lie over a program and the center button leads back into it, and a program has KWin's full screen.
+On the installed system in a VM, `the-console-mode-over-other-programs` passed with 18 of 18 checks (VIRTUAL, [`vm/over-2.txt`](vm/over-2.txt)): the settings lie over a program and the center button leads back into it, and a program has KWin's full screen. `the-console-mode-with-a-controller` passed 77 of 78 ([`vm/controller-5.txt`](vm/controller-5.txt)): after signing in straight into console mode,
+the Welcome window of a new account opened over it, and now with the whole screen. It needs a mouse. It waits for a sign-in that leads to the desktop now (E-1167, a unit test).
 
 ## One picture, and one place for the buttons (E-1167)
 
@@ -251,6 +252,8 @@ On 2026-12-29, in the same container (UNIT, no graphics card): every screen was 
 - Letters had twelve sizes and movements ten times. There are four and three.
 - A weak Wi-Fi shows the whole sign, faint, with its lower part lit. The stores in "Get games" have their icons, and so has a program at the top of the menu.
 - Four texts that sent somebody to the desktop have a button that leads there.
+- With a busy processor the desktop's shell took 40 seconds to end, four times on one day. A program that was opened meanwhile kept a small window, and at the end console mode went to the front, over it. The same happened every five seconds while the desktop was copying files.
+  Now the program has the whole screen after three seconds and stays in front (tried again in the same session, with a shell that hung again).
 
 ## The center button on the desktop (E-1163)
 
@@ -294,9 +297,9 @@ Not shown: a real controller, Steam beside it, unlocking with KWin's own lock, a
 
 A page for Settings that is not compiled was not found: KDE Frameworks 6 loads a program part for each page (read). Reading or changing a switch takes 0.17 seconds on this machine, beside the window.
 
-Not shown: the page on an installed system, and with a real screen reader.
+Not shown: the page with a real screen reader.
 
-**The lab case for both**, `the-center-button-opens-the-console-mode` in [`lab/edge-cases.py`](../../lab/edge-cases.py), was not run in a VM yet. It needs an image that has this change. What it presses and asks was tried in the same container (UNIT), with stand-ins for the VM, for the controller and for the lock:
+**The lab case for both**, `the-center-button-opens-the-console-mode` in [`lab/edge-cases.py`](../../lab/edge-cases.py), passed with 36 of 36 checks on an installed system in a VM (VIRTUAL, [`vm/button-1.txt`](vm/button-1.txt), 2026-12-29). What it presses and asks had been tried in the same container (UNIT), with stand-ins for the VM, for the controller and for the lock:
 [33 checks passed](button/case.txt). The controller that it makes up was tried with the base's kernel: held for 3 seconds nothing opens, held for 6 and for 12 seconds the program opens console mode once each.
 
 ## The first use on a real PC (E-899)
