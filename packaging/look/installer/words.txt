@@ -84,6 +84,22 @@ AVAILABLE SPACE	Available space
 TOTAL SPACE	Total space
 GUI|Summary Dialog	_Cancel & Return to Custom Partitioning	_Go back to the partitions
 GUI|Summary Dialog	_Accept Changes	_Accept changes
+# what it says about the plan for the disk
+Error checking storage configuration	Needs a change
+Warning checking storage configuration	Has a warning
+Error checking storage configuration.  <a href="">Click for details.</a>	TGOS can't be installed this way yet. <a href="">See why</a>
+Warning checking storage configuration.  <a href="">Click for details.</a>	There's a warning about the disk. <a href="">See what it says</a>
+Error checking storage configuration.  <a href="">Click for details</a> or press Done again to continue.	TGOS can't be installed this way yet. <a href="">See why</a>, or press Done again to go on.
+Warning checking storage configuration.  <a href="">Click for details</a> or press Done again to continue.	There's a warning about the disk. <a href="">See what it says</a>, or press Done again to go on.
+Error checking storage configuration. <a href="">Click for details</a> or press Done again to continue.	TGOS can't be installed this way yet. <a href="">See why</a>, or press Done again to go on.
+Warning checking storage configuration. <a href="">Click for details</a> or press Done again to continue.	There's a warning about the disk. <a href="">See what it says</a>, or press Done again to go on.
+The following errors were encountered when checking your disk selection. You can modify your selection or quit the installer.	TGOS can't be installed on the disks you picked:
+The following errors were encountered when checking your storage configuration.  You can modify your storage layout or quit the installer.	TGOS can't be installed this way:
+The following warnings were encountered when checking your storage configuration.  These are not fatal, but you may wish to make changes to your storage layout.	TGOS can be installed this way, but there's a warning:
+GUI|Storage|Error Dialog	_Modify Disk Selection	_Pick another disk
+GUI|Storage|Error Dialog	_Modify Storage Layout	_Change it
+Your %(mount)s partition size is lower than required %(size)s.	The partition %(mount)s needs at least %(size)s.
+Your %(mount)s partition is less than %(size)s which is lower than recommended for a normal %(productName)s install.	The partition %(mount)s is smaller than %(size)s, the size recommended for %(productName)s.
 # what it does while it installs; what is not here keeps the installer's own words
 Setting up the installation environment	Getting ready
 Configuring storage	Dividing the disk

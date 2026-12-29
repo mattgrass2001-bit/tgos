@@ -95,7 +95,16 @@ def listen():
     threading.Thread(target=loop, daemon=True).start()
 
 
+class BeforeTheDisks:
+    """Asked for each module that Python is about to load. The made-up disks go in just before the installer's own code for disks, because blivet can't be loaded as early as this file."""
+    @staticmethod
+    def find_spec(name, *_):
+        if name == "pyanaconda.modules.storage.storage":
+            sys.meta_path.remove(BeforeTheDisks)
+            disks()
+
+
 if any(w.endswith("/anaconda") for w in WORDS):
     listen()
 elif "pyanaconda.modules.storage" in WORDS and os.environ.get("DISKS"):
-    sys.meta_path.insert(0, type("Late", (), {"find_spec": staticmethod(lambda name, *_: (sys.meta_path.pop(0), disks(), None)[2] if name == "pyanaconda.modules.storage.storage" else None)}))
+    sys.meta_path.insert(0, BeforeTheDisks)

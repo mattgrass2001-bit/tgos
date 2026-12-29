@@ -298,10 +298,19 @@ class Look:
                     widget.set_properties(wrap=True, max_width_chars=LONG, xalign=0)
             elif isinstance(widget, Gtk.LevelBar):
                 widget.set_valign(Gtk.Align.CENTER)
+            elif isinstance(widget, Gtk.ScrolledWindow) and isinstance(widget.get_child(), Gtk.TextView) and isinstance(dialog, Gtk.Dialog):      # as high as its text
+                for box in (dialog, widget):
+                    box.set_size_request(-1, -1)
+                widget.set_properties(propagate_natural_height=True, min_content_width=440, min_content_height=56, max_content_height=300)
             elif isinstance(widget, Gtk.ScrolledWindow):        # as wide as its table, where the screen has the room
                 widget.set_properties(propagate_natural_width=True, max_content_width=max(widget.get_min_content_width(), min(WIDTH, self.main.get_allocated_width()) - 120))
         if isinstance(dialog, Gtk.Dialog) and (answers := [w for w in walk(dialog.get_action_area()) if isinstance(w, Gtk.Button) and w.get_visible()]):
             looks(answers[-1], "suggested-action")
+            parts = dialog.get_content_area()
+            parts.set_spacing(max(parts.get_spacing(), 10))
+            for box in {w.get_parent() for w in answers if isinstance(w.get_parent(), Gtk.ButtonBox)}:
+                for button in box.get_children():
+                    box.set_child_secondary(button, False)          # Quit stands beside the main button, not at the other end
 
     @guarded
     def arrive(self, stack, what):

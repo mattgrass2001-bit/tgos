@@ -73,11 +73,11 @@ while running && (( SECONDS - t0 < 2400 )); do sleep 5; done
 running && { echo "still running after 40 minutes: stopped"; "$REPO/lab/vm-stop.sh" "$VM" --force >/dev/null 2>&1; }
 echo "the installer ended after $((SECONDS - t0))s"
 sed 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$S" | tr -d '\r' >"$W/serial.txt"
-grep -aE 'reusing|skipping unneeded stage1|exited with the code|Bootloader write config|bootupctl|sysroot.bootloader|TGOS:|Deployment complete' "$W/serial.txt" | cut -c1-220 | awk '!s[$0]++' | tail -25 || true   # grep finds nothing: not an error
+grep -aE 'reusing|skipping unneeded stage1|exited with the code|Bootloader write config|bootupctl|sysroot.bootloader|TGOS:|Deployment complete|TGOS is on the disk' "$W/serial.txt" | cut -c1-220 | awk '!s[$0]++' | tail -25 || true   # grep finds nothing: not an error
 sed -n '/^LAB-ONERROR$/,/^LAB-ONERROR-END$/p' "$W/serial.txt" | cut -c1-200 | head -40
 rm -f "$W/test.iso"
 if grep -aq '^LAB-ONERROR$' "$W/serial.txt"; then echo "INSTALLATION: FAILED"; exit 1; fi
-grep -aqE 'Install finished|Deployment complete' "$W/serial.txt" || { echo "INSTALLATION: no end seen in the log"; tail -15 "$W/serial.txt"; exit 1; }
+grep -aqE 'Install finished|Deployment complete|TGOS is on the disk' "$W/serial.txt" || { echo "INSTALLATION: no end seen in the log"; tail -15 "$W/serial.txt"; exit 1; }
 echo "INSTALLATION: finished"
 
 fi   # FIRST_START_ONLY
