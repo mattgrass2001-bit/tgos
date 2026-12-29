@@ -1,14 +1,14 @@
-# The keys for updates: off GitHub, off the PC (E-700 to E-704)
+# The keys for updates: off GitHub, off the PC (E-700 to E-706)
 
 The question: can the keys that PCs trust for tested versions leave GitHub and the development PC, and be replaced, without cutting any PC with 0.1.6 to 0.1.10 off from updates? The decision is
-[D-360](../../docs/decisions.md#d-360), the guide [docs/update-keys.md](../../docs/update-keys.md).
+[D-360](../../docs/decisions.md#d-360), changed in three points by [D-363](../../docs/decisions.md#d-363) (E-706, [below](#new-keys-without-the-first-ones-e-706)), the guide [docs/update-keys.md](../../docs/update-keys.md).
 
 **Every key here was made for the test and deleted. No key of TGOS was read or used, and nothing was changed on GitHub.**
 
 | What | Level | Result | Output |
 |---|---|---|---|
 | E-700: the base's own `skopeo` 1.25.1 and `bootc` 1.17.1 judge versions signed with the first keys, the new ones, the developer key, and stolen ones. The rule for each PC comes from `image/build/update-source.py` | UNIT | 42 of 42 as expected (38 on 2026-12-23, four more with E-704) | [out/skopeo-and-bootc.txt](out/skopeo-and-bootc.txt), made by [key_changes.py](../edge-cases-1.0/tools/key_changes.py), section "D-360" |
-| E-701: GitHub's own scripts against a throw-away registry | UNIT | 70 of 70 facts | [out/github-scripts.txt](out/github-scripts.txt), made by [lab/github-scripts-test.sh](../../lab/github-scripts-test.sh) |
+| E-701, and with E-706 once more: GitHub's own scripts against a throw-away registry | UNIT | 161 of 161 facts (70 of 70 before E-706) | [out/github-scripts.txt](out/github-scripts.txt), made by [lab/github-scripts-test.sh](../../lab/github-scripts-test.sh) |
 | E-702: a whole TGOS in a VM goes over the change of keys by its daily update, refuses the first key and the developer key afterward, goes to a developer build and back. The older case "the main key is lost" once more | VIRTUAL | 25 of 25 and 11 of 11 checks | [out/vm-no-key-on-github.txt](out/vm-no-key-on-github.txt), [out/vm-the-main-key-is-lost.txt](out/vm-the-main-key-is-lost.txt), the images in [out/vm-images.txt](out/vm-images.txt), made by [lab/key-cases.py](../../lab/key-cases.py) |
 
 In the VM the letters A to G stand for the keys: A and B are the first two, E and F the new main key and spare, G the developer key. "The journal says why" shows the end of the last two lines of the journal that name a signature; the line after it is the last one, whole.
@@ -17,7 +17,7 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
 
 **The program for the sticks** (`tools/update-keys.py`):
 
-- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 64 of 64 faults that were planted in the newer checks are noticed ([out/planted-faults.txt](out/planted-faults.txt), made by
+- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 214 of 214 faults that were planted in the newer checks, and since E-706 in GitHub's scripts, are noticed (106 of 106 before E-706, 64 of 64 before E-705) ([out/planted-faults.txt](out/planted-faults.txt), made by
   [tools/planted_faults.py](tools/planted_faults.py)). An earlier round on the first version of the program noticed 33 of 34 (no output kept).
 - `make` and `check` ran on a real terminal with the base's Python 3.15.3 and `skopeo` 1.25.1, in a window of 80 columns, and with two loop-mounted file systems that were taken away and mounted again ([out/terminal.txt](out/terminal.txt), what was on the screen in
   [out/terminal-screen.txt](out/terminal-screen.txt), made by [tools/terminal.py](tools/terminal.py)). Two things were not as with a real stick: the cloud machine's kernel has no FAT, so they were ext4, and the program was told that a loop device is a stick.
@@ -56,7 +56,7 @@ That version refuses 0.1.10, which only the first keys have signed. On a day whe
 - **The base's own programs** (UNIT): a PC with the new version cannot take the older one. A PC with 0.1.10 can. Both take the older content with a higher number and the new keys. These are the four lines of [out/skopeo-and-bootc.txt](out/skopeo-and-bootc.txt) from "version 20 is withdrawn" on.
 - **The commands of the guide** (UNIT), run as they stand there by [tools/take_back.py](tools/take_back.py) ([out/take-back.txt](out/take-back.txt)): what goes into the image differs from `v0.1.10` in the number, the keys, D-360's part and the lists of known boot files only. `image/build/update-source.py` of that source builds the rule for both editions into copies of the
   base's files, and `update-keys.py` finds in it what it wants to see before it signs: the new keys and nothing else.
-  With made-up boot files for BAD and NEW, and the versions and counts in one test file raised as for every version, all 11,246 unit tests that ran on that source pass (248 were skipped).
+  With made-up boot files for BAD and NEW, and the versions and counts in one test file raised as for every version, all 11,373 unit tests that ran on that source pass (248 were skipped). That is the state of E-706: its first version had left two of them failing, because the scripts come from BAD and one test file from an earlier commit.
 - **What trying them found:** the first list of commands gave NEW GitHub's scripts with D-360's part only. The job that moves `stable` then called a function that was not there. It would have gone on without its check whether today's PCs accept the version. The scripts come from BAD now, where they have just published a version.
 - **A whole TGOS in a VM** (VIRTUAL, 17 of 17 checks, [out/vm-the-version-is-withdrawn.txt](out/vm-the-version-is-withdrawn.txt), made by [lab/key-cases.py](../../lab/key-cases.py), case 9.15): it goes over the change of keys by its daily update, and its older version is taken off the disk. Then the address for updates gives an older version with the first keys.
   The daily update does not load it, `ujust tgos-updates back` says that there is nothing to go back to, and `sudo bootc upgrade` ends with the error about the signature. Nothing changes on the PC. The daily update then takes a version with a higher number and the new keys, and afterward the PC still refuses a version that only the first key has signed.
@@ -66,6 +66,83 @@ That version refuses 0.1.10, which only the first keys have signed. On a day whe
 have gone on offering BAD. The review also corrected this record, which had said that `stable` could not have been moved without the missing function.
 
 **Not shown:** an image of the take-back version, its release run, a PC that goes from 0.9's content to that of 0.1.10, a BAD with a newer Bazzite base, the real keys, and any step on GitHub.
+
+## Five edge cases in the program (E-705)
+
+A round of reading for edge cases found five in `tools/update-keys.py`. Each is repaired and has a test (UNIT, with keys made for the test):
+
+- **The window is closed at the last question of `make`.** The program ended at once. The file with the public halves was there, and the private half of the developer key was lost. Now a closed window and a shutdown end it like Ctrl and C, a second signal does not stop the tidying up, and the file gets its name only when GitHub has the key.
+  On the way by hand, Enter counts only when `gh` sees a new secret. When `gh` cannot tell, the program asks for a look at the page.
+- **A second `make`** replaced the developer key on GitHub without a question when the first one's file had been moved away. Now it stops when the project has new keys, and asks when GitHub has a key for developer builds, or when that cannot be seen.
+- **A new stick made by `copy`** does not know what the lost one has signed. So `sign` now also reads the signatures that the project has, at the tag, on `dev` and on `main`, and stops when they are for other images of that version.
+- **A stick that turns read-only while it is written** was called empty, with closed keys on it. Now the program says which stick has to be destroyed, which paper to tear up and which to keep. A stick that was only pulled out is plugged in again. More on this below.
+- **A stick with Btrfs, or an encrypted one,** was left out without a word. It is named now.
+
+An independent review of the first version of these repairs found nine points. The gravest: after a `copy` that failed on the new stick the program said to tear up "the papers of this run", which could be read as the paper of the only copy that is left; and on the way by hand Enter was still enough when `gh` could not answer. All are repaired.
+
+**A second review tried it with a stick that is pulled out** (VIRTUAL) and found that the first repair of the read-only stick was not enough. We then tried ten such moments with the base's kernel 7.3.9, on FAT and on exFAT. A USB stick of QEMU is unplugged or refuses to be written while the program writes it, or its file system is made read-only by the test. Then it
+is plugged in again ([out/pulled-out.txt](out/pulled-out.txt), made by [tools/pulled_out.py](tools/pulled_out.py)). Text stood for the keys. Wrong means: the program says something milder than what is on the stick, or a file that it has written is not there.
+
+| | FAT | exFAT |
+|---|---|---|
+| the program before E-705 | 7 of 10 wrong | 6 of 10 wrong |
+| after E-705 | 10 of 10 right | 10 of 10 right |
+| after E-706, for a stick from `copy` and for one from `make` | 10 of 10 right, each | 10 of 10 right, each |
+
+- **"Nothing is left on it"** was said about a stick with closed keys on it, when it was pulled out, read-only or broken. The stick itself cannot be asked: on FAT the folder of a stick that is gone can look empty, and a deletion can seem to work without the stick. So the program goes by the files that it began, and asks the kernel whether the stick is there. The keys are
+  written after the other files, and the list of them last.
+- **After Ctrl and C** the closed keys were still on an exFAT stick that was pulled out at once, and nothing said so. Now the deletion is written to the stick before the program ends. A second Ctrl and C does not stop that.
+- **When everything was written and the stick was pulled out without Safely Remove,** four of the five files on FAT had 0 bytes, and the last one still had its earlier name. `make` reads the stick again before it goes on, so it would not have called that stick good. A new file is written, flushed with `fsync` and then renamed. After that, one more `fsync` of the file and of its folder is
+  not enough on FAT: the last file kept its earlier name. `syncfs`, which writes out the whole file system, was enough. The list of what the stick has signed had the same fault.
+- **A stick that comes back without what was written** was waited for, for half an hour and without a word. Now the program says at once that a stick is open and that the folder is not on it (UNIT).
+
+**A third review** read these repairs, as a programmer and as the person at the terminal, and a second look confirmed 13 points. The gravest: after a `copy` that failed, the sentence "plug it in again and delete that folder" followed the one about the stick that is to be kept, which can be the last copy. Now each sentence that says delete or destroy names the NEW stick. The others: Ctrl and C while a
+stick was tidied up ended the program without a word about the keys on it; a `make` that stopped at its first stick did not mention the papers; an error of the PC's disk after the last step threw a finished `make` away. All are repaired.
+
+On the real terminal `make`, `make --one-stick`, `check` and `copy` ended well again, with the question before the second `make` replaces the key.
+
+**Not shown:** a real stick that is pulled out or turns read-only, a real stick with Btrfs or encryption, a real shutdown, and the real keys.
+
+## New keys without the first ones (E-706)
+
+Up to E-705, `make` asked for the folder of the first keys, copied them onto each new stick, and `finish` later deleted the main one from GitHub. [D-363](../../docs/decisions.md#d-363) ends that: `make` needs no earlier key, GitHub's job makes the signature for PCs with 0.1.6 to 0.1.10, and nothing of the project deletes the secret.
+With keys made for the test:
+
+- **The program** (UNIT): `make`, `make --one-stick`, `check` and `copy` ended well on a real terminal with the base's Python ([out/terminal.txt](out/terminal.txt), [out/terminal-screen.txt](out/terminal-screen.txt)). The working stick has `main`, the safe copy `main` and `spare`. `make` stops when GitHub does not have the first key. At its end it looks again: it says so when that key is gone or another one, and asks for
+  a look at the page when GitHub does not answer. `sign` writes into its file for which versions GitHub has to sign along. A version that still ships the first keys is left to GitHub alone.
+- **GitHub's scripts** (UNIT, [out/github-scripts.txt](out/github-scripts.txt)), with the base's `skopeo` against a registry on the same machine: a version that is signed by hand with the new key and by the secret is accepted by a PC of every version. With another key in the secret the job fails, names the PCs that would refuse it, and nothing has the version's number then. The secret alone cannot publish a version with the new keys.
+  A developer build is signed by both keys. With another key, or other text, in the place of the first one, the job stops before `latest` moves, and a PC with the old keys keeps its way across. Once a tested version has the new keys, it goes on and warns. That the job also stops without the secret is shown by the unit tests only.
+  `stable` goes from the old keys to a version that only the new ones have signed when the file with the signatures names the PCs that are left behind. Without that it stays.
+- **No way to delete the secret** (UNIT): a test looks through the programs, scripts, workflows and documents for a command that deletes or sets it, or that deletes or renames the repository, and for the addresses at GitHub that do the same.
+- **Answers at random** (UNIT, [out/random-answers.txt](out/random-answers.txt), made by [tools/random_answers.py](tools/random_answers.py)): 10,000 runs of `make`, three of four with `--one-stick`, with wrong, early, empty and repeated answers, passphrases of old papers, a key file that breaks on the stick, a `gh` that does not answer, Ctrl and C, Ctrl and D.
+  6,124 said "Done". In all of them both copies opened with their papers and held the published keys. In 19 of them GitHub has no developer key, because a wrong "yes" said that it has one; the job for developer builds then stops before `latest` moves. The other runs left no `update-keys.json` behind. In a copy of the program that does not read the stick back, 23 of 400 runs were found out, and in one that sends another
+  developer key to GitHub 243 of 400.
+- **The sticks** (VIRTUAL): the ten moments of E-705 again, now for a stick from `copy`, whose keys PCs trust, and for one from `make`, whose keys are new and worth nothing when it stops ([out/pulled-out.txt](out/pulled-out.txt)).
+- **What a PC does when the first key is lost** (VIRTUAL, 13 of 13 and 12 of 12 checks, [out/vm-the-first-key-is-lost.txt](out/vm-the-first-key-is-lost.txt), made by [lab/key-cases.py](../../lab/key-cases.py), case 9.16; the scripts and the program are those of commit 7349b777): a whole TGOS that knows only the first keys refuses a version that only the new key has signed, says why, and stays as it is. By hand it goes to the version that brought the new keys, by its number, and from
+  there to `stable`. In the second case no tested version was ever signed with the first key: it refuses the newest developer build, which has the developer key's signature alone, goes to the one that both keys have signed, by its own number, and from there to the tested version with `ujust tgos-updates`. After each way it trusts the new keys only, and it refuses a newer version that the first key has signed.
+
+**Four independent reviews** read the first version (commit 39944940): one on its security, which found the program good as it was and eight points around it, and three on the code, on what a person at the terminal would do wrong, and on the claims. Those three found 35 points, and a second look confirmed each. The gravest:
+
+- The way across over the first developer build would have closed with the next push to `dev`. After a loss, or with another key in its place, the job only warned and moved `latest` to a build that PCs with 0.1.10 refuse. The test for a whole TGOS did not see that, because it served the good build as `latest`. Now the job stops until a tested version has the new keys, and the way uses the build's own number, which stays.
+- After a loss, `stable` could never have moved from 0.1.10 to a version that only the new keys have signed: its job stopped whatever the file with the signatures said.
+- The guide's commands for the way back gave a version with two failing unit tests, so its release run would have stopped.
+- Commands that the program and the guide show did not work for a stick whose name has a space, such as USB DRIVE. `sign` said to take the stick out, one line after asking for a check that needs it. A passphrase that was typed too early stayed on the screen. `check` did not compare the file with a stick that `copy` had made. Two runs on one day gave papers that looked the same.
+
+All are repaired, and each repair of the program and of the scripts has a test that fails on the version before. A second security review read the repaired version and found it good; the runs with random answers come from it.
+
+**An attack on that version** (E-947, commit 7349b777) tried 80 orders of slips, losses and faults, by the program at a terminal, by GitHub's scripts with a registry on the same machine, and by the guide. No order loses a key that PCs need today, and none lets a false update through. 28 points came out of it, one of them serious:
+
+- **Making the keys a second time.** The program and the guide allowed it "when no version with those keys is out". A developer build brings the keys first, some hours after `make`. If both copies are lost then, a second `make` would have replaced `TGOS_DEV_SIGNING_KEY`, the last key that signs for PCs on that build. Now both texts name the developer build, and `make` reads the newest one and stops when it has a key of its own.
+- One short error of the registry was reported as "somebody has replaced GitHub's first key", with the real reason thrown away. A developer key that was pasted wrongly by hand stopped the developer builds, and every text forbade the way out. The players' guide sent PCs on developer builds back with a command that is refused until a version with the new keys is `stable`.
+- At the terminal: a passphrase that was pasted passed for one that is on paper, an Enter too many ended a nearly finished `make`, two `make` at the same time took each other's file away, and on a desktop in French or Spanish the download was looked for in the wrong folder. The stick got the program file that lay there minutes later, and nothing compared it.
+- Nothing on a stick said whether its `make` got to its end. Now `make` puts `update-keys.json` on each stick at its end, and `check` looks for it.
+
+25 are repaired. Three are written down only. When the stick is full or is pulled out while it is written, `make` still ends, and the papers have to be written again. When GitHub's first key is lost before `make`, the program stops, and needs an addition first. After a second developer key, PCs on earlier developer builds need two commands by hand, and the job does not say so ([KI-400](../../docs/known-issues.md)).
+
+**A second attack** went at these repairs and found 32 smaller points, none that loses a key, reveals one or stops an update. Two changed this work: the guide had the first copies deleted before `make` has looked whether PCs trust them, and two new tests failed in the tree of the way back.
+The slips at the terminal among the others are [KI-402](../../docs/known-issues.md). Another review of the finished program (SHA-256 `7f8fca76c15df248e132af57b6f0d5a3a56ec0ebd831f08a670a2b40ec614fce`) found nothing of that kind either, with 4,500 more runs of random answers.
+
+**Not shown:** GitHub's real job with both signatures, the real secret, a real stick, a real cloud drive, the real keys.
 
 ## The reviews
 

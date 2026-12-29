@@ -491,8 +491,9 @@ TGOS still accepts is in §5.1. The details are in [DEVELOPMENT.md](../DEVELOPME
   also in a lab VM (§2). Not shown yet: a version taken back on GitHub, an NVIDIA card,
   and a change of version on a physical PC (§2). These limits stay ([threat-model.md](threat-model.md) §4.6 and R8):
   - Up to 0.1.10 an older signed version is accepted. The version after it, unreleased, removes one that an update brings ([D-304](decisions.md#d-304)); newer versions can still be withheld.
-  - Both private keys are still on the development PC, and the main key is also a secret of the GitHub repository, where
-    the signing job uses it. The spare belongs offline; moving it there is the maintainer's step. GitHub's protections
+  - The first two update keys count as possibly copied, and the main one is a secret of the GitHub repository, where
+    the signing job uses it. New keys, kept off every PC, were made on 2026-12-29 for the version after 0.1.10 ([D-360](decisions.md#d-360),
+    [D-363](decisions.md#d-363)). GitHub's protections
     for the public repository are on since 2026-12-11 ([state](../evidence/M4/0.1.7/github-protections-2026-12-11.txt)): secret
     scanning and push protection, private vulnerability reporting, and rules for `main` and the version tags. Any workflow
     that someone with push rights adds could still read the main key (DEVELOPMENT.md section 6).

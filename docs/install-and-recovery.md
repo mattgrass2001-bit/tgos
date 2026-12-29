@@ -667,7 +667,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   first ([log](../evidence/M4/0.1.7/helper.txt), scenario dev); with 0.1.6, run
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest` once and restart. The daily
   updater then loads each new build. `ujust tgos-updates` brings the tested versions back, and `ujust tgos-updates hold`
-  keeps the developer build you run. In a tested version that you start from the boot menu, for example because a developer
+  keeps the developer build you run. Until version 0.9.0 is out, a developer build with the [new update keys](update-keys.md) refuses `ujust tgos-updates` ("signature"),
+  because the tested version is signed with the earlier ones: pin the tested version before you go to the developer builds (the command is below), and go back through the boot menu.
+  In a tested version that you start from the boot menu, for example because a developer
   build does not start properly, the plain `ujust tgos-updates` makes that version the next start (scenario devplain of the
   same log). On 0.1.6 it does nothing there (an issue of 0.1.6, §8): run `ujust tgos-updates hold` there, answer yes,
   restart, and then run `ujust tgos-updates`. A developer build is a **pre-release** of the next version: from 0.9 on the boot menu calls it `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)`, and the page Updates says the same with the
@@ -676,8 +678,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   the daily update loads the next developer build. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
   (`dev-g…`; a tested version says `release`). Developer builds are signed
   for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
-  accepts one. From version 0.9 on they are signed with a key of their own ([D-360](decisions.md#d-360)). A PC with 0.1.10 or earlier, or with an older developer build, may then refuse the newest one ("signature"): follow the
-  tested versions (`ujust tgos-updates`), and go to the developer builds again when the PC runs version 0.9.
+  accepts one. From version 0.9 on they are signed with a key of their own ([D-360](decisions.md#d-360)). They have the first key's signature too, so a PC with 0.1.10 or an older developer build takes them as well
+  ([D-363](decisions.md#d-363)). If a PC refuses the newest one all the same ("signature"), follow the tested versions (`ujust tgos-updates`).
 
 - **A new version causes trouble:** **since 0.1.9** (E-170, E-201): run `ujust tgos-updates back` in a terminal and restart, or use the button on the dashboard's page Updates, which runs the same
   program (E-310). If the daily update loads a newer version before that restart, the newer one starts instead, and the version you went

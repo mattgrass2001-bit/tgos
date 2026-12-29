@@ -954,6 +954,10 @@ def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
     (ref("tgos@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)"),
     (ref("tgos:stable@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)"),
     (ref("tgos-nvidia-dev@" + GOOD), f"nothing newer: held on one developer build of the NVIDIA image, {GOOD[7:19]} (`ujust tgos-updates dev` ends that)"),
+    # a developer build by its own number, the way to the new update keys in docs/update-keys.md: it names one build, like a digest
+    (ref("tgos-dev:g0123abc"), "nothing newer: held on one developer build of the desktop image, g0123abc (`ujust tgos-updates dev` ends that)"),
+    (ref("tgos-nvidia-dev:g0123abc"), "nothing newer: held on one developer build of the NVIDIA image, g0123abc (`ujust tgos-updates dev` ends that)"),
+    (ref("tgos-dev:g0123abc@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates dev` ends that)"),
     # an address without the signature check (review L1): rpm-ostree's own transports
     (ref("tgos:stable", "ostree-unverified-registry:"), "the tested versions of the desktop image" + UNSIGNED),
     (ref("tgos:stable", "ostree-unverified-image:docker://"), "the tested versions of the desktop image" + UNSIGNED),
@@ -966,6 +970,9 @@ def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
     (ref("tgos:0.1.8-rc1"), "ghcr.io/mattgrass2001-bit/tgos:0.1.8-rc1" + NOT_OURS),
     (ref("tgos-dev:0.1.8"), "ghcr.io/mattgrass2001-bit/tgos-dev:0.1.8" + NOT_OURS),
     (ref("tgos-dev"), "ghcr.io/mattgrass2001-bit/tgos-dev" + NOT_OURS),
+    (ref("tgos:g0123abc"), "ghcr.io/mattgrass2001-bit/tgos:g0123abc" + NOT_OURS),                       # only developer builds have such a number
+    (ref("tgos-dev:g0123ab"), "ghcr.io/mattgrass2001-bit/tgos-dev:g0123ab" + NOT_OURS),
+    (ref("tgos-dev:build-77"), "ghcr.io/mattgrass2001-bit/tgos-dev:build-77" + NOT_OURS),
     (ref("tgos-dev:stable"), "ghcr.io/mattgrass2001-bit/tgos-dev:stable" + NOT_OURS),
     (ref("tgos:dev"), "ghcr.io/mattgrass2001-bit/tgos:dev" + NOT_OURS),
     (ref("tgos-extra:stable"), "ghcr.io/mattgrass2001-bit/tgos-extra:stable" + NOT_OURS),
