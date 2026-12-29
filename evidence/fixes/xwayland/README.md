@@ -8,6 +8,7 @@
 |---|---|---|
 | The base has 26.0.99.903, and `/usr/bin/Xwayland` is the file of Terra's package | the package list and the file of the pinned base ([exchange.txt](exchange.txt), its first lines) | UNIT |
 | The exchange in the image build, and the check that refuses the old version | the build's own steps on the pinned base in a container without a network ([exchange.sh](exchange.sh), [output](exchange.txt)) | UNIT |
+| Both editions build whole with the exchange, and every check of the build passes | GitHub's image check of this change ([builds.txt](builds.txt)); the images were built, not started | UNIT |
 | Two builds give the same files | the same steps in two fresh containers: equal checksums of rpm's list, its index, the libraries' cache, the list of programs, Xwayland and dnf's list | UNIT |
 | What a program sees of the screens with both versions, and which pictures are copied | both packages under the base's KWin 6.8.4 with made-up screens, drawn by the processor ([screens.txt](screens.txt), [flips.txt](flips.txt)) | UNIT |
 | Keys that a program sends | both packages under KWin and in the base's gamescope 3.17.2 ([keys.txt](keys.txt)) | UNIT |

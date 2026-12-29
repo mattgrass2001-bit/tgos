@@ -1,0 +1,14 @@
+Lines about Xwayland from GitHub's image check of commit 5bccdbc0 on 2026-12-29, both editions built whole with every check, on the pinned base 45.20261221.
+Run: https://github.com/mattgrass2001-bit/tgos/actions/runs/52431500528 (GitHub deletes the log of a run after some months).
+
+== build tgos with every check
+PASS  bootc container lint: /work/evidence/bootc-lint.txt
+RESULT: PASS (6/6 facts)
+packaging/xwayland: 24.1.15-1.fc45 in the place of the base's 26.0.99.903-1.fc45
+xwayland-check: terra-xorg-x11-server-Xwayland 24.1.15-1.fc45, which says: The X.Org Foundation Xwayland Version 24.1.15 (12401015)
+
+== build tgos-nvidia with every check
+PASS  bootc container lint: /work/evidence/bootc-lint.txt
+RESULT: PASS (6/6 facts)
+packaging/xwayland: 24.1.15-1.fc45 in the place of the base's 26.0.99.903-1.fc45
+xwayland-check: terra-xorg-x11-server-Xwayland 24.1.15-1.fc45, which says: The X.Org Foundation Xwayland Version 24.1.15 (12401015)
