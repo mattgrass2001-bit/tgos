@@ -328,7 +328,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
 | [D-482](#d-482) | Sober, the unofficial way to play Roblox on Linux, stands in the list's record with its makers' and Roblox's words, and is not named to players | accepted | 2026-12-24 |
 | [D-483](#d-483) | What a player has to know about one game besides its status stands in dated fields of the list; an open part of a closed game makes a group of its own; only Valve's own choice of a Proton version is passed on | accepted; UNIT | 2026-12-24 |
-| [D-484](#d-484) | The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it | accepted; UNIT | 2026-12-24 |
+| [D-484](#d-484) | The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it | accepted; UNIT | 2026-12-29 |
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
@@ -1940,7 +1940,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. The first report of an axis that
   stood at 0 when the device was opened only says where it rests (since E-725, [KI-413](known-issues.md)). On activity it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus with `/usr/bin/busctl`, at most once every 5 s, and
-  once more at the end of those 5 s if there was activity in between. In Plasma 6.8 KWin serves that interface, and the call
+  once more at the end of those 5 s if there was activity in between (since 0.9: if a button or the d-pad was pressed, or if a stick, trigger or pedal is somewhere else by then). In Plasma 6.8 KWin serves that interface, and the call
   restarts every idle detector of the session through `input()->simulateUserActivity()`, the call KWin's plugin makes
   (THEORETICAL, KWin's and kscreenlocker's source, branch Plasma/6.8; PHYSICAL for KWin's idle notifications on the
   development PC). A node is known by device number and inode, so a keyboard unplugged and a controller plugged in on the
@@ -9540,16 +9540,17 @@ does (2026-12-22)**
 
 - **Status:** accepted. UNIT; the kernel's part was read in Linux's `drivers/input/evdev.c`.
 - **Context:** some controllers send a report every millisecond while a stick moves, or while it only trembles. The service of [D-057](#d-057) waited for the next one of each controller, so it woke up to 1000 times a second beside every game played with a
-  controller, and beside a controller that lies there: 1 to 4 % of a processor core ([KI-579](known-issues.md)). It needs to know one thing every 5 s.
+  controller, and beside a controller that lies there ([KI-579](known-issues.md)). That was 1 % of a processor core at 250 reports a second, 3.6 % at 1000 and 4.1 % with two such controllers (measured in [edge case GL-57](../evidence/edge-case-rounds/round-11-games-and-devices.md)). It needs to know one thing every 5 s.
 - **Decision:**
   1. After it has told the desktop that somebody is there, it waits for the end of the 5 s and for no controller.
-  2. After each look at a controller it asks the kernel to send nothing of that one's sticks, triggers and pedals to its own open file (`EVIOCSMASK`; the game gets everything as before): until the end of the 5 s, or for a quarter of a second when nothing
-     counted. Then it asks once where they are (`EVIOCGABS`) and listens again. The kernel wakes nobody for a report in which nothing is left.
-  3. Buttons and the d-pad are never left out. A press at any other time still counts at once, and the kernel keeps the last 64 events or more, so a press during the 5 s is told at their end, as before.
-- **Rejected:** (1) To look at every controller once in 5 s and at nothing in between: the kernel's memory for one file holds a tenth of a second of such a stick, so a short press would be lost. (2) To leave the sticks out for good and ask where they are now
+  2. After each look at a controller it asks the kernel to send nothing of that one's sticks, triggers and pedals to its own open file (`EVIOCSMASK`; the game gets everything as before): until the end of the 5 s, or for a short pause when nothing
+     counted. The pause is 16 thousandths of a second for a stick that lay still, and doubles up to a quarter of a second while the reports go on. Then it asks once where they are (`EVIOCGABS`) and listens again. The kernel wakes nobody for a report in which nothing is left.
+  3. Buttons and the d-pad are never left out. A press at any other time still counts at once, and a press during the 5 s is told at their end, as before. The kernel holds
+     at least 64 events for each program and, when they are full, only the newest one: a very fast series of presses, or a button that the controller repeats, can lose that call at the end of the 5 s. The next press counts.
+- **Rejected:** (1) To look at every controller once in 5 s and at nothing in between: the kernel's memory for one file holds some hundredths of a second of such a stick, so a short press would be lost. (2) To leave the sticks out for good and ask where they are now
   and then: a controller that lies still would wake the PC for nothing, where it now wakes nobody. (3) Longer than 5 s between two calls: the screen could go dark sooner after the last press. (4) A program in C: the cost was the number of times it
   woke, not the language.
-- **Consequences:** a stick that is pushed and let go within a quarter of a second, by a controller whose sticks tremble, may not count. A stick that is pushed and let go during the 5 s does not count again at their end. The first press after that does.
+- **Consequences:** a stick that is pushed and let go within a quarter of a second may not count, but only on a controller whose sticks tremble all the time. A stick that is pushed and let go during the 5 s does not count again at their end, and neither does what a controller did that was unplugged by then. The next press or movement does.
 - **Evidence:** E-966, `tests/test_controller_activity.py`, [record](../evidence/fixes/controller-activity/README.md#how-often-it-wakes-2026-12-29).
 
 ### D-445

@@ -10,7 +10,7 @@ The change: `image/files/usr/libexec/tgos/tgos-controller-activity` and the user
 | [on-the-pc.txt](on-the-pc.txt) | The run on the development PC with a made-up controller, the D-Bus calls, KWin's idle notifications (PHYSICAL) |
 | [virtual-pad.py](virtual-pad.py) | The made-up controller (`/dev/uinput`) and its script of presses and movements |
 | [idle-watch.py](idle-watch.py) | A passive Wayland client that prints KWin's idle notifications (`ext_idle_notifier_v1`) |
-| [planted-faults.py](planted-faults.py) | 74 faults planted one at a time in the helper (50 until E-960, 62 until E-966); `tests/test_controller_activity.py` catches all |
+| [planted-faults.py](planted-faults.py) | 90 faults planted one at a time in the helper (50 until E-960, 62 until E-966); `tests/test_controller_activity.py` catches all |
 
 ## The independent review (2026-12-15)
 
@@ -60,15 +60,17 @@ The program waited for the next report of each controller. Some controllers send
 
 | A minute with 1000 reports a second | Waits before | Reads before | Waits now | Reads now | Calls to the desktop |
 |---|---|---|---|---|---|
-| a stick goes in circles | 60,000 | 60,000 | 38 | 13 | 12, before and now |
-| the sticks tremble by less than counts | 60,000 | 60,000 | 480 | 479 | none, before and now |
+| a stick goes in circles | 60,000 | 60,000 | 42 | 17 | 12, before and now |
+| the sticks tremble by less than counts | 60,000 | 60,000 | 486 | 485 | none, before and now |
 | the controller says nothing | 20 | 0 | 20 | 0 | none, before and now |
 
 The numbers come from the class `Kernel` in `tests/test_controller_activity.py`, a stand-in for `drivers/input/evdev.c` as read in Linux's source: what a file has refused is left out, a report with nothing left in it wakes nobody, and
-of events that are not fetched in time only the newest stay. The clock is made up too. With real time, a pipe in place of the kernel and a report every millisecond, the version before used 3.0 % (moving) and 3.1 % (trembling) of one processor core of a container.
+of events that are not fetched in time only the newest stay. The clock is made up too. With real time, a pipe in place of the kernel and a report every millisecond, the version before woke 999 times a second and used 6.5 to 7.1 % of one processor core of a container that was busy with other tests (3.0 and 3.1 % when it was idle). The new one woke once a second and used 0.12 % while a stick moved, and 8.2 times and 0.17 % while the sticks trembled. The script is [how-often-it-wakes.py](how-often-it-wakes.py), its output [how-often-it-wakes.txt](how-often-it-wakes.txt).
 
 Six evenings with random presses, pushes and pauses are in the tests, and 200 more ran once: every press was told within 5 s, and nothing without a reason.
 
-What is given up: a stick that is pushed and let go within a quarter of a second may not count if the controller's sticks tremble.
+A second review found that the first form of this change missed a stick that is pushed and let go within a quarter of a second, also on a controller that lies still otherwise: it always paused for a quarter of a second after a look that counted nothing. The pause now begins with 16 thousandths of a second and doubles while the reports go on. In ten minutes with such a push every 1.37 s (120 to 300 thousandths of a second long), 110 calls came with each length, and 121 with the version before. The same review planted 29 faults of which the tests missed 17; their tests are in.
+
+What is given up: a stick that is pushed and let go within a quarter of a second may not count if the controller's sticks tremble all the time.
 
 Not shown: the real kernel's part and the cost on a PC. The lab's case `a-controller-with-a-thousand-reports-a-second` (`lab/edge-cases.py`) measures both with a controller made by `uinput`, and fails above 1 % of a core or 20 wakes a second. It has not run yet.
