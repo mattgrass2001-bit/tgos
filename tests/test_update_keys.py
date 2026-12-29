@@ -613,7 +613,7 @@ def test_what_asks_github_about_secrets_is_found(line):
 def test_nothing_in_the_project_can_delete_or_replace_the_first_key_on_github():
     """D-363: GitHub cannot give it back. Only tools/update-keys.py talks to GitHub about secrets: it reads their names, and sets the one for the developer builds. No document has a command
     that does more. Not looked through: tests/, whose stand-ins name such commands, and evidence/, which holds records."""
-    files = [f for f in subprocess.run(["git", "-C", str(REPO), "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0") if f and not f.startswith(("evidence/", "tests/"))]
+    files = [f for f in subprocess.run(["git", "-c", "safe.directory=*", "-C", str(REPO), "ls-files", "-z"], capture_output=True, text=True).stdout.split("\0") if f and not f.startswith(("evidence/", "tests/"))]
     if not files:
         pytest.skip("needs the project's git repository")
     touch = {f: found for f in files if (REPO / f).is_file() and (found := [(m[1] or m[2]).decode() for m in ABOUT_SECRETS.finditer((REPO / f).read_bytes())])}
@@ -1494,12 +1494,17 @@ def test_a_passphrase_that_is_typed_too_early_does_not_stay_on_the_screen(width)
     ended, sent = at_a_terminal(f"""
         print("answered", repr(uk.answer({question!r})), repr(uk.answer("Its number: ")))
         with uk.nothing_typed():
+            print("patience")
+            time.sleep(1.5)
+        print("then", repr(uk.answer("Is it there? ")))
+        with uk.nothing_typed():
             print("waiting")
             time.sleep(1.5)
         print("next", repr(uk.typed("Passphrase: ")))
-        """, width, [(question, b"7733-8844-9955-6622-5511"), ("5511", b"\n"), ("Its number: ", b" Yes \n"), ("waiting", b"AABB-CCDD\nEEFF"), ("  > ", b"right\n")])
+        """, width, [(question, b"7733-8844-9955-6622-5511"), ("5511", b"\n"), ("Its number: ", b" Yes \n"), ("patience", b"no\n"), ("Is it there? ", b"yes\n"), ("waiting", b"AABB-CCDD\nEEFF"), ("  > ", b"right\n")])
     shown = on_the_screen(sent, width)
     assert ended == 0 and not re.search("77|88|99|66|55", "".join(shown)) and "That looked like a passphrase, so it is gone from the screen." in " ".join("".join(shown).split())
+    assert "then 'yes'" in "".join(shown)                                                                             # and the "no" that was typed while it waited is no answer
     assert "answered '' 'yes'" in "".join(shown) and not re.search("AABB|EEFF", sent) and shown[-2:] == ["next 'right'", ""], shown      # not even in what the terminal got
 
 
@@ -1633,7 +1638,7 @@ def test_a_second_make_does_not_replace_the_key_of_the_first(world):
     world.papers.clear()
     assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "the project has the keys of an earlier `make` already" in world.said[-1] and "copy --keys" in world.said[-1] and "Only if no version AND no developer build with those keys is out" in world.said[-1] and untouched()
     world.mp.setattr(uk.urllib.request, "urlopen", lambda u, timeout=None: (_ for _ in ()).throw(urllib.error.HTTPError(u, 503, "busy", {}, None)))
-    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "try again later" in world.said[-1] and untouched()
+    assert uk.main(["make", "--out", str(world.tmp)]) == 1 and "does not say whether the project has new keys already" in world.said[-1] and untouched()
     world.mp.setattr(uk.urllib.request, "urlopen", world.web)
     del world.pages[page]                                                                                             # the project does not have them yet
     world.mp.setattr(builtins, "input", lambda q: "no" if "Replace TGOS_DEV_SIGNING_KEY" in q else world.answer(q))

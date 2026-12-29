@@ -17,7 +17,7 @@ last lines are not those of the refusal before. The base's `skopeo` and `bootc` 
 
 **The program for the sticks** (`tools/update-keys.py`):
 
-- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 148 of 148 faults that were planted in the newer checks, and since E-706 in GitHub's scripts, are noticed (106 of 106 before E-706, 64 of 64 before E-705) ([out/planted-faults.txt](out/planted-faults.txt), made by
+- `tests/test_update_keys.py` tries it with folders in the place of sticks, and a made-up terminal and registry. 214 of 214 faults that were planted in the newer checks, and since E-706 in GitHub's scripts, are noticed (106 of 106 before E-706, 64 of 64 before E-705) ([out/planted-faults.txt](out/planted-faults.txt), made by
   [tools/planted_faults.py](tools/planted_faults.py)). An earlier round on the first version of the program noticed 33 of 34 (no output kept).
 - `make` and `check` ran on a real terminal with the base's Python 3.15.3 and `skopeo` 1.25.1, in a window of 80 columns, and with two loop-mounted file systems that were taken away and mounted again ([out/terminal.txt](out/terminal.txt), what was on the screen in
   [out/terminal-screen.txt](out/terminal-screen.txt), made by [tools/terminal.py](tools/terminal.py)). Two things were not as with a real stick: the cloud machine's kernel has no FAT, so they were ext4, and the program was told that a loop device is a stick.
