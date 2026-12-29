@@ -249,7 +249,7 @@ PlasmoidItem {
     Power { visualParent: ending }
     PlasmaCore.Action {
         id: editing
-        text: Say.it(i18ndc("plasma_applet_org.kde.plasma.kickoff", "@action:inmenu launches kmenuedit", "Edit Applications…"))
+        text: Say.it(i18ndc("plasma_applet_org.kde.plasma.kickoff", "@action:inmenu launches kmenuedit", "Edit Applications…")).replace("Edit Applications", "Edit Apps")      // the English word of the whole look
         icon.name: "kmenuedit"
         onTriggered: processRunner.runMenuEditor()
     }

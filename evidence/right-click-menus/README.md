@@ -46,6 +46,7 @@ programs, files, folders and games.
 | - a second bar with KDE's own buttons, which nobody has changed yet | before: "Pin to Taskbar" was gray, or left that bar out. After: the program is added to both bars, the four buttons stay, and the entry takes it off both |
 | - "Create Desktop Shortcut" on the browser's tile | before: a link and no notice. After: a copy of its entry and the notice, as for every program |
 | - the start button's menu at 1920x1080 and 200 % (960x540 points) | before: the upper five entries were above the edge of the screen, and nothing scrolled. After: the menu has no first group there and fits. The menus of the desktop, of a file and of a button on the bar fit there, too |
+| - the menu of a folder at the same size | before: "Open" and up to four more entries were above the edge. KDE's own menu, which is shorter, fits. After: it leaves out what Files has in another place, too, and "Open" is the first entry |
 | - a long press with a finger on a game in the start menu | before: the game started. After: its menu opens; a long press with the mouse starts the game as before |
 | - words | "Shut Down or Log Out" in French, Italian, Korean, Polish and Ukrainian now has KDE's word for shutting down, as the entry inside it; "Search" in Polish has the word of the search field. Read, not checked by a native speaker |
 | Both compiled parts taken away | the desktop, the start menu and Files come up, with KDE's entries |

@@ -30,6 +30,7 @@
 #include <Solid/StorageVolume>
 
 #include <QAction>
+#include <QCursor>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCallWatcher>
@@ -37,6 +38,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMenu>
@@ -44,6 +46,7 @@
 #include <QMimeDatabase>
 #include <QPointer>
 #include <QRegularExpression>
+#include <QScreen>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QWidgetAction>
@@ -555,6 +558,7 @@ private:
         }
 
         QList<QList<QAction *>> groups;
+        QList<QAction *> least; // what a menu that is too tall for the screen can do without: each of them also has another place in Files
         if (items) {
             const bool one = m_items.size() == 1, folder = one && m_items.first().isDir();
             const QString target = m_path.isEmpty() || m_drives ? QString() : targetOf(m_path);
@@ -589,9 +593,9 @@ private:
                 }
             }
             pins += known[Kind::Places];
-            QList<QAction *> copies = known[Kind::Cut] + known[Kind::Copy];
-            copies += known.contains(Kind::CopyPath) ? known[Kind::CopyPath] : QList<QAction *>{copyPath()};
-            copies += known[Kind::Paste];
+            const QList<QAction *> path = known.contains(Kind::CopyPath) ? known[Kind::CopyPath] : QList<QAction *>{copyPath()};
+            const QList<QAction *> copies = known[Kind::Cut] + known[Kind::Copy] + path + known[Kind::Paste];
+            least = known[Kind::Terminal] + known[Kind::New] + known[Kind::Places] + known[Kind::Place] + path;
             groups = {front, known[Kind::Restore], opens, pins + known[Kind::New] + known[Kind::Terminal], others, {m_sendTo}, copies, known[Kind::Duplicate] + QList<QAction *>{m_shortcut} + known[Kind::Delete] + known[Kind::Rename], known[Kind::Properties]};
         } else {
             const QAction *properties = known[Kind::Properties].first();
@@ -629,6 +633,16 @@ private:
                 m_menu->addSeparator();
             }
             m_menu->addActions(group);
+        }
+        // KWin puts a menu that is taller than the room above the bar with its top over the edge, and Qt, which does not know of the bar, sees nothing to scroll
+        const QScreen *screen = m_window ? m_window->screen() : QGuiApplication::screenAt(QCursor::pos());
+        const int room = (screen ? screen : QGuiApplication::primaryScreen())->geometry().height() - 56; // TGOS's bar and a little air
+        m_menu->ensurePolished();
+        for (QAction *action : std::as_const(least)) {
+            if (m_menu->sizeHint().height() <= room) {
+                break;
+            }
+            m_menu->removeAction(action);
         }
     }
 

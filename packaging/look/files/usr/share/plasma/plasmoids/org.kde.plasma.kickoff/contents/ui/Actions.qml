@@ -24,7 +24,7 @@ Item {
             } else if (x.actionId === "addToDesktop") {
                 places.push(Object.assign({}, x, { text: more?.word("DesktopShortcut") ?? x.text, icon: "user-desktop" }));
             } else if (x.actionId !== "manageApplication" || !more) {
-                own.push(x);
+                own.push(Object.assign({}, x, { text: x.text?.replace("Edit Application", "Edit App") }));
             } else if (more.removable(id)) {
                 own.push(Object.assign({}, x, { text: more.word("Uninstall"), icon: "edit-delete" }));
             }
