@@ -64,8 +64,8 @@ Item {
         height: settings.laid ? parent.height - 182 : parent.height
         transform: Translate { x: settings.laid ? 90 * (1 - settings.shown) + nudge.x : 0; y: settings.laid ? nudge.y : 0 }
         Panel { visible: settings.laid; anchors.fill: parent }
-        Text { x: settings.laid ? 50 : 96; y: settings.laid ? 40 : 60; text: qsTr("Settings"); color: Look.text; font { pixelSize: settings.laid ? Look.large : Look.title; weight: Font.DemiBold } }
-        Text { anchors { right: parent.right; rightMargin: settings.laid ? 50 : 96 } y: settings.laid ? 49 : 76; text: settings.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
+        Words { x: settings.laid ? 50 : 96; y: settings.laid ? 40 : 60; text: qsTr("Settings"); color: Look.text; size: settings.laid ? Look.large : Look.title; weight: Font.DemiBold }
+        Words { anchors { right: parent.right; rightMargin: settings.laid ? 50 : 96 } y: settings.laid ? 49 : 76; text: settings.clock; color: Look.text; size: Look.plain; even: true }
         Item {
             anchors { fill: parent; topMargin: settings.laid ? 134 : 184; leftMargin: settings.laid ? 50 : 96; rightMargin: settings.laid ? 50 : 96; bottomMargin: settings.laid ? 36 : 128 }
             transform: Translate { x: settings.laid ? 0 : nudge.x; y: settings.laid ? 0 : nudge.y }
@@ -117,7 +117,7 @@ Item {
                     onRowsChanged: if (settings.eager) { settle.restart() }
                     Timer { id: settle; interval: 100; onTriggered: if (settings.eager && settings.ready) { settings.eager = false; if (list.enter()) { settings.inside = true } else { nudge.go(1, 0) } } }      // the lines come in twos and threes
                 }
-                Text {
+                Words {
                     id: words
                     visible: text !== ""
                     x: 24
@@ -128,7 +128,7 @@ Item {
                     wrapMode: Text.Wrap
                     lineHeight: 1.15
                     color: Look.mute
-                    font.pixelSize: Look.small
+                    size: Look.small
                 }
             }
         }

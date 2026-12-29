@@ -89,12 +89,20 @@ Item {
     enabled: open
     Spring { id: show; target: switcher.open ? 1 : 0; response: Look.slow; calm: switcher.calm }
 
-    Rectangle { anchors.fill: parent; opacity: show.value; color: switcher.glass ? "#cc060810" : "#07090d"; MouseArea { anchors.fill: parent } }
+    Rectangle {                          // a program with a page of text must not run into the names, and it still shows that it's there
+        id: dark
+        readonly property color ends: switcher.glass ? "#de060810" : "#07090d"
+        readonly property color middle: switcher.glass ? "#f5060810" : "#07090d"
+        anchors.fill: parent
+        opacity: show.value
+        gradient: Gradient { GradientStop { position: 0; color: dark.ends } GradientStop { position: 0.32; color: dark.middle } GradientStop { position: 0.72; color: dark.middle } GradientStop { position: 1; color: dark.ends } }
+        MouseArea { anchors.fill: parent }
+    }
     Item {
         anchors.fill: parent
         opacity: show.value
-        Text { x: 96; y: 60; text: switcher.cards.length ? qsTr("Open now") : qsTr("Nothing else is open"); color: "white"; font { pixelSize: Look.title; weight: Font.DemiBold } }
-        Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: switcher.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
+        Words { x: 96; y: 60; text: switcher.cards.length ? qsTr("Open now") : qsTr("Nothing else is open"); color: "white"; size: Look.title; weight: Font.DemiBold }
+        Words { anchors { right: parent.right; rightMargin: 96 } y: 76; text: switcher.clock; color: Look.text; size: Look.plain; even: true }
         Item {
             id: strip
             y: 360 + 40 * (1 - show.value)
@@ -121,7 +129,7 @@ Item {
                     pressed: here && switcher.held
                     calm: switcher.calm
                     opacity: there.value
-                    scale: 0.9 + 0.1 * there.value
+                    y: 30 * (1 - there.value)
                     visible: opacity > 0.01
                     onClicked: if (here) { switcher.act() } else { switcher.index = index }
                     Spring { id: to; target: switcher.places[one.key] ?? 0; calm: switcher.calm; response: Look.slow; Component.onCompleted: jump() }

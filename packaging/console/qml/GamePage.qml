@@ -46,15 +46,15 @@ Item {
                             id: pair
                             x: 40; y: 24
                             spacing: 4
-                            Text { text: fact.modelData.name; color: Look.mute; font.pixelSize: Look.small }
-                            Text { text: fact.modelData.value; textFormat: Text.PlainText; color: Look.text; font { pixelSize: Look.plain; weight: Font.DemiBold } }
+                            Words { text: fact.modelData.name; color: Look.mute; size: Look.small }
+                            Words { text: fact.modelData.value; textFormat: Text.PlainText; color: Look.text; size: Look.plain; weight: Font.DemiBold }
                         }
                     }
                 }
             }
         }
     }
-    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: page.clock; color: Look.text; font { pixelSize: Look.plain; features: { "tnum": 1 } } }
+    Words { anchors { right: parent.right; rightMargin: 96 } y: 76; text: page.clock; color: Look.text; size: Look.plain; even: true }
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: page.calm }
 }

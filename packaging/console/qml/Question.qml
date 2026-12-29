@@ -35,8 +35,7 @@ Item {
         radius: Look.big
         color: Look.panel
         border { width: 2; color: Look.edge }
-        scale: 0.96 + 0.04 * show.value
-        transform: Translate { x: nudge.x; y: nudge.y }
+        transform: Translate { x: nudge.x; y: nudge.y + 24 * (1 - show.value) }
         Accessible.role: Accessible.AlertMessage
         Accessible.name: question.title
         Column {
@@ -47,8 +46,8 @@ Item {
             Column {
                 width: parent.width
                 spacing: 12
-                Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: Look.large; weight: Font.DemiBold } }
-                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; font.pixelSize: Look.plain }
+                Words { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; size: Look.large; weight: Font.DemiBold }
+                Words { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; size: Look.plain }
             }
             Row {                        // all equally wide, from one side of the text to the other; one alone stands in the middle
                 id: keys

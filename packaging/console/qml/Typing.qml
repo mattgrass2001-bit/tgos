@@ -77,8 +77,8 @@ Item {
         border { width: 2; color: Look.edge }
         opacity: show.value
         transform: Translate { x: nudge.x; y: 70 * (1 - show.value) + nudge.y }
-        Text { id: head; x: 40; y: 30; width: parent.width - 80 - (short_.visible ? short_.width + 24 : 0); text: typing.title; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Look.text; font.pixelSize: Look.plain }
-        Text { id: short_; visible: !typing.fits && typing.least > 1; anchors { right: parent.right; rightMargin: 40; baseline: head.baseline } text: qsTr("At least %1 characters").arg(typing.least); color: Look.mute; font.pixelSize: Look.small }        // why Done is gray
+        Words { id: head; x: 40; y: 30; width: parent.width - 80 - (short_.visible ? short_.width + 24 : 0); text: typing.title; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: Look.text; size: Look.plain }
+        Words { id: short_; visible: !typing.fits && typing.least > 1; anchors { right: parent.right; rightMargin: 40; baseline: head.baseline } text: qsTr("At least %1 characters").arg(typing.least); color: Look.mute; size: Look.small }        // why Done is gray
         Rectangle {
             id: field
             anchors { left: parent.left; right: parent.right; top: head.bottom; leftMargin: 36; rightMargin: 36; topMargin: 18 }
@@ -94,7 +94,7 @@ Item {
                 x: Math.min(26, field.width - width - 26)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
-                Text { text: !typing.secret || typing.plain ? typing.text : "•".repeat(Math.max(0, typing.text.length - 1)) + (glimpse.running ? typing.text.slice(-1) : typing.text ? "•" : ""); textFormat: Text.PlainText; color: "white"; font { pixelSize: Look.large; letterSpacing: 1 } }
+                Words { text: !typing.secret || typing.plain ? typing.text : "•".repeat(Math.max(0, typing.text.length - 1)) + (glimpse.running ? typing.text.slice(-1) : typing.text ? "•" : ""); textFormat: Text.PlainText; color: "white"; size: Look.large }
                 Rectangle { width: 3; height: 48; anchors.verticalCenter: parent.verticalCenter; color: Look.active }
             }
         }
@@ -123,14 +123,15 @@ Item {
                             Accessible.name: key.text ?? key.what
                             Spring { id: push; target: place.here && typing.held ? 1 : 0; response: place.here && typing.held ? Look.press : Look.quick; calm: typing.calm }
                             Rectangle {
+                                id: cap
                                 anchors { fill: parent; margins: 5; topMargin: 0; bottomMargin: 0 }
                                 radius: Look.key
                                 scale: (place.here ? 1.06 : 1) * (1 - 0.07 * push.value)
                                 color: place.here ? "white" : place.on ? "#4d7db4ff" : place.key.what ? "#0fffffff" : "#1affffff"
                                 Line { visible: !!place.key.icon; anchors.centerIn: parent; name: place.key.icon ?? ""; color: place.here ? Look.ink : Look.text }
-                                Text { visible: !place.key.icon; anchors.centerIn: parent; text: place.key.text ?? ""; textFormat: Text.PlainText; color: place.here ? Look.ink : Look.text; font { pixelSize: place.key.what ? Look.plain : Look.large - 8 } }
+                                Words { visible: !place.key.icon; anchors.centerIn: parent; text: place.key.text ?? ""; textFormat: Text.PlainText; color: place.here ? Look.ink : Look.text; inside: cap.scale; size: place.key.what ? Look.plain : Look.large - 8 }
                                 Rectangle { visible: typing.shift === 2 && place.key.what === "shift"; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 } width: 26; height: 4; radius: 2; color: place.here ? Look.ink : "white" }
-                                Sign { visible: !!place.key.button; anchors { right: parent.right; top: parent.top; rightMargin: 10; topMargin: 8 } button: place.key.button ?? ""; color: place.here ? Look.inkMute : Look.mute; size: 20 }
+                                Sign { visible: !!place.key.button; anchors { right: parent.right; top: parent.top; rightMargin: 10; topMargin: 8 } button: place.key.button ?? ""; color: place.here ? Look.inkMute : Look.mute; inside: cap.scale; size: 20 }
                             }
                             MouseArea { anchors.fill: parent; onClicked: { typing.line = strip.index; typing.column = place.index; typing.act() } }
                         }

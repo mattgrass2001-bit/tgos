@@ -15,7 +15,7 @@ Item {
         width: implicitWidth * fit; height: implicitHeight * fit
         asynchronous: true
     }
-    Text {
+    Words {
         id: word
         visible: !logo.visible && logo.status !== Image.Loading          // it doesn't stand there for a moment before its own lettering does
         width: parent.width
@@ -26,7 +26,7 @@ Item {
         elide: Text.ElideRight
         lineHeight: 0.95
         color: "white"
-        readonly property int size: text.length <= 30 ? 112 : text.length <= 46 ? 84 : 66      // "Warhammer 40,000: Space Marine 2 - Master Crafted Edition" has to fit too
-        font { pixelSize: size; weight: Font.DemiBold }
+        size: text.length <= 30 ? 112 : text.length <= 46 ? 84 : 66      // "Warhammer 40,000: Space Marine 2 - Master Crafted Edition" has to fit too
+        weight: Font.DemiBold
     }
 }
