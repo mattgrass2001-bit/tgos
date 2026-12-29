@@ -287,10 +287,27 @@ def test_a_code_of_digits_takes_digits(window):
     assert reply.return_value.call_args.args[0].unpack() == (12345,)
 
 
+@pytest.mark.parametrize("error", ["InProgress", "Failed: br-connection-page-timeout", "Failed", "NotReady", "ConnectionAttemptFailed"])
+def test_a_device_that_does_not_answer_stays_paired(error, window):
+    """Its key is the only thing that is needed to reach it again: a mouse that is out of reach for a moment, or that BlueZ is connecting already, doesn't lose it."""
+    app = begins(window, things={"/pad": device(Paired=True)})
+    app.choose("/pad")
+    window.answer("Connect", error=error)
+    assert "RemoveDevice" not in window.methods() and window.page() == "failed" and app.chosen is None
+
+
+def test_a_device_that_was_connected_by_itself_meanwhile_is_ready(window):
+    app = begins(window, things={"/pad": device(Paired=True)})
+    app.choose("/pad")
+    app.changed(None, None, "/pad", None, None, SimpleNamespace(unpack=lambda: (DEVICE, {"Connected": True}, [])))
+    window.answer("Connect", error="AlreadyConnected")
+    assert "RemoveDevice" not in window.methods() and "failed" not in window.shown
+
+
 def test_a_device_that_was_paired_with_another_pc_since_is_paired_anew(window):
     app = begins(window, things={"/pad": device(Paired=True)})
     app.choose("/pad")
-    window.answer("Connect", error="Failed")
+    window.answer("Connect", error="Failed: br-connection-key-missing")
     assert window.answer("RemoveDevice").values == ("/pad",) and "Pair" not in window.methods()
     window.signal("InterfacesRemoved", "/pad", [DEVICE])
     assert app.chosen == "/pad" and "/pad" in app.rows, "its line stays"
@@ -301,7 +318,7 @@ def test_a_device_that_was_paired_with_another_pc_since_is_paired_anew(window):
 def test_a_device_that_is_forgotten_and_never_comes_back_is_told_of(window):
     app = begins(window, things={"/pad": device(Paired=True)})
     app.choose("/pad")
-    window.answer("Connect", error="Failed")
+    window.answer("Connect", error="Failed: le-connection-key-missing")
     (gone_by,) = window.timers.values()
     gone_by()
     assert window.page() == "failed" and window.said()[1].startswith("It didn't answer")

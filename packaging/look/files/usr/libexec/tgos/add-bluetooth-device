@@ -135,12 +135,12 @@ def main() -> int:
 
         # --- BlueZ
         def call(self, path, interface, method, values=None, then=None, seconds=30):
-            """THEN gets the answer and "", or None and the name of the error."""
+            """THEN gets the answer and "", or None and the name of the error. A key that the device no longer has gets a name of its own: BlueZ says it only in the words."""
             def ended(bus, result):
                 try:
                     said, error = bus.call_finish(result), ""
                 except GLib.Error as wrong:
-                    said, error = None, Gio.DBusError.get_remote_error(wrong) or "timeout"
+                    said, error = None, "key missing" if "connection-key-missing" in wrong.message else Gio.DBusError.get_remote_error(wrong) or "timeout"
                     print(f"add-bluetooth-device: {method}: {wrong.message}", file=sys.stderr)
                 if then:
                     then(said, error)
@@ -217,7 +217,14 @@ def main() -> int:
             self.chosen, self.name, self.turn = path, self.things[path][DEVICE]["Name"], self.turn + 1
             self.fill()
             if self.things[path][DEVICE].get("Paired"):
-                self.call(path, DEVICE, "Connect", None, self.while_chosen(lambda _, error: self.forget_first() if error else self.done(True)))
+                def connected(_said, error):
+                    if not error or self.things.get(path, {}).get(DEVICE, {}).get("Connected"):       # BlueZ was quicker than we were
+                        self.done(True)
+                    elif error == "key missing":
+                        self.forget_first()
+                    else:                                                 # out of reach, or busy: what it was paired with stays
+                        self.failed(error)
+                self.call(path, DEVICE, "Connect", None, self.while_chosen(connected))
             else:
                 self.search(False)
                 self.pair()
