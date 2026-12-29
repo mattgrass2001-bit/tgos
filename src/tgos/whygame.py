@@ -105,7 +105,7 @@ PLAIN = {
     "K-2": ("Only signed drivers can be loaded", "Unsigned drivers can be loaded, or one is loaded"),
     "K-3": ("The kernel is locked against changes from the start (lockdown)", "The start options don't lock the kernel against changes (lockdown)"),
     "K-4": ("The kernel can't be swapped while the PC runs (kexec is off from the start)", "The start options don't forbid swapping the kernel while the PC runs (kexec)"),
-    "K-5": ("The guard for small kernel programs is active (BPF LSM)", "The guard for small kernel programs isn't active (BPF LSM)"),
+    "K-5": ("The BPF security module is active (BPF LSM)", "The BPF security module isn't active (BPF LSM)"),
     "IO-1": ("Devices can't read the PC's memory freely (IOMMU)", "Devices could read the PC's memory freely (the IOMMU is off or passes everything through)"),
     "K-6": ("No start option weakens the protection", "A start option weakens the protection"),
     "PM-2": ("Protected Gaming Mode is in force", "Protected Gaming Mode isn't fully in force"),
@@ -113,9 +113,16 @@ PLAIN = {
 }
 WARNED = {"TPM-1": "A TPM 2.0 answers, but nothing shows that it's a real chip", "SB-1": "Secure Boot is on, but its main key is a test key that's publicly known"}
 OLD_LOADER = "The PC started with an old boot program that has known security holes"         # K-1 on a signed GRUB that the list refuses by now (D-332)
+# K-10 for another reason than files that somebody exchanged (D-466, D-467).
+WITHDRAWN = "This version of TGOS was withdrawn"
+LIST_DAMAGED = "The list of TGOS versions that the start files are compared with is damaged"
+LOADER_UNKNOWN = "The boot program isn't on the list of boot programs that it was compared with"
+NO_LIST = "The list of accepted boot programs is missing, so the start couldn't be judged"               # K-1 and MB-2
+FILES_UNKNOWN = "The system's start files aren't on the list of TGOS versions that they were compared with"
+FILES_NOT_REACHED = "The system's start files weren't compared, because this PC started in another way than TGOS's own"
 # In a few words, in the order in which a notice names them: first what a player can know and change.
-SHORT = {"SB-1": "Secure Boot", "TPM-1": "the security chip (TPM)", "IO-1": "the memory protection (IOMMU)", "PM-2": "a part of Protected Gaming Mode", "K-3": "the system lock",
-         "K-4": "the lock against swapping the system", "K-2": "the lock against unsigned drivers", "K-5": "the guard for system programs", "SB-3": "the added Secure Boot keys",
+SHORT = {"SB-1": "Secure Boot", "TPM-1": "the security chip (TPM)", "IO-1": "the memory protection (IOMMU)", "PM-2": "a part of Protected Gaming Mode", "K-3": "the system lockdown",
+         "K-4": "the protection against swapping the system (kexec)", "K-2": "the protection against unsigned drivers", "K-5": "the BPF security module", "SB-3": "the added Secure Boot keys",
          "SB-2": "the signatures of the start", "K-1": "the signature of the system", "MB-1": "the record of the start", "MB-2": "a complete record of the start", "K-6": "the start options",
          "K-10": "the start files"}
 SWITCHES = ("SB-1", "TPM-1", "IO-1")                                                         # those that the BIOS settings have a switch for
@@ -326,7 +333,20 @@ def words(items: list[str]) -> str:
 
 
 def failed_name(c: Checks, i: str) -> str:
-    return OLD_LOADER if old_loader(i, c.fixes.get(i)) else PLAIN[i][1]
+    from .policy.checks import REMEDIATION
+    from .policy.measured import _R_GRUB_UNLISTED, _R_NO_LIST
+    fix = str(c.fixes.get(i) or "")
+    if i == "K-10":
+        for advice, name in (("files_withdrawn", WITHDRAWN), ("files_unreadable", LIST_DAMAGED), ("verifier_files_unreadable", LIST_DAMAGED), ("files_part_unreadable", FILES_UNKNOWN),
+                             ("verifier_files_part_unreadable", FILES_UNKNOWN), ("files_not_listed", FILES_UNKNOWN), ("files_not_reached", FILES_NOT_REACHED)):
+            if REMEDIATION[advice] in fix:
+                return name
+    if i in ("K-1", "MB-2"):
+        if _R_NO_LIST in fix:
+            return NO_LIST
+        if any(advice in fix for advice in (REMEDIATION["grub_not_listed"], REMEDIATION["shim_not_listed"], _R_GRUB_UNLISTED)):
+            return LOADER_UNKNOWN
+    return OLD_LOADER if old_loader(i, fix) else PLAIN[i][1]
 
 
 def checks_section(c: Checks, note: str = "", todo: dict[str, str] | None = None, title: str = "") -> Section:
@@ -737,7 +757,7 @@ def _desktop(f: Facts, else_: str = "", use: list[str] = ()) -> Why:
     x11, g = f.desktop == "Xwayland", f.graphics
     what = "the part of the desktop that shows Steam and most games (Xwayland)" if x11 else "the program that draws all windows (KWin)"
     do = (f"The graphics card had stopped responding, and {graphics.how(g)}. {graphics.RESTART.split('. ', 1)[0]}." if g and not g.fine else
-          "The desktop starts it again by itself." if else_ else "The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.")
+          "The desktop restarts it by itself." if else_ else "The desktop restarts it by itself, so you can start the game again. If it keeps happening, restart the PC.")
     do = f"{do} {else_} {use[0]}" if else_ else do
     return Why("desktop", "recorded", closed(f, "a part of the desktop crashed" if x11 else "the desktop crashed"),
                f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. {do}",

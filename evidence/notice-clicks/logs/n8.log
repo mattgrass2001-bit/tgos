@@ -1,0 +1,14 @@
+== display
+framecase|Seed|geo=810,394,300,240|window|active=false
+systemsettings|Display Configuration — System Settings|geo=495,169,930,690|window|active=true
+== network
+framecase|Seed|geo=810,394,300,240|window|active=false
+systemsettings|Wi-Fi & Networking — System Settings|geo=495,169,930,690|window|active=true
+== picture
+framecase|Seed|geo=810,394,300,240|window|active=false
+org.freedesktop.impl.portal.desktop.kde|Choose Application|geo=465,134,990,760|window|active=true
+== run.exe
+org.freedesktop.impl.portal.desktop.kde|Choose Application|geo=465,134,990,760|window|active=false
+org.kde.dolphin|Pictures — Dolphin|geo=580,219,760,590|window|active=true
+== unplugged
+org.kde.plasmashell|plasmashell|geo=1556,8,356,83|NOTICE|active=false

@@ -1105,7 +1105,7 @@ def test_tgos_own_demands_are_never_a_reason():
 def test_failed_checks_are_no_reason_when_something_speaks_against_them(k, cause):
     w, _ = of([entry()], checks=failing("SB-1", "K-3"), **k)
     assert w.cause == cause and "most likely" not in w.summary
-    assert w.summary.endswith("Also: TGOS found a problem with Secure Boot and the system lock on this PC. Easy Anti-Cheat needs them.") == (cause == "crash")
+    assert w.summary.endswith("Also: TGOS found a problem with Secure Boot and the system lockdown on this PC. Easy Anti-Cheat needs them.") == (cause == "crash")
 
 
 def test_a_crash_after_the_anti_cheat_had_let_the_game_in_sends_nobody_into_the_firmware():
@@ -1308,6 +1308,32 @@ def test_a_refused_old_boot_program_is_named_as_that_and_not_as_an_unknown_key()
         assert W.short(c.failed, fixes=c.fixes) == ["the version of the boot program" if old else "the signature of the system"]
 
 
+@pytest.mark.parametrize("advice, name", [
+    ("files_withdrawn", "WITHDRAWN"), ("files_unreadable", "LIST_DAMAGED"), ("files_part_unreadable", "FILES_UNKNOWN"),
+    ("verifier_files_unreadable", "LIST_DAMAGED"), ("verifier_files_part_unreadable", "FILES_UNKNOWN"), ("files_not_listed", "FILES_UNKNOWN"),
+    ("files_not_reached", "FILES_NOT_REACHED"), ("", "")])
+def test_a_start_file_check_that_fails_for_another_reason_is_named_by_it(advice, name):
+    """D-466 and D-467: nobody exchanged a file when the version was withdrawn, or when the list is damaged or old. The dashboard's simple view uses the same names."""
+    from tgos.dashboard import simple
+    from tgos.policy.checks import REMEDIATION
+    fix = f"{REMEDIATION[advice]} More." if advice else "Boot an unchanged TGOS release in Protected Gaming Mode."
+    c = W.Checks(["TPM-1"], ["K-10"], [], {"K-10": fix}, "protected")
+    title = getattr(W, name) if name else W.PLAIN["K-10"][1]
+    assert W.failed_name(c, "K-10") == simple._finding("K-10", c, {}).title == title
+
+
+@pytest.mark.parametrize("i", ["K-1", "MB-2"])
+def test_a_boot_program_that_a_list_could_not_judge_is_not_called_unsigned(i):
+    """The list is missing, a verifier's is older than the PC's release, or the PC went back to a version that doesn't know its newer GRUB. The simple view uses the same names."""
+    from tgos.dashboard import simple
+    from tgos.policy import measured
+    from tgos.policy.checks import REMEDIATION
+    for fix, name in ((measured._R_NO_LIST, W.NO_LIST), (f"{REMEDIATION['grub_not_listed']} {measured._R_GRUB_UNLISTED}", W.LOADER_UNKNOWN),
+                      (measured._R_GRUB_UNLISTED, W.LOADER_UNKNOWN), (f"{REMEDIATION['shim_not_listed']} Boot TGOS.", W.LOADER_UNKNOWN), (measured._R_PATH, W.PLAIN[i][1])):
+        c = W.Checks(["TPM-1"], [i], [], {i: fix}, "protected")
+        assert W.failed_name(c, i) == simple._finding(i, c, {}).title == name
+
+
 @pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])
 def test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read(mok):
     """Without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on."""
@@ -1387,8 +1413,8 @@ def test_a_gap_in_the_firmwares_log_hides_no_other_failure():
 
 def test_the_notice_reads_like_a_sentence():
     said = lambda *ids: W.words(W.short(list(ids)))  # noqa: E731
-    assert said("K-3", "K-4", "K-5", "IO-1", "PM-2") == "the memory protection (IOMMU), a part of Protected Gaming Mode, the system lock, the lock against swapping the system and more"
-    assert said("K-3", "SB-1") == "Secure Boot and the system lock"                                                      # what a player knows comes first
+    assert said("K-3", "K-4", "K-5", "IO-1", "PM-2") == "the memory protection (IOMMU), a part of Protected Gaming Mode, the system lockdown, the protection against swapping the system (kexec) and more"
+    assert said("K-3", "SB-1") == "Secure Boot and the system lockdown"                                                      # what a player knows comes first
     assert not any("kernel" in x for x in W.SHORT.values())
     assert set(W.SHORT.values()) == {W.SHORT[i] for i in ALL} and len(set(W.SHORT.values())) == len(ALL)                # no two checks under one name
 
@@ -1468,7 +1494,7 @@ def test_without_a_security_chip_no_second_fault_is_named():
 def test_what_tgos_has_checked_and_found_in_order_is_no_fact_and_has_no_steps():
     """Easy Anti-Cheat refused, Epic's launcher named a check, and TGOS's own check of it passed: the report promised steps, and there were none (review of E-760)."""
     e206 = [L.Said("Easy Anti-Cheat", False, "x", 206)]
-    for name, says in (("SecureBoot", "Epic's launcher says that Secure Boot isn't on."), ("Lockdown", "Epic's launcher found a problem with the system lock on this PC.")):
+    for name, says in (("SecureBoot", "Epic's launcher says that Secure Boot isn't on."), ("Lockdown", "Epic's launcher found a problem with the system lockdown on this PC.")):
         for said in (e206, []):
             w, text = of([entry()], ready=L.Readiness(T0, [name]), said=said)
             assert W.STEPS not in text and "TGOS's own check of it passed, so restart the PC and start the game again." in w.summary
@@ -2791,7 +2817,7 @@ def test_a_normal_start_that_lost_its_options_is_not_told_to_restart():
     fix = C._restore(K.parse("root=UUID=x ro quiet"), "lockdown", ["lockdown=integrity"])
     assert "ujust tgos-restore-parameters" in fix
     w, _text = of([entry()], checks=failing("K-3", mode="unmarked", K_3=fix), ready=L.Readiness(T0, ["Lockdown"]))
-    assert w.todo == [f"About the system lock: {W.plainly(fix)}"] and "ujust tgos-restore-parameters" in w.todo[0] and W.MODE_FIX not in w.summary
+    assert w.todo == [f"About the system lockdown: {W.plainly(fix)}"] and "ujust tgos-restore-parameters" in w.todo[0] and W.MODE_FIX not in w.summary
 
 
 def test_a_changed_clock_gives_no_length_anywhere():

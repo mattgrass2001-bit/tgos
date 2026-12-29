@@ -117,7 +117,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
+    from .status import accounts, boardinfo, collectors, guards, sbcerts, tpminfo, tpmrefcode
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -132,6 +132,7 @@ def cmd_status(args) -> int:
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
     tpm = tpminfo.with_reference_code(tpm, board.bios_date, tpmrefcode.me_version(), tpminfo.read_cpu())       # the same (D-367)
     certs = sbcerts.read_linux(rt.virtualization)     # the same (D-080)
+    ours = guards.read_linux()     # the same (D-473)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
@@ -142,7 +143,7 @@ def cmd_status(args) -> int:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
                           "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict(),
-                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict()}, indent=2))
+                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict(), "guards": ours.to_dict()}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
@@ -151,6 +152,8 @@ def cmd_status(args) -> int:
         print("\n" + "\n".join(sbcerts.text_lines(certs)))
         if who := accounts.without_password():        # the same (KI-07), and not in the JSON: people put that into a report
             print("\nAccounts: {}. {} {}".format(accounts.ADVICE[who][0], accounts.MEANS, accounts.ADVICE[who][1]))
+        if lines := guards.text_lines(ours):
+            print("\n" + "\n".join(lines))
         if attestation:
             r = _for_terminal(attestation["result"])
             by = r["verifier"] if isinstance(r.get("verifier"), dict) else {}
@@ -236,7 +239,7 @@ def cmd_attest(args) -> int:
 
 def cmd_session(args) -> int:
     """The PC's part of docs/one-pc-one-player.md: questions of a game server in, signed answers out."""
-    from .agent.agent import AgentError, Attester, _config, check_pinned_key
+    from .agent.agent import AgentError, Attester, _config, check_pinned_key, many_proofs
     from .session import VERIFIER_PATIENCE, answer_questions
 
     for stop in (signal.SIGTERM, signal.SIGHUP):    # whoever stops the anti-cheat stops this too: the work folder goes with it
@@ -246,8 +249,9 @@ def cmd_session(args) -> int:
         print(f"attestation.conf: {problem}", file=sys.stderr)
     try:
         check_pinned_key(args.verifier_key or conf.verifier_public_key)
-        answer_questions(sys.stdin.buffer, sys.stdout, lambda: Attester(
-            args.verifier, args.verifier_key, True if args.allow_insecure_http else None, VERIFIER_PATIENCE))
+        with many_proofs():
+            answer_questions(sys.stdin.buffer, sys.stdout, lambda: Attester(
+                args.verifier, args.verifier_key, True if args.allow_insecure_http else None, VERIFIER_PATIENCE))
     except (AgentError, OSError) as exc:            # a wrong key, or nobody reads the answers anymore
         print(f"tgos session: {exc}", file=sys.stderr)
         return EXIT_ERROR
@@ -277,6 +281,8 @@ def _answer_limit(text: str) -> int:
 
 
 def cmd_verifier(args) -> int:
+    from .policy.bootfiles import LISTS, boot_files_for, own_list
+    from .policy.measured import grub_allowlist_for
     from .policy.wellknown import WellKnownKeys
     from .tpm.ekcert import TrustStore
     from .verifier.service import Verifier, serve
@@ -287,7 +293,8 @@ def cmd_verifier(args) -> int:
     for p in args.trust_virtual_intermediate or []:
         store.add_file(Path(p), "virtual", as_intermediate=True)
     for d in args.trust_physical_dir or []:
-        store.add_dir(Path(d), "physical")
+        for item in store.add_dir(Path(d), "physical"):
+            print(f"[verifier] in {d}: {item[:300]}", flush=True)
     for d in args.physical_intermediates_dir or []:
         skipped = store.add_dir(Path(d), "physical", as_intermediate=True)
         if skipped:
@@ -295,6 +302,8 @@ def cmd_verifier(args) -> int:
                   "not verifiable); chains through them fail closed", flush=True)
             for item in skipped:
                 print(f"[verifier]   {item[:200]}", flush=True)
+    for item in store.remarks:
+        print(f"[verifier] {item}", flush=True)
     # FF3-2: hash-pinned non-strict intermediates are used only after their signature over the original TBS bytes
     # verified with a configured anchor (verify_lenient runs again here in case anchors were added after them).
     store.verify_lenient()
@@ -310,8 +319,30 @@ def cmd_verifier(args) -> int:
               "CRLs" + "".join(f"; {p}" for p in rv.problems), flush=True)
         for item in store.dropped_anchors:
             print(f"[verifier]   trust anchor NOT used: {item[:300]}", flush=True)
-    v = Verifier(store, WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load(),
-                 Path(args.state), require_physical=args.require_physical,
+    wk = WellKnownKeys.load(Path(args.wellknown)) if args.wellknown else WellKnownKeys.load()
+    absent = [name for name in ("shim-allowlist.json", *LISTS) if own_list(wk.reference, name) is None] if args.wellknown and wk.reference is not None else []
+    if absent:                                   # D-466: the package's lists stand in for the operator's, but never without a word
+        print(f"[verifier] not in {wk.reference}, so this installed version's own count: {', '.join(absent)}", flush=True)
+    grubs = grub_allowlist_for(wk)
+    for what, lst in (("first boot loaders (shim)", wk.shims), ("GRUB builds", grubs)):          # one that cannot be read ends the start here
+        print(f"[verifier] list of {what}: {len(lst)}, read from {lst.source}" + ("" if len(lst) else ", so NO PC passes")
+              + (" (read once: a change counts after a restart of the verifier)" if lst is wk.shims else ""), flush=True)
+    if not len(wk.shims):                        # it would never pass a PC, not even once the list is there: a service manager starts it again
+        print("[verifier] stopped: put the list there and start the verifier again", file=sys.stderr, flush=True)
+        return EXIT_ERROR
+    for item in grubs.skipped:
+        print(f"[verifier]   cannot be read: {item[:300]}", flush=True)
+    files = boot_files_for(wk)
+    print(f"[verifier] list of published start files {files.label}, newest release {files.newest_release or 'unknown'}, read from {files.source}", flush=True)
+    for item in files.skipped:                   # D-466: never dropped without a word
+        print(f"[verifier]   cannot be read: {item[:300]}", flush=True)
+    if not files.entries:
+        print("[verifier] that list names no start files, so NO PC passes until there is a whole one", flush=True)
+    elif files.unusable:
+        print("[verifier] a part of that list that cannot be read may withdraw a version, so NO PC passes until the list is repaired", flush=True)
+    elif files.refused:
+        print("[verifier] kernels of that list that an entry that cannot be read may withdraw are refused until it is repaired", flush=True)
+    v = Verifier(store, wk, Path(args.state), require_physical=args.require_physical,
                  qualified_signer=args.qualified_signer_check, key_proof=args.key_proof_check, answer_limit=args.answer_limit,
                  max_connections=args.max_connections,
                  max_appraisals=args.max_appraisals, max_open_sessions=args.max_open_sessions,

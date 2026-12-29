@@ -600,6 +600,105 @@ def kargs_delete_command(token: str) -> str:
     return "sudo rpm-ostree kargs --delete=" + shlex.quote(token)
 
 
+CHARP_LIMIT = 1024                            # kernel/params.c param_set_charp(): a longer value is refused, and the parameter stays what it was
+
+# The words of data/protected-kargs.conf that came after 0.1.6, the oldest release a verifier knows, with the release that brought them: a start is only
+# asked for the words that its own release has (KI-552, D-472). A new word gets its line here (tests/test_missing_words.py).
+SINCE = {"systemd.import_credentials=no": (0, 1, 9), "ima_policy=critical_data": (0, 1, 9),
+         "proc_mem.force_override=ptrace": (0, 9, 0), "module_blacklist=ryzen_smu": (0, 9, 0)}
+
+
+# The words whose value is a list for the kernel, and what it splits it at (Linux 7.3.9: the EFI stub's parse_option_str(), blacklisted(), lsm_order_parse(),
+# intel_iommu_setup(), parse_amd_iommu_options(), policy_setup()). It compares every other value as a whole, so proc_mem.force_override=ptrace,x does nothing.
+# A yes or no has several spellings (YES_OR_NO).
+LISTS = {"efi": ",", "module_blacklist": ",", "lsm": ",", "intel_iommu": ",", "amd_iommu": ",", "ima_policy": r"[ |\n]"}
+STRICTER = {"proc_mem.force_override=ptrace": "proc_mem.force_override=never"}          # not even a debugger writes to read-only memory: nothing is missing
+# The words of which only yes or no counts, whatever the spelling: the kernel's kstrtobool() (a bare module.sig_enforce is yes, a bare iommu.strict nothing) and systemd's
+# parse_boolean() (a bare word is yes).
+YES_OR_NO = {"module.sig_enforce": lambda v: v is None or kstrtobool(v), "iommu.strict": lambda v: kstrtobool(v), "iommu.passthrough": lambda v: kstrtobool(v),
+             "systemd.import_credentials": lambda v: v is None or (False if v.lower() in SYSTEMD_FALSE else True if v.lower() in SYSTEMD_TRUE else None)}
+# The sysctls that a later word can lower again: the kernel writes each word in turn. (lowest, highest) number that it takes; it refuses another one, and the value stays. A higher
+# number is stricter. ptrace_scope=3 stays for good. The other two, kexec_load_disabled=1 and unprivileged_bpf_disabled=1, no later word can take back.
+LOWERED_AGAIN = {"kernel/yama/ptrace_scope": (0, 3), "kernel/kptr_restrict": (0, 2), "kernel/dmesg_restrict": (0, 1), "kernel/perf_event_paranoid": (-2**31, 2**31 - 1)}
+
+
+def taken_back(line: list[str], word: str) -> list[str]:
+    """The parameters of `line`, each named once, that take `word` (sysctl.NAME=NUMBER) back: later ones that lower the number again after one that set it as high as `word` or higher, and for
+    Yama's ptrace_scope a last lsm= without yama behind one that has it. [] when nothing does."""
+    path = sysctl_path(word.partition("=")[0])
+    if path not in LOWERED_AGAIN:
+        return []
+    (low, high), least, reached, later = LOWERED_AGAIN[path], int(word.partition("=")[2]), False, []
+    for w in line:
+        name, _, value = w.partition("=")
+        if sysctl_path(name) != path:
+            continue
+        number = _number(value)
+        if number is None or not low <= number <= high:                                   # the kernel refuses it
+            continue
+        if number >= least:
+            reached, later = True, []
+            if number == high == 3:
+                break
+        else:
+            later.append(w)
+    lists = [w for w in line if w.startswith("lsm=")] if path == "kernel/yama/ptrace_scope" and reached else []
+    if any(map(_has_yama, lists)) and not _has_yama(lists[-1]):
+        later += [w for w in lists if not _has_yama(w)]
+    return list(dict.fromkeys(later)) if reached else []
+
+
+def _has_yama(word: str) -> bool:
+    return "yama" in word.partition("=")[2].split(",")
+
+
+def removals(line: list[str], words: list[str]) -> list[str]:
+    """The commands that take `words` off the boot entry: one for each time that a word stands on the line, because `rpm-ostree kargs --delete=` takes away the first one only."""
+    return [kargs_delete_command(w) for w in words for _ in range(max(1, line.count(w)))]
+
+
+NUMBER = re.compile(r"(-?)(0[xX][0-9A-Fa-f]+|0[0-7]*|[1-9][0-9]*)")
+
+
+def _number(value: str) -> int | None:
+    """What a sysctl word sets: fs/proc/proc_sysctl.c proc_get_long(). White space, then a number with a base of its own in at most 21 characters; behind it a space, a tab, a new line or the end.
+    A number that fills all 21 characters is refused, and so is one of more than 64 bits."""
+    text = value.lstrip("".join(KSPACE))
+    found = NUMBER.match(text[:21])
+    if not found or found.end() == 21 or text[found.end():found.end() + 1] not in ("", " ", "\t", "\n"):
+        return None
+    digits = found[2]
+    number = int(digits, 16) if digits[:2] in ("0x", "0X") else int(digits, 8) if digits[0] == "0" else int(digits)
+    return None if number >= 2**64 else -number if found[1] else number
+
+
+def missing_words(line: list[str], wanted: list[str]) -> list[str]:
+    """Those of `wanted` that are not among the parameters `line`, each value read as the kernel or systemd reads it. A list may hold more than the wanted name
+    (efi=debug,disable_early_pci_dma), one that is wanted without a value (lsm=) is there with any, a yes is a yes in every spelling (YES_OR_NO), and of a sysctl
+    the last number counts (LOWERED_AGAIN), of ptrace_scope only with Yama running (the last lsm=). Whether a later word takes back another kind is for K-2, K-5, K-6, IO-1 and IO-2."""
+    def there(word: str) -> bool:
+        name, _, value = word.partition("=")
+        if _normalise_key(name) in YES_OR_NO:
+            means = YES_OR_NO[_normalise_key(name)]
+            return any(means(v if "=" in w else None) is means(value) for w in line for n, _, v in [w.partition("=")] if _normalise_key(n) == _normalise_key(name))
+        if (path := sysctl_path(name)) is not None:
+            numbers = [n for w in line if sysctl_path(w.partition("=")[0]) == path and (n := _number(w.partition("=")[2])) is not None]
+            if path not in LOWERED_AGAIN:
+                return int(value) in numbers
+            lists = [w for w in line if w.startswith("lsm=")] if path == "kernel/yama/ptrace_scope" else []
+            return any(int(value) <= n <= LOWERED_AGAIN[path][1] for n in numbers) and not taken_back(line, word) and (not lists or _has_yama(lists[-1]))
+        return any(n == m and got <= v for m, got in map(split, (word, STRICTER.get(word, word))) for n, v in have)
+
+    def split(word: str) -> tuple[str, set[str]]:
+        name, _, value = word.partition("=")
+        name = _normalise_key(name)
+        if name == "module_blacklist" and len(value) > CHARP_LIMIT:
+            value = ""
+        return name, set(re.split(LISTS[name], value) if name in LISTS else [value]) - {""}
+    have = [split(w) for w in line]
+    return [w for w in wanted if not there(w)]
+
+
 # --- Protected-boot and IOMMU policy (review policy-1, policy-3, policy-6) ------------------------------------------
 
 BOOTCONFIG_WHY = ("'bootconfig' on the measured command line: the kernel then adds parameters from a bootconfig blob in "
@@ -855,6 +954,7 @@ _PREFIX_SETUP = ("nosmep", "nosmap")           # __setup() names without '=': ob
 _X86_WORDS = {"nokaslr": "nokaslr", "nousershstk": "nousershstk", "noxsave": "noxsave", "noxsaves": "noxsaves",
               "clearcpuid": "clearcpuid=", "setcpuid": "setcpuid="}
 SYSTEMD_FALSE = ("0", "no", "n", "false", "f", "off")   # systemd parse_boolean(): case-insensitive
+SYSTEMD_TRUE = ("1", "yes", "y", "true", "t", "on")
 DRACUT_FALSE = ("0", "no", "off")                        # dracut-lib.sh getargbool(): exact, case-sensitive
 
 
@@ -1544,6 +1644,33 @@ def module_option_findings(cmd: KernelCmdline) -> K6Findings:
     return out
 
 
+def module_blacklists(cmd: KernelCmdline) -> list[tuple[str, list[str]]]:
+    """(the word, its names) of every module_blacklist= that the kernel takes. kernel/module/main.c: core_param(module_blacklist, ..., charp): each
+    word takes the place of the one before it. A bare word and one of more than 1,024 characters are refused (parse_one(), param_set_charp()) and
+    change nothing (D-243). The kernel compares the name inside the driver's file, which has only these characters: another one names no driver."""
+    return [(word, re.findall(r"(?<![^,])[A-Za-z0-9_]+(?![^,])", v)) for k, v, word in cmd.tokens
+            if k == "module_blacklist" and v is not None and len(v) <= CHARP_LIMIT]
+
+
+def unread_blacklist(cmd: KernelCmdline) -> list[str]:
+    """The names that only an earlier module_blacklist= has: the kernel does not refuse them."""
+    lists = module_blacklists(cmd)
+    return sorted({m for _, names in lists[:-1] for m in names} - set(lists[-1][1] if lists else ()))
+
+
+def own_blacklist(own: list[str]) -> list[str]:
+    """The names in TGOS's own module_blacklist= (one of the parameters `own`). They are meant for root, whom only the kernel stops."""
+    return [n for w in own if w.startswith("module_blacklist=") for n in w.partition("=")[2].split(",")]
+
+
+def one_blacklist_command(cmd: KernelCmdline, own: list[str]) -> str:
+    """The command after which the kernel refuses every name, for root too and in General Mode as well: one more word at the end of the line, with TGOS's own
+    names (from `own`) and all others (KI-553). It takes nothing away, and TGOS's own word stays as it is. Not modprobe.blacklist=: that only keeps a
+    device from bringing the driver, and whatever asks for it by its name still gets it."""
+    names = own_blacklist(own) + [n for _, found in module_blacklists(cmd) for n in found]
+    return "sudo rpm-ostree kargs --append=module_blacklist=" + ",".join(dict.fromkeys(names))
+
+
 def k6_findings(cmd: KernelCmdline) -> K6Findings:
     """K-6: everything on the measured command line that weakens platform integrity or controls the boot, read with
     kernel semantics and as systemd, dracut and kmod read /proc/cmdline (audit CMD-1/CMD-2), split into what counts in the
@@ -1570,13 +1697,10 @@ def k6_findings(cmd: KernelCmdline) -> K6Findings:
     for tok in cmd.sysctl_lookalikes("kernel/kexec_load_disabled"):
         note(f"{tok}: not applied - the kernel matches sysctl names exactly, so it does not disable kexec - not "
              "counted here: K-4 judges kexec")
-    # kernel/module/main.c: core_param(module_blacklist, ..., charp): each word takes the place of the one before it. A bare word and
-    # one of more than 1,024 characters are refused (parse_one(), param_set_charp()) and change nothing (D-243).
-    lists = [v for k, v in cmd.params if k == "module_blacklist" and v is not None and len(v) <= 1024]
-    lost = {m for v in lists[:-1] for m in v.split(",") if m} - set(lists[-1].split(",") if lists else ())
-    if lost:
-        note(f"module_blacklist={lists[-1]}: the kernel keeps only the last module_blacklist= of its line, so it does not refuse "
-             f"{', '.join(sorted(lost))} - not counted: no check takes this word as proof that a module stays away")
+    lists = module_blacklists(cmd)
+    if lost := unread_blacklist(cmd):
+        note(f"{' '.join(w for w, _ in lists[:-1])}: the kernel keeps only the last module_blacklist= of its line ({lists[-1][0]}), so it does not "
+             f"refuse {', '.join(lost)} - not counted: no check takes this word as proof that a module stays away")
     out.gating += iommu_weakening(cmd)
     words = cmd.tokens
     for k, v, word in words:

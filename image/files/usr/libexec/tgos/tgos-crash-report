@@ -634,8 +634,8 @@ def shareable(found: list[Record]) -> list[str]:
 
 REASONS = {"null_pointer": "Part of the system used memory it wasn't allowed to.", "bad_address": "Part of the system used memory it wasn't allowed to.",
            "soft_lockup": "The processor got stuck on one task.", "hard_lockup": "The processor got stuck on one task.",
-           "init_died": "The program that runs everything else ended.",
-           "drive": "The program that runs everything else ended. That can happen when the drive stops answering.",
+           "init_died": "The system's main process (systemd) ended.",
+           "drive": "The system's main process (systemd) ended. That can happen when the drive stops answering.",
            "machine_check": "The processor or another part of the PC reported a hardware error.",
            "out_of_memory": "There was no memory left, and nothing could be closed to free some.",
            "asked_for": "Somebody asked for this crash, with a test function of the system.",
@@ -793,7 +793,7 @@ def disk_report(when: float, version: str, ends: int, home: bool = False, now: f
     return a_report(f"system-crash-{stamp(when)}", when, "The disk stopped saving files",
                     f"Something went wrong while saving on {at_about}, so TGOS stopped writing to {which if home else 'its own disk'} to protect your files. What you did after that isn't saved.",
                     ["The disk or its cable may be failing.", *([f"TGOS {version} was running."] if version else [])],
-                    [f"Copy your important files from {which} to another one now.", "If the disk was almost full, make room: delete something big. A full disk can stop saving too.", "If the disk has a cable, shut the PC down and press the cable in firmly at both ends.",
+                    [f"Copy your important files from {which} to another one now.", "If the disk was almost full, make room. A full disk can stop saving too.", "If the disk has a cable, shut the PC down and press the cable in firmly at both ends.",
                      f"If it happens again, the memory (RAM) can be the cause too. {OVERCLOCK}", "If it still happens, have the memory tested. If the memory is fine, replace the disk."],
                     crash={"notice": True, "panic": False, "reason": "disk", "version": version, "last_restart": ends >= MAX_ENDS, "saved": int(when if now is None else now), **({"home": True} if home else {})})
 

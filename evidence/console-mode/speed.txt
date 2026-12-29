@@ -1,0 +1,51 @@
+     step                           first   worst     gap   worst  late  frames
+ok   home: next game                   28      34      38      42    14     136
+ok   home: next game again             28      31      42      43    19     137
+ok   home: run along                   28      34      37      50    26     364
+ok   home: run back                    25      27      33      35     2     536
+ok   library: open                     28      32      58      66    45     114
+ok   library: down                     23      24      33      37     1     184
+ok   library: right                    23      25      26      27     0     196
+ok   library: scroll down              24      26      42      49    25     652
+ok   library: scroll up                21      26      37      40    14     813
+ok   library: next tab                 60      64      32      37     1     204
+ok   library: next tab again           45      50      35      37     4     176
+ok   library: last tab                 40      41      34      42     3     173
+ok   library: back to all              47      55      31      34     0     188
+ok   game page: finger down            21      25      26      28     0     190
+ok   game page: open                   29      32      43      47    32     157
+ok   game page: next button            22      22      23      24     0     212
+ok   game page: close                  22      26      41      45    45     165
+ok   menu: open                        24      26      43      47    42     120
+ok   menu: down                        35      43      38      42    23     116
+ok   menu: next row                    36      37      37      40    21     118
+ok   menu: close                       37      42      42      44    26     126
+ok   power: open                       31      39      32      35     1     145
+ok   power: next                       32      39      32      35     1     143
+ok   power: close                      29      33      32      32     0     162
+ok   home: come back                   21      24      54      58    47     130
+ok   notice: comes                     27      29      30      33     0     153
+ok   settings: open                    50      74      41      50    23     153
+ok   settings: Bluetooth               17      21      17      18     0     210
+ok   settings: Sound                   12      15      17      17     0     212
+ok   settings: TV and picture          11      15      17      18     0     212
+ok   settings: Updates                 11      17      17      18     0     212
+ok   settings: Security                12      14      17      18     0     214
+ok   settings: Console mode            14      16      19      21     0     212
+ok   settings: into the page           10      12      17      18     0     211
+ok   settings: next line               13      15      17      18     0     211
+ok   settings: out of it               12      14      17      17     0     212
+ok   settings: run back up             11      11      17      18     0     345
+ok   list: open                        25      30      19      22     0     210
+ok   list: next                        18      20      17      18     0     209
+ok   list: run down                    14      23      18      19     0     480
+ok   list: close                       16      17      17      18     0     214
+ok   typing: open                      14      14      18      22     0     210
+ok   typing: next key                  18      21      18      20     0     207
+ok   typing: run along                 18      21      18      21     0     398
+ok   typing: a letter                  20      23      17      21     0     210
+ok   typing: a space                   20      20      19      21     0     207
+ok   typing: close                     17      19      19      21     0     211
+ok   settings: close                    9      10      43      46    24     151
+First picture 179 ms after the start, 653 MB at most, 0 frames in 5 seconds without a press.
+5 starts, limits: first 100 ms, gap 100 ms, no graphics card.

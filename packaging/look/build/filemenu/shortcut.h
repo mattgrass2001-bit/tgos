@@ -1,0 +1,54 @@
+// Shortcuts as Windows has them: "NAME - Shortcut", beside the thing itself or on the desktop.
+//
+// A shortcut to a folder or a document is a link of the file system. Every program follows it: the file windows of all programs, a browser that uploads it, a drop on it.
+// What runs, and what looks for its neighbors by its own path (a Windows program its .dll files, a web page its pictures, a .cue its .bin), would look on the desktop then.
+// For those a shortcut is a starter, a .desktop file that opens the real path. So is one on a drive whose file system has no links (FAT, NTFS).
+#pragma once
+
+#include <QList>
+#include <QSet>
+#include <QString>
+#include <QUrl>
+
+#include <functional>
+
+class KFileItem;
+class QWidget;
+
+namespace Tgos
+{
+using Done = std::function<void(bool)>;
+
+//! shortcuts to all of TARGETS in FOLDER, each with a name that is free there. What goes wrong is said in a window
+void makeShortcuts(const QList<QUrl> &targets, const QString &folder, QWidget *window, const Done &done = {});
+
+//! where a shortcut leads to: a link of the file system, or a starter of ours. Empty for everything else
+QString targetOf(const QString &path);
+
+//! an .exe or .dll
+bool isWindowsProgram(const KFileItem &item);
+
+//! the icon of a plugged-in drive, which goes when the drive does: a copy of it would stay and lead nowhere
+bool isDrive(const KFileItem &item);
+
+//! a place where files can be made
+bool takesFiles(const QString &folder);
+
+//! a word on the screen, as with the volume: an answer to a press whose result is behind a window
+void say(const QString &icon, const QString &text);
+
+//! a shortcut on the desktop to an installed program, whose entry in the start menu is ENTRY
+void makeProgramShortcut(const QString &entry, const Done &done);
+
+//! a shortcut on the desktop to a game: PICTURE is the file of its cover or empty, EXEC the line that starts it
+void makeGameShortcut(const QString &name, const QString &exec, const QUrl &address, const QString &picture, const Done &done);
+
+//! NAME with ENDING, or with (2), (3), ... before the ending as long as FOLDER has it
+QString freeName(const QString &folder, QString name, const QString &ending, QSet<QString> *taken = nullptr);
+
+//! the text of a starter
+QByteArray starter(const QString &name, const QString &exec, const QString &icon, const QString &folder, const QUrl &target);
+
+//! a word of the line Exec=
+QString quoted(const QString &word);
+}

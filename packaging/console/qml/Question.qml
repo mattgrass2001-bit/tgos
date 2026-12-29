@@ -1,0 +1,78 @@
+// One question in the middle of the screen with its answers side by side. The first answer is the one that changes nothing.
+import QtQuick
+
+Item {
+    id: question
+    property string title
+    property string text
+    property var answers: []             // [{text, icon, what}]
+    property bool open: false
+    property bool calm: false
+    property bool held: false
+    property int index: 0
+    signal chosen(string what)
+
+    function move(x: int, y: int): bool {
+        if (!x || index + x < 0 || index + x >= answers.length) { return nudge.go(x, y) }
+        index += x;
+        return true;
+    }
+    function act(): void { chosen(answers[index].what) }
+    onOpenChanged: if (open) { index = 0 }
+    onAnswersChanged: index = Math.min(index, Math.max(0, answers.length - 1))
+
+    visible: opacity > 0
+    opacity: show.value
+    enabled: open
+    Spring { id: show; target: question.open ? 1 : 0; response: 0.24; calm: question.calm }
+    Rectangle { anchors.fill: parent; color: "#b804060a" }
+    Rectangle {
+        anchors.centerIn: parent
+        width: Math.max(880, keys.width + 100)
+        height: words.height + 100
+        radius: Look.big
+        color: Look.panel
+        border { width: 2; color: Look.edge }
+        scale: 0.96 + 0.04 * show.value
+        transform: Translate { x: nudge.x; y: nudge.y }
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: question.title
+        Column {
+            id: words
+            x: 50; y: 50
+            width: parent.width - 100
+            spacing: 34
+            Column {
+                width: parent.width
+                spacing: 12
+                Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: 42; weight: Font.DemiBold } }
+                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; font.pixelSize: 32 }
+            }
+            Row {
+                id: keys
+                spacing: 16
+                Repeater {
+                    id: list
+                    Key {
+                        required property var modelData
+                        required property int index
+                        tall: true
+                        width: implicitWidth; height: 170
+                        text: modelData.text
+                        icon: modelData.icon
+                        here: question.index === index
+                        pressed: here && question.held
+                        calm: question.calm
+                        onClicked: if (here) { question.act() } else { question.index = index }
+                    }
+                }
+            }
+        }
+    }
+    function refuse(): void { nudge.go(1, 0) }
+    Nudge { id: nudge; calm: question.calm }
+    // while it fades out it keeps its words, also when what they were about is gone
+    Binding { target: heading; property: "text"; value: question.title; when: question.open; restoreMode: Binding.RestoreNone }
+    Binding { target: detail; property: "text"; value: question.text; when: question.open; restoreMode: Binding.RestoreNone }
+    Binding { target: list; property: "model"; value: question.answers; when: question.open; restoreMode: Binding.RestoreNone }
+}

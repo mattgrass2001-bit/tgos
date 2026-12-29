@@ -58,6 +58,7 @@ Impact is how many users meet it and how much it spoils a session. Effort is the
 | 18 | A pop or click from the speakers or headphones when sound starts after a pause: the kernel powers the PC's analog sound chip down after 1 to 10 seconds | Medium: some mainboards and laptops, all day | A small script in Bazzite's TuneD profiles | In 0.1.9, UNIT; the base's own TuneD tried with made-up chips: [18](#18-a-pop-when-sound-starts-after-a-pause) |
 | 19 | The picture stutters or stands still when a game fills the graphics card's memory: since Linux 7.3 the game pushes the desktop's pictures off the card | Medium to high: large textures, or many programs open next to the game | A small user service | In 0.1.9. Its setting was measured on a Radeon with a test program (PHYSICAL): 5 of 5 turns bad without it, 0 of 5 with it; the service itself is UNIT: [D-206](decisions.md#d-206), [record](../evidence/fixes/vram-full/README.md) |
 | 20 | The picture stands still for seconds, and a program closes, when something takes all the memory while a game runs | High when it happens; how often it does is not known | A small user service | For the version after 0.1.10, VIRTUAL, with stand-ins for the game: [D-280](decisions.md#d-280), [record](../evidence/fixes/memory-shortage/README.md) |
+| 21 | The PC goes to sleep in the middle of a download, a login queue or a long cutscene: Plasma counts 15 minutes without input and doesn't look at what the PC does | High: every long Steam download on a PC with Plasma's defaults | A small user service | For version 0.9, VIRTUAL: [D-475](decisions.md#d-475), [record](../evidence/fixes/stay-awake/README.md) |
 
 ## Already handled by the base or by Fedora
 
@@ -75,11 +76,11 @@ These came up in the research and need nothing from TGOS. "Seen" means TGOS has 
   and a frozen desktop shell) have no known fix in the image.
 - **No network or a lost Windows clock next to Windows:** the installer of 0.1.8 sets the clock chip right (KI-03), and
   `tools/check-windows-pc.py` checks a Windows PC before the install. Windows' Fast Startup can only be turned off in Windows.
-- **NVIDIA runtime in Flatpak apps out of date after an update,** a Gigabyte board that does not wake, HDMI-CEC, a hybrid
+- **NVIDIA runtime in Flatpak apps out of date after an update,** HDMI-CEC, a hybrid
   laptop that runs games on the weak GPU, and the abandoned `iwd` back end: Bazzite has a service or a switch for each
   (its [issues page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **`/dev/ntsync` for Proton:** Bazzite ships it (research note R7-11).
-- **The screen locks or the PC sleeps while a game is played with a controller.** Not handled by the base: item 16. (An earlier version of this page said
+- **The screen locks or the PC sleeps while a game is played with a controller.** Not handled by the base: items 16 and 21. (An earlier version of this page said
   Plasma 6.6 had fixed it. KWin's `gamecontroller` plugin, which counts controller input, is off by default in 6.6, on in 6.7.0 only, and off again from
   6.7.1; its activity counting comes with the pointer emulation below. KDE bug 328987 is closed as fixed in 6.6.0 "when using the 'allow using as pointer
   and keyboard' setting".)
@@ -302,7 +303,7 @@ Three complaints have a fix that gives something up, so they are not defaults of
 - **What people see.** On some graphics cards the mouse cursor flickers or vanishes in Plasma. Bazzite's page of common issues gives the fix: a file `~/.config/environment.d/99-kwin-force-sw-cursor.conf` with `KWIN_FORCE_SW_CURSOR=1`, and says: "This fix may negatively affect the battery life of your laptop or handheld"
   ([page](https://docs.bazzite.gg/General/issues_and_resolutions/index.html)).
 - **The tweak `software-cursor`.** `~/.config/environment.d/99-tgos-software-cursor.conf` has the same line. KWin then draws the cursor itself.
-- **Cost.** It may use more power. It helps only the people whose cursor misbehaves, which is why it is not a default.
+- **Cost.** It may use more power. While the pointer shows, KWin puts every picture together itself, so a full-screen game no longer goes to the screen directly (read in KWin's `workspacescene.cpp`, not measured). It helps only the people whose cursor misbehaves, which is why it is not a default.
 - **Seen with the base's systemd (E-291).** Its generator for a person's session prints the variable while the tweak is on. KWin was not run.
 - **Check on a running TGOS.** After the next login, `systemctl --user show-environment | grep KWIN_FORCE_SW_CURSOR` prints `KWIN_FORCE_SW_CURSOR=1`. That the cursor stops flickering needs the affected card. [UNTESTED]
 - **Test.** `tests/test_everyday_tweaks.py`.
@@ -417,16 +418,25 @@ each program does was read in its sources, not run. [UNTESTED]
   DualSense). Steam reads the touchpad through the controller's hidraw node; a game or emulator that opens the touchpad's event node itself loses it.
   `/dev/uinput`, where Steam Input makes its virtual controllers, is not touched.
 - **Tablets, touchpads and touchscreens** lose the tag where a base rule gave it. KWin and gamescope open them through logind, as before. A program
-  that opens them itself (OpenTabletDriver, not in the image) needs the way back below; which programs in the base do so was not checked.
-- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away, and `none`,
+  that opens them itself needs the way back below; which programs in the base do so was not checked.
+- **OpenTabletDriver** (`ujust opentabletdriver install`; not in the image) reaches its tablets from 0.9 on: the recipe now puts that program's rules behind
+  TGOS's. Up to 0.1.10 they came before it, TGOS took the USB node of many tablets away again, and the program did not find the tablet (KI-557).
+  Where it was installed then, run `ujust opentabletdriver install` once more on 0.9 and restart. Seen with a made-up tablet in a small VM
+  ([record](../evidence/fixes/yubikey-and-tablet-nodes/README.md)), with no real one.
+- **YubiKeys** do challenge-response (KeePassXC, `ykchalresp`, `ykman otp`) from 0.9 on: they keep the USB node and the hidraw nodes that the base gives. The price: every
+  program of the person can read what the key itself types, its one-time codes and a stored password ([D-474](decisions.md#d-474)). When another account comes to the screen, the nodes are that
+  account's; a program that has had the key open since before keeps it until the key is unplugged, so on a shared PC take the key out when somebody else takes over. Up to 0.1.10
+  these programs said "Access denied (insufficient permissions)" or did not connect (KI-556). Seen with made-up keys in the same VM, with no real one, and not with KeePassXC.
+- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away (a YubiKey's stays), and `none`,
   `valve-controller` or `known-controller` for one that stays; `getfacl /dev/hidrawN` shows whether the person has it.
 - **The way back for one device**, at the cost that every program of the person can read that device's keys again:
   1. Find the HID device: `udevadm info -q path /dev/hidrawN` ends in `.../BBBB:VVVV:PPPP.NNNN/hidraw/hidrawN` (bus, vendor, product).
   2. Write a rule file in `/etc/udev/rules.d` whose name sorts after `72-tgos-input-access.rules` and before `73-seat-late.rules`, for example
      `72-zz-local-lighting.rules` with `SUBSYSTEM=="hidraw", KERNELS=="0003:046D:407F.*", TAG+="uaccess"` (a G502 behind a Lightspeed
      receiver). For a device behind a receiver, name the device's own numbers, never the receiver's USB numbers (`ATTRS{idProduct}=="c539"`):
-     those would also give back every keyboard paired with the same receiver.
-  3. `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`.
+     those would also give back every keyboard paired with the same receiver. A program that uses the USB node (`libusb`) also needs
+     `SUBSYSTEM=="usb", ATTR{idVendor}=="1a2b", ATTR{idProduct}=="3c4d", TAG+="uaccess"` with the device's USB numbers.
+  3. `sudo udevadm control --reload`, then unplug the device and plug it in again. For a device that cannot be unplugged, restart.
 - **OpenRGB and the lights of memory modules and mainboards** (the version after 0.1.10, [D-237](decisions.md#d-237), KI-265): these hang on a bus of the mainboard that the base gave
   to every program, and on which a wrong write can break the PC. Only root uses it now. Whoever has used OpenRGB when that version arrives keeps the access; whoever installs it later runs
   `ujust tgos-mainboard-bus on`. Lights of USB devices need nothing. [UNTESTED] on a PC.
@@ -653,7 +663,7 @@ A `prime-run` would not have helped the people in those threads, and it could br
   ([bug 2248071](https://bugzilla.redhat.com/show_bug.cgi?id=2248071)) was rejected as a Fedora 40 blocker and closed when Fedora 41 ended, and its upstream issue was open when that bug page was last updated (2024-05-10); a Fedora 44 user with 16 GB reports the same freeze with default zram
   ([thread](https://discussion.fedoraproject.org/t/serious-oom-problems-with-zram-installing-fedora-44-with-zswap/189385)). Adding `earlyoom` would put another program in the image, and no source shows that it works better; a threshold chosen without a PC that runs out of memory could kill games sooner. So **nothing was changed**.
   *Later:* on 2026-12-22 it happened there by itself (E-560, [record](../evidence/physical/memory-shortage-2026-12-22.md)): 87 % of the running game's memory went into the swap, and `systemd-oomd` ended nothing (KI-325).
-  Since then it was provoked in virtual PCs. TGOS keeps a running game out of the swap in the version after 0.1.10 ([D-280](decisions.md#d-280)); oomd's limit and the zram size stay.
+  Since then it was provoked in virtual PCs. TGOS keeps a running game out of the swap in the version after 0.1.10 ([D-280](decisions.md#d-280)); oomd's limit and the zram size stay, and since version 0.9 oomd watches apps only ([D-476](decisions.md#d-476)). On a whole TGOS it ends nobody, because the base's SELinux policy refuses it ([KI-567](known-issues.md)).
   What a run needs: a PC with 16 or 32 GB, a game and a memory hog, with `cat /proc/pressure/memory`, `oomctl`, `zramctl`, `swapon --show` and `journalctl -u systemd-oomd` saved before, during and after the freeze.
   Then a change to oomd's limit or to the zram size can be chosen from numbers (KI-77).
 - The Denuvo lock after more than five Proton changes in a day: the game's choice.

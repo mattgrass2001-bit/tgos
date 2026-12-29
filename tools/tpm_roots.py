@@ -649,7 +649,7 @@ def add_crl(data: Path, raw: bytes, url: str, fetched: str) -> dict:
     doc["issuers"] = dict(sorted(doc["issuers"].items()))
     used = {e["issuer_name_sha256"] for e in doc["revoked"]}
     doc["names"] = {h: v for h, v in doc.get("names", {}).items() if h in used}
-    if name_sha in used:
+    if name_sha is not None and name_sha in used:
         doc["names"][name_sha] = {"text": issuer_text, "der": base64.b64encode(issuer_der).decode()}
     doc["names"] = dict(sorted(doc["names"].items()))
     out = data / REVOKED

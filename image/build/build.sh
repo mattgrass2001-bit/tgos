@@ -72,6 +72,7 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
     ./usr/lib/NetworkManager/dispatcher.d/*) mode=0755 ;;       # NetworkManager passes over a script that is not executable
     ./usr/lib/systemd/system-sleep/*) mode=0755 ;;              # systemd-sleep starts them as programs
     ./usr/lib/tuned/profiles/*/script.sh) mode=0755 ;;          # TuneD starts it as a program
+    ./usr/lib/systemd/user-environment-generators/*) mode=0755 ;; # systemd starts them as programs at a sign-in
     *) mode=0644 ;;
   esac
   install -m "$mode" "$CTX/image/files/$f" "/${f#./}"
@@ -128,6 +129,7 @@ ln -sfn ../tgos-disk-health-notify.service /usr/lib/systemd/user/graphical-sessi
 ln -sfn ../tgos-disk-errors.timer /usr/lib/systemd/user/graphical-session.target.wants/tgos-disk-errors.timer
 ln -sfn ../tgos-twin-disk.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-twin-disk.service
 ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-controller-activity.service
+ln -sfn ../tgos-stay-awake.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-stay-awake.service
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
@@ -229,6 +231,15 @@ if [[ -f $horis_rule ]]; then sed -i -e "s|, RUN+=\"/bin/sh -c 'cd /sys%p && chm
 # Some SanDisk SD cards show up as "SD032" with 30.6 MB, until the reader is started again. The base has a program for that, but its rule names a folder that is not there (KI-346).
 rescan_rule=/usr/lib/udev/rules.d/99-sdcard-rescan.rules
 if [[ -f $rescan_rule && -x /usr/libexec/hwsupport/sdcard-rescan.sh ]]; then sed -i 's|/usr/lib/hwsupport/sdcard-rescan|/usr/libexec/hwsupport/sdcard-rescan|' "$rescan_rule"; fi
+# Bazzite's recipe for OpenTabletDriver installs that program's rules under a name that udev reads before 72-tgos-input-access.rules, which then takes the USB node of many tablets away
+# again, and the program does not find the tablet (KI-557). They get a name between that file and 73-seat-late.rules; a file with the old name goes.
+# Only the recipe's lines about rules.d are compared with what was read: the rest of it changes for reasons of its own.
+tablets=/usr/share/ublue-os/just/82-bazzite-apps.just
+sed -i -e 's|\(/70-opentabletdriver\.rules \)\(/etc/udev/rules\.d/71-opentabletdriver\.rules &&\)|\1/etc/udev/rules.d/72-zz-opentabletdriver.rules \&\& sudo rm -f \2|' \
+  -e 's|sudo rm \(/etc/udev/rules\.d/\)71-\(opentabletdriver\.rules\)|sudo rm -f \1{71,72-zz}-\2|' "$tablets"
+[[ "$(just --justfile "$tablets" --show opentabletdriver | grep -F rules.d | sed 's/^ *//')" == \
+   'sudo cp /tmp/OpenTabletDriver/etc/udev/rules.d/70-opentabletdriver.rules /etc/udev/rules.d/72-zz-opentabletdriver.rules && sudo rm -f /etc/udev/rules.d/71-opentabletdriver.rules && \'$'\n''sudo rm -f /etc/udev/rules.d/{71,72-zz}-opentabletdriver.rules && \' ]] ||
+  { echo "ujust opentabletdriver installs its udev rules in another way than the one that was read: read it again (KI-557)" >&2; exit 1; }
 # The base has root mount an SD card, and a disk with the name "steamgames", as soon as it is plugged in. They wait until the PC is unlocked (KI-318, D-271).
 python3 "$CTX/image/build/card-wait.py"
 # input-remapper's helper of root opens only pipes that belong to the person, and writes no file (KI-110, D-277).
@@ -253,6 +264,16 @@ done
   { echo "uupd no longer takes UUPD_NOTIFY_STAGED: nobody hears that an update waits for a restart (60-tgos-update-ready.conf)" >&2; exit 1; }
 type skopeo systemd-cat timeout >/dev/null
 bash -n /usr/libexec/tgos/tgos-screen-open; bash -n /usr/libexec/tgos/tgos-wait-for-unlock; bash -n /usr/libexec/hwsupport/block-device-event.sh; type loginctl pgrep gdbus >/dev/null
+# tgos-screen-open asks logind for these, and looks for the lock screen by the first 15 letters of its program. With other names new devices would wait at an open PC, or work at a locked one
+# (KI-559). logind says itself what it has: in its file LockedHint is only the end of the word SetLockedHint. KDE's library has its words with a zero after each letter.
+logind=$(for at in seat session; do /usr/lib/systemd/systemd-logind --bus-introspect=/org/freedesktop/login1/$at; done)
+for w in 'property name="ActiveSession"' 'property name="Class"' 'property name="State"' 'property name="LockedHint"' 'property name="User"' 'method name="SetLockedHint"'; do
+  grep -qF "<$w" <<<"$logind" || { echo "systemd-logind has no $w anymore: read tgos-screen-open again (KI-559)" >&2; exit 1; }
+done
+for w in SetLockedHint /usr/libexec/kscreenlocker_greet; do
+  grep -qaF "$w" <(cat /usr/lib64/libKScreenLocker.so.* | tr -d '\0') || { echo "KDE's libKScreenLocker no longer has $w: read tgos-screen-open again (KI-559)" >&2; exit 1; }
+done
+[[ -x /usr/libexec/kscreenlocker_greet ]] || { echo "KDE's lock screen is no longer /usr/libexec/kscreenlocker_greet: read tgos-screen-open again (KI-559)" >&2; exit 1; }
 # The base's virtual display for Sunshine stays off the network (KI-347, D-301).
 python3 "$CTX/image/build/virtual-monitor.py"
 bash -n /usr/libexec/sunshine-start-vmon; bash -n /usr/libexec/sunshine-stop-vmon; type unshare krfb-virtualmonitor >/dev/null
@@ -304,8 +325,27 @@ for c in /usr/lib/modules/*/config; do
   grep -qx 'CONFIG_BPF_LSM=y' "$c" && grep -qx 'CONFIG_DEBUG_INFO_BTF=y' "$c" && grep -qE '^CONFIG_LSM="([a-z]+,)*bpf[,"]' "$c" ||
     { echo "$c: tgos-kernel-guards cannot work with this kernel (KI-313): CONFIG_BPF_LSM, CONFIG_DEBUG_INFO_BTF, bpf in CONFIG_LSM" >&2; exit 1; }
 done
+# Each guard has to fit this kernel, the memory guard finds Yama's list by its name, and each parameter of Protected Gaming Mode has to be known. A PC would start without them (KI-558).
+python3 "$CTX/image/build/kernel-check.py"
 # Programs of the base that need no right of root here lose it (D-231, D-268), and the build stops at any other one that nobody has read.
 python3 "$CTX/image/build/root-programs.py"
+# FSR 4 is on by default for a Radeon RX 9000 card, and an "off" of Bazzite's switch stays off (D-550).
+for g in 20-tgos-upscaling 30-systemd-environment-d-generator; do [[ -x /usr/lib/systemd/user-environment-generators/$g ]]; done
+bash -n /usr/lib/systemd/user-environment-generators/20-tgos-upscaling
+python3 "$CTX/image/build/fsr4-default.py"
+just --justfile /usr/share/ublue-os/just/99-bazzite-fsr4.just --show global-fsr4 >/dev/null
+# Three rules of udev load a driver that the base keeps from loading: for Broadcom Wi-Fi, USB Wi-Fi by MediaTek and older Logitech wheels (D-552). They stand on these lines of the base. When one is gone, its rule is
+# superfluous or meets another driver: read it again. The recipe is the one with which somebody chooses Broadcom's own driver.
+while read -r list line; do
+  grep -qx "$line" "$list" || { echo "$list no longer has the line '$line': read the rules of D-552 again"; exit 1; }
+done <<'LINES'
+/usr/lib/modprobe.d/broadcom-wl-blacklist.conf blacklist brcmfmac
+/etc/modprobe.d/default-disable-broadcom-wl.conf blacklist wl
+/usr/lib/modprobe.d/xone.conf blacklist mt76x2u
+/usr/lib/modprobe.d/new-lg4ff.conf blacklist hid_logitech
+/etc/modprobe.d/hid-logitech-dd.conf blacklist hid-logitech-new
+/usr/share/ublue-os/just/50-akmods.just .*rm -f /etc/modprobe.d/default-disable-broadcom-wl.conf
+LINES
 # TGOS's own name in what people see, and Bazzite's where it is the credit (D-420). After every check above, because some of them compare a file with the one that was read.
 python3 "$CTX/image/build/own-name.py"
 
@@ -396,8 +436,8 @@ grep -rqsE '^d!?[[:space:]]+/run/motd\.d([[:space:]]|$)' /usr/lib/tmpfiles.d || 
 for f in /usr/libexec/tgos/tgos-mode /usr/libexec/tgos/tgos-mok-check /usr/libexec/tgos/tgos-protected-sysctl /usr/libexec/tgos/tgos-update-rule /usr/libexec/tgos/tgos-verity-migrate /usr/libexec/tgos/tgos-kernel-guards \
          /usr/libexec/tgos/tgos-update-kargs /usr/libexec/tgos/tgos-failed-updates /usr/bin/tgos; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
-# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity and desktop-vram)
-for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
+# The helpers of the everyday fixes (`ujust tgos-tweaks`, `ujust check-game-drives`, the user units controller-activity, stay-awake and desktop-vram)
+for f in /usr/libexec/tgos/tgos-tweak /usr/libexec/tgos/tgos-game-drives /usr/libexec/tgos/tgos-controller-activity /usr/libexec/tgos/tgos-stay-awake /usr/libexec/tgos/tgos-desktop-vram /usr/libexec/tgos/tgos-game-memory; do
   python3 -I -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"; done
 # The settings for Steam's own unit (KI-327) go by the names that KDE makes from its desktop files. Under another name they would do nothing, in silence.
 [[ -f /usr/share/applications/steam.desktop ]] || { echo "steam.desktop is gone: Steam's unit has another name now, adapt app-steam@.service.d (KI-327)" >&2; exit 1; }
@@ -435,6 +475,11 @@ grep -qx 'PrivateMounts=yes' /usr/lib/systemd/system/greenboot-healthcheck.servi
 command -v grub2-editenv >/dev/null || { echo "grub2-editenv is missing: tgos-failed-updates unfinalized cannot clear greenboot's trigger" >&2; exit 1; }
 # greenboot's check starts after TuneD (D-234). systemd ignores an After= on a unit that is not there, so a base that names it otherwise has to be read again.
 [[ -f /usr/lib/systemd/system/tuned.service ]] || { echo "the base has no tuned.service: read 30-tgos-after-tuned.conf again (KI-281, D-234)" >&2; exit 1; }
+# The help page's steps for a forgotten login password add `rescue` at the boot menu (IN-32). Root is locked in the base, so the rescue shell opens only because this generator of the base
+# acts on that word and tells sulogin to go on without root's password.
+g=/usr/lib/systemd/system-generators/coreos-sulogin-force-generator
+[[ -x $g ]] && grep -qE '^[^#]*have_some_karg .*[[:space:]]rescue[[:space:];]' "$g" && grep -qx 'Environment=SYSTEMD_SULOGIN_FORCE=1' "$g" ||
+  { echo "the base no longer opens rescue mode while root is locked: the help page's steps for a forgotten login password would fail (IN-32)" >&2; exit 1; }
 # `tgos-failed-updates arm` (KI-10, D-112) runs as a second ExecStop= of greenboot's trigger unit, after greenboot's own one (which writes
 # the trigger that it reads), and writes GRUB's environment in that unit's mount namespace. It also relies on that unit stopping before
 # ostree-finalize-staged.service.

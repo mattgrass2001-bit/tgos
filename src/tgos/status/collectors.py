@@ -321,10 +321,11 @@ def _mask_files(root: str, unit: str) -> list[str]:
     return out
 
 
-def _systemctl_states(units: tuple[str, ...]) -> tuple[dict | None, str | None]:
-    props = ("LoadState", "ActiveState", "SubState", "Result", "UnitFileState")
+def systemctl_states(units: tuple[str, ...], **more: str) -> tuple[dict | None, str | None]:
+    """What systemd says about UNITS. MORE: other properties, and their names here."""
+    names = {"LoadState": "load_state", "ActiveState": "active_state", "SubState": "sub_state", "Result": "result", "UnitFileState": "unit_file_state"} | more
     try:
-        p = subprocess.run(["systemctl", "show", "--no-pager", "--property=" + ",".join(props), *units],
+        p = subprocess.run(["systemctl", "show", "--no-pager", "--property=" + ",".join(names), *units],
                            capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.SubprocessError) as exc:
         return None, f"systemctl unavailable: {exc}"
@@ -333,10 +334,18 @@ def _systemctl_states(units: tuple[str, ...]) -> tuple[dict | None, str | None]:
     blocks = [b for b in p.stdout.strip().split("\n\n")]
     if len(blocks) != len(units):
         return None, "systemctl show returned an unexpected number of units"
-    names = {"LoadState": "load_state", "ActiveState": "active_state", "SubState": "sub_state", "Result": "result",
-             "UnitFileState": "unit_file_state"}
     return {u: {names[k]: v for k, _, v in (line.partition("=") for line in b.splitlines()) if k in names}
             for u, b in zip(units, blocks)}, None
+
+
+def system_starting() -> bool:
+    """Whether systemd is still starting the system. That can take minutes: with a slow disk, or when the passphrase of an encrypted one is typed late. Without an answer: yes,
+    so that nothing counts as missing that may only be late."""
+    try:
+        p = subprocess.run(["systemctl", "is-system-running"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return True
+    return p.stdout.strip() in ("initializing", "starting")
 
 
 def collect_protected_enforcement(root: str = "/") -> dict:
@@ -352,7 +361,7 @@ def collect_protected_enforcement(root: str = "/") -> dict:
     units = {u: {"mask_files": _mask_files(root, u)} for u in PM2_UNITS}
     rec["units_error"] = None
     if root == "/":                     # systemd's own view adds failures (masked by other means, failed); optional
-        states, rec["units_error"] = _systemctl_states(PM2_UNITS)
+        states, rec["units_error"] = systemctl_states(PM2_UNITS)
         for u, st in (states or {}).items():
             units[u].update(st)
     rec["units"] = units
@@ -434,6 +443,22 @@ def seal_is_coming(root: str = "/", now: float | None = None, possible=_can_be_s
     return f"left {version.name}" not in told and 0 <= age < SEAL_DAYS * 86400 and possible(version / ".ostree.cfs")
 
 
+def built_in_drivers(path: str | Path | None = None) -> list[str] | None:
+    """The drivers that are part of the running kernel itself, by the names that /proc/modules would use: no list of blocked drivers stops one, and none of them ever stands in
+    /proc/modules. None: the list of the kernel's package could not be read."""
+    text = _read(path or f"/usr/lib/modules/{os.uname().release}/modules.builtin")
+    return None if not text else sorted({line.rpartition("/")[2].partition(".")[0].replace("-", "_") for line in text.splitlines()})
+
+
+def kept_drivers(built_in: list[str] | None, path: str | Path = "/run/modprobe.d/00-tgos-module-blacklist.conf", modules: str | Path = "/proc/modules") -> list[str]:
+    """The drivers that the initrd's tgos-keep-blacklist told modprobe to refuse on this start (KI-553), without any that is loaded all the same or part of the kernel (`built_in`)."""
+    told, running = set((_read(path) or "").splitlines()), _read(modules)
+    if running is None or built_in is None:                               # then nothing shows which ones work all the same
+        return []
+    loaded = {line.split(" ")[0] for line in running.splitlines()} | set(built_in)
+    return sorted(n for n in (line.removeprefix("blacklist ") for line in told) if f"install {n} /usr/bin/false" in told and n not in loaded)
+
+
 def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | None = None) -> LocalMeasuredBoot:
     """Parse the firmware event log and bind it to the local TPM's PCRs (local integrity, not remote attestation).
     `ima_path`: IMA binary measurement list for the boot_aggregate seal (default: securityfs)."""
@@ -461,6 +486,10 @@ def collect_local_measured_boot(eventlog_path: str = EVENTLOG, ima_path: str | N
     out.context.seal_coming = seal_is_coming()                            # K-11's words on the dashboard (D-383)
     from ..policy import settings
     out.context.changed_settings = settings.names()                       # K-14 (D-335): only here, never sent
+    from .. import bootentries
+    out.context.own_words = bootentries.own_words()                       # PM-1 (KI-552): the running version's list, never sent
+    out.context.built_in = built_in_drivers()                             # K-6 (KI-553): only here, never sent
+    out.context.kept_drivers = kept_drivers(out.context.built_in)
     bound = {p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) == out.pcrs[p]}
     out.measured = mbmod.interpret(log, bound_pcrs=bound)
     mismatched = [p for p in FIRMWARE_PCRS if p in out.pcrs and replayed.get(p) != out.pcrs[p]]

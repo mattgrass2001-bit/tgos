@@ -31,7 +31,7 @@ from . import actions as act  # noqa: E402
 from . import notice, plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .hands import Hands  # noqa: E402
-from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
+from .model import (BASIS, GATING_TEXT, GUARDS_NOTE, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, not_green, outdated, source_text)
 from .sources import (ATTEST_RUN, LIBRARY_SECONDS, LibraryRead, from_before, gather, local_boot_id, measured_from_now, read_root_json, root_files,  # noqa: E402
                       slept, tgos_command)
@@ -1175,7 +1175,7 @@ class DashboardWindow(Adw.ApplicationWindow):
             b.connect("clicked", lambda *_: self.on_library_again())
             b.set_halign(Gtk.Align.START)
             box.append(note_card("unknown", f"{what} couldn't be read{' again' if before else ''}{why}{' These are the games from before.' if before and 'took longer' in note else ''}", b))
-        g = group("All games on this list" if gv.untrusted else "All games on TGOS's list", "Click a line to see the games.")
+        g = group("All games on this list" if gv.untrusted else "All games on TGOS's list")
         for head, games in simple.all_games(gv.items, self.simple):
             row = details_row(head.title, head.text, head.look)
             self.fill_when_opened(row, lambda row, games=games: [row.add_row(action_row(x.title, x.text)) for x in games])
@@ -1235,6 +1235,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                              [f"Kernel DMA Protection: {bd.dma_protection}"] if bd.dma_protection else [], bd.notes, bd.note))
         sc = m.secure_boot_certs
         box.append(info_card("Secure Boot certificates", sc.status, sc.text, sc.lines, sc.notes, sc.note))
+        if m.guards:                                                        # only about what may be off (tgos.status.guards, D-473)
+            box.append(info_card("TGOS's own guards", "warn", "At least one of them may be off.", [], m.guards, GUARDS_NOTE))
 
         # tiles
         fb = Gtk.FlowBox()
@@ -1529,7 +1531,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         closed, damaged = [x for x in bad if x.startswith(problems.CLOSED)], [x for x in bad if not x.startswith(problems.CLOSED)]
         todo = []                                  # what keeps new reports from being saved, or shown
         if full := shutil.disk_usage(home).free < FULL:
-            todo.append("The disk is full, so TGOS can't save new reports. Make some room, for example by uninstalling a game you don't play.")
+            todo.append("The disk is full, so TGOS can't save new reports. Free some space.")
         for x in closed:
             folder = _games.shown_path(str(problems.user_dir(home).parent), home)
             todo.append(f"TGOS can't open {x.partition(':')[0]}. " + (f"In Terminal, run `mv {folder} {folder}-old`. TGOS then starts a new folder." if "your" in x else "Report it to TGOS."))
@@ -1619,7 +1621,7 @@ class DashboardWindow(Adw.ApplicationWindow):
         b.set_size_request(b.get_width(), -1)                       # it doesn't move under the pointer
         b.set_label("Copied")
         GLib.timeout_add(2000, lambda: b.set_label(words) and False)
-        self.toast("Copied. You can paste it into a message or a post now.")
+        self.toast("Copied.")
 
     def on_game_notices(self, on: bool):
         try:

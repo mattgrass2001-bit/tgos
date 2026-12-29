@@ -38,6 +38,7 @@ from ..evidence import (QUOTE_BANK, REQUIRED_BOUND_PCRS, Evidence, derive_nonce,
 from ..evidence import _no_constant as evidence_no_constant
 from ..policy import baseline
 from ..policy import measured as mbmod
+from ..policy.bootfiles import ListUnreadable
 from ..policy.checks import FAIL, UNKNOWN, Check, EvalContext, RuntimeState, eac_v2_verdict, evaluate, gap_excused
 from ..policy.tpmfirmware import tpm_firmware_check
 from ..policy.wellknown import WellKnownKeys
@@ -674,6 +675,7 @@ class Verifier:
         self.client_slots = ClientSlots(self.max_connections_per_client
                                         if self.max_connections_per_client < max_connections else None)
         self._busy_refused, self._busy_logged = 0, 0.0
+        self._list_logged = -math.inf
         self.state.mkdir(parents=True, exist_ok=True, mode=0o700)
         # D-108: bounded disk use. The module's limits are read here, so a test or caller can lower them first.
         self.store = ResultStore(self.state / "results", STORE_LIMIT if store_limit is None else store_limit)
@@ -747,6 +749,15 @@ class Verifier:
         except VerifierStorage as exc:
             print(f"[verifier] {exc}; not recorded: {event} {json.dumps({k: _audit_value(v) for k, v in fields.items()}, sort_keys=True)}",
                   file=sys.stderr, flush=True)
+
+    def note_list(self, exc: ListUnreadable) -> None:
+        """Say at most once a minute on this verifier's own output that one of its lists cannot be read, with its path."""
+        with self.lock:
+            now = time.monotonic()
+            if now - self._list_logged < 60:
+                return
+            self._list_logged = now
+        print(f"[verifier] NO PC gets a result until this list is repaired: {exc}", flush=True)
 
     def note_busy(self, client: str, limit: str = "connections") -> None:
         """Count requests refused for capacity (503/429); log/audit at most every 10 s so a flood cannot flood the
@@ -1414,6 +1425,11 @@ def make_handler(verifier: Verifier):
                 verifier.audit_refusal("error", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
                 return self._send(503, {"error": "this verifier cannot record attestations at the moment (its disk may be full), "
                                                  "so it gives no result; try again later"}, {"Retry-After": "60"})
+            except ListUnreadable as exc:     # not the client's fault either; the path of the list is for whoever runs the verifier
+                verifier.note_list(exc)
+                verifier.audit_refusal("error", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
+                return self._send(503, {"error": f"this verifier's list {exc.name} cannot be read, so it gives no result until its keeper has repaired the "
+                                                 "list. That says nothing about this PC"}, {"Retry-After": "60"})
             except (VerifierError, ValueError, KeyError, TypeError) as exc:
                 verifier.audit_refusal("refused", path=self.path[:200], client=self.client_address[0], reason=str(exc)[:300])
                 return self._send(400, {"error": str(exc)})
