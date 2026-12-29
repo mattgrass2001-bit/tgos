@@ -3,8 +3,9 @@
 It answers what KDE and tgos-drives ask. Mounting only notes it down: the folders are there before the session starts (drives.pre). Every call that would change a drive is printed.
 As the real one (2.12) it erases nothing that is mounted, wants an administrator for "tear-down", and takes a drive out of the list of mounted ones before everything is written.
 
-usage: udisks.py [NAME...]      the drives that are there from the start, of DRIVES below (default: those that are built in)
-What only a test calls: org.tgos.Lab.Do WORD NAME at /lab: plug NAME, pull NAME, fail METHOD:TEXT (the next call of it ends with that error), or slow METHOD:SECONDS (the next one takes that long)."""
+usage: udisks.py [NAME...]      the drives that are there from the start, of DRIVES below (default: the two that are built into an ordinary PC)
+What only a test calls: org.tgos.Lab.Do WORD NAME at /lab: plug NAME, pull NAME, unlock NAME (an encrypted partition, and it is mounted), lock NAME, fail METHOD:TEXT (the next call of it ends with that error), or
+slow METHOD:SECONDS (the next one takes that long)."""
 import contextlib
 import subprocess
 import sys
@@ -30,17 +31,26 @@ DRIVES = {
     "sdd": ("usb", 61530439680, 0, []),                                                                                         # nothing on it that opens
     "mmcblk0": ("sdio", 127865454592, 0, [(1, 127864000000, "ext4", "steamgames", "S", LINUX, "", None)]),
     "sde": ("usb", 4000787030016, 5400, [(1, 4000786000000, "ntfs", "My Passport", "P", DATA, "", None)]),
+    "sdf": ("usb", 31042043904, 0, [(1, 31041000000, "crypto_LUKS", "", "L", LINUX, "", None)]),
+    "sdg": ("", 500107862016, 0, [(1, 100 * MB, "vfat", "", "EG", EFI, "", True), (2, 16 * MB, "", "", "", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "", True), (3, 499 * GB, "ntfs", "", "WG", DATA, "", None)]),
+    "sdh": ("", 500107862016, 0, [(1, 100 * MB, "vfat", "", "EH", EFI, "", True), (2, 16 * MB, "", "", "", "e3c9e316-0b5c-4db8-817d-f92df00215ae", "", True), (3, 499 * GB, "ntfs", "", "WH", DATA, "", None)]),
+    "nvme1n1": ("", 2000398934016, 0, [(1, 2000 * GB, "btrfs", "tgos_fedora", "R", LINUX, "", None)]),                           # the other half of nvme0n1p6
+    "sdi": ("", 1000204886016, 7200, [(1, 1000 * GB, "ext4", "", "N", LINUX, "/var/home/anna/Games", None)]),                    # in a folder that only another account may look into
+    "md126": ("", 4000 * GB, 0, [(1, 3999 * GB, "ext4", "", "M", LINUX, "", None)]),
 }
-AT = {"T": "/run/media/player/Archive", "G": "/run/media/player/GPARTED", "X": "/run/media/player/X", "S": "/run/media/player/steamgames", "P": "/run/media/player/My Passport"}
+MODELS = {"sdg": ("", "Samsung SSD 870 EVO 500GB"), "sdh": ("", "CT500MX500SSD1")}
+INSIDE = {"sdf1": ("dm-0", "ext4", "Backup", "I")}                   # what is in an encrypted partition
+AT = {"T": "/run/media/player/Archive", "G": "/run/media/player/GPARTED", "X": "/run/media/player/X", "S": "/run/media/player/steamgames", "P": "/run/media/player/My Passport", "I": "/run/media/player/Backup"}
 FIELDS = {
     "Block": "Device:ay PreferredDevice:ay Symlinks:aay DeviceNumber:t Id:s Size:t ReadOnly:b Drive:o MDRaid:o MDRaidMember:o IdUsage:s IdType:s IdVersion:s IdLabel:s IdUUID:s Configuration:a(sa{sv}) "
              "CryptoBackingDevice:o HintPartitionable:b HintSystem:b HintIgnore:b HintAuto:b HintName:s HintIconName:s HintSymbolicIconName:s UserspaceMountOptions:as",
     "Partition": "Number:u Type:s Flags:t Offset:t Size:t Name:s UUID:s Table:o IsContainer:b IsContained:b", "PartitionTable": "Type:s Partitions:ao", "Filesystem": "MountPoints:aay Size:t",
+    "Encrypted": "HintEncryptionType:s MetadataSize:t CleartextDevice:o",
     "Drive": "Vendor:s Model:s Revision:s Serial:s WWN:s Id:s Media:s MediaCompatibility:as MediaRemovable:b MediaAvailable:b MediaChangeDetected:b Size:t TimeDetected:t TimeMediaDetected:t Optical:b "
              "OpticalBlank:b RotationRate:i ConnectionBus:s Seat:s Removable:b Ejectable:b SortKey:s CanPowerOff:b SiblingId:s",
     "Manager": "Version:s SupportedFilesystems:as", "Job": "Operation:s Objects:ao Progress:d ProgressValid:b Cancelable:b",
 }
-METHODS = {"Block": {"Format": ("sa{sv}", ""), "Rescan": ("a{sv}", "")}, "Filesystem": {"Mount": ("a{sv}", "s"), "Unmount": ("a{sv}", "")}, "Drive": {"Eject": ("a{sv}", ""), "PowerOff": ("a{sv}", "")},
+METHODS = {"Block": {"Format": ("sa{sv}", ""), "Rescan": ("a{sv}", "")}, "Filesystem": {"Mount": ("a{sv}", "s"), "Unmount": ("a{sv}", "")}, "Encrypted": {"Unlock": ("sa{sv}", "o"), "Lock": ("a{sv}", "")}, "Drive": {"Eject": ("a{sv}", ""), "PowerOff": ("a{sv}", "")},
            "PartitionTable": {"CreatePartitionAndFormat": ("ttssa{sv}sa{sv}", "o")}, "Manager": {"CanCheck": ("s", "(bs)"), "CanFormat": ("s", "(bs)"), "CanRepair": ("s", "(bs)")}}
 
 
@@ -99,6 +109,8 @@ def tell(path: str, face: str, **values) -> None:
 
 
 def number_of(name: str) -> int:
+    if name.startswith("dm-"):
+        return (253 << 8) + int(name[3:])
     disk = next(d for d in DRIVES if name.startswith(d))
     return (8 << 8) + 16 * list(DRIVES).index(disk) + int(name[len(disk):].lstrip("p") or 0)
 
@@ -116,7 +128,7 @@ def block(name: str, drive: str, size: int, fs: str = "", label: str = "", uuid:
     said = notes(name)
     ignore = said["UDISKS_IGNORE"] == "1" if "UDISKS_IGNORE" in said else bool(hidden)
     return {"Device": raw(f"/dev/{name}"), "PreferredDevice": raw(f"/dev/{name}"), "Symlinks": [], "DeviceNumber": number_of(name), "Id": f"by-uuid-{uuid}" if uuid else "", "Size": size, "ReadOnly": False,
-            "Drive": f"{TOP}/drives/{drive}", "MDRaid": "/", "MDRaidMember": "/", "IdUsage": "filesystem" if fs else "", "IdType": fs, "IdVersion": "", "IdLabel": label, "IdUUID": uuid, "Configuration": [],
+            "Drive": f"{TOP}/drives/{drive}", "MDRaid": "/", "MDRaidMember": "/", "IdUsage": "crypto" if fs.startswith("crypto") else "filesystem" if fs else "", "IdType": fs, "IdVersion": "", "IdLabel": label, "IdUUID": uuid, "Configuration": [],
             "CryptoBackingDevice": "/", "HintPartitionable": True, "HintSystem": internal, "HintIgnore": ignore, "HintAuto": not internal, "HintName": said.get("UDISKS_NAME", ""), "HintIconName": "",
             "HintSymbolicIconName": "", "UserspaceMountOptions": []}
 
@@ -128,7 +140,7 @@ def plug(name: str) -> None:
         Path(f"/tmp/fakesys/class/block/{name}/diskseq").write_text(f"{turns[0]}\n")
     out = bool(how)
     add(f"{TOP}/drives/{name}", Drive={
-        "Vendor": "Lab", "Model": f"Drive {name}", "Revision": "1", "Serial": "", "WWN": "", "Id": f"Lab-{name}", "Media": "flash_sd" if how == "sdio" else "", "MediaCompatibility": [], "MediaRemovable": out and not spins,
+        "Vendor": MODELS.get(name, ("Lab",))[0], "Model": MODELS.get(name, ("", f"Drive {name}"))[1], "Revision": "1", "Serial": "", "WWN": "", "Id": f"Lab-{name}", "Media": "flash_sd" if how == "sdio" else "", "MediaCompatibility": [], "MediaRemovable": out and not spins,
         "MediaAvailable": True, "MediaChangeDetected": True, "Size": size, "TimeDetected": 0, "TimeMediaDetected": 0, "Optical": False, "OpticalBlank": False, "RotationRate": spins, "ConnectionBus": how,
         "Seat": "seat0", "Removable": out, "Ejectable": out and not spins, "SortKey": name, "CanPowerOff": how == "usb", "SiblingId": ""})
     names = [(name + ("p" if name[-1].isdigit() else "") + str(p[0]), p) for p in parts]
@@ -142,12 +154,29 @@ def partition(n: str, disk: str, part: tuple, internal: bool) -> None:
     number, length, fs, label, uuid, kind, at, hidden = part
     faces = {"Block": block(n, disk, length, fs, label, uuid, hidden, internal),
              "Partition": {"Number": number, "Type": kind, "Flags": 0, "Offset": MB, "Size": length, "Name": "", "UUID": f"u{n}", "Table": f"{TOP}/block_devices/{disk}", "IsContainer": False, "IsContained": False}}
-    if fs:
+    if fs.startswith("crypto"):
+        faces["Encrypted"] = {"HintEncryptionType": "luks2", "MetadataSize": 16 * MB, "CleartextDevice": "/"}
+    elif fs:
         faces["Filesystem"] = {"MountPoints": [raw(at)] if at else [], "Size": length}
     add(f"{TOP}/block_devices/{n}", **faces)
 
 
+def unlock(name: str) -> str:
+    inside, fs, label, uuid = INSIDE[name]
+    path, outside = f"{TOP}/block_devices/{inside}", f"{TOP}/block_devices/{name}"
+    add(path, Block=block(inside, "", things[outside]["Block"]["Size"] - 16 * MB, fs, label, uuid, True) | {"Drive": "/", "CryptoBackingDevice": outside}, Filesystem={"MountPoints": [], "Size": 0})
+    tell(outside, "Encrypted", CleartextDevice=path)
+    return path
+
+
+def lock(name: str) -> None:
+    tell(f"{TOP}/block_devices/{name}", "Encrypted", CleartextDevice="/")
+    remove(f"{TOP}/block_devices/{INSIDE[name][0]}")
+
+
 def pull(name: str) -> None:
+    for part in [x for x in INSIDE if x.startswith(name) and f"{TOP}/block_devices/{INSIDE[x][0]}" in things]:
+        lock(part)
     for path in [p for p in things if p.rsplit("/", 1)[1].startswith(name)]:
         remove(path)
 
@@ -179,13 +208,20 @@ def answered(path, face, method, given, call) -> None:
     elif method.startswith("Can"):
         answer = V("((bs))", ((True, ""),))
     elif method == "Do":
-        {"plug": plug, "pull": pull, "fail": lambda x: fails.update([x.split(":", 1)]), "slow": lambda x: slow.update([x.split(":", 1)])}[given[0]](given[1])
+        {"plug": plug, "pull": pull, "lock": lock, "unlock": lambda x: tell(unlock(x), "Filesystem", MountPoints=[raw(AT[INSIDE[x][3]])]), "fail": lambda x: fails.update([x.split(":", 1)]), "slow": lambda x: slow.update([x.split(":", 1)])}[given[0]](given[1])
     elif method == "Mount":
         at = AT[block_["IdUUID"].rstrip("0123456789")]
         tell(path, face, MountPoints=[raw(at)])
         answer = V("(s)", (at,))
     elif method == "Unmount":
         tell(path, face, MountPoints=[])
+    elif method == "Unlock":
+        if given[0] != "right":                                      # the words of the real one
+            call.return_dbus_error(f"{NAME}.Error.Failed", f"Error unlocking /dev/{name}: Failed to activate device: Incorrect passphrase.")
+            return
+        answer = V("(o)", (unlock(name),))
+    elif method == "Lock":
+        lock(name)
     elif method in ("Eject", "PowerOff"):
         GLib.idle_add(lambda: pull(name) and False)
     elif method == "Format" and given[1].get("tear-down"):
@@ -215,7 +251,7 @@ def answered(path, face, method, given, call) -> None:
 
 done: list[str] = []
 add(f"{TOP}/Manager", Manager={"Version": "2.11.0", "SupportedFilesystems": ["exfat", "vfat", "ext4", "ntfs"]})
-for drive_name in sys.argv[1:] or [n for n, d in DRIVES.items() if not d[0]]:
+for drive_name in sys.argv[1:] or ["nvme0n1", "sda"]:
     plug(drive_name)
 bus.register_object(TOP, Gio.DBusNodeInfo.new_for_xml(as_xml(OBJECTS, methods={"GetManagedObjects": ("", "a{oa{sa{sv}}}")})).interfaces[0], called, None, None)
 bus.register_object("/lab", Gio.DBusNodeInfo.new_for_xml(as_xml("org.tgos.Lab", methods={"Do": ("ss", "")})).interfaces[0], called, None, None)

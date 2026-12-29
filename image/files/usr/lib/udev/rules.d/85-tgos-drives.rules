@@ -10,7 +10,10 @@ SUBSYSTEM!="block", GOTO="tgos_drives_end"
 # An encrypted drive that is open is there twice: as itself, and as what is inside. Files opens and closes the first
 KERNEL=="dm-*", ENV{DM_UUID}=="CRYPT-LUKS*|CRYPT-BITLK*", ENV{UDISKS_IGNORE}="1"
 
-KERNEL!="sd*|nvme*|mmcblk*|vd*", GOTO="tgos_drives_end"
+# Disks, what several disks make up together (RAID), and the volumes of LVM. Not the parts that LVM keeps for itself
+KERNEL!="sd*|nvme*|mmcblk*|vd*|md*|dm-*", GOTO="tgos_drives_end"
+KERNEL=="dm-*", ENV{DM_UUID}!="LVM-*", GOTO="tgos_drives_end"
+KERNEL=="dm-*", ENV{DM_UDEV_DISABLE_OTHER_RULES_FLAG}=="1", GOTO="tgos_drives_end"
 KERNEL=="mmcblk*boot*|mmcblk*rpmb*|nvme*c*n*", GOTO="tgos_drives_end"
 IMPORT{program}="/usr/libexec/tgos/tgos-drive-names %k"
 

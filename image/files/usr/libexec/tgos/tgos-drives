@@ -160,9 +160,10 @@ def drives(objects: dict) -> dict[str, Drive]:
             drive.rest += block["Size"]
         if not (locked or f"{UDISKS}.Filesystem" in faces):
             continue
-        if block["IdType"] == "btrfs":                               # one Btrfs on several drives is open on all of them, and udisks shows that on one
-            path = inside = next((p for p, b in blocks.items() if b["IdType"] == "btrfs" and b["IdUUID"] == block["IdUUID"] and objects[p].get(f"{UDISKS}.Filesystem", {}).get("MountPoints")), path) if drive.joined else path
-        name = block["HintName"] or block["IdLabel"] or note(block["DeviceNumber"], "TGOS_DRIVE") or drive.words
+        if block["IdType"] == "btrfs" and drive.joined:              # one Btrfs on several drives is open on all of them. udisks shows that on one, and closes it only for the one that it opened: so always the first
+            path = inside = min((p for p, b in blocks.items() if b["IdType"] == "btrfs" and b["IdUUID"] == block["IdUUID"]), key=lambda p: (not objects[p].get(f"{UDISKS}.Filesystem", {}).get("MountPoints"), p))
+        name = blocks[inside]["IdLabel"] if locked and inside else ""        # Disks gives its name to what is in an encrypted one, not to the outside
+        name = name or block["HintName"] or block["IdLabel"] or note(block["DeviceNumber"], "TGOS_DRIVE") or drive.words
         (drive.volumes if shown else drive.hidden).append(Volume(path, path_of(block["Device"]).removeprefix("/dev/"), re.sub(r"[\x00-\x1f\x7f]", " ", name).strip()[:60] or drive.words, block["IdUUID"], locked,
                                     bool(START.fullmatch(part.get("Type", ""))), block["Size"],
                                     [path_of(x) for x in objects.get(inside, {}).get(f"{UDISKS}.Filesystem", {}).get("MountPoints", [])], inside))
@@ -575,6 +576,8 @@ def still_used(drive: Drive) -> str:
         return f"{' and '.join(users)} {'have' if len(users) > 1 else 'has'} files on it open. Close {'them' if len(users) > 1 else 'it'} and try again."
     if by_hand := [x for x in at if not x.startswith("/run/media/")]:
         return f"It's mounted as {by_hand[0]}, and your account can't close that."
+    if at and drive.joined == "yes":
+        return "It belongs together with other drives, and they're open. To take it out, shut down the PC first."
     if at:
         return "A program has files on it open. Close it and try again."
     return HELD if held(drive.device) else "Something still uses it. Wait a moment and try again."

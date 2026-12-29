@@ -1592,7 +1592,7 @@ def test_the_window_answers_while_a_drive_is_ejected(m, stick, screen):
 
 
 def test_an_error_of_our_own_has_a_page_with_a_button(m, stick, screen):
-    """“Ejecting…” stayed for ever, without a button."""
+    """“Ejecting…” stayed forever, without a button."""
     def fails(*_):
         raise UnicodeDecodeError("utf-8", b"\xd0", 0, 1, "unexpected end of data")
     def script():

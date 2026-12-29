@@ -1,5 +1,5 @@
 diff --git a/src/filewidgets/kfileplacesmodel.cpp b/src/filewidgets/kfileplacesmodel.cpp
-index 8af3ee5..0416160 100644
+index dc7c33d..8a419ed 100644
 --- a/src/filewidgets/kfileplacesmodel.cpp
 +++ b/src/filewidgets/kfileplacesmodel.cpp
 @@ -23,6 +23,8 @@
@@ -11,7 +11,7 @@ index 8af3ee5..0416160 100644
  #include <KUrlMimeData>
  
  #include <solid/block.h>
-@@ -1638,6 +1640,26 @@ QAction *KFilePlacesModel::partitionActionForIndex(const QModelIndex &index) con
+@@ -1647,6 +1649,26 @@ QAction *KFilePlacesModel::partitionActionForIndex(const QModelIndex &index) con
          return nullptr;
      }
  
