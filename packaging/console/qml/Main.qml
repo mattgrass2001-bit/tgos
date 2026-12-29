@@ -627,7 +627,9 @@ Window {
             calm: window.still
             open: window.face === "power"
             title: window.running ? window.two ? qsTr("%1 and another game are still running").arg(window.running.name) : qsTr("%1 is still running").arg(window.running.name) : qsTr("Power")
-            text: (window.running ? (window.two ? qsTr("Turning off or restarting quits them. Save first.") : qsTr("Turning off or restarting quits it. Save first.")) + " " : "") + qsTr("After sleep, you’ll need a keyboard to unlock your PC.")
+            text: (window.running ? (window.two ? qsTr("Turning off or restarting quits them. Save first.") : qsTr("Turning off or restarting quits it. Save first.")) + " " : "") + (locks ? qsTr("After sleep, you’ll need a keyboard to unlock your PC.") : "")
+            property bool locks: true
+            onOpenChanged: if (open) { host.ask("password", {}, answer => locks = answer.on ?? true) }
             answers: [{ text: qsTr("Cancel"), icon: "x", what: "cancel" }, { text: qsTr("Sleep"), icon: "moon", what: "sleep" }, { text: qsTr("Restart"), icon: "rotate-ccw", what: "restart" }, { text: qsTr("Turn off"), icon: "power", what: "off" }]
             onChosen: what => window.choose(what)
         }

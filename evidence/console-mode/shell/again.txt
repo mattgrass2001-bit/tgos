@@ -1,4 +1,4 @@
-# Console mode opens again after a crash (E-1166). A whole session of the base 45.20261221 in a container (UNIT, no graphics card), 2026-12-29
+# Console mode opens again after a crash, and the switch for the password (E-1166). A whole session of the base 45.20261221 in a container (UNIT, no graphics card), 2026-12-29
 # Each case: the steps, then what it said, without the warnings of the container's missing fonts. The words are explained at the end of cases.txt.
 # The machine had about four times more to do than it has processors for, so times are longer than on a PC. "home": what was written into the home folder before signing in.
 
@@ -559,3 +559,65 @@ console-failed
 ● uresourced.service                                  loaded failed failed User resource assignment daemon
 ● xdg-document-portal.service                         loaded failed failed flatpak document portal service
 /usr/bin/plasma_waitforname org.kde.KSplash
+
+=== r-conf
+--- steps
+r() { echo "   read: $(kreadconfig6 --file kscreenlockerrc --group Daemon --key Autolock --default true --type bool) $(kreadconfig6 --file kscreenlockerrc --group Daemon --key LockOnResume --default true)"; }
+w() { kwriteconfig6 --file kscreenlockerrc --group Daemon --key $1 --type bool $2; echo "   write $1 $2: $?"; }
+fresh() { export XDG_CONFIG_HOME=$(mktemp -d) XDG_CONFIG_DIRS=$(mktemp -d); echo "- $1"; [ -z "$2" ] || printf "$2" > $XDG_CONFIG_DIRS/kscreenlockerrc; r; w Autolock false; w LockOnResume false; r; cat $XDG_CONFIG_HOME/kscreenlockerrc; }
+( fresh nothing ""; fresh "key locked" '[Daemon]\nAutolock[$i]=true\n'; fresh "group locked" '[Daemon][$i]\nAutolock=true\n'; fresh "file locked" '[$i]\n[Daemon]\nAutolock=true\n'
+export XDG_CONFIG_HOME=$(mktemp -d) XDG_CONFIG_DIRS=$(mktemp -d); for v in 0 off No FALSE 1 on; do printf "[Daemon]\nAutolock=$v\n" > $XDG_CONFIG_HOME/kscreenlockerrc; echo "$v: $(kreadconfig6 --file kscreenlockerrc --group Daemon --key Autolock --default true --type bool)"; done ) 2>&1 | grep -v Fontconfig
+--- said
+- nothing
+   read:  true
+   write Autolock false: 0
+   write LockOnResume false: 0
+   read:  false
+[Daemon]
+Autolock=false
+LockOnResume=false
+- key locked
+   read:  true
+   write Autolock false: 2
+   write LockOnResume false: 0
+   read:  false
+[Daemon]
+LockOnResume=false
+- group locked
+   read:  true
+   write Autolock false: 2
+   write LockOnResume false: 2
+   read:  true
+cat: /tmp/tmp.goZXfMt2DQ/kscreenlockerrc: No such file or directory
+- file locked
+   read:  true
+   write Autolock false: 2
+   write LockOnResume false: 2
+   read:  true
+cat: /tmp/tmp.aVt7nfV4St/kscreenlockerrc: No such file or directory
+0: 
+off: 
+No: 
+FALSE: 
+1: 
+on:
+
+=== r-lock
+--- home
+printf '[Service]\nExecStart=\nExecStart=/usr/bin/kwin_wayland_wrapper --virtual --width 1920 --height 1080\n' > ~/.config/systemd/user/plasma-kwin_wayland.service.d/z.conf
+printf '[Daemon]\nTimeout=0.2\nLockGrace=0\n' > ~/.config/kscreenlockerrc
+--- steps
+lock() { echo "   $1: locked $(busctl --user call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive 2>&1), $(grep -v "^\[\|^$" ~/.config/kscreenlockerrc | tr '\n' ' ')"; }
+ask() { busctl --user call org.tgos.ConsoleService /org/tgos/ConsoleService org.tgos.Console1 Ask ss password "$1"; }
+ask '{"on": false}'; busctl --user introspect org.freedesktop.ScreenSaver /ScreenSaver org.kde.screensaver 2>&1 | head -8; sleep 20; lock "20 s after 'off', with a limit of 12 s"
+tgos-console; sleep 7; b home 1 d d d d d 1; picture /run/out/0; b back 1
+b r r r r r A 1; b d d d d d d 1; picture /run/out/1; b r d d .5; picture /run/out/2; b A 1; ask '{}'; lock "on from the page"; sleep 1; picture /run/out/3; sleep 20; lock "20 s after 'on'"
+--- said
+s "{\"on\": false, \"fixed\": false}"
+NAME         TYPE   SIGNATURE RESULT/VALUE FLAGS
+.configure   method -         -            -
+.AboutToLock signal -         -            -
+   20 s after 'off', with a limit of 12 s: locked b false, Autolock=false LockGrace=0 LockOnResume=false Timeout=0.2 
+s "{\"on\": true, \"fixed\": false}"
+   on from the page: locked b false, Autolock=true LockGrace=0 LockOnResume=true Timeout=0.2 
+   20 s after 'on': locked b true, Autolock=true LockGrace=0 LockOnResume=true Timeout=0.2

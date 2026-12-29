@@ -100,6 +100,64 @@ def test_console_mode_after_signing_in_is_for_kdes_desktop_only(tmp_path):
     assert F.start({}, file) == {"on": False} and file.read_text() == "[Desktop Entry]\nHidden=true\n"
 
 
+# --- the password after sleep and breaks: KDE's own settings -----------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def lock(monkeypatch, tmp_path):
+    """KDE's two programs for settings on a dictionary, and KWin, which may not answer."""
+    has, ran, deaf = {}, [], []
+
+    def run(argv, seconds=10):
+        ran.append(argv)
+        if argv[0] == "busctl" and deaf:
+            raise F.Failed("nobody has this name")
+        key = argv[argv.index("--key") + 1] if "--key" in argv else ""
+        if argv[0] == "kwriteconfig6":
+            has[key] = argv[-1]
+        return has.get(key, argv[-1]) + "\n"
+    monkeypatch.setattr(F, "run", run)
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_CONFIG_DIRS", f"{tmp_path}/kdedefaults:{tmp_path}/xdg")
+    has["ran"], has["deaf"] = ran, deaf
+    return has
+
+
+def test_the_pc_asks_for_the_password_until_somebody_says_otherwise(lock):
+    """Both of KDE's settings, and KWin is told, or it would go on as before until the next sign-in."""
+    assert F.answer("password", {}) == {"on": True, "fixed": False} and all(argv[0] == "kreadconfig6" for argv in lock["ran"])
+    for on in (False, True):
+        lock["ran"].clear()
+        assert F.answer("password", {"on": on}) == {"on": on, "fixed": False}
+        assert [argv for argv in lock["ran"] if argv[0] != "kreadconfig6"] == [
+            *(["kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Daemon", "--key", key, "--type", "bool", str(on).lower()] for key in ("Autolock", "LockOnResume")),
+            ["busctl", "--user", "--auto-start=no", "--timeout=5", "call", "org.freedesktop.ScreenSaver", "/ScreenSaver", "org.kde.screensaver", "configure"]]
+
+
+@pytest.mark.parametrize("idle, sleep, on", [("true", "false", True), ("false", "true", True), ("false", "false", False), ("0", "Off", False), ("yes", "0", True)])
+def test_one_of_the_two_is_enough_to_read_as_on(lock, idle, sleep, on):
+    """Whoever turns it on then has both."""
+    lock.update(Autolock=idle, LockOnResume=sleep)
+    assert F.answer("password", {})["on"] is on
+
+
+def test_a_change_that_kwin_does_not_hear_is_taken_back(lock):
+    """The switch would say that nobody is asked, and KWin would ask; or worse, the other way around."""
+    lock.update(Autolock="false", LockOnResume="true")
+    lock["deaf"].append(True)
+    for on in (True, False):
+        assert "nobody has this name" in F.answer("password", {"on": on})["error"] and (lock["Autolock"], lock["LockOnResume"]) == ("false", "true")
+
+
+@pytest.mark.parametrize("text, is_", [("[Daemon]\nAutolock[$i]=true\n", True), ("[Daemon][$i]\nTimeout=5\n", True), ("[$i]\n[Greeter]\nTheme=x\n", True), ("[Daemon]\nLockOnResume[$ei]=true\n", True), ("[Daemon]\nTimeout[$i]=5\nAutolock=true\n", False),
+                                       ("[Greeter][$i]\nAutolock[$i]=true\n", False), ("[Greeter]\nTheme=x\n[Daemon]\nAutolock=true\n", False), (None, False)])
+def test_a_setting_that_is_locked_is_not_offered(lock, tmp_path, text, is_):
+    """[$i]: KDE's way to say that nobody may change something."""
+    if text is not None:
+        (tmp_path / "xdg").mkdir()
+        (tmp_path / "xdg/kscreenlockerrc").write_text(text)
+    assert F.answer("password", {})["fixed"] is is_
+
+
 # --- the service --------------------------------------------------------------------------------------------------------------------------------------------------------
 
 class Ended(BaseException):

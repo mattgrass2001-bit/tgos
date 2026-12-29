@@ -189,7 +189,7 @@ no television has seen it yet (UNIT).
 |---|---|
 | Kate is open, `tgos-console`, then Desktop (`into`) | the unit of the desktop is off while console mode is there, Kate stays open, and console mode takes the notices. On the way back the desktop's bar is there first, behind the words "Opening your desktop…", and console mode closes after about 2 seconds |
 | The same six times in a row (`back`) | each time one of the two, and nothing left over. systemd counts the starts of the desktop and would refuse the fourth in a minute, so the count is reset |
-| `kill -9` (`crash`; since [E-1166](#open-again-after-a-crash-e-1166) this is what happens the second time) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
+| `kill -9` (`crash`; since [E-1166](#open-again-after-a-crash-and-the-switch-for-the-password-e-1166) this is what happens the second time) | the desktop is back 0.4 seconds later, Kate is still open, a notice says it, and `tgos-console` opens it again |
 | `kill -9` at eight moments of its start, from 0 to 1.2 seconds (`race`) | the desktop is there each time |
 | `kill -STOP`: it hangs (`crash`) | systemd ends it after 17 seconds, and the desktop comes back |
 | 28 seconds behind a game that fills the screen (`long`) | the watchdog leaves it alone |
@@ -285,7 +285,7 @@ Not shown: the page on an installed system, and with a real screen reader.
 **The lab case for both**, `the-center-button-opens-the-console-mode` in [`lab/edge-cases.py`](../../lab/edge-cases.py), was not run in a VM yet. It needs an image that has this change. What it presses and asks was tried in the same container (UNIT), with stand-ins for the VM, for the controller and for the lock:
 [33 checks passed](button/case.txt). The controller that it makes up was tried with the base's kernel: held for 3 seconds nothing opens, held for 6 and for 12 seconds the program opens console mode once each.
 
-## Open again after a crash (E-1166)
+## Open again after a crash, and the switch for the password (E-1166)
 
 On 2026-12-29, in a whole session of the base 45.20261221 in a container, with real units and the base's KWin 6.8.4 (UNIT). [`shell/again.txt`](shell/again.txt) has the steps and what each one said.
 
@@ -307,9 +307,12 @@ On 2026-12-29, in a whole session of the base 45.20261221 in a container, with r
 
 The first attempt put console mode's new window over the game: KWin brings every new window to the front. The window opens minimized now when a game was in front, gets its size from KWin and comes up behind the game.
 
-Tests: `tests/test_console_shell.py`, and three more cases with the screens in a real Qt. Three planted faults in the screens were all noticed. The lab case `the-console-mode-in-the-desktops-place` asks for the new behavior; it ran only against its stand-in, not in a VM.
+**The switch for the password** ([D-609](../../docs/decisions.md#d-609)), with KWin's own lock and a limit of 12 seconds in place of five minutes (`r-lock`): switched off, the session was still open after 20 seconds without a press. Switched on again with the controller's buttons on the page, it was locked after 20 seconds, without a new sign-in in between.
+`kwriteconfig6` refuses to change a setting, a group or a file that is locked with `[$i]` (`r-conf`); the switch isn't there then.
 
-Not shown: an installed system, a graphics card, a real game (a full-screen one that gives up when another window appears, for example), and a controller. What is left is [KI-764 and KI-765](../../docs/known-issues.md).
+Tests: `tests/test_console_shell.py` and `tests/test_console_service.py`, and four more cases with the screens in a real Qt. Five planted faults in the screens were all noticed. The lab case `the-console-mode-in-the-desktops-place` asks for the new behavior; it ran only against its stand-in, not in a VM.
+
+Not shown: an installed system, a graphics card, a real game (a full-screen one that gives up when another window appears, for example), a controller, and a wake-up from sleep with the switch off. What is left is [KI-764 and KI-765](../../docs/known-issues.md).
 
 ## The first use on a real PC (E-899)
 

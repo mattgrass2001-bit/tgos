@@ -339,6 +339,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-605](#d-605) | Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else | accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); UNIT | 2026-12-29 |
 | [D-606](#d-606) | Console mode has a compiled page in Settings, which asks console mode's own program for its two switches | accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT | 2026-12-29 |
 | [D-607](#d-607) | Whatever console mode opens over a program lies over it, and programs get KWin's own full screen | accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-609](#d-609) | Console mode has a switch for KDE's own question for the password after sleep and breaks, on by default, and turning it off asks first | accepted, for version 0.9, adds to [D-450](#d-450) and [D-273](#d-273); UNIT | 2026-12-29 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -10227,6 +10228,25 @@ does (2026-12-22)**
 - **Rejected:** (1) To make windows as large as the screen without KWin's full screen: KWin then keeps them in the layer of ordinary windows, and a program doesn't know that it fills the screen. (2) To change the size of every window, also of questions: they are made for one size. (3) To type into a password window with the controller: that needs a made-up keyboard, which console mode doesn't have ([D-452](#d-452)).
 - **Consequences:** a browser hides its tabs and its address, as with F11, until the desktop is back or somebody presses that key. A game that is asked into full screen may show the change of size for a moment.
 - **Evidence:** E-1142, [record](../evidence/console-mode/README.md#panels-full-screen-and-a-walk-with-the-controller-e-1142), `tests/test_console_screens.py`, and the lab case `the-console-mode-over-other-programs`.
+
+### D-609
+
+**Console mode has a switch for KDE's own question for the password after sleep and breaks, on by default, and turning it off asks first (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-450](#d-450) and [D-273](#d-273); UNIT, not on an installed system yet.
+- **Context:** the PC locks after five minutes and after sleep, and only a keyboard opens it ([KI-761](known-issues.md)). For a PC at a television in one's own home that is the thing that sends people off the couch most often. KDE has a setting for it, on a page that is made for a mouse.
+- **Decision:**
+  1. The switch is "Ask for your password after sleep and breaks" on the page "Console mode" of console mode's settings. It is on, as before.
+  2. It is KDE's own setting and no other: `Autolock` and `LockOnResume` in `kscreenlockerrc`, written with `kwriteconfig6`, and KWin is told as KDE's page "Screen Locking" does it (`configure` on the session bus). On sets both, off clears both, and it shows on when either is on. When KWin doesn't hear it, the change is taken back.
+  3. Turning it off asks first, in plain words, and the answer that changes nothing comes first. Turning it on doesn't ask.
+  4. When whoever looks after the PC has locked one of the two (`[$i]`), the switch isn't there.
+  5. No code of ours comes into the lock, its page or the check of the password.
+- **What it changes:** with the switch off, the account is open to whoever wakes the PC, on the desktop too. The PC is then never locked by itself, so what waits for the unlocking no longer waits: new USB devices ([D-273](#d-273)), PCI and Thunderbolt devices ([D-274](#d-274)) and SD cards ([D-271](#d-271)) work at once.
+- **What stays:** locking by hand, signing in after a start, the passphrase of an encrypted disk, and the password of an administrator. It has nothing to do with attestation: no check reads it and no verdict changes.
+- **Rejected:** (1) A PIN with the controller's buttons on the lock page: that is new code in the lock, which nobody outside the project has reviewed, and a mistake there opens the PC or shuts it for good. It needs that review first. (2) The same for an administrator's password: every program of the account can read a controller's buttons, so it would hear the password. That stays with a real keyboard.
+  (3) To turn it off by itself while console mode is open: nobody would know that the PC is open. (4) Two switches, one for each of KDE's two: on a couch it is one question.
+- **Consequences:** the question before sleep no longer says that a keyboard is needed when the switch is off.
+- **Evidence:** E-1166, [record](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166), `tests/test_console_service.py`, `lab/console/screens.qml`.
 
 ### D-510
 

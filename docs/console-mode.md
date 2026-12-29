@@ -23,7 +23,7 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
   Programs without a window that would sit in the desktop's tray, such as a voice chat, have a card there too that says "In the background".
 - **Notices:** while no game is in front, one line at the top says from whom something came. All of them wait in the menu under "Notices". An urgent one is asked in large, also over the home screen, and has to be closed.
 - **Get games** opens a launcher that is on the PC: Steam in its own full-screen interface, Heroic and Lutris as they are.
-- **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, and starting in console mode after signing in.
+- **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, starting in console mode after signing in, and whether the PC asks for the password after sleep and breaks.
 - **Turning off and restarting.** When a program on the desktop doesn't close, for example because it asks whether to save, the question comes to the TV: go back, or turn off anyway.
 - **Typing with the controller** in fields of its own. A keyboard that is plugged in types there too.
 - Reduced motion, names for a screen reader, and English only.
@@ -123,10 +123,10 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | The center button on the desktop, with a controller that the kernel makes up: 3, 4.5 and 12 seconds, a second controller that says the same press, one that goes away while it is held, the lock | UNIT: the base's own kernel in a small virtual PC without TGOS, E-1163 | opens once after five seconds, and only then. 18.6 MB of memory, 9.8 MB of it its own. It didn't wake up once while a stick moved 5,794 times in 20 seconds |
 | The same in a whole session of the base, with a made-up controller: on the desktop, with a game in front, with the lock on, after a crash of the program, switched off | UNIT, in a container, E-1163 | console mode lies over the game, which stays open. systemd is its parent |
 | The page in Settings: both switches with a mouse, with the keys and as a screen reader finds them, a change that fails, one that is made elsewhere, the button that opens console mode, the search | UNIT, in a container with a whole session of the base, E-1164 | as described here. Console mode is a child of systemd, and Settings stays open and answers meanwhile |
-| Console mode crashes at home, under a game, at eight moments of its start and right after signing in, or hangs: once, and a second time. | UNIT, in a container with a whole session of the base, E-1166 | as described here. [Not shown](../evidence/console-mode/README.md#open-again-after-a-crash-e-1166): an installed system, a real game, a graphics card |
+| Console mode crashes at home, under a game, at eight moments of its start and right after signing in, or hangs: once, and a second time. The switch for the password with KWin's lock | UNIT, in a container with a whole session of the base, E-1166 | as described here. [Not shown](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166): an installed system, a real game, a graphics card |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 95 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 96 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -179,13 +179,13 @@ Step 5 decides the most. Linux tells every program every button, and from Proton
 
 ## What still needs a keyboard
 
-The PC locks after five minutes and after sleep, and the lock screen asks for the password. So does the sign-in screen, and Easy Anti-Cheat asks for it at its first start. The passphrase of an encrypted disk, the installer and the screen that asks about the Secure Boot key come before any of TGOS runs.
+The PC locks after five minutes and after sleep, and the lock screen asks for the password. A switch on the page "Console mode" turns that off ([D-609](decisions.md#d-609)): it is KDE's own setting, and whoever wakes the PC is in the account then, on the desktop too. The sign-in screen asks in any case, and Easy Anti-Cheat asks for it at its first start. The passphrase of an encrypted disk, the installer and the screen that asks about the Secure Boot key come before any of TGOS runs.
 
 ## Not in the first version
 
 | Part | Why it is large |
 |---|---|
-| A lock screen and signing in with a controller | A lock screen of our own look loads and gets the keys (tried). Unlocking with it was not shown. The sign-in screen is KDE's: a controller would need KWin's own controller plugin, which we rejected for the desktop ([D-057](decisions.md#d-057)), or a screen of our own. A short PIN needs a small service of its own and a decision record |
+| A lock screen and signing in with a controller | A lock screen of our own look loads and gets the keys (tried). Unlocking with it was not shown. The sign-in screen is KDE's: a controller would need KWin's own controller plugin, which we rejected for the desktop ([D-057](decisions.md#d-057)), or a screen of our own. A short PIN is new code in the lock and needs a review by somebody outside the project first ([D-609](decisions.md#d-609)) |
 | Windows of other programs that want a mouse | Sign-ins, licenses and questions of the launchers. They need a pointer on the stick, switched off whenever a game is in front |
 | Installing, moving and removing games | Every launcher does it its own way, most in windows for a mouse. Console mode opens the launcher |
 | Several people | Each one is an account of the PC, and switching goes through the sign-in screen |

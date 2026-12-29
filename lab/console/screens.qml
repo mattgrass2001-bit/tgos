@@ -1143,6 +1143,44 @@ QtObject {
             seen("one less above");
             is("the line", list.at, was);
         },
+        "the PC asks for the password unless somebody has said that it is fine without": function* () {
+            const pc = { start: { on: false }, button: { on: true }, password: { on: true, fixed: false } };
+            Pc.answers = Object.assign({}, Pc.answers, Object.assign({}, ...Object.keys(pc).map(what => ({ [what]: v => { if (v.on !== undefined) { pc[what].on = v.on } return Object.assign({}, pc[what]) } }))));
+            const list = () => parts(m.top, p => p.rows && p.card)[0], line = () => list().rows.find(r => r.key === "password");
+            yield* pick("settings");
+            press("dddddd");
+            yield ["the lines", () => m.top.ready && list().rows.length === 4];
+            is("it does", [line().text, line().toggled], ["Ask for your password after sleep and breaks", 1]);
+            press("rddA");
+            is("what it asks", [at, m.top.title, m.top.text, m.top.answers.map(a => a.text), m.top.index], ["settings/sure", "Open without a password?", "Anyone who wakes this PC gets into your account, on the desktop too.", ["Keep asking", "Don’t ask"], 0]);
+            press("A");
+            yield* moments();
+            is("the answer that changes nothing", [at, pc.password.on, asked("password").filter(v => v.on !== undefined)], ["settings/-", true, []]);
+            press("A");
+            yield* answer("go");
+            yield ["it doesn't ask anymore", () => !pc.password.on && line().toggled === 0];
+            press("BBB");
+            m.over = "power";
+            yield* moments();
+            is("and the question before sleep knows", m.top.text, "");
+            press("BB");
+            yield* pick("settings");
+            press("dddddd");
+            yield ["the lines again", () => m.top.ready && list().rows.length === 4];
+            press("r");
+            for (let i = 0; i < 4 && list().at !== "password"; i++) { press("d") }
+            press("A");
+            yield ["on again, without a question", () => pc.password.on && line().toggled === 1 && !m.over];
+            pc.password.fixed = true;                // whoever looks after the PC has locked it
+            elsewhere.requestActivate();
+            yield ["another window is in front", () => !m.active];
+            Pc.windows.front(mine);
+            m.requestActivate();
+            yield ["it isn't offered", () => list().rows.length === 3 && !line()];
+            m.over = "power";
+            yield* moments();
+            is("it asks after sleep", m.top.text, "After sleep, you’ll need a keyboard to unlock your PC.");
+        },
         "after a crash console mode is back: at home it says so once": function* () {
             m.again = "home";
             yield ["the word", () => toast() === "Console mode closed by itself and is back."];
@@ -1179,7 +1217,7 @@ QtObject {
         },
         "both ways into console mode have their switch, and show what Settings on the desktop has made of them": function* () {
             const pc = { start: false, button: true }, ways = what => v => { if (v.on !== undefined) { pc[what] = v.on } return { on: pc[what] } };
-            Pc.answers = Object.assign({}, Pc.answers, { start: ways("start"), button: ways("button") });
+            Pc.answers = Object.assign({}, Pc.answers, { start: ways("start"), button: ways("button"), password: { on: true, fixed: true } });
             const list = () => parts(m.top, p => p.rows && p.card)[0], shown = () => list().rows.filter(r => r.toggled !== undefined).map(r => [r.key, r.toggled]);
             yield* pick("settings");
             press("dddddd");
