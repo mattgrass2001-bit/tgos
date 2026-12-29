@@ -1,0 +1,29 @@
+a-disk-with-read-errors: cases 3.9. VIRTUAL. 2026-12-29 08:02:30Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the kernel saw read errors: 32
++++ ok: tgos status with a disk that fails: exit 3
++++ ok: the person is told of the disk (KI-425):
+tgos-disk-health: The disk vda couldn't read some of its data: {'read': 15, 'write': 0, 'damaged': 0}
+tgos: the desktop didn't say whether a program covers its notices: Error: g-dbus-error-quark: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable (2)
+tgos: the desktop didn't say whether a program covers its notices: Error: g-dbus-error-quark: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name is not activatable (2)
+The disk vda couldn't read some of its data
+Copy your important files to another disk now. The disk may be failing. This may have happened a while ago. The help page on the Updates page of TGOS Security says what to do.
+[/dev/vda3].write_io_errs    0
+[/dev/vda3].read_io_errs     15
+[/dev/vda3].flush_io_errs    0
+[/dev/vda3].corruption_errs  0
+[/dev/vda3].generation_errs  0
+Scrub started:    Tue Dec 29 08:04:46 2026
+Status:           finished
+Duration:         0:01:10
+Total to scrub:   12.90GiB
+Rate:             188.68MiB/s
+Error summary:    read=206592
+  Corrected:      204136
+  Uncorrectable:  2456
+  Unverified:     0
++++ ok: the next start, without errors: no service is started again and again
+the next start, without errors: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 148; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start, without errors (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (6 checks passed, 0 failed)

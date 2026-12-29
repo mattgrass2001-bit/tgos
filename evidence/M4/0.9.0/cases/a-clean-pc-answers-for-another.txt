@@ -1,0 +1,53 @@
+a-clean-pc-answers-for-another: cases KI-390, D-350. VIRTUAL. 2026-12-29 08:26:06Z, seed 1798531307, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: tgos-other-pc: tgos attest: exit 1
++++ ok: tgos-other-pc: the key proof is certified
++++ ok: the other PC cannot prove itself: MB-2, SB-1, SB-2, K-1, K-10
+signature valid (pinned verifier key); challenge as expected; required: PM-1 pass; valid until 2026-12-29 08:38:03 UTC (599 s left by this machine's clock); note: hardware_trust is 'virtual', and --require-pass does not ask for the TPM (add --require-met); signed verdict: met_on_virtual_tpm, hardware_trust: virtual
+
++++ ok: THE GAP: the clean PC's answer to the challenge that the game gave the other PC passes `tgos verify-result`, and nothing in it says who asked
+--- honest on tgos-dev, answers by `sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key 3wVadin1KeNKTEG1/ZWCBgEiIESBWCN3rKtUgrPtT94= --allow-insecure-http`: exit 0
+the server lets us play
+played 5 moves
++++ ok: the clean PC plays with its own proof
+--- alone on tgos-other-pc, answers by `sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key 3wVadin1KeNKTEG1/ZWCBgEiIESBWCN3rKtUgrPtT94= --allow-insecure-http`: exit 1
+the server ended the game after 0 moves: the platform requirements are not_met
++++ ok: the other PC does not play with its own
+--- borrowed on tgos-other-pc, answers by `env SWAP=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= bash ask.sh`: exit 1
+the server ended the game after 0 moves: the proof was made for another connection, account or question
++++ ok: nor with one that the clean PC made for a connection of its own
++++ ok: WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection
++++ ok: also when it is asked again during play
+--- helper on tgos-dev, answers by `sudo tgos session --verifier http://10.0.2.2:8089 --verifier-key 3wVadin1KeNKTEG1/ZWCBgEiIESBWCN3rKtUgrPtT94= --allow-insecure-http`: exit 0
+the server lets us play
+played 5 moves
++++ ok: the clean PC plays under its own account
++++ ok: and with that the other PC's game has ended: one PC, one account
++++ ok: WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection
++++ ok: the clean PC was restarted, and the other PC's game has ended
++++ ok: WHAT STAYS POSSIBLE: the other PC plays while the clean one answers each question for this very connection
++++ ok: the clean PC answers no more, and the other PC's game has ended
+--- the game server said:
+listening on port 7777
+1 honest: connected
+1 honest: the PC has proved itself
+1: gone: the other end closed the connection
+2 alone: connected
+2 alone: ended: the platform requirements are not_met
+3 borrowed: connected
+3 borrowed: ended: the proof was made for another connection, account or question
+4 helped: connected
+4 helped: the PC has proved itself
+4 helped: the PC has proved itself
+5 helper: connected
+5 helper: the PC has proved itself
+4 helped: ended: the same PC has proved itself for another account
+5: gone: the other end closed the connection
+6 helped: connected
+6 helped: the PC has proved itself
+6 helped: ended: the PC that answers was restarted or slept while the player stayed connected
+7 helped: connected
+7 helped: the PC has proved itself
+7 helped: ended: no answer within 240 s
+
+RESULT: PASS (15 checks passed, 0 failed)

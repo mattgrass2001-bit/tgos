@@ -1,0 +1,84 @@
+a-dragged-window-leaves-no-trail: cases KI-621. VIRTUAL. 2026-12-29 12:11:50Z, seed 1798546268, ad2b030fa21e8170d8e2831ab848ded81931e0b2, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the screen has 3840 by 2160 points: Geometry: 0,0 2195x1235
+	Scale: 1.75
+	HDR: incapable
+	ICC profile: none
+	Color power preference: prefer efficiency and performance
+as it comes, the system's frame, halves: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+as it comes, the system's frame, halves, 0: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, halves, 1: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, halves, 2: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, halves, 3: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, quarters: ['Green 450 270 720 430.2857142857142', 'Blue 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [0, 0, 1097, 1182]
+as it comes, the system's frame, quarters, 0: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, quarters, 1: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, quarters, 2: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, quarters, 3: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, columns: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1648, 4, 542, 1174]
+as it comes, the system's frame, columns, 0: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, columns, 1: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, columns, 2: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-plain-system.png
+as it comes, no frame, through Xwayland, halves: ['Blue 450.2857142857143 270.2857142857143 720 430.2857142857143', 'Green 0 0 1097.142857142857 1182.2857142857142', 'Red 1097.142857142857 0 1097.142857142857 1182.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+as it comes, no frame, through Xwayland, halves, 0: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, halves, 1: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, halves, 2: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, halves, 3: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, quarters: ['Green 1097.142857142857 0 1097.142857142857 590.8571428571429', 'Blue 1097.142857142857 590.8571428571429 1097.142857142857 590.8571428571429', 'Red 0 0 1097.142857142857 1182.2857142857142']; the red one is at [0, 0, 1097, 1182]
+as it comes, no frame, through Xwayland, quarters, 0: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, quarters, 1: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, quarters, 2: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, quarters, 3: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns: ['Blue 550.8571428571429 4 1093.142857142857 1174.2857142857142', 'Green 4 4 542.8571428571429 1174.2857142857142', 'Red 1648 4 542.2857142857142 1174.2857142857142']; the red one is at [1648, 4, 542, 1174]
+as it comes, no frame, through Xwayland, columns, 0: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns, 1: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns, 2: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-plain-none.png
+
++++ ok: the screen has the color profile: Wide Color Gamut: incapable
+	ICC profile: /usr/share/color/icc/colord/AdobeRGB1998.icc
+	Color profile source: ICC
+	Color power preference: prefer efficiency and performance
+	Color resolution: unknown
+with a color profile, the system's frame, halves: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+with a color profile, the system's frame, halves, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, halves, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, halves, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, halves, 3: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, quarters: ['Green 450 270 720 430.2857142857142', 'Blue 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [0, 0, 1097, 1182]
+with a color profile, the system's frame, quarters, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, quarters, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, quarters, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, quarters, 3: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, columns: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1648, 4, 542, 1174]
+with a color profile, the system's frame, columns, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, columns, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, columns, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-profile-system.png
+with a color profile, no frame, through Xwayland, halves: ['Blue 450.2857142857143 270.2857142857143 720 430.2857142857143', 'Green 0 0 1097.142857142857 1182.2857142857142', 'Red 1097.142857142857 0 1097.142857142857 1182.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+with a color profile, no frame, through Xwayland, halves, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, halves, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, halves, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, halves, 3: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, quarters: ['Green 1097.142857142857 0 1097.142857142857 590.8571428571429', 'Blue 1097.142857142857 590.8571428571429 1097.142857142857 590.8571428571429', 'Red 0 0 1097.142857142857 1182.2857142857142']; the red one is at [0, 0, 1097, 1182]
+with a color profile, no frame, through Xwayland, quarters, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, quarters, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, quarters, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, quarters, 3: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns: ['Blue 550.8571428571429 4 1093.142857142857 1174.2857142857142', 'Green 4 4 542.8571428571429 1174.2857142857142', 'Red 1648 4 542.2857142857142 1174.2857142857142']; the red one is at [1648, 4, 542, 1174]
+with a color profile, no frame, through Xwayland, columns, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-profile-none.png
++++ ok: each drag takes the red window out of its place and moves it: all did
++++ ok: the red window was seen in 96 pictures
++++ ok: in none of them there is red beside the window: none
++++ ok: and at rest nothing of it is left: nothing
++++ ok: tgos status: exit 3
+RESULT: PASS (8 checks passed, 0 failed)

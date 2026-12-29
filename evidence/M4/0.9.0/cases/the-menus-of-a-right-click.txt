@@ -1,0 +1,29 @@
+the-menus-of-a-right-click: cases D-580. VIRTUAL. 2026-12-29 10:44:47Z, seed 1798535503, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+picture: menus-01-file.png
++++ ok: Create Shortcut makes a link beside a file
++++ ok: Ctrl+Z takes the shortcut away
++++ FAILED: Copy as Path copies the path: Failed to connect to a Wayland server: No such file or directory
+Note: WAYLAND_DISPLAY is set to wayland-0
+Note: XDG_RUNTIME_DIR is set to /run/user/1000
+Please check whether /run/user/1000/wayland-0 socket exists and is accessible.
+picture: menus-02-send-to.png
++++ ok: Send To, Desktop puts a shortcut on the desktop
++++ ok: a shortcut to a program starts it, without a question
++++ ok: on a drive that holds no links the shortcut is a starter
+picture: menus-03-desktop.png
+picture: menus-04-desktop-without-icons.png
++++ ok: View, Show Desktop Icons hides the icons, and shows them again: ['1', '0']
+picture: menus-05-program.png
++++ ok: Create Desktop Shortcut puts a program of the start menu on the desktop
+picture: menus-06-game.png
++++ ok: and a game
++++ ok: a second right click on the same game opens the same menu
+picture: menus-07-small-and-light.png
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+picture: menus-08-start-button.png
+picture: menus-09-restart.png
++++ ok: Restart in the start button's menu restarts the PC
+RESULT: FAIL (13 checks passed, 1 failed)

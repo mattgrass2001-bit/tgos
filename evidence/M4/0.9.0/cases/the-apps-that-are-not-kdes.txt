@@ -1,0 +1,75 @@
+the-apps-that-are-not-kdes: cases D-520, D-521, D-522, D-523. VIRTUAL. 2026-12-29 10:24:58Z, seed 1798535453, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: a new account: the desktop is open
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+picture: apps-01-welcome.png
++++ ok: the welcome is there, and it is the only window
++++ ok: a screen reader finds the two looks and the way on: Welcome; Pick your look; Light; Dark; Switch to dark in the evening; Close; Next
+picture: apps-01-welcome-light.png
++++ ok: the keys choose Light, and the desktop changes at once: ColorScheme=TGOSLight
+picture: apps-01-welcome-dark.png
++++ ok: the keys choose Dark, and the desktop changes at once: ColorScheme=TGOSDark
+picture: apps-02-welcome-play.png
++++ ok: the second page asks for Steam, which has not started yet
+picture: apps-03-welcome-set.png
++++ ok: the third page is the last
++++ ok: its button opens Setup Portal
+picture: apps-03-welcome-and-portal.png
++++ ok: after it Steam starts, now and at every later sign-in: ['done', 'steam.desktop']
+picture: apps-04-steam-starts.png
++++ ok: the start menu does not offer the choice between graphics cards on a PC with one
+picture: apps-05-store-dark.png
++++ ok: store opens: Main Menu; Minimize; Maximize; Close
+picture: apps-05-store-light.png
++++ ok: store is still open after the change to light
+picture: apps-05-setup-portal-dark.png
++++ ok: setup-portal opens: Amethyst Mod Manager; Android Platform Tools; Install: Android Platform Tools; Antigravity; Install: Antigravity; asusctl & ROG Control Center; Install asusctl & ROG Control Center; Command line extras; Boxtron; Install Boxtron; CoolerControl; Install CoolerControl; DaVinci Resolve; Install DaVinci 
+picture: apps-05-setup-portal-light.png
++++ ok: setup-portal is still open after the change to light
+picture: apps-05-system-updater-dark.png
++++ ok: system-updater opens: Updates; Details; Update Now; Other Utilities; Announcements; Settings; About TGOS; About System Updater; Restart; Quit
+picture: apps-05-system-updater-light.png
++++ ok: system-updater is still open after the change to light
+picture: apps-05-disks-dark.png
++++ ok: disks opens: Menu
+picture: apps-05-disks-light.png
++++ ok: disks is still open after the change to light
+picture: apps-05-firewall-dark.png
++++ ok: firewall opens: Active Bindings; Change Zone; Zones; Services; Ports; Protocols; Source Ports; Masquerading; IPSets
+picture: apps-05-firewall-light.png
++++ ok: firewall is still open after the change to light
+picture: apps-05-input-remapper-dark.png
++++ ok: input-remapper opens: Minimize; Maximize; Close; About; AT Translated Set 2 keyboard; VirtualPS/2 VMware VMMouse; QEMU QEMU USB Tablet
+picture: apps-05-input-remapper-light.png
++++ ok: input-remapper is still open after the change to light
+picture: apps-05-web-apps-dark.png
++++ ok: web-apps opens: Minimize; Maximize; Close; Menu
+picture: apps-05-web-apps-light.png
++++ ok: web-apps is still open after the change to light
+picture: apps-05-lutris-dark.png
++++ ok: lutris opens: Minimize; Maximize; Close; Menu
+picture: apps-05-lutris-light.png
++++ ok: lutris is still open after the change to light
+picture: apps-05-dashboard-dark.png
++++ ok: dashboard opens: Secure Boot; Security chip (TPM); The system's core (kernel); Memory protection; Protected Gaming Mode; Proof of which system files were started; Security fixes of the kernel; Overview; Games; Updates; Problems; Check this PC again; Actions; Minimize; Maximize; Close
+picture: apps-05-dashboard-light.png
++++ ok: dashboard is still open after the change to light
+picture: apps-06-program-page.png
++++ ok: the store opens the page of a program: Support; 147; Install Calculator from The GNOME Project; 2 MB +435.0 MB Runtime; 2 MB; Free Software; Low Risk; Adaptive; 3+ All Ages; 3+; 23.9K Downloads/Month; 23.9K; Screenshot 1 Basic Mode; Screenshot 2 Advanced Mode; Screenshot 3 Financial Mode; Screenshot 4 Programming Mode; Screenshot 5 Keybo
+picture: apps-06-program-page-installing-0.png
+picture: apps-06-program-page-installing-1.png
+picture: apps-06-program-page-installing-2.png
+picture: apps-06-program-page-installed.png
++++ FAILED: and a press on Install installs it
+picture: apps-07-zenity-dark.png
+picture: apps-07-kdialog-dark.png
+picture: apps-07-yad-dark.png
+picture: apps-07-zenity-light.png
+picture: apps-07-kdialog-light.png
+picture: apps-07-yad-light.png
++++ ok: no program has anything to say against the look
++++ ok: none of them has crashed
++++ ok: the second sign-in: the desktop is open
+picture: apps-08-second-sign-in.png
++++ ok: nothing opens by itself anymore
+RESULT: FAIL (33 checks passed, 1 failed)

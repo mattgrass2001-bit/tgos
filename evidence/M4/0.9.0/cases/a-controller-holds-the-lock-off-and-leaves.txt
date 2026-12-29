@@ -1,0 +1,50 @@
+a-controller-holds-the-lock-off-and-leaves: cases 13.7, D-057. VIRTUAL. 2026-12-29 08:27:50Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: TGOS's program runs, and there is no controller: active 2383, 0 of its 3 files, 0 of 5 devices
++++ ok: without any input the screen locks after a minute: 59 s after the last input logind and the lock say yes b true (since 59: [(59.16, 'no b false'), (118.33, 'yes b true')])
++++ ok: a button is pressed every four seconds, and for more than two and a half minutes the screen stays open: in 160 s 159 looks, [(121.37, 'no b false')], with 39 presses, and the desktop was told 32 times
++++ ok: the controller lies there, and the screen locks: 65 s after the last input logind and the lock say yes b true (since 281: [(282.6, 'no b false'), (346.31, 'yes b true')])
++++ ok: its sticks tremble (24 bytes of it), the program has it open, and the desktop was told 0 times: active 2383, 1 of its 4 files, 1 of 6 devices
++++ ok: it is pulled out in the middle of play, 0.3 s after its last press, with the button held down; until then the desktop was told 4 times
++++ ok: it is gone, and the screen locks: 64 s after the last input logind and the lock say yes b true (since 364: [(365.31, 'no b false'), (428.01, 'yes b true')])
++++ ok: the program still runs and has no input device open, and the desktop was told 0 times: active 2383, 0 of its 3 files, 0 of 5 devices
++++ ok: it comes back by itself, and the screen locks as if it had not: 61 s after the last input logind and the lock say yes b true (since 430: [(472.55, 'no b false'), (490.75, 'yes b true')])
++++ ok: the program had it open [19] s before that, so its first reports did not start the minute again, and the desktop was told 0 times: active 2383, 1 of its 4 files, 1 of 6 devices
++++ ok: its presses count again, and the screen stays open: in 90 s 90 looks, [(493.16, 'no b false')], with 22 presses, and the desktop was told 18 times
++++ ok: in the middle of play the screen is locked by a command: [(583.94, 'yes b true')] 
++++ ok: and it stays locked while the button is pressed: in 31 s 31 looks, [(584.33, 'yes b true')], with 7 presses, and the desktop was told 6 times
+picture: a-controller-at-a-locked-screen.png
++++ ok: without TGOS's program the same presses do not keep the screen open: 60 s after the last input logind and the lock say yes b true (since 616: [(616.53, 'no b false'), (676.2, 'yes b true')])
++++ ok: the program was stopped (inactive); the button was pressed 14 times in that minute, and the desktop was told 0 times
++++ ok: with the program started again they do: in 90 s 90 looks, [(678.03, 'no b false')], with 22 presses, and the desktop was told 18 times
+--- the settings of the lock, the controller, the program, who holds a lock against idling or sleep, and KWin's own plugin for controllers (off by default, D-057):
+[Daemon]
+Autolock=true
+Timeout=1
+LockGrace=0
+119.7 it comes
+120.7 the program has opened it
+364.4 it goes
+470.6 it comes
+471.8 the program has opened it
+Started lab-pad.service - [systemd-run] /usr/sbin/python3 /var/lab-pad.py.
+[   23.973293] systemd[1568]: Started tgos-controller-activity.service - TGOS: count game controller input as activity, so the screen does not lock or sleep during a game played with a controller.
+[  120.520213] tgos-controller-activity[2383]: watching game controller event5 (Lab pad)
+[  471.730191] tgos-controller-activity[2383]: watching game controller event5 (Lab pad)
+[  615.566261] systemd[1568]: Stopping tgos-controller-activity.service - TGOS: count game controller input as activity, so the screen does not lock or sleep during a game played with a controller...
+[  615.581454] systemd[1568]: Stopped tgos-controller-activity.service - TGOS: count game controller input as activity, so the screen does not lock or sleep during a game played with a controller.
+[  676.937576] systemd[1568]: Started tgos-controller-activity.service - TGOS: count game controller input as activity, so the screen does not lock or sleep during a game played with a controller.
+[  677.216127] tgos-controller-activity[10189]: watching game controller event5 (Lab pad)
+WHO            UID  USER PID  COMM            WHAT                                                                       WHY                                         MODE
+ModemManager   0    root 1247 ModemManager    sleep                                                                      ModemManager needs to reset devices         delay
+NetworkManager 0    root 1252 NetworkManager  sleep                                                                      NetworkManager needs to turn off networks   delay
+Realtime Kit   0    root 1066 rtkit-daemon    sleep                                                                      Demote realtime scheduling and stop canary. delay
+UPower         0    root 1074 upowerd         sleep                                                                      Pause device polling                        delay
+PowerDevil     1000 tgos 2106 org_kde_powerde handle-power-key:handle-suspend-key:handle-hibernate-key:handle-lid-switch KDE handles power events                    block
+compositor     1000 tgos 1833 kwin_wayland    sleep                                                                      turning screens off                         delay
+
+6 inhibitors listed.
+KWin has loaded no gamecontroller plugin
++++ ok: tgos status: exit 3
+RESULT: PASS (18 checks passed, 0 failed)

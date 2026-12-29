@@ -1,0 +1,41 @@
+controllers-that-also-type: cases KI-570. VIRTUAL. 2026-12-29 08:26:14Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: Lab Elite 2: a program may read it (opened)
++++ ok: Lab pedals: a program may read it (opened)
++++ ok: Lab handbrake: a program may read it (opened)
++++ ok: Lab Elite 2 without buttons: a program may not read it (refused)
++++ ok: Lab keyboard: a program may not read it (refused)
++++ ok: Lab keyboard with a knob: a program may not read it (refused)
+Lab keyboard with a knob
+E: ID_INPUT=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:power-switch:
+Lab Elite 2
+E: ID_INPUT=1
+E: ID_INPUT_JOYSTICK=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:power-switch:uaccess:seat:
+Lab pedals
+E: ID_INPUT=1
+E: ID_INPUT_JOYSTICK=1
+E: CURRENT_TAGS=:uaccess:seat:
+Lab handbrake
+E: ID_INPUT=1
+E: ID_INPUT_JOYSTICK=1
+E: CURRENT_TAGS=:seat:uaccess:
+Lab Elite 2 without buttons
+E: ID_INPUT=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:power-switch:
+Lab keyboard
+E: ID_INPUT=1
+E: ID_INPUT_KEY=1
+E: ID_INPUT_KEYBOARD=1
+E: CURRENT_TAGS=:power-switch:
++++ ok: a setting between gamemoderun and the game reaches the game: two words, the game
++++ ok: tgos status: exit 3
+RESULT: PASS (9 checks passed, 0 failed)

@@ -77,8 +77,8 @@ and `limit` replaces a limit for this step where the processor draws; the reason
 
 **Console mode** has its steps in `bench/ui/console.json`: open it on the home screen first. `bench/consoleperf.py` goes further: every screen, with a library of 300 games, from Qt's own log, also without KWin ([D-454](decisions.md#d-454), [record](../evidence/console-mode/README.md)).
 
-The tool and its limits were tried on the desktop of the pinned base in a container (Plasma 6.8.4, no graphics card; UNIT). The lab case `the-look-answers-at-once` runs the same steps on the whole system in a VM
-and has not passed there yet ([KI-477](known-issues.md)).
+The tool and its limits were tried on the desktop of the pinned base in a container (Plasma 6.8.4, no graphics card; UNIT). The lab case `the-look-answers-at-once` runs the same steps on the whole system in a VM.
+It passed there with the candidate of version 0.9.0 (23 of 23 checks, VIRTUAL, [output](../evidence/M4/0.9.0/cases/the-look-answers-at-once.txt)).
 
 Two steps of the desktop have numbers of their own, both since E-1100. *Close* counts 150 ms as movement: the menu and the panel fade in that time. About 100 ms later KWin draws once more, and nothing on the
 screen changes with it (pictures from 200, 260 and 500 ms after the key are the same), so the pause before that is no hitch. *All windows* may take 250 ms where the processor draws: it is KWin's own screen, which

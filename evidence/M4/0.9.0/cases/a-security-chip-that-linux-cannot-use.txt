@@ -1,0 +1,813 @@
+a-security-chip-that-linux-cannot-use: cases KI-535. VIRTUAL. 2026-12-29 08:02:15Z, seed 1798527334, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+boot_success=0
+tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f
+tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+boot_counter=4
+crw-rw----. 1 tss  root  10,   224 Dec 29 08:02 /dev/tpm0
+crw-rw----. 1 root tss  252, 65536 Dec 29 08:02 /dev/tpmrm0
+-r--------. 1 root root         76 Dec 29 08:02 /sys/firmware/acpi/tables/TPM2
++++ ok: only /etc/fstab names /boot, as after an installation from the ISO: options ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/1 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync
+options ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/0 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 proc_mem.force_override=ptrace systemd.import_credentials=no ima_policy=critical_data module_blacklist=ryzen_smu tgos.mode=protected rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync
+UUID=b6a35a2b-e4ea-46ff-81ba-b46ed4f202ed /boot auto ro 0 0
+0
++++ ok: with a chip that answers: it is noted that the chip recorded this version's start (tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
+picture: no-chip-1.png
+  that was 5 s after start 1 began
+picture: no-chip-2.png
+  that was 11 s after start 1 began
+picture: no-chip-3.png
+  that was 17 s after start 1 began
+picture: no-chip-4.png
+  that was 23 s after start 1 began
+picture: no-chip-5.png
+  that was 35 s after start 1 began
+picture: no-chip-6.png
+  that was 41 s after start 1 began
+picture: no-chip-7.png
+  that was 5 s after start 2 began
+picture: no-chip-8.png
+  that was 11 s after start 2 began
+picture: no-chip-9.png
+  that was 17 s after start 2 began
+picture: no-chip-10.png
+  that was 23 s after start 2 began
+picture: no-chip-11.png
+  that was 47 s after start 2 began
+picture: no-chip-12.png
+  that was 53 s after start 2 began
+--- start 1
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=91c7f6e75c5e4be79b90cc00fe73073b;user=root;hostname=tgos;machineid=8af0ae9d838c4fdda5c8ff3d9fed23c2;bootid=c45703a34b5448e78640f0d5842ead0e;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (8s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (10s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: The BIOS says this PC has a security chip (TPM), but it isn't answering. TGOS tries one more time. The PC restarts in 10 seconds.
+The BIOS says this PC has a security chip (TPM), but it isn't answering.
+TGOS tries one more time.
+The PC restarts in 10 seconds.
+] Job tgos-measure-deployment.service/start running (12s / 1min 40s)
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=4eae82b7fc5145188e8d231736d04649\[   28.336526] reboot: Restarting system
+--- start 2
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=dfb2f859e39740b78142826e207172a9;user=root;hostname=tgos;machineid=39c1a2cbe3eb40d895a68761901a16fe;bootid=94da67eaa97a4312aef7049100867853;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (2s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (5s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (7s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it, so TGOS starts in General mode instead. The PC restarts in 30 seconds.
+The BIOS says this PC has a security chip (TPM), but it isn't answering.
+Protected Gaming Mode needs it, so TGOS starts in General mode instead.
+The PC restarts in 30 seconds.
+] Job tgos-measure-deployment.service/start running (12s / 1min 40s)
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=aa7e1cd91a674194a70687233f2ad1e9\[   48.373924] reboot: Restarting system
+--- start 3
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode'
+]3008;start=6d01c84052424214987b6f74f2b12203;user=root;hostname=tgos;machineid=c4a393e931a34e5d97fc7e961ea4bde6;bootid=0560923d9bca4b0ebf97ef9e2280f007;pid=1;pidfdid=1;comm=systemd;type=boot\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tpm2.target
+tgos-panic-restart.service
+] Reached target
+]3008;start=7df3716f432249d0a045a5719eee9fb5;user=root;hostname=tgos-lab;machineid=752fde27309a477ba8527b3eedaf3d29;bootid=0560923d9bca4b0ebf97ef9e2280f007;pid=1;pidfdid=1;comm=systemd;type=boot\[
+dev-tpm0.device
+- /dev/tpm0...
+dev-tpmrm0.device
+- /dev/tpmrm0...
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+k Units from Kernel Command Line...
+tgos-restart-keys.service
+ork Units from Kernel Command Line.
+tgos-restart-keys.service
+] Reached target
+] Reached target
+] Reached target
+tgos-crash-report.service
+] Reached target
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-keep-version.service
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-keep-version.service
+tgos-crash-report.service
+tgos-crash-shutdown.servi…
+tgos-crash-shutdown.servi…
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (4s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (6s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (8s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (10s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+tgos-verity-migrate.path
+tgos-disk-watch.timer
+tgos-in-use.timer
+- TGOS: a quarter of an hour into the start.
+tgos-verity-migrate.timer
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tgos-bootentries.service
+tgos-kernel-guards.servic…
+tgos-mok-check.service
+tgos-ostree-setting.servi…
+tgos-update-rule.service
+tgos-kernel-guards.servic…
+tgos-ostree-setting.servi…
+tgos-update-rule.service
+] Reached target
+tgos-mok-check.service
+tgos-devices-while-locked…
+tgos-bootentries.service
+tgos-devices-while-locked.…
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+- Notify NFS peers of a restart...
+- Notify NFS peers of a restart.
+tgos-ostree-setting.servi…
+tgos-ostree-setting.servi…
+]3008;start=d3a829dc412b4553bb9b7738d7b7aeed;user=root;hostname=tgos-lab;machineid=752fde27309a477ba8527b3eedaf3d29;bootid=0560923d9bca4b0ebf97ef9e2280f007;pid=1302;pidfdid=4364;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=cb4301e470ba46fd91350711635e50f8;type=service\P+q6E61
+TGOS 0.9.0 pre-release (Bazzite-based)
+tgos-lab login:
++++ ok: without a chip that answers: the PC comes to rest at start 3 (3); its starts began after [0, 42, 97] s
++++ ok: without a chip that answers: the start that ends says why, and what comes next
++++ ok: without a chip that answers: the first start that isn't recorded after one that was is tried again, once
++++ ok: without a chip that answers: it takes 42 s, with 10 s for the chip and 30 s for the message (systemd's own wait is 90 s)
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/0 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync tgos.mode=general
+active
+/sys/firmware/acpi/tables/TPM2
+ls: cannot access '/sys/class/tpmrm/*': No such file or directory
+Startup finished in 1.599s (kernel) + 11.724s (initrd) + 15.012s (userspace) = 28.335s 
+graphical.target reached after 14.679s in userspace.
+boot_success=0
+tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+tgos_start_measured=silent
+next_entry=tgos-general-0
+greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+boot_counter=4
+Current boot: general
+Next boot:    general (tgos-general-0) - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it. `ujust tgos-status` says what to do
+  available: tgos-general-0: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:1) - General (developer) mode
++++ ok: without a chip that answers: the firmware names a chip, and Linux has none
++++ ok: without a chip that answers: the General start waits for the chip for 10 s only: 1.599s (kernel) + 11.724s (initrd) + 15.012s (userspace) = 28.335s
++++ ok: without a chip that answers: it runs in General mode
++++ ok: without a chip that answers: the next start is General mode again
++++ ok: without a chip that answers: `tgos mode status` says why
+TGOS platform status (local measurements; kernel 7.3.9-ogc1.1.fc45.x86_64, virt=kvm)
+  [FAIL] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=False, TPM major version=None; the firmware names a TPM 2.0 (ACPI table TPM2), but Linux has none that programs can use; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it. Genuineness is only established by remote attestation (EK certificate).
+           -> The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+  [FAIL] MB-1   Measured boot log bound to TPM  (measured)
+           No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.
+           -> The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UE
+...
+evocations (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry
+  db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023
+  dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 1 other entry
+
+No answer from the security chip (TPM)
+The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's security may refuse to start. TGOS Security says what to do.
++++ ok: without a chip that answers: tgos status says not met (exit 1) and what to do
+picture: general-1.png
+  that was 5 s after start 1 began
+picture: general-2.png
+  that was 11 s after start 1 began
+picture: general-3.png
+  that was 17 s after start 1 began
+picture: general-4.png
+  that was 23 s after start 1 began
+picture: general-5.png
+  that was 29 s after start 1 began
+picture: general-6.png
+  that was 35 s after start 1 began
+--- start 1
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode'
+]3008;start=4e66564a296e40c5938d1de6c350f69e;user=root;hostname=tgos;machineid=1522db49211d48dc9875c12e24dfd289;bootid=c8d3b327f19747caa3124267f8d39c17;pid=1;pidfdid=1;comm=systemd;type=boot\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tpm2.target
+tgos-panic-restart.service
+] Reached target
+]3008;start=d73bc413a820478092f688cfa1f473b8;user=root;hostname=tgos-lab;machineid=752fde27309a477ba8527b3eedaf3d29;bootid=c8d3b327f19747caa3124267f8d39c17;pid=1;pidfdid=1;comm=systemd;type=boot\[
+dev-tpm0.device
+- /dev/tpm0...
+dev-tpmrm0.device
+- /dev/tpmrm0...
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+k Units from Kernel Command Line...
+tgos-restart-keys.service
+ork Units from Kernel Command Line.
+tgos-restart-keys.service
+] Reached target
+] Reached target
+] Reached target
+tgos-crash-report.service
+] Reached target
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-keep-version.service
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-keep-version.service
+tgos-crash-report.service
+tgos-crash-shutdown.servi…
+tgos-crash-shutdown.servi…
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (4s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (7s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+tgos-verity-migrate.path
+tgos-disk-watch.timer
+tgos-in-use.timer
+- TGOS: a quarter of an hour into the start.
+tgos-verity-migrate.timer
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tgos-bootentries.service
+tgos-kernel-guards.servic…
+tgos-mok-check.service
+tgos-ostree-setting.servi…
+tgos-update-rule.service
+tgos-kernel-guards.servic…
+tgos-mok-check.service
+tgos-ostree-setting.servi…
+tgos-update-rule.service
+] Reached target
+tgos-devices-while-locked…
+tgos-bootentries.service
+tgos-devices-while-locked.…
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+- Notify NFS peers of a restart...
+- Notify NFS peers of a restart.
+tgos-ostree-setting.servi…
+tgos-ostree-setting.servi…
+]3008;start=aa58ca44d80e434ba327d3cbf8a8ce2d;user=root;hostname=tgos-lab;machineid=752fde27309a477ba8527b3eedaf3d29;bootid=c8d3b327f19747caa3124267f8d39c17;pid=1306;pidfdid=8527;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=6a32525e96534534badea8c717784906;type=service\P+q6E61
+TGOS 0.9.0 pre-release (Bazzite-based)
+tgos-lab login:
++++ ok: the next start: the PC comes to rest at start 1 (1); its starts began after [0] s
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/0 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync tgos.mode=general
+active
+/sys/firmware/acpi/tables/TPM2
+ls: cannot access '/sys/class/tpmrm/*': No such file or directory
+Startup finished in 1.591s (kernel) + 11.737s (initrd) + 14.906s (userspace) = 28.235s 
+graphical.target reached after 14.572s in userspace.
+boot_success=0
+tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+tgos_start_measured=silent
+next_entry=tgos-general-0
+greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57
+boot_counter=4
+Current boot: general
+Next boot:    general (tgos-general-0) - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it. `ujust tgos-status` says what to do
+  available: tgos-general-0: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:1) - General (developer) mode
++++ ok: the next start: the firmware names a chip, and Linux has none
++++ ok: the next start: the General start waits for the chip for 10 s only: 1.591s (kernel) + 11.737s (initrd) + 14.906s (userspace) = 28.235s
++++ ok: the next start: it runs in General mode
++++ ok: the next start: the next start is General mode again
++++ ok: the next start: `tgos mode status` says why
+TGOS platform status (local measurements; kernel 7.3.9-ogc1.1.fc45.x86_64, virt=kvm)
+  [FAIL] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=False, TPM major version=None; the firmware names a TPM 2.0 (ACPI table TPM2), but Linux has none that programs can use; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it. Genuineness is only established by remote attestation (EK certificate).
+           -> The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+  [FAIL] MB-1   Measured boot log bound to TPM  (measured)
+           No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.
+           -> The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UE
+...
+evocations (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry
+  db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023
+  dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 1 other entry
+
+No answer from the security chip (TPM)
+The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's security may refuse to start. TGOS Security says what to do.
++++ ok: the next start: tgos status says not met (exit 1) and what to do
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
+--- start 1
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode'
+]3008;start=9742f13a14734d06a88977eaa154481c;user=root;hostname=tgos;machineid=ac0b262271924e099c538023dc9a1f54;bootid=d87915467ebd4095ba26584ee2e05e70;pid=1;pidfdid=1;comm=systemd;type=boot\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (5s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (8s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tpm2.target
+tgos-panic-restart.service
+] Reached target
+]3008;start=010cb7507f5b48c192b86782cc41fcad;user=root;hostname=tgos-lab;machineid=752fde27309a477ba8527b3eedaf3d29;bootid=d87915467ebd4095ba26584ee2e05e70;pid=1;pidfdid=1;comm=systemd;type=boot\[
+dev-tpm0.device
+- /dev/tpm0...
+dev-tpmrm0.device
+- /dev/tpmrm0...
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+k Units from Kernel Command Line...
+tgos-restart-keys.service
+ork Units from Kernel Command Line.
+tgos-restart-keys.service
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-crash-report.service
+tgos-keep-version.service
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-keep-version.service
+tgos-crash-report.service
+tgos-crash-shutdown.servi…
+tgos-crash-shutdown.servi…
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (7s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+tgos-verity-migrate.path
+tgos-disk-watch.timer
+tgos-in-use.timer
+- TGOS: a quarter of an hour into the start.
+tgos-verity-migrate.timer
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tgos-bootentries.service
+tgos-kernel-guards.servic…
+tgos-mok-check.service
+tgos-ostree-setting.servi…
+tgos-update-rule.service
+tgos-kernel-guards.servic…
+tgos-ostree-setting.servi…
+tgos-update-rule.service
+] Reached target
+tgos-devices-while-locked…
+tgos-mok-check.service
+tgos-bootentries.service
+tgos-devices-while-locked.…
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+- Notify NFS peers of a restart...
+- Notify NFS peers of a restart.
+tgos-ostree-setting.servi…
+tgos-ostree-setting.servi…
++++ ok: the start of an update: the PC comes to rest at start 1 (1); its starts began after [0] s
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/0 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync tgos.mode=general
+active
+/sys/firmware/acpi/tables/TPM2
+ls: cannot access '/sys/class/tpmrm/*': No such file or directory
+Startup finished in 1.579s (kernel) + 11.744s (initrd) + 15.236s (userspace) = 28.560s 
+graphical.target reached after 14.810s in userspace.
+boot_success=0
+tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+tgos_start_measured=silent
+next_entry=tgos-general-0
+greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+boot_counter=4
+Current boot: general
+Next boot:    general (tgos-general-0) - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it. `ujust tgos-status` says what to do
+  available: tgos-general-0: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:1) - General (developer) mode
++++ ok: the start of an update: the firmware names a chip, and Linux has none
++++ ok: the start of an update: the General start waits for the chip for 10 s only: 1.579s (kernel) + 11.744s (initrd) + 15.236s (userspace) = 28.560s
++++ ok: the start of an update: it runs in General mode
++++ ok: the start of an update: the next start is General mode again
++++ ok: the start of an update: `tgos mode status` says why
+TGOS platform status (local measurements; kernel 7.3.9-ogc1.1.fc45.x86_64, virt=kvm)
+  [FAIL] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=False, TPM major version=None; the firmware names a TPM 2.0 (ACPI table TPM2), but Linux has none that programs can use; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it. Genuineness is only established by remote attestation (EK certificate).
+           -> The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+  [FAIL] MB-1   Measured boot log bound to TPM  (measured)
+           No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.
+           -> The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UE
+...
+evocations (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry
+  db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023
+  dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 1 other entry
+
+No answer from the security chip (TPM)
+The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's security may refuse to start. TGOS Security says what to do.
++++ ok: the start of an update: tgos status says not met (exit 1) and what to do
++++ ok: the update runs in General mode: no service is started again and again
+the update runs in General mode: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the update runs in General mode (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 tgos_start_measured=silent next_entry=tgos-general-0 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
+--- start 1
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)'
+]3008;start=71a89020212d40b2b94e391a7be6e5a5;user=root;hostname=tgos;machineid=9a07d89bd5f44533a3e7811aa2f09a1d;bootid=23f38fe96e6f4a3e9241256111e6e140;pid=1;pidfdid=1;comm=systemd;type=boot\P+q6E616D65\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (4s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpmrm0.device/start running (7s / 10s)
+] (1 of 2) Job dev-tpm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+- TPM PCR Barrier (initrd)...
+- TPM PCR Barrier (initrd).
+] Reached target
+] Reached target
+] Reached target
+tgos-pin-config.service
+tgos-pin-config.service
+] Reached target
+tgos-measure-deployment.s…
+tgos-cannot-measure: The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it, so TGOS starts in General mode instead. The PC restarts in 30 seconds.
+The BIOS says this PC has a security chip (TPM), but it isn't answering.
+Protected Gaming Mode needs it, so TGOS starts in General mode instead.
+The PC restarts in 30 seconds.
+] Job tgos-measure-deployment.service/start running (12s / 1min 40s)
+tgos-measure-deplo…
+See 'systemctl status tgos-measure-deployment.service' for details.
+] Forcibly rebooting: unit tgos-measu…t.service failed, proceeding in 5s
+]3008;end=749eb25602b049ecb0080b215ad798de\[   48.299259] reboot: Restarting system
+--- start 2
+TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)
+*TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+Booting `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode'
+]3008;start=9ce5cb2cc79243549bfef0e1b327a323;user=root;hostname=tgos;machineid=9b849769e9fa4d3f9470d6d04d25a264;bootid=ef5101be89084e00ae4cc8aa1d569844;pid=1;pidfdid=1;comm=systemd;type=boot\[
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (3s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (5s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (6s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (8s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (10s / 10s)
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tpm2.target
+tgos-panic-restart.service
+] Reached target
+]3008;start=ead17473c2394322b72fa3189ad4cf7d;user=root;hostname=tgos-lab;machineid=752fde27309a477ba8527b3eedaf3d29;bootid=ef5101be89084e00ae4cc8aa1d569844;pid=1;pidfdid=1;comm=systemd;type=boot\[
+dev-tpm0.device
+- /dev/tpm0...
+dev-tpmrm0.device
+- /dev/tpmrm0...
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+k Units from Kernel Command Line...
+tgos-restart-keys.service
+ork Units from Kernel Command Line.
+tgos-restart-keys.service
+] Reached target
+] Reached target
+] Reached target
+tgos-crash-report.service
+] Reached target
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-keep-version.service
+tgos-bootentries-finalize…
+tgos-count-next-starts.se…
+tgos-keep-version.service
+tgos-crash-report.service
+tgos-crash-shutdown.servi…
+tgos-crash-shutdown.servi…
+] Reached target
+] Reached target
+] (1 of 2) Job dev-tpmrm0.device/start running (4s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (6s / 10s)
+] (1 of 2) Job dev-tpmrm0.device/start running (7s / 10s)
+] (2 of 2) Job dev-tpm0.device/start running (9s / 10s)
+] Timed out waiting for device
+dev-tpmrm0.device
+- /dev/tpmrm0.
+] Timed out waiting for device
+dev-tpm0.device
+- /dev/tpm0.
+] Reached target
+tpm2.target
+] Reached target
+] Reached target
+tgos-verity-migrate.path
+tgos-disk-watch.timer
+tgos-in-use.timer
+- TGOS: a quarter of an hour into the start.
+tgos-verity-migrate.timer
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+tgos-bootentries.service
+tgos-kernel-guards.servic…
+tgos-mok-check.service
+tgos-ostree-setting.servi…
+tgos-update-rule.service
+tgos-kernel-guards.servic…
+tgos-ostree-setting.servi…
+tgos-mok-check.service
+tgos-update-rule.service
+] Reached target
+tgos-devices-while-locked…
+tgos-bootentries.service
+tgos-devices-while-locked.…
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+] Reached target
+- Notify NFS peers of a restart...
+- Notify NFS peers of a restart.
+tgos-ostree-setting.servi…
+tgos-ostree-setting.servi…
+]3008;start=ca241f2889a94b51aa0625c3bc53c5f0;user=root;hostname=tgos-lab;machineid=752fde27309a477ba8527b3eedaf3d29;bootid=ef5101be89084e00ae4cc8aa1d569844;pid=1298;pidfdid=12665;comm=(agetty);servicename=serial-getty@ttyS0.service;invocationid=c3efc0e3b5174b24af80027a12283c85;type=service\P+q6E6
+TGOS 0.9.0 pre-release (Bazzite-based)
+tgos-lab login:
++++ ok: Protected Gaming Mode, chosen by hand: the PC comes to rest at start 2 (2); its starts began after [0, 60] s
++++ ok: Protected Gaming Mode, chosen by hand: the start that ends says why, and what comes next
++++ ok: Protected Gaming Mode, chosen by hand: the first start that isn't recorded after one that was is tried again, once
++++ ok: Protected Gaming Mode, chosen by hand: it takes 60 s, with 10 s for the chip and 30 s for the message (systemd's own wait is 90 s)
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/0 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync tgos.mode=general
+active
+/sys/firmware/acpi/tables/TPM2
+ls: cannot access '/sys/class/tpmrm/*': No such file or directory
+Startup finished in 1.573s (kernel) + 11.563s (initrd) + 15.017s (userspace) = 28.154s 
+graphical.target reached after 14.674s in userspace.
+boot_success=0
+tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+tgos_start_measured=silent
+next_entry=tgos-general-0
+greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+boot_counter=4
+Current boot: general
+Next boot:    general (tgos-general-0) - The BIOS says this PC has a security chip (TPM), but it isn't answering. Protected Gaming Mode needs it. `ujust tgos-status` says what to do
+  available: tgos-general-0: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:1) - General (developer) mode
++++ ok: Protected Gaming Mode, chosen by hand: the firmware names a chip, and Linux has none
++++ ok: Protected Gaming Mode, chosen by hand: the General start waits for the chip for 10 s only: 1.573s (kernel) + 11.563s (initrd) + 15.017s (userspace) = 28.154s
++++ ok: Protected Gaming Mode, chosen by hand: it runs in General mode
++++ ok: Protected Gaming Mode, chosen by hand: the next start is General mode again
++++ ok: Protected Gaming Mode, chosen by hand: `tgos mode status` says why
+TGOS platform status (local measurements; kernel 7.3.9-ogc1.1.fc45.x86_64, virt=kvm)
+  [FAIL] TPM-1  TPM 2.0 present  (runtime)
+           /dev/tpm0 present=False, TPM major version=None; the firmware names a TPM 2.0 (ACPI table TPM2), but Linux has none that programs can use; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it. Genuineness is only established by remote attestation (EK certificate).
+           -> The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
+  [FAIL] MB-1   Measured boot log bound to TPM  (measured)
+           No usable TCG event log: Event log unreadable (run as root) or not provided by firmware.
+           -> The system has no measurement log of this start (without root it cannot be read: run tgos status with sudo). If this kernel was started by kexec, a fast restart that leaves the firmware out, restart the PC fully. Otherwise the firmware hands over no log: check that the TPM is enabled in firmware setup and that the PC starts in UE
+...
+evocations (inside a virtual machine: kvm; these are the virtual machine's lists)
+  KEK: Microsoft Corporation KEK CA 2011, Microsoft Corporation KEK 2K CA 2023, and 1 other entry
+  db: Microsoft Windows Production PCA 2011, Windows UEFI CA 2023, Microsoft Corporation UEFI CA 2011, Microsoft UEFI CA 2023, Microsoft Option ROM UEFI CA 2023
+  dbx: none of Microsoft's 291 revocations for 64-bit x86 PCs (its list as of 2026-12-01); 1 other entry
+
+No answer from the security chip (TPM)
+The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's security may refuse to start. TGOS Security says what to do.
++++ ok: Protected Gaming Mode, chosen by hand: tgos status says not met (exit 1) and what to do
++++ ok: with a chip that answers again: the first start ends well; starts began after [0] s
+BOOT_IMAGE=(hd0,gpt2)/boot/ostree/default-34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/vmlinuz-7.3.9-ogc1.1.fc45.x86_64 ostree=/ostree/boot.0/default/34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f/0 root=UUID=f60c0eb6-78ba-4f38-9212-9d63803d3cb9 rw quiet rhgb rootflags=subvol=root console=tty0 console=ttyS0 bluetooth.disable_ertm=1 tsc=directsync tgos.mode=general
+boot_success=0
+tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+tgos_start_measured=silent
+next_entry=
+greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+boot_counter=4
+Current boot: general
+Next boot:    protected (default) - The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so and restarts in General mode
+  available: tgos-general-0: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode
+  available: tgos-general-1: TGOS 0.9.0 pre-release (Bazzite-based) (ostree:1) - General (developer) mode
++++ ok: with a chip that answers again: nothing is chosen for the next start anymore
++++ ok: with a chip that answers again: `tgos mode status` says why this is General mode (silent)
++++ ok: with a chip that answers again: the next start ends well; starts began after [0] s
++++ ok: with a chip that answers again: the PC is back in Protected Gaming Mode
++++ ok: with a chip that answers again: it is noted that the chip recorded this version's start (tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
++++ ok: tgos status: exit 3
+RESULT: PASS (46 checks passed, 0 failed)

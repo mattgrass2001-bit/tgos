@@ -1,0 +1,72 @@
+a-card-that-comes-back-at-once: cases KI-255. VIRTUAL. 2026-12-29 11:37:56Z, seed 1798544227, e01c166e2f2287a3b1180015f3dde4de2e2edcc9, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: ext4: put in again at once, the card opened in 15 of 15 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 0
++++ ok: ext4: put in again after two seconds, it opened in 15 of 15 rounds (skipped: 0, without a reason: 0)
++++ ok: btrfs: put in again at once, the card opened in 15 of 15 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 0
+btrfs; sleep 2, round 7: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:45:12.103936 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:45:12.106879 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:45:12.407118 tgos-lab systemd[1]: Started run-p21489-i21857.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:45:12.406000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p21489-i21857 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:45:12.507359 tgos-lab block-device-event.sh[21502]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 8: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:45:56.585997 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:45:56.588908 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:45:56.833000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p22135-i22025 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:45:56.834058 tgos-lab systemd[1]: Started run-p22135-i22025.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:45:56.910488 tgos-lab block-device-event.sh[22149]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 9: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:46:41.000895 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:46:41.004913 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:46:41.246650 tgos-lab systemd[1]: Started run-p22748-i30113.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:46:41.246000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p22748-i30113 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:46:41.318176 tgos-lab block-device-event.sh[22762]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 10: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:47:25.256987 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:47:25.260916 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:47:25.499007 tgos-lab systemd[1]: Started run-p23346-i26271.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:47:25.498000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p23346-i26271 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:47:25.578542 tgos-lab block-device-event.sh[23360]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 11: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:48:09.505935 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:48:09.507894 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:48:09.738000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p23947-i22496 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:48:09.739523 tgos-lab systemd[1]: Started run-p23947-i22496.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:48:09.813345 tgos-lab block-device-event.sh[23961]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 12: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:48:53.823895 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:48:53.826881 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:48:54.076000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p24515-i26492 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:48:54.077232 tgos-lab systemd[1]: Started run-p24515-i26492.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:48:54.154208 tgos-lab block-device-event.sh[24529]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 13: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:49:38.192879 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:49:38.196728 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:49:38.435524 tgos-lab systemd[1]: Started run-p25103-i30665.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:49:38.434000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p25103-i30665 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:49:38.506948 tgos-lab block-device-event.sh[25117]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 14: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:50:22.393901 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:50:22.396973 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:50:22.633165 tgos-lab systemd[1]: Started run-p25697-i30805.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:50:22.632000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p25697-i30805 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:50:22.702752 tgos-lab block-device-event.sh[25711]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
+btrfs; sleep 2, round 15: the card stays closed. NAME    FSTYPE LABEL
+mmcblk0 btrfs  labback
+Dec 29 11:51:06.696973 tgos-lab kernel: mmc0: new high speed SD card at address 4567
+Dec 29 11:51:06.699893 tgos-lab kernel: mmcblk0: mmc0:4567 QEMU! 256 MiB
+Dec 29 11:51:06.941125 tgos-lab systemd[1]: Started run-p26271-i30960.service - [systemd-run] /usr/libexec/hwsupport/block-device-event.sh add mmcblk0.
+Dec 29 11:51:06.940000 tgos-lab audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=run-p26271-i30960 comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+Dec 29 11:51:07.013161 tgos-lab block-device-event.sh[26285]: /dev/mmcblk0 is mounted when somebody has logged in or unlocked the screen
++++ FAILED: btrfs: put in again after two seconds, it opened in 6 of 15 rounds (skipped: 0, without a reason: 9)
++++ ok: tgos status: exit 3
+RESULT: FAIL (5 checks passed, 1 failed)

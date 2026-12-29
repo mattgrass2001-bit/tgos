@@ -1,0 +1,80 @@
+typing-japanese-korean-and-chinese: cases D-532. VIRTUAL. 2026-12-29 09:59:53Z, seed 1798535453, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+Acme-Setup-1.2.exe
+EpicInstaller-18.6.0.msi
+clip.mp4
+letter.pdf
+notes.txt
+photo.jpg
+report.docx
+song.flac
+tool_1.0_amd64.deb
++++ ok: ja_JP.UTF-8: the desktop is open
++++ ok: an account from before opens its videos with the program that it had
++++ ok: and nobody brings it a browser
+/usr/share/applications/org.freedesktop.IBus.Panel.Wayland.Gtk3.desktop
+2510 /usr/libexec/ibus-ui-gtk3 --enable-wayland-im --exec-daemon --daemon-args --xim --panel disable
+2602 ibus-daemon --xim --panel disable
+3085 /usr/libexec/ibus-dconf
+3086 /usr/libexec/ibus-extension-gtk3
+3091 /usr/libexec/ibus-x11 --kill-daemon
+3101 /usr/libexec/ibus-portal
+3117 /usr/libexec/ibus-engine-simple
+
+(process:3424): IBUS-CRITICAL **: 10:03:00.043: ibus_bus_get_global_engine: assertion 'IBUS_IS_BUS (bus)' failed
+No engine is set.
+['xkb:us::eng', 'anthy']
+LANG=ja_JP.UTF-8
+XMODIFIERS=@im=ibus
+picture: typing-ja-0.png
+typed at once: 'nihonn'
+picture: typing-ja-switched-1.png
+picture: typing-ja-1.png
++++ ok: ja_JP.UTF-8: a word in it can be typed: 'nihonn\n日本'
++++ ok: ko_KR.UTF-8: the desktop is open
+/usr/share/applications/org.freedesktop.IBus.Panel.Wayland.Gtk3.desktop
+2489 /usr/libexec/ibus-ui-gtk3 --enable-wayland-im --exec-daemon --daemon-args --xim --panel disable
+2550 ibus-daemon --xim --panel disable
+2568 /usr/libexec/ibus-x11
+2582 /usr/libexec/ibus-dconf
+2584 /usr/libexec/ibus-extension-gtk3
+2586 /usr/libexec/ibus-x11 --kill-daemon
+2828 /usr/libexec/ibus-portal
+3105 /usr/libexec/ibus-engine-simple
+
+(process:3141): IBUS-CRITICAL **: 10:07:49.124: ibus_bus_get_global_engine: assertion 'IBUS_IS_BUS (bus)' failed
+No engine is set.
+['xkb:us::eng', 'anthy', 'hangul']
+LANG=ko_KR.UTF-8
+XMODIFIERS=@im=ibus
+picture: typing-ko-0.png
+typed at once: 'gksrmf'
+picture: typing-ko-switched-1.png
+picture: typing-ko-1.png
+picture: typing-ko-switched-2.png
+picture: typing-ko-2.png
+picture: typing-ko-switched-3.png
+picture: typing-ko-3.png
++++ FAILED: ko_KR.UTF-8: a word in it can be typed: 'gksrmfgksrmf\ngksrmfgksrmf'
++++ ok: zh_CN.UTF-8: the desktop is open
+/usr/share/applications/org.freedesktop.IBus.Panel.Wayland.Gtk3.desktop
+2458 /usr/libexec/ibus-ui-gtk3 --enable-wayland-im --exec-daemon --daemon-args --xim --panel disable
+2508 ibus-daemon --xim --panel disable
+2950 /usr/libexec/ibus-dconf
+2951 /usr/libexec/ibus-extension-gtk3
+2956 /usr/libexec/ibus-x11 --kill-daemon
+2968 /usr/libexec/ibus-portal
+2975 /usr/libexec/ibus-engine-simple
+3070 /usr/libexec/ibus-engine-libpinyin --ibus
+
+(process:3105): IBUS-CRITICAL **: 10:13:10.653: ibus_bus_get_global_engine: assertion 'IBUS_IS_BUS (bus)' failed
+No engine is set.
+['xkb:us::eng', 'libpinyin']
+LANG=zh_CN.UTF-8
+XMODIFIERS=@im=ibus
+picture: typing-zh-0.png
+typed at once: 'nihao'
+picture: typing-zh-switched-1.png
+picture: typing-zh-1.png
++++ ok: zh_CN.UTF-8: a word in it can be typed: 'nihao\n你好'
+RESULT: FAIL (7 checks passed, 1 failed)

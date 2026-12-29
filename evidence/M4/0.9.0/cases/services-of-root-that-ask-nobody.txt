@@ -1,0 +1,27 @@
+services-of-root-that-ask-nobody: cases KI-267. VIRTUAL. 2026-12-29 08:42:39Z, seed 1798532492, f7b15820238a6668f456f7b8e8d97a15e042dda8, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: a program does not get Waydroid's service started on a PC without Waydroid: Call failed: Could not activate remote peer 'id.waydro.Container': unit failed
+inactive
++++ ok: an account that is not in wheel does not reach ratbagd: Failed to get property APIVersion on interface org.freedesktop.ratbag1.Manager: Access denied
++++ ok: the administrator's programs reach it, for Piper: i 2
++++ ok: an account that is not in wheel sees the graphics cards: ID  NAME            PCI           RENDER      CARD   DEFAULT DISCRETE  BLOCKED
+--  --------------  ------------  ----------  -----  -------  -------  -------
+0   Virtio 1.0 GPU  0000:00:04.0  renderD128  card1  (*)      ( )      false  
+ended 0
++++ ok: and cardwired's settings: b true
++++ ok: but it does not change them: Failed to set property AutoApplyGpuState on interface org.opengamingcollective.cardwire.Config: Access denied
+ended 1
++++ ok: the administrator's programs do: ended 0
++++ ok: Waydroid's menu entry says how to set it up: Exec=/usr/libexec/tgos/tgos-waydroid
+Exec=waydroid session stop
+Exec=/usr/libexec/tgos/tgos-waydroid init --client
+-rwxr-xr-x. 1 root root 576 Jan  1  1970 /usr/libexec/tgos/tgos-waydroid
++++ ok: once root has made Waydroid's settings, its service starts and answers: ise e
+  File "/usr/lib/waydroid/tools/helpers/logging.py", line 95, in wrapper
+    return func(*args, **kwargs)
+  File "/usr/lib/waydroid/tools/actions/container_manager.py", line 60, in GetSession
+    raise RuntimeError("Waydroid is not initialized")
+RuntimeError: Waydroid is not initialized
+active
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

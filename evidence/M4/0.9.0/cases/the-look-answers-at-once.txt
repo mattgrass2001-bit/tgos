@@ -1,0 +1,66 @@
+the-look-answers-at-once: cases D-419. VIRTUAL. 2026-12-29 09:17:33Z, seed 1798534917, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+nobody touches it: {"format": "tgos-uiperf-cost/1", "seconds": 60.0, "programs": {"kwin_wayland": {"memory_mb": 198.1, "work_percent": 0.03}, "plasmashell": {"memory_mb": 366.1, "work_percent": 0.02}}}
+picture: speed-1-before.png
+picture: speed-2-after.png
+start menu: open: done
+start menu: close: done
+start menu: click on its button: done
+start menu: all apps: done
+start menu: a letter in the search: done
+a button of the bar: under the pointer: done
+status panel: open: done
+status panel: close: done
+right click: the start button: done
+right click: the bar: done
+right click: a file in Files: done
+right click: the desktop: done
+window: maximize: done
+window: minimize: done
+window: back from the bar: done
+all windows (Overview): done
+the message for the volume: done
+at rest after all of it: done
+step                                               first  longest gap      at rest  frames  late  ms, median / worst; one picture stands 13.33 ms
+start menu: open                                 32 / 38      40 / 53    398 / 445     131    15  ok
+start menu: close                                32 / 39      27 / 40    372 / 401      59     3  8 left out, something else moved
+start menu: click on its button                  27 / 34      27 / 40    396 / 406     173     7  ok
+start menu: all apps                             32 / 41      27 / 27    356 / 566      94     0  8 left out, something else moved
+start menu: a letter in the search               38 / 42            -    338 / 514       8     0  7 left out, something else moved
+a button of the bar: under the pointer           19 / 27      13 / 13    149 / 154     120     0  ok
+status panel: open                               27 / 33      13 / 13    345 / 353     224     0  ok
+status panel: close                              30 / 49      13 / 27    296 / 308     160     0  ok
+right click: the start button                    34 / 42      13 / 13    261 / 268     210     0  1 left out, something else moved
+right click: the bar                             34 / 47      13 / 13    260 / 267     225     0  ok
+right click: a file in Files                     28 / 51      13 / 27    255 / 267     224     0  ok
+right click: the desktop                         29 / 41      13 / 13    252 / 267     225     0  ok
+window: maximize                                 24 / 30      13 / 40    294 / 308     218     1  ok
+window: minimize                                 19 / 43      27 / 40    471 / 528     190     1  1 left out, something else moved
+window: back from the bar                        24 / 33      27 / 40    277 / 308     205     1  ok
+all windows (Overview)                          96 / 105      53 / 67    423 / 449     110    23  ok
+the message for the volume                       27 / 32      13 / 13    254 / 259      80     0  ok
+at rest after all of it                                -            -            -      11     0  ok
++++ ok: every step was measured
++++ ok: start menu: open: first_ms [31.5, 38.2], gap_ms [40.0, 53.3], done_ms [398.3, 444.8], frames 131
++++ ok: start menu: close: first_ms [31.6, 39.0], gap_ms [26.7, 40.0], done_ms [372.3, 400.9], frames 59, left_out 8
++++ ok: start menu: click on its button: first_ms [26.9, 34.4], gap_ms [26.7, 40.0], done_ms [395.5, 406.4], frames 173
++++ ok: start menu: all apps: first_ms [32.3, 40.7], gap_ms [26.7, 26.7], done_ms [356.3, 565.7], frames 94, left_out 8
++++ ok: start menu: a letter in the search: first_ms [37.5, 41.7], done_ms [338.0, 514.0], frames 8, left_out 7
++++ ok: a button of the bar: under the pointer: first_ms [18.8, 26.9], gap_ms [13.3, 13.3], done_ms [149.4, 154.2], frames 120
++++ ok: status panel: open: first_ms [26.7, 33.3], gap_ms [13.3, 13.3], done_ms [344.8, 353.4], frames 224
++++ ok: status panel: close: first_ms [29.9, 49.0], gap_ms [13.3, 26.7], done_ms [296.4, 308.1], frames 160
++++ ok: right click: the start button: first_ms [34.5, 41.5], gap_ms [13.3, 13.3], done_ms [261.1, 268.2], frames 210, left_out 1
++++ ok: right click: the bar: first_ms [33.7, 46.6], gap_ms [13.3, 13.3], done_ms [259.9, 267.2], frames 225
++++ ok: right click: a file in Files: first_ms [27.5, 50.8], gap_ms [13.3, 26.7], done_ms [255.2, 267.1], frames 224
++++ ok: right click: the desktop: first_ms [29.3, 40.8], gap_ms [13.3, 13.3], done_ms [252.2, 267.4], frames 225
++++ ok: window: maximize: first_ms [24.0, 29.9], gap_ms [13.3, 40.0], done_ms [294.5, 307.7], frames 218
++++ ok: window: minimize: first_ms [19.3, 43.0], gap_ms [26.7, 40.0], done_ms [470.9, 528.2], frames 190, left_out 1
++++ ok: window: back from the bar: first_ms [24.2, 33.0], gap_ms [26.7, 40.0], done_ms [277.2, 308.0], frames 205
++++ ok: all windows (Overview): first_ms [95.6, 104.6], gap_ms [53.3, 66.7], done_ms [423.4, 449.4], frames 110
++++ ok: the message for the volume: first_ms [27.2, 32.2], gap_ms [13.3, 13.3], done_ms [253.9, 258.9], frames 80
++++ ok: at rest after all of it: frames 11
++++ ok: a game over the whole screen is left alone (KI-724): {'format': 'tgos-uiperf-alone/1', 'seconds': 30, 'ring_in_sight': 150, 'behind_the_game': 1, 'at_most': 20, 'effects': [], 'ok': True}
++++ ok: a desktop that nobody touches hardly works: {'kwin_wayland': {'memory_mb': 198.1, 'work_percent': 0.03}, 'plasmashell': {'memory_mb': 366.1, 'work_percent': 0.02}}
++++ ok: tgos status: exit 3
+RESULT: PASS (23 checks passed, 0 failed)

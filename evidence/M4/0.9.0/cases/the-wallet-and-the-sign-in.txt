@@ -1,0 +1,43 @@
+the-wallet-and-the-sign-in: cases D-514. VIRTUAL. 2026-12-29 08:13:04Z, seed 1798528275, f7b15820238a6668f456f7b8e8d97a15e042dda8, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+picture: wallet-0-tgos.png
++++ ok: a password: the desktop opens, and the wallet is open: the page stands
++++ ok: a password: the sign-in screen is told: s "yes"
+kdewallet.kwl
+kdewallet.salt
+picture: wallet-1-tgos.png
++++ ok: the password once more: the desktop opens, and the wallet is open: the page stands
++++ ok: the password once more: the sign-in screen is told: s "yes"
+kdewallet.kwl
+kdewallet.salt
+picture: wallet-2-lab-open.png
++++ ok: no password, and something typed the first time: the desktop opens, and the wallet is open: the page stands
++++ ok: no password, and something typed the first time: the sign-in screen is told: s "yes"
+kdewallet.kwl
+kdewallet.salt
+picture: wallet-3-lab-open.png
++++ ok: no password, and the same typed again: the desktop opens, and the wallet is open: the page stands
++++ ok: no password, and the same typed again: the sign-in screen is told: s "yes"
+kdewallet.kwl
+kdewallet.salt
+picture: wallet-4-lab-open.png
+the wallet of lab-open is not open: locked: b true
++++ ok: no password, and only the button pressed: the desktop opens, and the wallet is shut: the page stands
++++ ok: no password, and only the button pressed: the sign-in screen is told: s "yes"
+kdewallet.kwl
+kdewallet.salt
+picture: wallet-4-asks.png
+picture: wallet-5-lab-bare.png
+the wallet of lab-bare is not open: locked: Failed to get property Locked on interface org.freedesktop.Secret.Collection: No such object path '/org/freedesktop/secrets/collection/kdewallet'
++++ ok: no password and no wallet: the desktop opens, and the wallet is shut: the page stands
++++ ok: no password and no wallet: the sign-in screen is told: s "no"
+picture: wallet-6-lab-bare.png
+the wallet of lab-bare is not open: locked: Failed to get property Locked on interface org.freedesktop.Secret.Collection: No such object path '/org/freedesktop/secrets/collection/kdewallet'
++++ ok: no password and no wallet, the next time: the desktop opens, and the wallet is shut: the page stands
++++ ok: no password and no wallet, the next time: the sign-in screen is told: s "no"
+picture: wallet-7-tgos.png
++++ ok: a password on KDE's own page: the desktop opens, and the wallet is open: KDE's own page
++++ ok: a password on KDE's own page: the sign-in screen is told: s "yes"
+kdewallet.kwl
+kdewallet.salt
+RESULT: PASS (16 checks passed, 0 failed)

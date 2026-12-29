@@ -1,0 +1,440 @@
+a-version-that-was-left-comes-again-at-the-shutdown: cases 2.5, KI-116. VIRTUAL. 2026-12-29 10:25:09Z, seed 1798538990, 015a1833118e4ee0e682847e1c59e650f92d683c, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
+Keep 0.9.0 and skip 0.9.1? [y/N] y
+the next starts of sha256:c0330486c257 (the boot menu's first entry; sha256:bfe4a8af2b6c, which runs, was chosen in the boot menu, or `ujust tgos-updates back` made the other one the next start) are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+Done. Restart the computer now: 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:c0330486c257) starts.
+Updates don't load 45.20261221-tgos.0.9.1 (registry.tgos.lab:5000/tgos:edge-cases, sha256:bfe4a8af2b6c) again; the next new version is loaded as usual. To try it once more later, run in 0.9.0: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade), then restart.
++++ ok: after the way back: no service is started again and again
+after the way back: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after the way back (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 1: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 1: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 1, greenboot's unit at the shutdown:
+[  113.205594] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  113.265890] greenboot[2617]: none
+[  113.638514] greenboot[2610]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  113.720681] greenboot[2610]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  113.720773] greenboot[2610]:  INFO  greenboot          > Initial /boot mount state: rw
+[  113.720773] greenboot[2610]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  114.391507] greenboot[2610]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  114.722904] greenboot[2610]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  114.722904] greenboot[2610]:  INFO  greenboot          > Rollback trigger set successfully.
+[  114.892060] tgos-failed-updates[2752]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  115.907916] tgos-failed-updates[2752]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  115.916709] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  115.916995] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+[  115.918766] systemd[1]: greenboot-set-rollback-trigger.service: Consumed 1.146s CPU time over 40.382s wall clock time, 43.4M memory peak.
+--- greenboot's check at the next start:
+
++++ ok: round 1: no service is started again and again
+round 1: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 1 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 2: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 2: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 2, greenboot's unit at the shutdown:
+[  118.665486] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  118.746037] greenboot[2650]: none
+[  119.335343] greenboot[2637]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  119.433944] greenboot[2637]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  119.434078] greenboot[2637]:  INFO  greenboot          > Initial /boot mount state: rw
+[  119.434078] greenboot[2637]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  120.103898] greenboot[2637]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  120.333845] greenboot[2637]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  120.333845] greenboot[2637]:  INFO  greenboot          > Rollback trigger set successfully.
+[  120.520794] tgos-failed-updates[2783]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  120.857904] tgos-failed-updates[2783]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  120.866669] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  120.866978] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 2: no service is started again and again
+round 2: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 2 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 3: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 3: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 3, greenboot's unit at the shutdown:
+[  115.370193] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  115.422927] greenboot[2579]: none
+[  116.445803] greenboot[2571]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  116.516730] greenboot[2571]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  116.516851] greenboot[2571]:  INFO  greenboot          > Initial /boot mount state: rw
+[  116.516851] greenboot[2571]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  117.022446] greenboot[2571]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  117.179690] greenboot[2571]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  117.179690] greenboot[2571]:  INFO  greenboot          > Rollback trigger set successfully.
+[  117.341664] tgos-failed-updates[2718]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  117.674986] tgos-failed-updates[2718]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  117.684537] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  117.684944] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 3: no service is started again and again
+round 3: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 3 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 4: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 4: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 4, greenboot's unit at the shutdown:
+[  123.328927] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  123.362656] greenboot[2620]: none
+[  125.628211] greenboot[2613]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  125.740786] greenboot[2613]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  125.740920] greenboot[2613]:  INFO  greenboot          > Initial /boot mount state: rw
+[  125.740920] greenboot[2613]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  126.041820] greenboot[2613]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  126.298659] greenboot[2613]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  126.298659] greenboot[2613]:  INFO  greenboot          > Rollback trigger set successfully.
+[  126.479045] tgos-failed-updates[2759]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  126.823528] tgos-failed-updates[2759]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  126.833407] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  126.833766] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 4: no service is started again and again
+round 4: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 4 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 5: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 5: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 5, greenboot's unit at the shutdown:
+[  124.451986] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  124.488246] greenboot[2631]: none
+[  125.527119] greenboot[2625]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  125.615230] greenboot[2625]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  125.615374] greenboot[2625]:  INFO  greenboot          > Initial /boot mount state: rw
+[  125.615374] greenboot[2625]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  126.175777] greenboot[2625]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  126.378187] greenboot[2625]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  126.378187] greenboot[2625]:  INFO  greenboot          > Rollback trigger set successfully.
+[  126.582459] tgos-failed-updates[2771]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  126.923547] tgos-failed-updates[2771]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  126.934723] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  126.935107] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 5: no service is started again and again
+round 5: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 5 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 6: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 6: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 6, greenboot's unit at the shutdown:
+[  127.800155] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  127.872107] greenboot[2604]: none
+[  129.135993] greenboot[2593]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  129.262148] greenboot[2593]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  129.262365] greenboot[2593]:  INFO  greenboot          > Initial /boot mount state: rw
+[  129.262365] greenboot[2593]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  129.527300] greenboot[2593]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  129.801739] greenboot[2593]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  129.801739] greenboot[2593]:  INFO  greenboot          > Rollback trigger set successfully.
+[  129.960133] tgos-failed-updates[2737]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  130.300120] tgos-failed-updates[2737]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  130.309457] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  130.309730] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 6: no service is started again and again
+round 6: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 6 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 7: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 7: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 7, greenboot's unit at the shutdown:
+[  127.594157] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  127.648660] greenboot[2574]: none
+[  128.753918] greenboot[2562]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  128.857165] greenboot[2562]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  128.857165] greenboot[2562]:  INFO  greenboot          > Initial /boot mount state: rw
+[  128.857165] greenboot[2562]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  129.105685] greenboot[2562]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  129.485421] greenboot[2562]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  129.485421] greenboot[2562]:  INFO  greenboot          > Rollback trigger set successfully.
+[  129.661934] tgos-failed-updates[2708]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  130.000898] tgos-failed-updates[2708]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  130.010260] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  130.010588] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 7: no service is started again and again
+round 7: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 7 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 8: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 8: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 8, greenboot's unit at the shutdown:
+[  127.970831] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  128.017828] greenboot[2619]: none
+[  129.793985] greenboot[2611]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  129.904437] greenboot[2611]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  129.904617] greenboot[2611]:  INFO  greenboot          > Initial /boot mount state: rw
+[  129.904617] greenboot[2611]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  130.209512] greenboot[2611]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  130.594845] greenboot[2611]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  130.594845] greenboot[2611]:  INFO  greenboot          > Rollback trigger set successfully.
+[  130.795191] tgos-failed-updates[2757]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  131.123120] tgos-failed-updates[2757]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  131.133428] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  131.133787] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 8: no service is started again and again
+round 8: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 8 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 9: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 9: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 9, greenboot's unit at the shutdown:
+[  131.142269] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  131.219926] greenboot[2627]: none
+[  132.882929] greenboot[2620]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  132.972972] greenboot[2620]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  132.973127] greenboot[2620]:  INFO  greenboot          > Initial /boot mount state: rw
+[  132.973127] greenboot[2620]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  133.063250] greenboot[2620]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  133.141657] greenboot[2620]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  133.141657] greenboot[2620]:  INFO  greenboot          > Rollback trigger set successfully.
+[  133.298746] tgos-failed-updates[2767]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  133.845321] tgos-failed-updates[2767]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  133.854358] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  133.854672] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 9: no service is started again and again
+round 9: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 9 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 10: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 10: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 10, greenboot's unit at the shutdown:
+[  120.052747] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  120.098753] greenboot[2615]: none
+[  122.426977] greenboot[2608]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  122.515375] greenboot[2608]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  122.515375] greenboot[2608]:  INFO  greenboot          > Initial /boot mount state: rw
+[  122.515375] greenboot[2608]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  122.598859] greenboot[2608]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  122.692943] greenboot[2608]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  122.692943] greenboot[2608]:  INFO  greenboot          > Rollback trigger set successfully.
+[  122.872979] tgos-failed-updates[2755]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  123.146218] tgos-failed-updates[2755]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  123.157409] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  123.157902] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 10: no service is started again and again
+round 10: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 10 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 11: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 11: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 11, greenboot's unit at the shutdown:
+[  119.223881] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  119.292976] greenboot[2564]: none
+[  120.674159] greenboot[2553]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  120.761167] greenboot[2553]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  120.761167] greenboot[2553]:  INFO  greenboot          > Initial /boot mount state: rw
+[  120.761167] greenboot[2553]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  120.857262] greenboot[2553]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  120.958154] greenboot[2553]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  120.958154] greenboot[2553]:  INFO  greenboot          > Rollback trigger set successfully.
+[  121.114109] tgos-failed-updates[2698]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  121.348157] tgos-failed-updates[2698]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  121.358521] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  121.358876] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 11: no service is started again and again
+round 11: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 11 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 12: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 12: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 12, greenboot's unit at the shutdown:
+[  121.186042] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  121.261790] greenboot[2618]: none
+[  121.946236] greenboot[2598]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  122.097845] greenboot[2598]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  122.097970] greenboot[2598]:  INFO  greenboot          > Initial /boot mount state: rw
+[  122.097970] greenboot[2598]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  122.225907] greenboot[2598]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  122.315940] greenboot[2598]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  122.315940] greenboot[2598]:  INFO  greenboot          > Rollback trigger set successfully.
+[  122.475913] tgos-failed-updates[2752]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  122.683260] tgos-failed-updates[2752]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  122.694264] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  122.694628] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 12: no service is started again and again
+round 12: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 12 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 13: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 13: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 13, greenboot's unit at the shutdown:
+[  134.607243] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  134.641414] greenboot[2589]: none
+[  136.215162] greenboot[2586]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  136.321628] greenboot[2586]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  136.321628] greenboot[2586]:  INFO  greenboot          > Initial /boot mount state: rw
+[  136.321628] greenboot[2586]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  136.414100] greenboot[2586]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  136.524767] greenboot[2586]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  136.524767] greenboot[2586]:  INFO  greenboot          > Rollback trigger set successfully.
+[  136.670532] tgos-failed-updates[2734]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  136.906457] tgos-failed-updates[2734]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  136.917528] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  136.917921] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 13: no service is started again and again
+round 13: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 13 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 14: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 14: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 14, greenboot's unit at the shutdown:
+[  131.012191] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  131.070556] greenboot[2626]: none
+[  132.117045] greenboot[2618]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  132.211881] greenboot[2618]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  132.211881] greenboot[2618]:  INFO  greenboot          > Initial /boot mount state: rw
+[  132.211881] greenboot[2618]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  132.397942] greenboot[2618]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  132.476124] greenboot[2618]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  132.476124] greenboot[2618]:  INFO  greenboot          > Rollback trigger set successfully.
+[  132.636474] tgos-failed-updates[2764]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  132.861061] tgos-failed-updates[2764]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  132.872197] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  132.872539] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 14: no service is started again and again
+round 14: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 14 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 15: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 15: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 15, greenboot's unit at the shutdown:
+[  127.590932] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  127.659151] greenboot[2626]: none
+[  128.632536] greenboot[2615]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  128.740290] greenboot[2615]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  128.748071] greenboot[2615]:  INFO  greenboot          > Initial /boot mount state: rw
+[  128.748071] greenboot[2615]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  128.858944] greenboot[2615]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  128.952587] greenboot[2615]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  128.952587] greenboot[2615]:  INFO  greenboot          > Rollback trigger set successfully.
+[  129.164210] tgos-failed-updates[2753]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  129.432487] tgos-failed-updates[2753]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  129.443535] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  129.444404] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 15: no service is started again and again
+round 15: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 15 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 16: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 16: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 16, greenboot's unit at the shutdown:
+[  126.651442] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  126.706594] greenboot[2605]: none
+[  128.226747] greenboot[2595]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  128.337198] greenboot[2595]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  128.337286] greenboot[2595]:  INFO  greenboot          > Initial /boot mount state: rw
+[  128.337286] greenboot[2595]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  128.468129] greenboot[2595]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  128.567962] greenboot[2595]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  128.567962] greenboot[2595]:  INFO  greenboot          > Rollback trigger set successfully.
+[  128.735128] tgos-failed-updates[2743]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  129.008473] tgos-failed-updates[2743]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  129.016431] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  129.016792] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 16: no service is started again and again
+round 16: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 16 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 17: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 17: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 17, greenboot's unit at the shutdown:
+[  133.164352] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  133.219846] greenboot[2650]: none
+[  136.990944] greenboot[2642]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  137.104804] greenboot[2642]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  137.110961] greenboot[2642]:  INFO  greenboot          > Initial /boot mount state: rw
+[  137.110961] greenboot[2642]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  137.173453] greenboot[2642]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  137.265061] greenboot[2642]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  137.265061] greenboot[2642]:  INFO  greenboot          > Rollback trigger set successfully.
+[  137.429851] tgos-failed-updates[2783]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  138.022387] tgos-failed-updates[2783]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  138.034118] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  138.034443] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 17: no service is started again and again
+round 17: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 17 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 18: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 18: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 18, greenboot's unit at the shutdown:
+[  137.172776] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  137.325956] greenboot[2662]: none
+[  138.013799] greenboot[2646]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  138.113345] greenboot[2646]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  138.118989] greenboot[2646]:  INFO  greenboot          > Initial /boot mount state: rw
+[  138.118989] greenboot[2646]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  138.262468] greenboot[2646]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  138.331375] greenboot[2646]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  138.331375] greenboot[2646]:  INFO  greenboot          > Rollback trigger set successfully.
+[  138.452401] tgos-failed-updates[2793]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  138.980856] tgos-failed-updates[2793]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  138.989822] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  138.990194] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 18: no service is started again and again
+round 18: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 18 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 19: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 19: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 19, greenboot's unit at the shutdown:
+[  125.685403] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  125.747200] greenboot[2592]: none
+[  128.780392] greenboot[2585]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  128.904297] greenboot[2585]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  128.904297] greenboot[2585]:  INFO  greenboot          > Initial /boot mount state: rw
+[  128.904297] greenboot[2585]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  129.013572] greenboot[2585]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  129.130599] greenboot[2585]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  129.130599] greenboot[2585]:  INFO  greenboot          > Rollback trigger set successfully.
+[  129.287593] tgos-failed-updates[2727]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  129.554292] tgos-failed-updates[2727]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  129.563559] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  129.563878] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 19: no service is started again and again
+round 19: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 19 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: round 20: the update is loaded again, and the updater still runs (+good | *older | good, activating)
++++ ok: round 20: ostree was told not to write it into the boot menu (1), and the next start was the version that works, which greenboot did not take for a way back (['login'])
+--- round 20, greenboot's unit at the shutdown:
+[  129.624944] systemd[1]: Stopping greenboot-set-rollback-trigger.service - Greenboot Rollback trigger...
+[  129.816383] greenboot[2594]: none
+[  134.702083] greenboot[2586]:  INFO  greenboot::handler > System detected as bootc (status.booted.image: {"architecture":"amd64","image":{"image":"registry.tgos.lab:5000/tgos:edge-cases","signature":"containerPolicy","transport":"registry"},"imageDigest":"sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57","timestamp":"2026-12-24T00:00:00Z","version":"45.20261221-tgos.0.9.0"
+[  134.790293] greenboot[2586]:  INFO  greenboot          > Setting rollback trigger for deployment: sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  134.798694] greenboot[2586]:  INFO  greenboot          > Initial /boot mount state: rw
+[  134.798694] greenboot[2586]:  INFO  greenboot          > /boot is already rw; no remount needed
+[  134.878445] greenboot[2586]:  INFO  greenboot::grub    > Set grubenv: greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+[  134.945263] greenboot[2586]:  INFO  greenboot::grub    > Set grubenv: fallback=1
+[  134.945263] greenboot[2586]:  INFO  greenboot          > Rollback trigger set successfully.
+[  135.082472] tgos-failed-updates[2730]: the loaded update sha256:bfe4a8af2b6c is locked and will not be written into the boot menu (D-086): its starts are not counted
+[  135.623842] tgos-failed-updates[2730]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[  135.632524] systemd[1]: greenboot-set-rollback-trigger.service: Deactivated successfully.
+[  135.632807] systemd[1]: Stopped greenboot-set-rollback-trigger.service - Greenboot Rollback trigger.
+--- greenboot's check at the next start:
+
++++ ok: round 20: no service is started again and again
+round 20: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: round 20 (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: after one more restart: no service is started again and again
+after one more restart: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after one more restart (boot menu: *older | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: in every round TGOS said what it did with greenboot's trigger (not in [])
+RESULT: PASS (88 checks passed, 0 failed)

@@ -10458,7 +10458,7 @@ def next_language(v: Edge, steps: int) -> None:
 @case("D-532", 45)
 def typing_japanese_korean_and_chinese(v: Edge):
     """An account whose language is one of the three signs in, opens the text editor and types a word: the characters are in the file. Its input method starts for the first time with each of them. Then the Chinese account gets
-    Korean as well: it is in the list of input methods, and how far the keys reach it is only written down, because IBus goes to and fro between the last two (KI-256). An account from before keeps the programs that opened its files."""
+    Korean as well: it is in the list of input methods, and how far the keys reach it is only written down: IBus goes to and fro between the last two, and to the third when the space bar is pressed twice with the Windows key held. An account from before keeps the programs that opened its files."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; mkdir -p ~/.config/environment.d ~/.local/share/applications; "
           "printf 'KWIN_COMPOSE=O2\\n' > ~/.config/environment.d/lab.conf; printf '#!/bin/sh\\necho \"$@\" >> ~/lab-player\\n' > ~/lab-player.sh; chmod +x ~/lab-player.sh; "
           "printf '[Desktop Entry]\\nType=Application\\nName=Lab Player\\nExec=%s/lab-player.sh %%U\\nMimeType=video/mp4;image/jpeg;\\n' $HOME > ~/.local/share/applications/org.lab.Player.desktop; "

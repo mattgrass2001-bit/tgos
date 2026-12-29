@@ -1,0 +1,185 @@
+a-first-look-at-a-build: cases D-415, D-510. VIRTUAL. 2026-12-29 12:18:39Z, seed 1798546669, f105d7e91c8fa7da7d570d20fd53a18506de75e1, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+picture: first-1-login.png
++++ ok: the desktop is open
+picture: first-2-desktop.png
++++ ok: the bar: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
+picture: first-3-start-menu.png
++++ ok: the start menu: Start, Web Browser, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 12:20 PM, Tuesday, December 29, 2026, Hades, Portal, All apps, Photos, Videos, Music, Calculator, Screenshot, Account: TGOS lab, Power
+picture: first-4-files.png
++++ ok: Files is open
+picture: first-5-open-a-file.png
++++ ok: the window for opening a file is there
+picture: first-5-settings.png
++++ ok: Settings is open
+picture: first-5-updater.png
++++ ok: System Updater is open
++++ ok: and it ends when the system asks it to, as at a restart (KI-654): 0 s
+picture: first-6-console-mode.png
++++ ok: the console mode is open, in place of the desktop
+picture: first-7-question.png
+picture: first-7-back.png
++++ ok: Alt+F4 leads out of it, and the desktop is back: ['4376']
+picture: first-8-lock-0.png
+picture: first-8-lock-1.png
+picture: first-8-lock-2.png
++++ ok: the desktop was locked and opened 3 times of 3
+picture: first-9-after-the-lock.png
++++ ok: and it is the same desktop
+41 1000 tgos -     5328 user    -    no -
+ 5 1000 tgos seat0 2046 user    tty2 no -
+ 6 1000 tgos -     2061 manager -    no -
+Dec 29 12:20:55.331517 plasmashell[2441]: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+Dec 29 12:20:56.037492 plasmashell[2441]: No object for name "@DEFAULT_SOURCE@"
+Dec 29 12:20:57.958611 systemd-logind[1252]: Removed session 3.
+Dec 29 12:21:04.049603 systemd-logind[1252]: Session 8 logged out. Waiting for processes to exit.
+Dec 29 12:21:04.054497 systemd-logind[1252]: Removed session 8.
+Dec 29 12:21:29.834343 systemd-logind[1252]: New session '9' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:21:29.932006 systemd-logind[1252]: Session 9 logged out. Waiting for processes to exit.
+Dec 29 12:21:29.936359 systemd-logind[1252]: Removed session 9.
+Dec 29 12:21:30.799495 kwin_wayland[2389]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 12:21:36.795805 systemd-logind[1252]: New session '10' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:21:37.212916 kwin_wayland[2389]: AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+Dec 29 12:21:37.213076 plasma-keyboard[2513]: AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+Dec 29 12:21:37.215556 plasmashell[2441]: AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+Dec 29 12:21:37.745123 systemd-logind[1252]: Session 10 logged out. Waiting for processes to exit.
+Dec 29 12:21:37.749540 systemd-logind[1252]: Removed session 10.
+Dec 29 12:21:39.022529 systemd-logind[1252]: New session '11' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:21:39.244504 systemd-logind[1252]: Session 11 logged out. Waiting for processes to exit.
+Dec 29 12:21:39.247382 systemd-logind[1252]: Removed session 11.
+Dec 29 12:21:52.172015 systemd-logind[1252]: New session '12' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:21:52.940422 systemd-logind[1252]: Session 12 logged out. Waiting for processes to exit.
+Dec 29 12:21:52.961691 systemd-logind[1252]: Removed session 12.
+Dec 29 12:21:53.083006 systemd-logind[1252]: New session '13' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:21:53.579615 systemd-logind[1252]: Session 13 logged out. Waiting for processes to exit.
+Dec 29 12:21:53.590187 systemd-logind[1252]: Removed session 13.
+Dec 29 12:21:54.670123 plasma_waitforname[3211]: WaitForName: Service was not registered within timeout
+Dec 29 12:21:54.675288 systemd[2061]: dbus-:1.3-org.kde.KSplash@1.service: Main process exited, code=exited, status=1/FAILURE
+Dec 29 12:21:54.675307 systemd[2061]: dbus-:1.3-org.kde.KSplash@1.service: Failed with result 'exit-code'.
+Dec 29 12:22:00.816694 dbus-broker-launch[2122]: Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+Dec 29 12:22:02.188722 systemd-logind[1252]: New session '14' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:22:02.275481 systemd-logind[1252]: Session 14 logged out. Waiting for processes to exit.
+Dec 29 12:22:02.280809 systemd-logind[1252]: Removed session 14.
+Dec 29 12:22:02.423028 systemd-logind[1252]: New session '15' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:22:02.712702 systemd-logind[1252]: Session 15 logged out. Waiting for processes to exit.
+Dec 29 12:22:02.715551 systemd-logind[1252]: Removed session 15.
+Dec 29 12:22:04.381777 systemsettings[3937]: MESA: error: vdrm_device_connect failed
+Dec 29 12:22:05.445187 kwin_wayland[2389]: Watching absolute paths is not supported "/var/home/tgos/.cache/tgos/settings-2629ae4c3caa.colors"
+Dec 29 12:22:18.336190 systemd-logind[1252]: New session '16' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:22:18.428734 systemd-logind[1252]: Session 16 logged out. Waiting for processes to exit.
+Dec 29 12:22:18.433728 systemd-logind[1252]: Removed session 16.
+Dec 29 12:22:18.603140 systemd-logind[1252]: New session '17' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:22:18.760766 systemd-logind[1252]: Session 17 logged out. Waiting for processes to exit.
+Dec 29 12:22:18.766625 systemd-logind[1252]: Removed session 17.
+Dec 29 12:22:20.291460 kwin_wayland[2389]: Watching absolute paths is not supported "/var/home/tgos/.cache/tgos/settings-2629ae4c3caa.colors"
+Dec 29 12:22:44.339837 systemd-logind[1252]: New session '18' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:22:44.408634 systemd-logind[1252]: Session 18 logged out. Waiting for processes to exit.
+Dec 29 12:22:44.413909 systemd-logind[1252]: Removed session 18.
+Dec 29 12:22:44.568259 systemd-logind[1252]: New session '19' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:22:44.691751 systemd-logind[1252]: Session 19 logged out. Waiting for processes to exit.
+Dec 29 12:22:44.700310 systemd-logind[1252]: Removed session 19.
+Dec 29 12:22:44.881027 systemd-logind[1252]: New session '20' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:22:44.948164 systemd-logind[1252]: Session 20 logged out. Waiting for processes to exit.
+Dec 29 12:22:44.951353 systemd-logind[1252]: Removed session 20.
+Dec 29 12:22:45.880199 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:22:45.888016 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:22:45.889083 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:22:45.889144 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:22:45.889177 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:22:47.382505 systemd[2061]: Stopping plasma-plasmashell.service - KDE Plasma Workspace...
+Dec 29 12:22:48.488665 systemd[2061]: Stopped plasma-plasmashell.service - KDE Plasma Workspace.
+Dec 29 12:22:48.489620 systemd[2061]: plasma-plasmashell.service: Consumed 11.016s CPU time over 2min 4.909s wall clock time, 449.4M memory peak.
+Dec 29 12:23:00.222479 systemd-logind[1252]: New session '21' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:00.288127 systemd-logind[1252]: Session 21 logged out. Waiting for processes to exit.
+Dec 29 12:23:00.295663 systemd-logind[1252]: Removed session 21.
+Dec 29 12:23:00.415411 systemd-logind[1252]: New session '22' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:00.504509 systemd-logind[1252]: Session 22 logged out. Waiting for processes to exit.
+Dec 29 12:23:00.508418 systemd-logind[1252]: Removed session 22.
+Dec 29 12:23:06.038863 systemd[2061]: plasma-plasmashell.service: multiple trigger source candidates for exit status propagation (tgos-console-first.service, tgos-console-mode.service), skipping.
+Dec 29 12:23:06.050827 systemd[2061]: Starting plasma-plasmashell.service - KDE Plasma Workspace...
+Dec 29 12:23:06.532356 systemd[2061]: Started plasma-plasmashell.service - KDE Plasma Workspace.
+Dec 29 12:23:07.022006 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:07.046038 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:07.046193 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:07.046243 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:07.046286 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:07.534185 plasmashell[4376]: Member visible of the object PlasmaQuick::Dialog overrides a member of the base object. Consider renaming it or adding final or override specifier
+Dec 29 12:23:10.050241 plasmashell[4376]: Failed to register Portal Notification service on DBus
+Dec 29 12:23:11.203887 plasmashell[4376]: No object for name "@DEFAULT_SOURCE@"
+Dec 29 12:23:19.666921 systemd-logind[1252]: New session '23' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:19.746484 systemd-logind[1252]: Session 23 logged out. Waiting for processes to exit.
+Dec 29 12:23:19.749704 systemd-logind[1252]: Removed session 23.
+Dec 29 12:23:19.908134 systemd-logind[1252]: New session '24' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:19.997205 systemd-logind[1252]: Session 24 logged out. Waiting for processes to exit.
+Dec 29 12:23:20.005187 systemd-logind[1252]: Removed session 24.
+Dec 29 12:23:20.127693 systemd-logind[1252]: New session '25' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:20.215707 systemd-logind[1252]: Session 25 logged out. Waiting for processes to exit.
+Dec 29 12:23:20.222031 systemd-logind[1252]: Removed session 25.
+Dec 29 12:23:20.377819 systemd-logind[1252]: New session '26' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:20.461593 systemd-logind[1252]: Session 26 logged out. Waiting for processes to exit.
+Dec 29 12:23:20.465888 systemd-logind[1252]: Removed session 26.
+Dec 29 12:23:20.641337 systemd-logind[1252]: New session '27' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:20.732092 systemd-logind[1252]: Session 27 logged out. Waiting for processes to exit.
+Dec 29 12:23:20.734739 systemd-logind[1252]: Removed session 27.
+Dec 29 12:23:20.933302 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:20.946352 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:20.949380 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:20.949442 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:20.949472 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:21.420677 kwin_wayland[2389]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 12:23:21.937592 systemd-logind[1252]: New session '28' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:22.109159 systemd-logind[1252]: Session 28 logged out. Waiting for processes to exit.
+Dec 29 12:23:22.111677 systemd-logind[1252]: Removed session 28.
+Dec 29 12:23:27.373198 systemd-logind[1252]: New session '29' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:27.437039 systemd-logind[1252]: Session 29 logged out. Waiting for processes to exit.
+Dec 29 12:23:27.441314 systemd-logind[1252]: Removed session 29.
+Dec 29 12:23:27.598570 systemd-logind[1252]: New session '30' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:27.696625 systemd-logind[1252]: Session 30 logged out. Waiting for processes to exit.
+Dec 29 12:23:27.701893 systemd-logind[1252]: Removed session 30.
+Dec 29 12:23:27.852623 systemd-logind[1252]: New session '31' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:27.945105 systemd-logind[1252]: Session 31 logged out. Waiting for processes to exit.
+Dec 29 12:23:27.956576 systemd-logind[1252]: Removed session 31.
+Dec 29 12:23:28.117072 systemd-logind[1252]: New session '32' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:28.204689 systemd-logind[1252]: Session 32 logged out. Waiting for processes to exit.
+Dec 29 12:23:28.208883 systemd-logind[1252]: Removed session 32.
+Dec 29 12:23:28.367254 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:28.376105 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:28.376220 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:28.376244 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:28.376290 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:28.799677 kwin_wayland[2389]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 12:23:29.409059 systemd-logind[1252]: New session '33' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:29.485617 systemd-logind[1252]: Session 33 logged out. Waiting for processes to exit.
+Dec 29 12:23:29.489295 systemd-logind[1252]: Removed session 33.
+Dec 29 12:23:34.789910 systemd-logind[1252]: New session '34' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:34.858399 systemd-logind[1252]: Session 34 logged out. Waiting for processes to exit.
+Dec 29 12:23:34.862079 systemd-logind[1252]: Removed session 34.
+Dec 29 12:23:35.026515 systemd-logind[1252]: New session '35' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:35.122463 systemd-logind[1252]: Session 35 logged out. Waiting for processes to exit.
+Dec 29 12:23:35.128113 systemd-logind[1252]: Removed session 35.
+Dec 29 12:23:35.250508 systemd-logind[1252]: New session '36' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:35.340326 systemd-logind[1252]: Session 36 logged out. Waiting for processes to exit.
+Dec 29 12:23:35.348074 systemd-logind[1252]: Removed session 36.
+Dec 29 12:23:35.517307 systemd-logind[1252]: New session '37' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:35.619588 systemd-logind[1252]: Session 37 logged out. Waiting for processes to exit.
+Dec 29 12:23:35.622429 systemd-logind[1252]: Removed session 37.
+Dec 29 12:23:35.758495 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:35.768007 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:35.768103 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:35.768132 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:35.768166 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 12:23:36.178225 kwin_wayland[2389]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 12:23:36.795191 systemd-logind[1252]: New session '38' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:36.881623 systemd-logind[1252]: Session 38 logged out. Waiting for processes to exit.
+Dec 29 12:23:36.884876 systemd-logind[1252]: Removed session 38.
+Dec 29 12:23:42.161593 systemd-logind[1252]: New session '39' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:23:42.214516 systemd-logind[1252]: Session 39 logged out. Waiting for processes to exit.
+Dec 29 12:23:42.220097 systemd-logind[1252]: Removed session 39.
+Dec 29 12:23:42.990520 systemd-logind[1252]: New session '40' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 12:24:03.115414 systemd-logind[1252]: Session 40 logged out. Waiting for processes to exit.
+Dec 29 12:24:03.119699 systemd-logind[1252]: Removed session 40.
+Dec 29 12:24:03.278193 systemd-logind[1252]: New session '41' of user 'tgos' with class 'user' and type 'tty'.
+1 qrc:/qt/qml/io/github/rfrench3/bazzite_updater/SystemUpdate.qml:17:1: QML SystemUpdate: Created graphical object was not placed in the graphics scene.
++++ ok: nothing has crashed: 0
++++ ok: tgos status: exit 3
+RESULT: PASS (14 checks passed, 0 failed)
