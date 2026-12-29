@@ -14,7 +14,7 @@ medium, common, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** Right-click setup.exe or a game's .exe in Files, choose "Create Shortcut" or Send To > Desktop, then open the shortcut.
 - **What happens:** The shortcut runs kde-open, which refuses every .exe, so it shows KDE's box "For security reasons, launching executables is not allowed in this context." The .exe itself still opens: after KDE's question it goes to TGOS's window for Windows programs (D-533), or to a program that somebody has added for .exe files.
 - **Smallest repair:** Take in pull request 423. At each join, list the branch tips that are not ancestors of the build.
@@ -65,7 +65,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** Open the start menu, right-click a program's tile, close that menu (Esc, or a press beside it), and right-click the same tile again.
 - **What happens:** The tile's menu opens during the press, so the tile never gets the release, and Esc does not clear that state. The next right click on that tile opens the start button's menu ("Shut Down or Sign Out", Edit Applications, Show Panel Configuration); the right click after that is correct again.
 - **Smallest repair:** Take the change of Entry.qml and Game.qml from 785078c52: open the menu in onClicked instead of onPressed. It was tried here and works.
@@ -97,7 +97,7 @@ medium, now and then, shown by a run, new since 0.1.10
 
 medium, now and then, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** Show hidden files, right-click .minecraft, .local or .steam, Send To > Desktop. Or a game whose name begins with a dot ('.hack//G.U.').
 - **What happens:** The shortcut keeps the leading dot of the folder's name, so it is itself a hidden file and no icon appears, while the message says "Shortcut created on the desktop". Each new try adds another invisible one; nothing is lost.
 - **Smallest repair:** In freeName() take the leading dots off the name, with a fixed word when nothing is left, as the drafted branch does.
@@ -158,7 +158,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** Copy a game's or a program's icon on the desktop, right-click the desktop or a folder in Files, "Paste Shortcut", open the new shortcut.
 - **What happens:** The clipboard gives KDE's address desktop:/NAME, the code does not turn it into the file's path, and so it makes a starter around the starter. A press opens the first icon's text in the Code Editor, where a slip and a save would change that icon; a document's shortcut still opens the document but has the ending in its name.
 - **Smallest repair:** Take the local addresses at both places (KUrlMimeData::PreferLocalUrls). Pull request 423 has it in items.cpp; check that menus.cpp has it as well.
@@ -189,7 +189,7 @@ medium, rare, shown by a run, new since 0.1.10
 
 medium, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** Right-click the desktop, View, "Show Desktop Icons" off. Drag a file from Files to a spot where a hidden folder's icon stands.
 - **What happens:** The icons are only made invisible, and the desktop still finds the icon at the pointer. A file that is moved there goes into a folder that nobody sees on the desktop; it is not lost and stands in Files under Desktop and that folder.
 - **Smallest repair:** In desktop.py let safeItemAt() find nothing while the view is not visible: "let item = main.visible ? itemAt(x, y) : null", as pull request 423 does.
@@ -496,7 +496,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** A Full HD screen at 200 percent (960x540 points), or about 175 percent. Right-click the start button.
 - **What happens:** At 960x540 points the menu is higher than the screen, and its first one or two entries (Store, Power Management) lie above the edge. At 175 percent all entries are there; the missing ones are also in the start menu and in Settings. Handhelds are not supported.
 - **Smallest repair:** Pull request 423 repairs it: it is the change, which leaves the first group out on a low screen.
@@ -517,7 +517,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** '100% tool.sh' or a program in the folder '100% Orange Juice': "Create Shortcut" or Send To > Desktop, then double-click.
 - **What happens:** Create Shortcut is used on a Linux program or script with a % in its name or in a folder above it. The starter is made without a word, but opening it only says that the program can't be found.
 - **Smallest repair:** When the path has a %, put it into Exec as an argument in place of the program's name, for example `kioclient exec "file://..."` with the sign encoded.
@@ -582,7 +582,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** In Files choose a folder, press Space (selection mode), then "More" in the bar below.
 - **What happens:** The menu holds Group By, Refresh, Paste, Paste Shortcut, Create New, Open Terminal Here, Open Folder With, Add to Places, Invert Selection, Select All and Properties, but no Send To and no Create Shortcut. With a file chosen the entries are right.
 - **Smallest repair:** Take the condition from 785078c52: in Files, arrange() returns unless the menu is a DolphinContextMenu.
@@ -654,7 +654,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** "Create Desktop Shortcut" twice for a program that is started over the bus (Screenshot, Disks), then double-click the second icon.
 - **What happens:** When "Create Desktop Shortcut" is used twice for a program that starts over the bus, the second file is called "NAME (2).desktop", and KDE takes that name for the program's address and shows an error. The first icon works, and a renamed one does too.
 - **Smallest repair:** Pull request 423 repairs it: it is the change, which makes the second shortcut start the program, or make no second shortcut when one is there.
@@ -665,7 +665,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** On a touch screen, in the start menu's games, hold a finger on a game.
 - **What happens:** The tile of a program answers a long press with its menu, the tile of a game does not, so "Create Desktop Shortcut" for a game can't be reached with a finger. When the finger is lifted the game starts.
 - **Smallest repair:** Give Game.qml the lines of Entry.qml (finger and onPressAndHold). Pull request 423 has it.
@@ -676,7 +676,7 @@ low, rare, shown by a run, new since 0.1.10
 
 low, rare, shown by a run, new since 0.1.10
 
-- **State:** repaired in pull request 423, not merged yet
+- **State:** repaired in pull request 423 (E-1115, E-1116), tried without a virtual PC; not in 0.1.10
 - **When:** "Create Shortcut" for a program or a web page whose name without its ending is longer than about 230 bytes (230 Latin, 115 Cyrillic or 77 Japanese letters).
 - **What happens:** The starter's name is cut to 255 bytes, but KDE first writes NAME.part, which is 5 bytes longer than a file system takes, so no shortcut is made. The person sees "Unknown error code 177 ... .desktop.part. Please send a full bug report at https://bugs.kde.org."
 - **Smallest repair:** Set Longest to 250 in freeName(), as the drafted branch does.
