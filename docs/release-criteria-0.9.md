@@ -18,7 +18,7 @@ Every case that is not shown yet is in this table, and nothing else is.
 | Cases | What is missing | How it ends |
 |---|---|---|
 | 5.13 | Seven days without a restart | runs in a VM since 2026-12-22, until about 2026-12-30 |
-| 12.10 | Console mode on an installed system in a VM (E-890) | four cases of `lab/edge-cases.py`, to run on the candidate |
+| 12.10 | Console mode on an installed system in a VM (E-890) | four cases of `lab/edge-cases.py`. On `dev-g9a53e15` the exchange with the desktop passed, and the one with a controller passed 70 of 76 checks (E-890); that one again and the two others are to run |
 
 After that only the [last pass on the version itself](#when-testing-ends) is left. The look at a real chip that `stable` waits for, two attestations of 0.9 on the development PC (case 8.13), is done with a pre-release (E-848).
 

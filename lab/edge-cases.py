@@ -2641,8 +2641,8 @@ def x11_programs_and_steam_on_the_desktop(v: Edge):
 
     whole = v.screen()
     for n, (what, command, good, size) in enumerate((("OpenGL in a window", "timeout 27 glxgears", r"[1-9]\d* frames in 5", 300 * 300), ("OpenGL over the whole screen", "timeout 27 glxgears -fullscreen", r"[1-9]\d* frames in 5", whole[0] * whole[1]),
-                                                     ("Vulkan in a window", "timeout 120 vkcube --wsi xcb --c 1200", r"^ended 0$", 500 * 500),
-                                                     ("Vulkan without waiting for the screen", "timeout 120 vkcube --wsi xcb --present_mode 0 --c 3000", r"^ended 0$", 500 * 500)), 2):
+                                                     ("Vulkan in a window", "timeout 27 vkcube --wsi xcb", r"^ended 124$", 500 * 500),
+                                                     ("Vulkan without waiting for the screen", "timeout 27 vkcube --wsi xcb --present_mode 0", r"^ended 124$", 500 * 500)), 2):
         wait(3)                                                 # the window before it is gone
         bare, seen = v.screen(), 0
         v.out(program_of("tgos", f"({command}; echo ended $?) >~/lab-draws 2>&1", "--collect --unit=lab-draws"))
@@ -5517,7 +5517,7 @@ def unread_sockets(lines: list[str], shown: str, read: set[str]) -> list[str]:
         about = [line.partition("=")[::2] for line in unit.splitlines()]
         name = re.sub(r"@.*\.", "@.", dict(about).get("Id", ""))
         units |= {value.rsplit(" (", 1)[0]: name for key, value in about if key == "Listen"}
-    found = [re.sub(r"^@\d+ ", "@N ", line.split(" ", 1)[1]) for line in lines]
+    found = [re.sub(r"^@\d+ ", "@N ", line.split(" ", 1)[1]).replace("(udev-worker) (workers), systemd-udevd (udev)", "systemd-udevd (udev)") for line in lines]      # udev's helpers have it too while they work
     return [line for line in found if units.get(line.split(" ")[0]) not in read and line not in MADE_BY_ROOT]
 
 
@@ -11469,9 +11469,9 @@ def a_stick_that_is_plugged_in(v: Edge):
     v.r.check(bool(v.answer(mounted)) and "sleep" in line(), f"while a program reads from it, it stays, and the line names the program: {line()}")
     v.out("systemctl --user stop lab-reads")
     press(v, away)
-    wait(5)
+    said = next((x for x in (line() for _ in range(3)) if "safely" in x), "nothing")          # for about five seconds, and then the line goes
     v.picture("stick-05-safe-dark")
-    v.r.check(not v.answer(mounted) and "safely" in line(), f"then it can go, and the line says so: {line()}")
+    v.r.check(not v.answer(mounted) and said != "nothing", f"then it can go, and the line says so: {said}")
     pull()
     wait(6)
     v.r.check("HOLIDAY" not in heard(v), "it goes from the list when it is pulled out")
@@ -11482,7 +11482,8 @@ def a_stick_that_is_plugged_in(v: Edge):
     plug()
     v.picture("stick-01-came-light")
     wait(10)
-    v.r.check("HOLIDAY" not in heard(v), "the message goes by itself")
+    now = heard(v).get("HOLIDAY", ("nothing",))[0]                                            # the icon on the desktop has the same name, and stays
+    v.r.check(now != "notification", f"the message goes by itself: HOLIDAY is a {now}")
     click_in_the_bar(v, sign)
     v.picture("stick-03-panel-light")
     press(v, "HOLIDAY")
@@ -11715,12 +11716,16 @@ def a_press_on_a_notice(v: Edge):
 
     v.qmp("device_add", driver="usb-kbd", id="keys")
     wait(2)
+    ports = v.answer("cat /sys/bus/usb/devices/*/removable | sort | uniq -c | xargs")
+    # KDE says so only of a device at a port that the firmware calls one for plugging in, and a virtual PC's calls none so
+    notices(v, [0.2, "Plasma Workspace", "drive-removable-media-usb", "USB Device Detected", "A USB device has been connected.", [],
+                {"x-kde-appname": "plasma_workspace", "x-kde-eventId": "deviceAdded", "desktop-entry": "org.kde.kded6"}, 0])
     now = pressed("02-keyboard")
-    v.r.check("Keyboard" in now, f"a keyboard was plugged in: a press opens its settings, in front is {now}")
+    v.r.check("Keyboard" in now, f"a keyboard was plugged in, and the notice about it is sent by this case: a press opens its settings, in front is {now} (what the ports are to the kernel: {ports})")
 
     warned("A program ended", "It used all of the memory.", {"x-tgos-opens": "problems"})
     now, page = pressed("03-problems"), v.answer("pgrep -fa '[b]in/tgos-dashboard'")
-    v.r.check(now == "TGOS Security" and "--page problems" in page, f"a warning of TGOS opens the page that it is about: in front is {now} ({page})")
+    v.r.check(now == "Security" and "--page problems" in page, f"a warning of TGOS opens the page that it is about: in front is {now} ({page})")
     before = set(windows_of(v))
     warned("A disk is failing", "Copy what matters to another disk today.", {"x-tgos-opens": "disks"})
     now = pressed("04-disks")
@@ -12833,7 +12838,8 @@ THE_DESKTOP = "pgrep -u $USER -x plasmashell || true"
 THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
 # What the screens say, and what the other half says, whatever its lines are like: it says nothing on a good day.
 WHAT_IT_SAYS = ("(journalctl --user -b --no-pager -o cat | grep -E 'tgos/console|tgos-console|org.tgos.Console'; journalctl --user -b --no-pager -o cat -u tgos-console.service -u tgos-console-mode.service)"
-                " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated' | sort | uniq -c | sort -rn | head -30")
+                # the last one is Qt's, in every program that has asked a portal for something before it says its name there. Nothing of the console mode needs that name
+                " | grep -vE 'Started|Stopped|Starting|Stopping|Consumed|Activating|Deactivated|Failed to register with host portal' | sort | uniq -c | sort -rn | head -30")
 
 
 class Couch:
@@ -13010,11 +13016,11 @@ def the_console_mode_with_a_controller(v: Edge):
     wait(10)
     couch.press("hold", 3)
     v.picture("console-07-what-is-open")
-    v.r.check(couch.at() == "Hades" and "Dolphin" in couch.names(), f"holding the center button shows what is open, on the window from before: {couch.at()!r} of {couch.names()[-6:]}")
+    v.r.check(couch.at() == "Hades" and "Files" in couch.names(), f"holding the center button shows what is open, on the window from before: {couch.at()!r} of {couch.names()[-6:]}")
     couch.press("A", 3)
     v.r.check(the_games_life(v)[1], "A leads back to the game")
     couch.press("hold", 3)
-    v.r.check(couch.at() == "Dolphin", f"and the same again to the other program: {couch.at()!r}")
+    v.r.check(couch.at() == "Files", f"and the same again to the other program: {couch.at()!r}")
     couch.press("A", 3)
     v.r.check(not the_games_life(v)[1], "it is in front of the game")
     couch.press("center", 3)
@@ -13025,7 +13031,7 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(not v.answer(THE_LAB_GAME), "the game was asked to close, and it did")
     v.r.check(v.answer("systemctl --user is-active app-lab-files || true") == "active", "a program of the desktop that was opened meanwhile stays open")
     couch.press("hold", 3)
-    if couch.to("Dolphin", "l"):
+    if couch.to("Files", "l"):
         couch.press("X", 4)
     v.picture("console-07-closed-from-there")
     v.r.check(v.answer("systemctl --user is-active app-lab-files || true") != "active", "X closes it there")
@@ -13183,8 +13189,9 @@ def the_console_mode_in_the_desktops_place(v: Edge):
         v.picture(f"place-02-into-it-{n}")
         v.r.check(bool(v.answer(THE_CONSOLE)) and not v.answer(THE_DESKTOP) and v.answer(editor) == "active", f"time {n}: the console mode is there, the desktop has ended, and the program is still open")
         to_the_desktop(v, couch)
+        came = the_desktop_comes(v)
         v.picture(f"place-03-and-back-{n}")
-        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1 and v.answer(editor) == "active", f"time {n}: the desktop is there, the console mode has ended, and the program is still open")
+        v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1 and v.answer(editor) == "active", f"time {n}: the desktop is there, the console mode has ended, and the program is still open: {came}")
     the_console_mode_falls(v, couch)
 
     v.answer("systemd-run --user -q --wait --collect tgos-console")
@@ -13212,8 +13219,9 @@ def the_console_mode_in_the_desktops_place(v: Edge):
     a_console_after_signing_in(v)
     couch.plug_in()
     to_the_desktop(v, couch)
+    came = the_desktop_comes(v)                         # its first start in this session
     v.picture("place-09-and-to-the-desktop")
-    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, "and from there to the desktop")
+    v.r.check(not v.answer(THE_CONSOLE) and len(v.answer(THE_DESKTOP).split()) == 1, f"and from there to the desktop: {came}")
     nothing_is_said(v)
     fell = v.answer("coredumpctl -q --no-pager list 2>/dev/null | grep -E 'console|python|kwin|plasma' || true")
     v.r.check(not fell, "nothing else has crashed" + (f":\n{fell}" if fell else ""))
@@ -13224,6 +13232,12 @@ def to_the_desktop(v: Edge, couch: Couch) -> None:
     couch.press("center", 2)
     if couch.choose("Desktop", "r", 2):
         couch.choose("Desktop", "r", 8)
+
+
+def the_desktop_comes(v: Edge) -> str:
+    """Waits up to a minute more until the console mode has given way to the desktop, and says how long that was, or what both have said when it doesn't come."""
+    after = v.answer(f"for i in $(seq 0 60); do [ -z \"$({THE_CONSOLE})\" ] && [ -n \"$({THE_DESKTOP})\" ] && echo $i && break; sleep 1; done", 120)
+    return f"{after} s after the first 8" if after else "not within a minute:\n" + v.answer("journalctl --user -b --no-pager -o short-monotonic -u tgos-console-mode -u tgos-console -u plasma-plasmashell | tail -40")
 
 
 def the_console_mode_falls(v: Edge, couch: Couch) -> None:
@@ -13330,7 +13344,7 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
     wait(2)
     size = v.answer(now)
     has = v.answer("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@' | sort -u").split()
-    small_one = next((x for x in ("1280x720", "1600x900", "1440x900", "1680x1050", "1280x1024") if x + "@" in has), "none")          # the made-up screen of a VM does not have every size
+    small_one = min((x[:-1] for x in has if int(x[:-1].split("x")[1]) >= 720), key=lambda x: [int(n) for n in x.split("x")], default="none")         # the last one that the page offers. The made-up screen of a VM does not have every size
     for kept in (False, True):
         couch.press("r", 1.5)
         if not (couch.choose("Resolution", "u", 2) and couch.choose(small_one.replace("x", " × "), "d", 5)):

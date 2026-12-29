@@ -1,0 +1,284 @@
+=================== [03:54:16Z] the PC before: version 0.1.10
+[lab 03:54:56] ssh is up after ~15s
+running
+  cowsay-3.8.4-6.fc45.noarch
+  perl-File-Find-1.44-527.fc45.noarch
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+running
+BUILD_ID="TGOS 0.1.10 release on Bazzite Stable (F45.20261221)"
+--- 0: booted 45.20261221-tgos.0.1.10 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10 packages: cowsay
+--- 1: - 45.20261221-tgos.0.1.10 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable packages: none
+--- greenboot: active
+--- failed units: 
+--- tgos status: exit 3 (3 = met on a virtual TPM)
+
+=================== [04:02:48Z] dev-g598eb3a, which runs on the development PC
+tgos-verity-migrate: inactive
+  0: booted: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+  1: -: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:stable, changes: 0
+ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1: 45.20261221-tgos.0.9.0 dev-g598eb3a sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1
+Loading it takes some minutes. Leave this window open.
+  0: staged: 45.20261221-tgos.0.9.0 sha256:d528b95076ef ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1, changes: 1
+  1: booted pinned: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+  2: -: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:stable, changes: 0
+kernel parameters of the new version, added: proc_mem.force_override=ptrace module_blacklist=ryzen_smu
+the next start has the 27 kernel parameters of before and 2 new ones
+  0: staged: 45.20261221-tgos.0.9.0 sha256:d528b95076ef ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1, changes: 1
+  1: booted pinned: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+  2: -: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:stable, changes: 0
+  0: staged: 45.20261221-tgos.0.9.0 sha256:d528b95076ef ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1, changes: 1
+  1: booted pinned: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+  2: -: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:stable, changes: 0
+LOADED: 45.20261221-tgos.0.9.0 (dev-g598eb3a) starts at the next restart. 45.20261221-tgos.0.1.10 stays in the boot menu.
+Back from it while it runs: this program with --back. If it does not start: choose the line of the boot menu without the word pre-release, the upper one if there are two, and run there at once: ujust tgos-updates hold
+If that says that the added packages are not taken along, answer n: the version that runs is the next start already.
+This build stays until you change it. For the newer ones again: this program without --digest and --hold
+rc=0
++++ ok: it was loaded
+running
+BUILD_ID="TGOS 0.9.0 dev-g598eb3a on Bazzite Stable (F45.20261221)"
+--- 0: booted 45.20261221-tgos.0.9.0 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1 packages: cowsay
+--- 1: pinned 45.20261221-tgos.0.1.10 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10 packages: cowsay
+--- greenboot: active
+--- failed units: 
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: dev-g598eb3a runs
++++ ok: the start passed its check
++++ ok: no unit failed
++++ ok: the verdict: met on a virtual TPM
+
+=================== [04:18:50Z] waiting for the next build
+
+=================== [04:18:51Z] the next build: dev-g6a26392 sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87 45.20261221-tgos.0.9.0
+tgos-verity-migrate: inactive
+  0: booted: 45.20261221-tgos.0.9.0 sha256:d528b95076ef ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1, changes: 1
+  1: pinned: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+ghcr.io/mattgrass2001-bit/tgos-dev@sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87: 45.20261221-tgos.0.9.0 dev-g6a26392 sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87
+Loading it takes some minutes. Leave this window open.
+  0: staged: 45.20261221-tgos.0.9.0 sha256:a8c727b13455 ghcr.io/mattgrass2001-bit/tgos-dev@sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87, changes: 1
+  1: booted: 45.20261221-tgos.0.9.0 sha256:d528b95076ef ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1, changes: 1
+  2: pinned: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+the next start has the 29 kernel parameters of before and 0 new ones
+  0: staged: 45.20261221-tgos.0.9.0 sha256:a8c727b13455 ghcr.io/mattgrass2001-bit/tgos-dev@sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87, changes: 1
+  1: booted: 45.20261221-tgos.0.9.0 sha256:d528b95076ef ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1, changes: 1
+  2: pinned: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+  0: staged: 45.20261221-tgos.0.9.0 sha256:a8c727b13455 ghcr.io/mattgrass2001-bit/tgos-dev@sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87, changes: 1
+  1: booted: 45.20261221-tgos.0.9.0 sha256:d528b95076ef ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1, changes: 1
+  2: pinned: 45.20261221-tgos.0.1.10 sha256:221fb451b233 ghcr.io/mattgrass2001-bit/tgos:0.1.10, changes: 1
+LOADED: 45.20261221-tgos.0.9.0 (dev-g6a26392) starts at the next restart. 45.20261221-tgos.0.1.10 stays in the boot menu.
+Back from it while it runs: this program with --back. If it does not start: choose the line of the boot menu without the word pre-release, the upper one if there are two, and run there at once: ujust tgos-updates hold
+If that says that the added packages are not taken along, answer n: the version that runs is the next start already.
+This build stays until you change it. For the newer ones again: this program without --digest and --hold
+rc=0
++++ ok: it was loaded
+running
+BUILD_ID="TGOS 0.9.0 dev-g6a26392 on Bazzite Stable (F45.20261221)"
+--- 0: booted 45.20261221-tgos.0.9.0 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87 packages: cowsay
+--- 1: - 45.20261221-tgos.0.9.0 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos-dev@sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1 packages: cowsay
+--- 2: pinned 45.20261221-tgos.0.1.10 ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:0.1.10 packages: cowsay
+--- greenboot: active
+--- failed units: 
+--- tgos status: exit 3 (3 = met on a virtual TPM)
++++ ok: dev-g6a26392 runs
++++ ok: it is held to its digest, with the package cowsay
++++ ok: dev-g598eb3a is the entry after it
++++ ok: 0.1.10 stays in the boot menu
++++ ok: the start passed its check
++++ ok: no unit failed
++++ ok: the verdict: met on a virtual TPM
+[lab 04:29:46] tgos-dev stopped
+
+=================== [04:29:46Z] somebody signs in
+[lab 04:29:46] snapshot next-build created
+checkout db3b2b52a1d1c786209c10cfaec73545d79732e6, as installed, snapshot next-build, seed 1798518587, LAB_SLOWER 1, images {}
+the installed version: sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87
++++ ok: the version under test runs: no service is started again and again
+the version under test runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version under test runs (boot menu: *older | 0.9.0 | 0.1.10; check passed: True; grubenv: boot_success=0 tgos_counted=running:c2359c85714b0c5a90fc5b7b96587270a0bbfe9d1575902336fdb9fb41dd0790 greenboot_next_deployment_id=c2359c85714b0c5a90fc5b7b96587270a0bbfe9d1575902336fdb9fb41dd0790 boot_counter=4)
++++ ok: tgos status: exit 3
+a-first-look-at-a-build: cases D-415, D-510. VIRTUAL. 2026-12-29 04:30:37Z, seed 1798518587, db3b2b52a1d1c786209c10cfaec73545d79732e6, as installed
+the PC runs sha256:a8c727b13455ef0f4e55c6298573b18a7e1c5a8c7b12a89d65ee9b1254560e87: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g6a26392 on Bazzite Stable (F45.20261221)
+picture: first-1-login.png
++++ ok: the desktop is open
+picture: first-2-desktop.png
++++ ok: the bar: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
+picture: first-3-start-menu.png
++++ ok: the start menu: Start, Web Browser, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 4:32 AM, Tuesday, December 29, 2026, Hades, Portal, All apps, Photos, Videos, Music, Calculator, Screenshot, Account: TGOS lab, Power
+picture: first-4-files.png
++++ ok: Files is open
+picture: first-5-open-a-file.png
++++ ok: the window for opening a file is there
+picture: first-5-settings.png
++++ ok: Settings is open
+picture: first-5-updater.png
++++ ok: System Updater is open
+picture: first-6-console-mode.png
++++ ok: the console mode is open
+picture: first-7-back.png
++++ ok: and Alt+F4 leaves it
+picture: first-8-lock-0.png
+picture: first-8-lock-1.png
+picture: first-8-lock-2.png
++++ ok: the desktop was locked and opened 3 times of 3
+picture: first-9-after-the-lock.png
++++ ok: and it is the same desktop
+39 1000 tgos -     5220 user    -    no -
+ 5 1000 tgos seat0 2103 user    tty2 no -
+ 6 1000 tgos -     2117 manager -    no -
+Dec 29 04:32:49.629475 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.629484 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645269 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645310 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645321 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645330 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645340 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645349 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645358 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.645367 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662334 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662353 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662362 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662372 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662382 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662391 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662400 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:49.662410 plasmashell[2498]: QSqlQuery::value: not positioned on a valid record
+Dec 29 04:32:53.135261 plasmashell[2498]: Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
+Dec 29 04:32:53.303596 systemd[2117]: Finished plasma-ksplash.service - Splash screen shown during boot.
+Dec 29 04:32:53.307710 systemd[2117]: plasma-ksplash.service: Consumed 1.087s CPU time over 10.210s wall clock time, 101.7M memory peak.
+Dec 29 04:32:55.217515 plasmashell[2498]: No object for name "@DEFAULT_SOURCE@"
+Dec 29 04:32:57.427273 systemd-logind[1263]: Removed session 1.
+Dec 29 04:33:03.443009 systemd-logind[1263]: Session 8 logged out. Waiting for processes to exit.
+Dec 29 04:33:03.447251 systemd-logind[1263]: Removed session 8.
+Dec 29 04:33:28.935118 systemd-logind[1263]: New session '9' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:33:29.089309 systemd-logind[1263]: Session 9 logged out. Waiting for processes to exit.
+Dec 29 04:33:29.092367 systemd-logind[1263]: Removed session 9.
+Dec 29 04:33:29.770806 kwin_wayland[2450]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 04:33:35.689449 systemd-logind[1263]: New session '10' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:33:36.031864 kwin_wayland[2450]: AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+Dec 29 04:33:36.031865 plasmashell[2498]: AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+Dec 29 04:33:36.031866 plasma-keyboard[2580]: AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+Dec 29 04:33:36.529341 systemd-logind[1263]: Session 10 logged out. Waiting for processes to exit.
+Dec 29 04:33:36.535560 systemd-logind[1263]: Removed session 10.
+Dec 29 04:33:37.761573 systemd-logind[1263]: New session '11' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:33:37.999781 systemd-logind[1263]: Session 11 logged out. Waiting for processes to exit.
+Dec 29 04:33:38.002415 systemd-logind[1263]: Removed session 11.
+Dec 29 04:33:50.587674 systemd-logind[1263]: New session '12' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:33:50.804796 systemd-logind[1263]: Session 12 logged out. Waiting for processes to exit.
+Dec 29 04:33:50.808305 systemd-logind[1263]: Removed session 12.
+Dec 29 04:33:50.959062 systemd-logind[1263]: New session '13' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:33:51.180632 systemd-logind[1263]: Session 13 logged out. Waiting for processes to exit.
+Dec 29 04:33:51.191391 systemd-logind[1263]: Removed session 13.
+Dec 29 04:33:53.290205 dbus-broker-launch[2187]: Service file '/usr/share//dbus-1/services/org.kde.plasma.Notifications.service' is not named after the D-Bus name 'org.freedesktop.Notifications'.
+Dec 29 04:33:54.018120 plasma_waitforname[3304]: WaitForName: Service was not registered within timeout
+Dec 29 04:33:54.019927 systemd[2117]: dbus-:1.3-org.kde.KSplash@1.service: Main process exited, code=exited, status=1/FAILURE
+Dec 29 04:33:54.019953 systemd[2117]: dbus-:1.3-org.kde.KSplash@1.service: Failed with result 'exit-code'.
+Dec 29 04:33:59.503751 systemd-logind[1263]: New session '14' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:33:59.574848 systemd-logind[1263]: Session 14 logged out. Waiting for processes to exit.
+Dec 29 04:33:59.578157 systemd-logind[1263]: Removed session 14.
+Dec 29 04:33:59.683795 systemd-logind[1263]: New session '15' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:33:59.880628 systemd-logind[1263]: Session 15 logged out. Waiting for processes to exit.
+Dec 29 04:33:59.887982 systemd-logind[1263]: Removed session 15.
+Dec 29 04:34:01.132856 systemsettings[4061]: MESA: error: vdrm_device_connect failed
+Dec 29 04:34:01.991397 kwin_wayland[2450]: Watching absolute paths is not supported "/var/home/tgos/.cache/tgos/settings-ab132c1fe607.colors"
+Dec 29 04:34:15.188240 systemd-logind[1263]: New session '16' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:34:15.265857 systemd-logind[1263]: Session 16 logged out. Waiting for processes to exit.
+Dec 29 04:34:15.270416 systemd-logind[1263]: Removed session 16.
+Dec 29 04:34:15.412847 systemd-logind[1263]: New session '17' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:34:15.537493 systemd-logind[1263]: Session 17 logged out. Waiting for processes to exit.
+Dec 29 04:34:15.550071 systemd-logind[1263]: Removed session 17.
+Dec 29 04:34:16.738716 kwin_wayland[2450]: Watching absolute paths is not supported "/var/home/tgos/.cache/tgos/settings-ab132c1fe607.colors"
+Dec 29 04:34:40.791488 systemd-logind[1263]: New session '18' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:34:40.839278 systemd-logind[1263]: Session 18 logged out. Waiting for processes to exit.
+Dec 29 04:34:40.843252 systemd-logind[1263]: Removed session 18.
+Dec 29 04:34:40.947773 systemd-logind[1263]: New session '19' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:34:41.043831 systemd-logind[1263]: Session 19 logged out. Waiting for processes to exit.
+Dec 29 04:34:41.046187 systemd-logind[1263]: Removed session 19.
+Dec 29 04:34:41.670890 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:34:41.676708 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:34:41.676766 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:34:41.677715 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:34:41.677775 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:34:56.259819 systemd-logind[1263]: New session '20' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:34:56.320848 systemd-logind[1263]: Session 20 logged out. Waiting for processes to exit.
+Dec 29 04:34:56.330556 systemd-logind[1263]: Removed session 20.
+Dec 29 04:35:05.902332 systemd-logind[1263]: New session '21' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:05.945952 systemd-logind[1263]: Session 21 logged out. Waiting for processes to exit.
+Dec 29 04:35:05.951003 systemd-logind[1263]: Removed session 21.
+Dec 29 04:35:06.093306 systemd-logind[1263]: New session '22' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:06.135200 systemd-logind[1263]: Session 22 logged out. Waiting for processes to exit.
+Dec 29 04:35:06.140900 systemd-logind[1263]: Removed session 22.
+Dec 29 04:35:06.278841 systemd-logind[1263]: New session '23' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:06.346997 systemd-logind[1263]: Session 23 logged out. Waiting for processes to exit.
+Dec 29 04:35:06.349767 systemd-logind[1263]: Removed session 23.
+Dec 29 04:35:06.489495 systemd-logind[1263]: New session '24' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:06.555755 systemd-logind[1263]: Session 24 logged out. Waiting for processes to exit.
+Dec 29 04:35:06.559249 systemd-logind[1263]: Removed session 24.
+Dec 29 04:35:06.711132 systemd-logind[1263]: New session '25' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:06.781041 systemd-logind[1263]: Session 25 logged out. Waiting for processes to exit.
+Dec 29 04:35:06.784252 systemd-logind[1263]: Removed session 25.
+Dec 29 04:35:06.915718 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:06.920706 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:06.921713 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:06.921761 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:06.921795 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:07.301450 kwin_wayland[2450]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 04:35:07.953893 systemd-logind[1263]: New session '26' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:08.036173 systemd-logind[1263]: Session 26 logged out. Waiting for processes to exit.
+Dec 29 04:35:08.038821 systemd-logind[1263]: Removed session 26.
+Dec 29 04:35:13.034502 systemd-logind[1263]: New session '27' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:13.084037 systemd-logind[1263]: Session 27 logged out. Waiting for processes to exit.
+Dec 29 04:35:13.088086 systemd-logind[1263]: Removed session 27.
+Dec 29 04:35:13.225500 systemd-logind[1263]: New session '28' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:13.290948 systemd-logind[1263]: Session 28 logged out. Waiting for processes to exit.
+Dec 29 04:35:13.294223 systemd-logind[1263]: Removed session 28.
+Dec 29 04:35:13.443363 systemd-logind[1263]: New session '29' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:13.522442 systemd-logind[1263]: Session 29 logged out. Waiting for processes to exit.
+Dec 29 04:35:13.526282 systemd-logind[1263]: Removed session 29.
+Dec 29 04:35:13.623130 systemd-logind[1263]: New session '30' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:13.705721 systemd-logind[1263]: Session 30 logged out. Waiting for processes to exit.
+Dec 29 04:35:13.708444 systemd-logind[1263]: Removed session 30.
+Dec 29 04:35:13.872753 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:13.878733 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:13.878798 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:13.879693 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:13.879766 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:14.206606 kwin_wayland[2450]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 04:35:14.844779 systemd-logind[1263]: New session '31' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:14.906313 systemd-logind[1263]: Session 31 logged out. Waiting for processes to exit.
+Dec 29 04:35:14.908886 systemd-logind[1263]: Removed session 31.
+Dec 29 04:35:19.916782 systemd-logind[1263]: New session '32' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:19.965987 systemd-logind[1263]: Session 32 logged out. Waiting for processes to exit.
+Dec 29 04:35:19.971307 systemd-logind[1263]: Removed session 32.
+Dec 29 04:35:20.112036 systemd-logind[1263]: New session '33' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:20.181262 systemd-logind[1263]: Session 33 logged out. Waiting for processes to exit.
+Dec 29 04:35:20.183992 systemd-logind[1263]: Removed session 33.
+Dec 29 04:35:20.323307 systemd-logind[1263]: New session '34' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:20.386096 systemd-logind[1263]: Session 34 logged out. Waiting for processes to exit.
+Dec 29 04:35:20.393942 systemd-logind[1263]: Removed session 34.
+Dec 29 04:35:20.545965 systemd-logind[1263]: New session '35' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:20.621401 systemd-logind[1263]: Session 35 logged out. Waiting for processes to exit.
+Dec 29 04:35:20.624008 systemd-logind[1263]: Removed session 35.
+Dec 29 04:35:20.735717 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:20.741710 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:20.741802 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:20.742716 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:20.742771 kernel: Lockdown: systemd-logind: hibernation is restricted; see man kernel_lockdown.7
+Dec 29 04:35:21.049342 kwin_wayland[2450]: Input method is trying to show itself but without a context. Aborting.
+Dec 29 04:35:21.760054 systemd-logind[1263]: New session '36' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:21.821270 systemd-logind[1263]: Session 36 logged out. Waiting for processes to exit.
+Dec 29 04:35:21.823399 systemd-logind[1263]: Removed session 36.
+Dec 29 04:35:26.830142 systemd-logind[1263]: New session '37' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:26.896348 systemd-logind[1263]: Session 37 logged out. Waiting for processes to exit.
+Dec 29 04:35:26.900527 systemd-logind[1263]: Removed session 37.
+Dec 29 04:35:27.367738 systemd-logind[1263]: New session '38' of user 'tgos' with class 'user' and type 'tty'.
+Dec 29 04:35:47.461277 systemd-logind[1263]: Session 38 logged out. Waiting for processes to exit.
+Dec 29 04:35:47.466486 systemd-logind[1263]: Removed session 38.
+Dec 29 04:35:47.566928 systemd-logind[1263]: New session '39' of user 'tgos' with class 'user' and type 'tty'.
+1 qrc:/qt/qml/io/github/rfrench3/bazzite_updater/SystemUpdate.qml:17:1: QML SystemUpdate: Created graphical object was not placed in the graphics scene.
++++ ok: nothing has crashed: 0
++++ ok: tgos status: exit 3
+RESULT: PASS (13 checks passed, 0 failed)
+1 of 1 cases passed
++++ ok: a first look at the desktop
+RESULT: PASS (30 checks)
