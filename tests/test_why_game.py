@@ -1329,7 +1329,8 @@ def test_a_boot_program_that_a_list_could_not_judge_is_not_called_unsigned(i):
     from tgos.policy import measured
     from tgos.policy.checks import REMEDIATION
     for fix, name in ((measured._R_NO_LIST, W.NO_LIST), (f"{REMEDIATION['grub_not_listed']} {measured._R_GRUB_UNLISTED}", W.LOADER_UNKNOWN),
-                      (measured._R_GRUB_UNLISTED, W.LOADER_UNKNOWN), (f"{REMEDIATION['shim_not_listed']} Boot TGOS.", W.LOADER_UNKNOWN), (measured._R_PATH, W.PLAIN[i][1])):
+                      (measured._R_GRUB_UNLISTED, W.LOADER_UNKNOWN), (f"{REMEDIATION['shim_not_listed']} Boot TGOS.", W.LOADER_UNKNOWN),
+                      (f"{REMEDIATION['shim_newer']} Boot TGOS.", W.LOADER_UNKNOWN), (measured._R_PATH, W.PLAIN[i][1])):
         c = W.Checks(["TPM-1"], [i], [], {i: fix}, "protected")
         assert W.failed_name(c, i) == simple._finding(i, c, {}).title == name
 
