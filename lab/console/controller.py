@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""A made-up controller for a VM. LAB ONLY. Reads words from its input: a button (A B X Y center), hold for the center button held down, hold:5 for the center button held for five seconds, a direction (l r u d), or a number of seconds to wait."""
+"""A made-up controller for a VM. LAB ONLY. Reads words from its input: a button (A B X Y center), hold for the center button held down, hold:3 for the center button held for three seconds, a direction (l r u d), or a number of seconds to wait."""
 import fcntl
 import os
 import struct

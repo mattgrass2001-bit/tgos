@@ -1,8 +1,8 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1167, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1171, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
-**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the eighteen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
+**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the nineteen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
 
 ## How it was tried
 
@@ -270,7 +270,7 @@ On 2026-12-29, in the same container (UNIT, no graphics card): every screen was 
 
 ## The center button on the desktop (E-1163)
 
-[D-605](../../docs/decisions.md#d-605), on 2026-12-29: `tgos-console-button.service` opens console mode when the center button of a controller is held for five seconds on the desktop. It was tried in two halves, because neither place has everything (UNIT): the kernel of the base in a small virtual PC, with controllers that the kernel makes up and
+[D-605](../../docs/decisions.md#d-605), on 2026-12-29: `tgos-console-button.service` opens console mode when the center button of a controller is held for five seconds on the desktop (three since [E-1169](#three-seconds-and-a-dial-that-shows-them-e-1169)). It was tried in two halves, because neither place has everything (UNIT): the kernel of the base in a small virtual PC, with controllers that the kernel makes up and
 stand-ins for the lock, for systemd and for its list of sessions ([`button/kernel.txt`](button/kernel.txt)), and a whole session of the base in a container, with everything real but the controller ([`button/session.txt`](button/session.txt), with the steps).
 
 | Case | Where | What happens |
@@ -367,6 +367,54 @@ The first attempt put console mode's new window over the game: KWin brings every
 Tests: `tests/test_console_shell.py` and `tests/test_console_service.py`, and four more cases with the screens in a real Qt. Five planted faults in the screens were all noticed. The lab case `the-console-mode-in-the-desktops-place` asks for the new behavior; it ran only against its stand-in, not in a VM.
 
 Not shown: an installed system, a graphics card, a real game (a full-screen one that gives up when another window appears, for example), a controller, and a wake-up from sleep with the switch off. What is left is [KI-764 and KI-765](../../docs/known-issues.md).
+
+## Letters for the dots of the screen (E-1168)
+
+[D-610](../../docs/decisions.md#d-610), [KI-769](../../docs/known-issues.md), on 2026-12-29. Reported from the development PC on `dev-g07d02b7` (3840 by 2160 at 175 %), not recorded: the letters on many buttons and in the ring look enlarged.
+
+A picture of letters that is stretched has pairs of almost equal lines at regular distances. We counted them in pictures of the base's real KWin at that size (UNIT): 0.12 and more of the lines in the texts that look bad, 0.06 and less in those that look good.
+Every text that was made before the first program icon was good, and every one made after it was not. The cause was found in the base's files: with that icon comes KDE's Kirigami, which calls `QQuickWindow::setTextRenderType` for the whole program.
+
+| Pictures at 3840 by 2160, 175 % | Before | Now |
+|---|---|---|
+| The word in the ring | stretched | 0.0 |
+| Home and Desktop in the menu, "What's open", the question before the desktop, what the buttons do | stretched | 0.0 to 0.03 |
+| The page of a game, the switcher, the page "Console mode" in the settings | not looked at | 0.0 to 0.04 |
+
+The test in a real Qt (`lab/console/screens.py`) looks at every word of its cases, at each fifth step. Three planted faults were noticed: letters drawn as curves, a button that grows without telling its word, and a page that grows with its words.
+On the development PC a small window with the same words drawn in three ways was opened, and the way that is used now was the cleanest by far (reported, not recorded).
+
+Not shown: the repaired screens on a real screen.
+
+## Three seconds, and a dial that shows them (E-1169)
+
+[D-611](../../docs/decisions.md#d-611), on 2026-12-29, UNIT: a whole session of the base 45.20261221 in a container with the whole look, a made-up controller, 1920 by 1080 and 3840 by 2160 at 175 %.
+
+| Case | What happens |
+|---|---|
+| Held for two seconds | the notice comes at the top right after half a second, its dial fills up, and it goes when the button is let go. Nothing opens, and the journal says for how long the button was held |
+| Held until it is full | console mode opens, the notice goes when console mode has a window, and the ring goes on |
+| Let go before Plasma has answered with the notice's number | the notice goes as soon as the number is there |
+| Other notices are on the screen | it stands above them |
+| The PC is locked | no notice (unit test) |
+
+On the development PC console mode opened with an Xbox Wireless Controller over Bluetooth while Steam was open, with the five seconds of before, and the controller stayed on (reported, not recorded).
+
+Not shown: the notice with a real controller, over a real game, and with a graphics card.
+
+## The slower ring (E-1170)
+
+[D-612](../../docs/decisions.md#d-612), on 2026-12-29, UNIT, in the same container without a graphics card. By its own numbers it takes 3.1 seconds on the way in and at least 1.7 on the way out, instead of 1.8 and 0.85. There and back three times, with a program open: the desktop was there again each time, between 6.5 and 7.4 seconds after the press on "Go to desktop",
+most of it for the start of Plasma on the processor and for the pictures that were taken meanwhile. A program that came late showed through the ring once, so the ring now stays over the home screen for at least half a second.
+
+Behind the switcher it is much darker now, and what the buttons do has a ground of its own over a program: with a white window behind it the words could hardly be read before.
+
+## Valve's own controllers (E-1171)
+
+[D-613](../../docs/decisions.md#d-613), on 2026-12-29. The numbers of eight devices and the codes of their buttons were read in Linux 7.3's `drivers/hid/hid-steam.c` and in the list of the base's kernel, and made up in the unit tests (UNIT). A and B, X and Y, the d-pad, Start, Select and the center button lead where an Xbox controller's do, a finger on the
+left pad moves nothing, and the signs are the kind "Steam". Xbox's and PlayStation's signs are as before.
+
+Not shown: any controller of Valve's. By the same source console mode can't hear one while Steam runs ([KI-768](../../docs/known-issues.md)).
 
 ## The first use on a real PC (E-899)
 

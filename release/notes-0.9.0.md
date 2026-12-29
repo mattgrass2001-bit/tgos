@@ -20,7 +20,7 @@ TGOS 0.9.0 is a gaming system built on Bazzite, made to meet the platform requir
 
 **Console mode**
 
-- Your games on the TV, with a controller and without a desktop behind them. Open "Console Mode" from the start menu, or hold the controller's home button for five seconds. Settings can also start the PC in it after you sign in.
+- Your games on the TV, with a controller and without a desktop behind them. Open "Console Mode" from the start menu, or hold the controller's home button for three seconds. Settings can also start the PC in it after you sign in.
 - It shows the installed games of Steam, Heroic, Lutris and Epic's launcher. The home button opens the menu over a game; held for half a second, it shows everything that is open.
 - Wi-Fi, Bluetooth, sound, picture, updates and power work with the controller. "Desktop" brings the desktop back, with everything that was open. [How it works](https://github.com/mattgrass2001-bit/tgos/blob/main/docs/console-mode.md).
 - Games that you added to Steam by hand don't show up in it.

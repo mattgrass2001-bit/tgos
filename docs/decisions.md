@@ -336,11 +336,15 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
 | [D-459](#d-459) | Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there | accepted, for version 0.9, changes [D-450](#d-450); UNIT | 2026-12-29 |
-| [D-605](#d-605) | Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else | accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-605](#d-605) | Holding the center button on the desktop opens console mode, on by default, and what listens for it hears nothing else | accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459), its time changed by [D-611](#d-611); UNIT | 2026-12-29 |
 | [D-606](#d-606) | Console mode has a compiled page in Settings, which asks console mode's own program for its two switches | accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT | 2026-12-29 |
 | [D-607](#d-607) | Whatever console mode opens over a program lies over it, and programs get KWin's own full screen | accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT | 2026-12-29 |
 | [D-608](#d-608) | Console mode's small messages lie over a running game in a window of their own, which is there only as long as the message | accepted, for version 0.9, adds to [D-607](#d-607); UNIT | 2026-12-29 |
 | [D-609](#d-609) | Console mode has a switch for KDE's own question for the password after sleep and breaks, on by default, and turning it off asks first | accepted, for version 0.9, adds to [D-450](#d-450) and [D-273](#d-273); UNIT | 2026-12-29 |
+| [D-610](#d-610) | Console mode draws every letter for the dots of the screen, and never enlarges or shrinks one | accepted, for version 0.9, adds to [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-611](#d-611) | The center button opens console mode after three seconds, and a notice with a dial shows them | accepted, for version 0.9, changes [D-605](#d-605); UNIT | 2026-12-29 |
+| [D-612](#d-612) | The ring on the way in and out has its lengths in one place, and takes twice as long | accepted, for version 0.9, adds to [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-613](#d-613) | Valve's controllers have signs of their own, and console mode takes none away from Steam | accepted, for version 0.9, adds to [D-455](#d-455); UNIT | 2026-12-29 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -10188,7 +10192,7 @@ does (2026-12-22)**
 
 **Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else (2026-12-29)**
 
-- **Status:** accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); VIRTUAL, with a made-up controller and no real one.
+- **Status:** accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); VIRTUAL, with a made-up controller. [D-611](#d-611) made the five seconds three and shows that they count.
 - **Context:** somebody on the couch has the controller in the hand, and the start menu wants a mouse. Steam already uses a short press of the center button, also on the desktop and in games.
 - **Decision:**
   1. `tgos-console-button.service`, a unit of the person's systemd, runs with the desktop session, and not on the sign-in page. It opens the controllers read-only, by the same tests as D-452, and the kernel leaves out everything but the center button (`EVIOCSMASK`): in a game nothing wakes it up. While the PC is locked, or nobody can say whether it is, no controller is open.
@@ -10267,6 +10271,58 @@ does (2026-12-22)**
   (3) To turn it off by itself while console mode is open: nobody would know that the PC is open. (4) Two switches, one for each of KDE's two: on a couch it is one question.
 - **Consequences:** the question before sleep no longer says that a keyboard is needed when the switch is off.
 - **Evidence:** E-1166, [record](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166), `tests/test_console_service.py`, `lab/console/screens.qml`.
+
+### D-610
+
+**Console mode draws every letter for the dots of the screen, and never enlarges or shrinks one (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-450](#d-450); UNIT, in a container with the base's real KWin at 3840 by 2160 and 175 %. The repair on a real screen is not recorded yet.
+- **Context:** on the development PC the letters on many buttons looked enlarged, on `dev-g07d02b7`, after a first repair (reported, not recorded). The cause: the screens are laid out for 1920 by 1080 and enlarged as a whole. KDE's Kirigami, which comes with the first program icon, sets the way Qt draws letters for the whole
+  program. From then on new ones were pictures made at 1.75 dots to a point and stretched to 2. Those from before were curves and stayed clean, so only some letters looked bad, and which ones depended on what had been opened first.
+- **Decision:** all words of console mode are one part, `Words.qml`. It makes the letters at the size in which they stand on the screen, with Qt's native way, and takes back every enlargement around it. A page that comes or goes moves and no longer grows, and a button that grows or gives way hands its size to its words. A test in a real Qt looks at every
+  word of every case, also in the middle of a movement, and fails when one is stretched. Another one fails when a file has words that are not this part.
+- **Rejected:** (1) Curves for all letters: small ones look softer that way. Three ways were compared on the development PC's own screen, and native letters at their true size were chosen there. (2) Leaving Kirigami out: the icons of programs come through it. (3) To set KDE's choice back: the next release may set it at another moment.
+- **Consequences:** a word gets its letters anew when the size of the screen changes. In the middle of a movement a word can stand between two dots for a few pictures.
+- **Evidence:** E-1168, [record](../evidence/console-mode/README.md#letters-for-the-dots-of-the-screen-e-1168), `tests/test_console_screens.py`, `tests/test_console.py`.
+
+### D-611
+
+**The center button opens console mode after three seconds, and a notice with a dial shows them (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, changes [D-605](#d-605); UNIT, with a made-up controller.
+- **Context:** five seconds with nothing on the screen feel like a button that doesn't work. That is what happened on the development PC: the first tries were let go too early (reported, not recorded).
+- **Decision:**
+  1. Three seconds instead of five.
+  2. From half a second on, a notice at the top right says "Keep holding to open", with a dial that fills up in the time that is left. It has the shape and the colors of the ring that opens console mode. It comes over a game and with "Do Not Disturb" on, because somebody asks for it at that moment, and no list keeps it.
+  3. Let go too early: the notice goes, and the journal says how long the button was held. When console mode opens, the notice goes as soon as console mode has a window.
+  4. The program that listens sends the notice through systemd's library, as it does everything else, and does not wait for an answer. It still reads the one button and makes nothing up.
+  5. While the PC is locked, or anything else speaks against opening, there is no notice.
+- **Rejected:** (1) A window of our own for the dial: it would be a second program over a game. (2) A notice that is sent again for each step of the dial: the desktop would have to take in dozens of messages in two and a half seconds, and one is enough. (3) To show the dial at once: every short press for Steam's menu would flash it.
+- **Consequences:** whoever holds the center button for longer than half a second for something of Steam's, together with another button for example, sees the notice, also over a game. The switch in Settings turns all of it off.
+- **Evidence:** E-1169, [record](../evidence/console-mode/README.md#three-seconds-and-a-dial-that-shows-them-e-1169), `tests/test_console_button.py`, `tests/test_look_notices.py`.
+
+### D-612
+
+**The ring on the way in and out has its lengths in one place, and takes twice as long (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-459](#d-459); UNIT, in a container without a graphics card.
+- **Context:** both animations were over before one could look at them: 1.8 seconds on the way in and 0.85 on the way out (reported from the development PC as too fast, not recorded).
+- **Decision:** one number in `Look.qml`, `beat`, is the length of one beat of the ring, and all five parts of both ways are multiples of it. It is 1.75 seconds now: about 3.1 seconds in and at least 1.7 out. A press still ends the way in at once, and with animations turned off there is no ring.
+- **Rejected:** a length of its own for each of the five parts. Changed alone, one of them would run into the next.
+- **Consequences:** none for how fast the desktop or console mode is there. Both are made ready behind the ring, and the way out waits for the desktop anyway.
+- **Evidence:** E-1170, [record](../evidence/console-mode/README.md#the-slower-ring-e-1170), `lab/console/screens.qml`.
+
+### D-613
+
+**Valve's controllers have signs of their own, and console mode takes none away from Steam (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-455](#d-455); UNIT, with made-up controllers. The rest is read in the source of Linux 7.3, `drivers/hid/hid-steam.c`.
+- **Context:** the signs at the bottom of the screens followed Xbox and PlayStation controllers, and every other one got one of the two. The kernel of the base has a driver for the Steam Controller of 2015, the one of 2026 and the Steam Deck.
+- **Decision:** they are a kind of their own. The letters are where an Xbox controller has them, and that is what is printed there. The one of 2015 shows an arrow for the button that the others mark with three lines. The finger on the left pad, which the driver reports as a second d-pad, is not taken for one. There is no logo of Valve's.
+  While Steam runs, it takes these controllers for itself and the kernel removes the ordinary device, so no other program hears them. Console mode doesn't fight for it ([KI-768](known-issues.md)).
+- **Rejected:** (1) To speak with the controller as Steam does: two programs would send it orders at the same time. (2) To make up a controller out of it: console mode makes no input up ([D-452](#d-452)).
+- **Consequences:** with Steam open in the background, console mode can't be opened or used with a controller of Valve's, unless Steam itself passes the presses on.
+- **Evidence:** E-1171, [record](../evidence/console-mode/README.md#valves-own-controllers-e-1171), `tests/test_pad.py`.
 
 ### D-510
 
