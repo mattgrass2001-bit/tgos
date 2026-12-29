@@ -351,7 +351,8 @@ def test_a_root_that_is_not_strict_der_is_looked_up_too(tmp_path, ek, algorithm)
     """Fourteen of the stored roots are not strict DER, eight of them signed with SHA-1. A CA like them that its issuer revoked is no anchor either. Where its
     signature cannot be checked, its serial number and its issuer's name decide."""
     k, ik, other = (ec.generate_private_key(ec.SECP256R1()) for _ in range(3))
-    (tmp_path / "ica.crt").write_bytes(_odd_ca(k, ik, algorithm))
+    (tmp_path / "ica.crt").write_bytes(der := _odd_ca(k, ik, algorithm))
+    assert ekcert.parse_lenient_intermediate(der, "x").signed_by(k.public_key()) is (algorithm == SHA256), "an old hash shows a revocation, never trust"
     unknown = algorithm == MD5
     for by, serial, name, ok in ((k, 0x5002, "Test Vendor Root", True), (k, 0x5001, "Test Vendor Root", False), (k, 0x5001, "Another Root", True),
                                  (other, 0x5001, "Test Vendor Root", not unknown)):

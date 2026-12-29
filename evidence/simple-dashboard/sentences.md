@@ -144,6 +144,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first. If its list names the GRUB of the release that the PC runs, the PC is the reason:
 - Simple: The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked again later. If it does know your version:
 
+**shim_not_listed**
+
+- Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first. If its list names the shim of the release that the PC runs, the PC is the reason:
+- Simple: The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked again later. If it does know your version:
+
 **no_record**
 
 - Engine: Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later writes this state into the TPM's record. If this stays, report it to TGOS.
