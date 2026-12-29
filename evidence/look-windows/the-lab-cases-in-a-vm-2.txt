@@ -1,0 +1,213 @@
+The three lab cases on a whole build of 5cc6769b, in a VM on one of GitHub's machines (lab run 52448018850, 2026-12-29). As they were printed, without the lines around them.
+
+the-look-on-the-desktop: cases D-415. VIRTUAL. 2026-12-29 05:06:07Z, seed 1798520711, 5cc6769b11eaedc34138937abcb3b96113ea325b, as installed
+the PC runs sha256:9a145ed06770f5f310cb21e7dac5de2245695d95d068aa657c490d494ecfb805: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
+picture: look-01-login.png
+picture: look-02-loading-0.png
+picture: look-02-loading-1.png
+picture: look-02-loading-2.png
+picture: look-02-loading-3.png
+picture: look-02-loading-4.png
+picture: look-02-loading-5.png
++++ ok: the desktop is open
+picture: look-03-desktop.png
++++ ok: the glass is there: KWin blurs what is behind the bar
++++ ok: windows and pop-ups move when they open, close and grow
++++ ok: one floating bar in the order of the design: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
++++ ok: the account has the look's settings: TGOSDark | TGOS-Dark | org.tgos.dark.desktop | Adwaita Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1 | tgos
+picture: look-04-start-menu.png
++++ ok: the start menu shows the games that were played last: ['Hades', 'Portal']
++++ ok: and the pinned programs, all apps and the way to switch off: Start, Web Browser, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 5:08 AM, Tuesday, December 29, 2026, Hades, Portal, All apps, Photos, Videos, Music, Calculator, Screenshot, Account: TGOS lab, Power
+picture: look-04-start-menu-all-apps.png
++++ ok: every program is in the list of all apps:  Browser, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 5:08 AM, Tuesday, December 29, 2026, Pinned, About This PC, Archives, Btrfs Assistant, Calculator, Console Mode, Desktop Sharing, Disk Usage, Account: TGOS lab, Power
+picture: look-04-start-menu-keyboard.png
+picture: look-04-start-menu-search.png
++++ ok: a program can be found and opened with the keyboard alone
+picture: look-04-terminal.png
++++ ok: a fast typist gets the program of that name, too
+picture: look-13-status.png
++++ ok: a click on the signs in the bar opens the status panel: Audio Volume slider; Sound button; Brightness slider; Network button Connected; Do Not Disturb check box; Dark Mode check box on
++++ ok: the volume is what the slider says: Volume: 0.40
++++ ok: Do Not Disturb goes on and off: ['on', 'b true', '', 'b false']
+picture: look-13-status-sound.png
++++ ok: the page Sound: Start; Firefox; Files; Steam; Lutris; Store; Security; Settings; ~ : bash — Terminal; Show hidden icons; Network: Connected; Status; Tuesday, December 29, 2026; 5:09 AM, Tuesday, December 29, 2026; Back; QEMU USB Audio Analog Stereo
++++ ok: and back
+picture: look-13-status-network.png
++++ ok: the page Network: Start; Firefox; Files; Steam; Lutris; Store; Security; Settings; ~ : bash — Terminal; Show hidden icons; Network: Connected; Status; Tuesday, December 29, 2026; 5:09 AM, Tuesday, December 29, 2026; Back; Wired connection 1
++++ ok: and back
++++ ok: a press on Dark Mode gives TGOSLight, and the switch stands off
+picture: look-13-status-light.png
++++ ok: a press on Dark Mode gives TGOSDark, and the switch stands on
+picture: look-13-status-dark.png
++++ ok: Escape closes the panel
+picture: look-05-windows.png
+picture: look-05-settings.png
+picture: look-06-maximized.png
+picture: look-07-light.png
++++ ok: light is chosen
++++ ok: the bar is the same in light
+picture: look-08-light-menu.png
+picture: look-09-1280x720.png
++++ ok: the bar is on a screen of 1280x720 points: 1280x720
+picture: look-09-1920x1080.png
++++ ok: the bar is on a screen of 1920x1080 points: 1920x1080
+picture: look-09-3440x1440.png
++++ ok: the bar is on a screen of 3440x1440 points: 3440x1440
+picture: look-09-3840x2160.png
++++ ok: the bar is on a screen of 3840x2160 points: 3840x2160
+picture: look-10-shut-down.png
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
+picture: look-11-locked.png
+picture: look-12-locked-password.png
++++ ok: the desktop has nothing to say against the look's files:
+1 tgos-lock: the page stands
+      1 Watching absolute paths is not supported "/var/home/tgos/.cache/tgos/settings-ab132c1fe607.colors"
++++ ok: no program of the desktop has crashed
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: an account with KDE's own panel: the desktop is open
+picture: look-14-old-account.png
++++ ok: its panel is the floating bar: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
++++ ok: what was pinned there stays, and the file as it was is kept: 1 1
++++ ok: the start menu finds the page of the settings that the help page names: Start, Terminal, Files, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 5:17 AM, Tuesday, December 29, 2026, Clear search, Global Theme, Global Theme - Settings, Account: TGOS lab, Power
+picture: look-16-global-theme.png
+picture: look-16-kdes-own-desktop.png
++++ ok: KDE's own desktop comes back when somebody chooses it: bottom | 40 | fill | true | kickoff pager icontasks marginsseparator systemtray digitalclock showdesktop
++++ ok: with KDE's own desktop: the desktop is open after a restart
++++ ok: and the look leaves it alone
+picture: look-17-back-to-the-look.png
++++ ok: and TGOS's own desktop comes back the same way: bottom | 52 | fill | true | kickoff pager panelspacer icontasks panelspacer systemtray volume digitalclock
+RESULT: PASS (38 checks passed, 0 failed)
+the-windows-of-the-look: cases D-505. VIRTUAL. 2026-12-29 05:22:44Z, seed 1798520711, 5cc6769b11eaedc34138937abcb3b96113ea325b, as installed
+the PC runs sha256:9a145ed06770f5f310cb21e7dac5de2245695d95d068aa657c490d494ecfb805: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: KWin has loaded the frame of the look: org.tgos.frame
++++ ok: windows move when they open, close, grow and go to the bar
+picture: windows-01-dark.png
++++ ok: each of these runs while its step is under way: setMaximize(true, true): as 2 blur maximize; setMaximize(false, false): as 2 blur maximize; minimized = true: as 2 blur squash; minimized = false: as 2 blur squash; fullScreen = true: as 2 blur fullscreen; fullScreen = false: as 2 blur fullscreen; a program opens: as 2 blur scale; it closes: as 2 blur scale
++++ ok: each of five windows has a title bar of 40 and no other border: {'A normal window': (40, 0, 40), 'A question': (40, 0, 40), 'A very long title that says much more than fits into a bar of this width, so it has to end somewhere': (40, 0, 40), 'Small': (40, 0, 40), 'שלום': (40, 0, 40)}
+picture: windows-02-maximized.png
++++ ok: Window Maximize: the title bar stays, at the edge of the screen: [0, 0, 1920, 1028]
+picture: windows-02-as-high-as-the-screen.png
++++ ok: Window Maximize Vertical: the title bar stays, at the edge of the screen: [60, 0, 640, 1028]
+picture: windows-03-left-half.png
++++ ok: Window Quick Tile Left: the title bar stays, at the edge of the screen: [0, 0, 960, 1028]
+picture: windows-04-full-screen.png
++++ ok: over the whole screen a window has no frame, so nothing of ours runs for a game: [0, 0, 1920, 1080] [0, 0, 1920, 1080]
++++ ok: and it has it again afterward
+picture: windows-05-after-sixty-changes.png
++++ ok: after sixty changes in three seconds the window looks as before: [60, 60, 640, 360]
+picture: windows-06-alt-tab.png
++++ ok: Alt+Tab goes to another window: ['שלום']
+picture: windows-07-the-place-where-it-will-land.png
++++ ok: a window that is dragged to the left edge takes the left half: [0, 0, 960, 1028]
++++ ok: with another window beside it, used last, a press on its scroll bar 6 points before the dividing line is its own: {'A very long title that says much more than fits into a bar of this width, so it has to end somewhere': ([960, 0, 960, 1028], False), 'A normal window': ([0, 0, 960, 1028], True)}
+picture: windows-08-the-pointer-on-close.png
++++ ok: a press on the cross closes the window
+picture: windows-09-light.png
++++ ok: the title bars of open windows change with light and dark: {'light': ((255, 255, 255), (243, 245, 248)), 'dark': ((26, 28, 33), (32, 35, 42))}
++++ ok: somebody who has chosen another frame keeps it when light and dark change: org.kde.breeze
+picture: windows-10-the-preview-of-alt-tab.png
++++ ok: the settings can show a preview of Alt+Tab
+picture: windows-10-files-and-settings.png
+picture: windows-10-beside-a-program-with-its-own-frame.png
+picture: windows-11-scale-1.25.png
+picture: windows-11-scale-2.png
++++ ok: after other sizes of everything the title bar is the same as before
++++ ok: and the account has the look's frame again: org.tgos.frame
++++ ok: 200 changes of its size cost KWin no more than with KDE's own frame: 2370 ms, with KDE's 2720 ms of {'org.tgos.frame': [2470, 2480, 2370], 'org.kde.breeze': [3310, 2720, 2720]}
++++ ok: 200 changes of the keyboard cost KWin no more than with KDE's own frame: 7600 ms, with KDE's 8430 ms of {'org.tgos.frame': [8520, 8580, 7600], 'org.kde.breeze': [9770, 9380, 8430]}
++++ ok: KWin has nothing to say against the look's files:
+1 KWIN environment variables: QList("KWIN_COMPOSE=O2", "KWIN_EFFECTS_FORCE_ANIMATIONS=1")
++++ ok: KWin has run from the login to now
++++ ok: without the frame's file, as in an older version: the desktop is open
+picture: windows-12-without-the-file.png
++++ ok: and the windows have KDE's own: org.kde.breeze
++++ ok: tgos status: exit 3
+RESULT: PASS (27 checks passed, 0 failed)
+a-dragged-window-leaves-no-trail: cases KI-621. VIRTUAL. 2026-12-29 05:35:04Z, seed 1798520711, 5cc6769b11eaedc34138937abcb3b96113ea325b, as installed
+the PC runs sha256:9a145ed06770f5f310cb21e7dac5de2245695d95d068aa657c490d494ecfb805: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the screen has 3840 by 2160 points: Geometry: 0,0 2195x1235
+	Scale: 1.75
+	HDR: incapable
+	ICC profile: none
+	Color power preference: prefer efficiency and performance
+as it comes, the system's frame, halves: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+as it comes, the system's frame, halves, 0: at rest 551 points are not as KWin draws them anew, (2048, 520, 2599, 521)
+picture: trail-stays-1.png
+as it comes, the system's frame, halves, 1: at rest 148 points are not as KWin draws them anew, (2087, 520, 2241, 521)
+as it comes, the system's frame, halves, 2: at rest 148 points are not as KWin draws them anew, (2087, 520, 2241, 521)
+as it comes, the system's frame, halves, 3: at rest 17 points are not as KWin draws them anew, (2088, 520, 2108, 521)
+as it comes, the system's frame, quarters: ['Green 450 270 720 430.2857142857142', 'Blue 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [0, 0, 1097, 1182]
+as it comes, the system's frame, quarters, 0: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, quarters, 1: at rest 2 points are not as KWin draws them anew, (1329, 520, 1331, 521)
+as it comes, the system's frame, quarters, 2: at rest 1 points are not as KWin draws them anew, (1329, 520, 1330, 521)
+as it comes, the system's frame, quarters, 3: at rest 1 points are not as KWin draws them anew, (1329, 520, 1330, 521)
+as it comes, the system's frame, columns: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1648, 4, 542, 1174]
+as it comes, the system's frame, columns, 0: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, columns, 1: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, columns, 2: at rest 0 points are not as KWin draws them anew
+as it comes, the system's frame, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-plain-system.png
+as it comes, no frame, through Xwayland, halves: ['Blue 450.2857142857143 270.2857142857143 720 430.2857142857143', 'Green 0 0 1097.142857142857 1182.2857142857142', 'Red 1097.142857142857 0 1097.142857142857 1182.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+as it comes, no frame, through Xwayland, halves, 0: at rest 512 points are not as KWin draws them anew, (2087, 520, 2599, 521)
+picture: trail-stays-2.png
+as it comes, no frame, through Xwayland, halves, 1: at rest 148 points are not as KWin draws them anew, (2087, 520, 2241, 521)
+as it comes, no frame, through Xwayland, halves, 2: at rest 148 points are not as KWin draws them anew, (2087, 520, 2241, 521)
+as it comes, no frame, through Xwayland, halves, 3: at rest 82 points are not as KWin draws them anew, (2417, 520, 2499, 521)
+as it comes, no frame, through Xwayland, quarters: ['Green 1097.142857142857 0 1097.142857142857 590.8571428571429', 'Blue 1097.142857142857 590.8571428571429 1097.142857142857 590.8571428571429', 'Red 0 0 1097.142857142857 1182.2857142857142']; the red one is at [0, 0, 1097, 1182]
+as it comes, no frame, through Xwayland, quarters, 0: at rest 679 points are not as KWin draws them anew, (1241, 520, 1920, 521)
+picture: trail-stays-3.png
+as it comes, no frame, through Xwayland, quarters, 1: at rest 198 points are not as KWin draws them anew, (1559, 520, 1757, 521)
+as it comes, no frame, through Xwayland, quarters, 2: at rest 427 points are not as KWin draws them anew, (1241, 520, 1668, 521)
+as it comes, no frame, through Xwayland, quarters, 3: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns: ['Blue 550.8571428571429 4 1093.142857142857 1174.2857142857142', 'Green 4 4 542.8571428571429 1174.2857142857142', 'Red 1648 4 542.2857142857142 1174.2857142857142']; the red one is at [1648, 4, 542, 1174]
+as it comes, no frame, through Xwayland, columns, 0: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns, 1: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns, 2: at rest 0 points are not as KWin draws them anew
+as it comes, no frame, through Xwayland, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-plain-none.png
+
++++ ok: the screen has the color profile: Wide Color Gamut: incapable
+	ICC profile: /usr/share/color/icc/colord/AdobeRGB1998.icc
+	Color profile source: ICC
+	Color power preference: prefer efficiency and performance
+	Color resolution: unknown
+with a color profile, the system's frame, halves: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+with a color profile, the system's frame, halves, 0: at rest 551 points are not as KWin draws them anew, (2048, 520, 2599, 521)
+with a color profile, the system's frame, halves, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, halves, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, halves, 3: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, quarters: ['Green 450 270 720 430.2857142857142', 'Blue 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [0, 0, 1097, 1182]
+with a color profile, the system's frame, quarters, 0: at rest 2 points are not as KWin draws them anew, (1329, 520, 1331, 521)
+with a color profile, the system's frame, quarters, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, quarters, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, quarters, 3: at rest 266 points are not as KWin draws them anew, (1303, 520, 1863, 521)
+with a color profile, the system's frame, columns: ['Blue 450 270 720 430.2857142857142', 'Green 200 150 720 430.2857142857142', 'Red 700 390 720 430.2857142857142']; the red one is at [1648, 4, 542, 1174]
+with a color profile, the system's frame, columns, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, columns, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, columns, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, the system's frame, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-profile-system.png
+with a color profile, no frame, through Xwayland, halves: ['Blue 450.2857142857143 270.2857142857143 720 430.2857142857143', 'Green 0 0 1097.142857142857 1182.2857142857142', 'Red 1097.142857142857 0 1097.142857142857 1182.2857142857142']; the red one is at [1097, 0, 1097, 1182]
+with a color profile, no frame, through Xwayland, halves, 0: at rest 550 points are not as KWin draws them anew, (2048, 520, 2599, 521)
+with a color profile, no frame, through Xwayland, halves, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, halves, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, halves, 3: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, quarters: ['Green 1097.142857142857 0 1097.142857142857 590.8571428571429', 'Blue 1097.142857142857 590.8571428571429 1097.142857142857 590.8571428571429', 'Red 0 0 1097.142857142857 1182.2857142857142']; the red one is at [0, 0, 1097, 1182]
+with a color profile, no frame, through Xwayland, quarters, 0: at rest 679 points are not as KWin draws them anew, (1241, 520, 1920, 521)
+with a color profile, no frame, through Xwayland, quarters, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, quarters, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, quarters, 3: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns: ['Blue 550.8571428571429 4 1093.142857142857 1174.2857142857142', 'Green 4 4 542.8571428571429 1174.2857142857142', 'Red 1648 4 542.2857142857142 1174.2857142857142']; the red one is at [1648, 4, 542, 1174]
+with a color profile, no frame, through Xwayland, columns, 0: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns, 1: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns, 2: at rest 0 points are not as KWin draws them anew
+with a color profile, no frame, through Xwayland, columns, 3: at rest 0 points are not as KWin draws them anew
+picture: trail-profile-none.png
++++ ok: each drag takes the red window out of its place and moves it: all did
++++ ok: the red window was seen in 96 pictures
++++ ok: in none of them there is red beside the window: none
++++ FAILED: and at rest nothing of it is left: as it comes, the system's frame, halves, 0: 551 points in (2048, 520, 2599, 521); as it comes, no frame, through Xwayland, halves, 0: 512 points in (2087, 520, 2599, 521); as it comes, no frame, through Xwayland, quarters, 0: 679 points in (1241, 520, 1920, 521); as it comes, no frame, through Xwayland, quarters, 2: 427 points in (1241, 520, 1668, 521); with a color profile, the system's frame, halves, 0: 551 points in (2048, 520, 2599, 521); with a color profile, the system's frame, quarters, 3: 266 points in (1303, 520, 1863, 521); with a color profile, no frame, through Xwayland, halves, 0: 550 points in (2048, 520, 2599, 521); with a color profile, no frame, through Xwayland, quarters, 0: 679 points in (1241, 520, 1920, 521)
++++ ok: tgos status: exit 3
+RESULT: FAIL (7 checks passed, 1 failed)

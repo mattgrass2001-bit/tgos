@@ -1,9 +1,9 @@
-# The windows of TGOS's look: what was seen where (E-1010 to E-1018, 2026-12-24 to 2026-12-29)
+# The windows of TGOS's look: what was seen where (E-1010 to E-1019, 2026-12-24 to 2026-12-29)
 
 Frames, motion, Alt+Tab, the outline when a window is dragged to an edge, and the pointer. What they are: [packaging/look](../../packaging/look/README.md). Why they are made this way:
 [D-505](../../docs/decisions.md#d-505), [D-506](../../docs/decisions.md#d-506), [D-507](../../docs/decisions.md#d-507).
 
-**In short:** the KWin of the pinned base (Plasma 6.8.4, Bazzite 45.20261221) draws the frames, the motion and Alt+Tab as designed, in a container (UNIT) and, on 2026-12-25, in a VM that had started a whole build (VIRTUAL). Without the frame's file the same
+**In short:** the KWin of the pinned base (Plasma 6.8.4, Bazzite 45.20261221) draws the frames, the motion and Alt+Tab as designed, in a container (UNIT) and, on 2026-12-25 and 2026-12-29, in a VM that had started a whole build (VIRTUAL). Without the frame's file the same
 desktop opens with KDE's frame. No PC has shown them yet, so nothing is known about how smooth they are on a graphics card.
 
 ## How it was tried
@@ -73,7 +73,10 @@ A whole build of the branch (commit `e1f0092f`, base 45.20261221, before the flo
 
 `the-look-on-the-desktop`, the case for the rest of the look, passed in the same VM with all 38 checks.
 
-Before it, two independent reviews ([what a review is here](../../docs/overview.md#method)) and a first round of odd situations looked for mistakes. What they found is repaired, each with a test, among it: a slow machine on which the check in the image build could miss a motion, an account whose
+**Again on 2026-12-29 (E-1019)**, on a whole build of commit `5cc6769b` with the floating bar, the notices, the menus and the repairs of E-1015 to E-1018: `the-windows-of-the-look` passed with all 27 checks, with the repaired step to the left edge and the new one for two windows side by side, and
+`the-look-on-the-desktop` with all 38 ([the output](the-lab-cases-in-a-vm-2.txt)). The cost, least of three runs: 2370 ms for 200 changes of the size (KDE's frame: 2720 ms), 7600 ms for 200 changes of the keyboard (8430 ms).
+
+Before the first run, two independent reviews ([what a review is here](../../docs/overview.md#method)) and a first round of odd situations looked for mistakes. What they found is repaired, each with a test, among it: a slow machine on which the check in the image build could miss a motion, an account whose
 `kwinrc` cannot be read or is a link, and the way back for an account that uses only the frame of the look.
 
 ## A ghost on the way back from maximized (E-1015)
@@ -96,7 +99,8 @@ On the development PC (developer builds since 2026-12-25) a window that is dragg
 ([KI-621](../../docs/known-issues.md)). It is another fault than the ghost above, which only a maximized window had.
 
 - **The lab case** `a-dragged-window-leaves-no-trail` was written for it: three windows of one color each fill a screen of 3840 by 2160 at 175 %, as halves, as quarters and in KDE's three columns, and the red one is dragged over the others, with the system's frame and as a program without
-  one has it. Red that is not the window is a trail. At rest the screen is compared with a picture drawn anew. It has not run in a VM yet. The unit tests plant a trail in motion, a strip that stays, a window that never moves, a screen of the wrong size and one without the color profile, and it finds each.
+  one has it. Red that is not the window is a trail. At rest the screen is compared with a picture drawn anew. The unit tests plant a trail in motion, a strip that stays, a window that never moves, a screen of the wrong size and one without the color profile, and it finds each.
+- **In a VM (VIRTUAL, E-1019)** on a whole build of `5cc6769b`: no red beside the window in 96 pictures in motion, with the system's frame and without one, and with a color profile. At rest the screen was as it should be but for a line one point high in 8 of 48 pictures, on another window: [below](#a-line-of-an-old-picture-at-a-windows-edge-e-1019).
 - **On the development PC's graphics card (PHYSICAL)** the base's KWin drew the same drags into a screen without a monitor, 60 pictures a second, and its buffers were read: no trail in 62 pictures in motion and in 72 at rest. When KWin was told a wrong age of its buffers on purpose, 31 of 32 and
   27 of 36 had one, so the test sees it ([the output](on-the-graphics-card.txt)). Later the same buffers were made as the real screen's are: with more colors, compressed,
   and as many pictures a second as the monitor shows. No trail in 108 pictures in motion and in 36 at rest, and none either in as many with every picture drawn whole while a window moves ([the numbers](on-the-graphics-card.txt)). So the layout of the buffers and the use of older pictures do not cause it alone.
@@ -105,6 +109,22 @@ On the development PC (developer builds since 2026-12-25) a window that is dragg
 - **Read for a cause:** KWin 6.8.4, Mesa 26.3.2 and Linux 7.3.9, from the window's move to the buffer on the monitor. No fault was found that fits. Two faults of KWin do leave old copies in a container ([the numbers](old-pictures-in-kwin.txt)), but not such a trail. A window that says it is solid and is not
   lets old pictures through, never stronger than it is transparent; beside Konsole, Dolphin, KWrite, System Settings, windows of GTK 3 and GTK 4 and Chromium there were none. The blur behind a glass part takes them in as soft smears, which KDE has repaired in its newest source and not in 6.8.
   [KDE's bug 530192](https://bugs.kde.org/show_bug.cgi?id=530192) reports leftovers on the panel of another Radeon with KWin 6.8.4, gone when KWin doesn't build on older pictures; it names no cause.
+
+## A line of an old picture at a window's edge (E-1019)
+
+In the VM the window Welcome was open behind the three windows of the lab case. After the red window had been dragged away from over it, the first row of Welcome was a little red, (56, 32, 38) instead of (32, 35, 42), [until something drew that place again](an-edge-that-is-not-solid.png)
+(the corner of the window, six times as large). It is one row of the screen, with about a ninth of the old color; in the container it was a seventh.
+
+**The cause**, found in the container (UNIT, [the numbers](an-edge-that-is-not-solid.txt)):
+
+- Welcome is a program of GTK 4 and draws its own frame, with 43 points above it for the shadow. At 175 % the window therefore begins at 75.25 points of its picture, and its first row covers three quarters of a row. The rest is shadow and see-through.
+- The program tells KWin that the window is solid from 43 on. KWin rounds that to whole rows of the screen (`addOpaqueRegionRecursive` in `workspacescene.cpp`), 75, and counts the row as solid. Under what is solid it draws nothing, so what was in the buffer before shines through.
+- With 60 points around the window, which is 105 at 175 %, the first row is as it should be, in five of five places. A window 561 points high then has the line at its lower edge, where 981.75 is rounded up.
+
+So it can happen to every window of GTK 4 with its own frame, on a screen whose size of everything is not a whole number, on each side that does not end on a whole row. KWin's newest source rounds the same way (read on 2026-12-29). It is not the trail above: that one shows the
+window's whole picture at nearly full strength.
+
+**Not shown:** a real PC, other sizes than 175 %, and programs of GTK 3 or Chromium.
 
 ## Odd situations (E-1017, E-1018)
 
@@ -126,8 +146,8 @@ Left as KDE has them: two quick presses on the cross close two maximized windows
 
 ## Runs that are still to be made
 
-1. `the-windows-of-the-look` and `the-look-on-the-desktop` on a build in which the floating bar, the notices and the frame are together, with the repaired step for the left edge and the new one for two windows side by side.
-2. `a-dragged-window-leaves-no-trail` in a VM, and the drags by hand on the development PC's real screen: as it is, with every picture drawn whole while a window moves, and with HDR and wide color off.
+1. `a-dragged-window-leaves-no-trail` in a VM without another window behind its three, or with [KI-622](../../docs/known-issues.md) repaired.
+2. The drags by hand on the development PC's real screen: as it is, with every picture drawn whole while a window moves, and with HDR and wide color off.
 3. On a PC with a graphics card: how even the motion is, and two screens.
 
 ## The pointer (E-1012)
