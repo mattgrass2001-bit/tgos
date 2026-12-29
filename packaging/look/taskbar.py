@@ -93,8 +93,10 @@ CHANGES = {
         ('        Component.onCompleted: editModeAction = Plasmoid.containment.internalAction("configure")\n', ""),
     ],
     "main.qml": [
+        # a program that starts turns a ring for up to 20 s (klaunchrc), and a game is over the whole screen long before
+        ("            PlasmaComponents3.BusyIndicator {}\n", "            PlasmaComponents3.BusyIndicator { running: !Standing.covered(Screen) }\n"),
         ("PlasmoidItem {\n    id: tasks\n", 'PlasmoidItem {\n    id: tasks\n    readonly property var words: Words.of(Qt.locale().name, (domain, context, text) => context ? i18ndc(domain, context, text) : i18nd(domain, text))\n'),
-        ("import org.kde.plasma.workspace.dbus as DBus\n", 'import org.kde.plasma.workspace.dbus as DBus\nimport "words.js" as Words\n'),
+        ("import org.kde.plasma.workspace.dbus as DBus\n", 'import org.kde.plasma.workspace.dbus as DBus\nimport org.tgos.look\nimport "words.js" as Words\n'),
     ],
     # the sign for sound has a ground of its own: it stands over the corner of a picture of any color
     "AudioStream.qml": [

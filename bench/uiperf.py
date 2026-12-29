@@ -5,6 +5,7 @@
   uiperf.py judge RAW.json --frames FOLDER [--limits processor|card] [--out RESULT.json]     (the same numbers from a run that was kept)
   uiperf.py compare BEFORE.json AFTER.json                                                    (exit 1 when a step got clearly slower)
   uiperf.py cost [--seconds 60] [--programs plasmashell,kwin_wayland]                         (memory and work of a desktop that nobody touches; as root)
+  uiperf.py alone --frames FOLDER [--seconds 30] [--most 20] [--out RESULT.json]               (does the desktop leave a full-screen game alone?)
   uiperf.py hands [--screen 1920x1080]                                                        (the keyboard and mouse that `run` starts; as root)
 
 KWin writes the log when it was started with KWIN_LOG_PERFORMANCE_DATA=1, one file for each screen, into the folder it was started in. `run` belongs to the person's
@@ -18,6 +19,7 @@ import csv
 import fcntl
 import json
 import os
+import select
 import shlex
 import statistics
 import struct
@@ -372,6 +374,100 @@ def cost(a) -> int:
     return 0 if out else 1
 
 
+# --- a game -----------------------------------------------------------------------------------------------------------------------------------------------
+
+# KWin calls the glass active for as long as the screen isn't locked, also when there is nothing to draw (blur.cpp, isActive), and it never keeps a game from the shortest way to the screen (blocksDirectScanout).
+HARMLESS = {"blur", "contrast"}
+# It is a small window at first: only a window in use may start a program with a ring in the bar. Each line that it reads is an order, and it answers when that is done.
+WINDOW = """
+import sys
+import gi
+gi.require_version("Gdk", "4.0")
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gdk, Gio, GLib, Gtk
+GLib.set_prgname("tgos-uiperf-game")
+window = Gtk.Window(title="Game", default_width=500, default_height=300)
+wanted = [None]
+def seen(*_):
+    if window.is_active() and window.is_fullscreen() == wanted[0]:
+        wanted[0] = None
+        print("done", flush=True)
+def order(*_):
+    what = sys.stdin.readline().strip()
+    if what == "start":
+        Gio.DesktopAppInfo.new(sys.argv[1]).launch([], Gdk.Display.get_default().get_app_launch_context())
+        print("done", flush=True)
+    elif what:
+        wanted[0] = what == "whole screen"
+        window.fullscreen() if wanted[0] else window.unfullscreen()
+        seen()
+    return bool(what)
+window.connect("notify::is-active", seen)
+window.connect("notify::fullscreened", seen)
+GLib.io_add_watch(0, GLib.PRIORITY_DEFAULT, GLib.IO_IN | GLib.IO_HUP, order)
+window.present()
+GLib.MainLoop().run()
+"""
+ENTRY = "[Desktop Entry]\nType=Application\nName=A program without a window\nExec=sleep 45\nIcon=applications-games\nStartupNotify=true\nNoDisplay=true\n"
+
+
+def alone(a) -> int:
+    """A program starts that never shows a window, so its ring turns in the bar for 20 s. A window that draws once goes over the whole screen, as a game does: from then on KWin has nothing to draw, and every picture
+    that it makes all the same is one for something that nobody sees."""
+    folder = Path(a.frames)
+    entry = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "applications/tgos-uiperf-late.desktop"
+    entry.parent.mkdir(parents=True, exist_ok=True)
+
+    def tell(what: str) -> int:
+        game.stdin.write(what + "\n")
+        game.stdin.flush()
+        if not select.select([game.stdout], [], [], 20)[0] or game.stdout.readline().strip() != "done":
+            raise SystemExit(f"uiperf: the window did not do {what!r}, so nothing was measured. Is it in front?")
+        return time.monotonic_ns()
+
+    def between(at: int, until: int) -> int:
+        return bisect.bisect_left(frames, until) - bisect.bisect_left(frames, at)
+
+    game = None
+    try:
+        entry.write_text(ENTRY, encoding="utf-8")
+        subprocess.run(["kbuildsycoca6"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, check=False)
+        time.sleep(3)
+        game = subprocess.Popen([sys.executable, "-I", "-c", WINDOW, entry.name], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        tell("small")
+        time.sleep(1.5)
+        ring = tell("start") + 500 * MS
+        time.sleep(2.5)
+        seen = time.monotonic_ns()
+        tell("whole screen")
+        time.sleep(1.5)                                  # its way onto the screen
+        at = time.monotonic_ns()
+        said = subprocess.run(["busctl", "--user", "--json=short", "get-property", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects", "activeEffects"], capture_output=True, text=True, timeout=20, check=True).stdout
+        time.sleep(a.seconds)
+        until = time.monotonic_ns()
+        tell("small")
+        for _ in range(4):                               # KWin writes its log in pieces, so something has to move until all of it is there
+            tell("start")
+            time.sleep(5)
+            if (frames := flips(folder)) and frames[-1] > until:
+                break
+        else:
+            raise SystemExit(f"uiperf: KWin's log in {folder} does not reach the end of the measurement. Was KWin started with KWIN_LOG_PERFORMANCE_DATA=1, and in that folder?")
+    finally:
+        if game:
+            game.kill()
+        entry.unlink(missing_ok=True)
+    effects = sorted(set(json.loads(said)["data"]) - HARMLESS)
+    found = {"format": "tgos-uiperf-alone/1", "seconds": a.seconds, "ring_in_sight": between(ring, seen), "behind_the_game": between(at, until), "at_most": a.most, "effects": effects}
+    if found["behind_the_game"] > a.most:                # when the first of them came, in ms after the start of the count
+        found["pictures"] = [round((x - at) / MS) for x in frames if at < x < until][:30]
+    found["ok"] = found["ring_in_sight"] >= 30 and found["behind_the_game"] <= a.most and not effects
+    print(json.dumps(found))
+    if a.out:
+        Path(a.out).write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
+    return 0 if found["ok"] else 1
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
@@ -399,6 +495,12 @@ def main() -> int:
     p.add_argument("--seconds", type=float, default=60)
     p.add_argument("--programs", default="plasmashell,kwin_wayland")
     p.set_defaults(do=cost)
+    p = sub.add_parser("alone")
+    p.add_argument("--frames", required=True)
+    p.add_argument("--seconds", type=float, default=30)
+    p.add_argument("--most", type=int, default=20)       # once, after 20 s, the bar gives up on the program without a window and closes the gap: a quarter of a second. What turns gives 600 in ten seconds
+    p.add_argument("--out")
+    p.set_defaults(do=alone)
     p = sub.add_parser("hands")
     p.add_argument("--screen", default="1920x1080")
     p.set_defaults(do=hands)
