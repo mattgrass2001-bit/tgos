@@ -155,7 +155,7 @@ Window {
     function choose(what: string): void {
         const act = {
             close: () => { if (running) { front() } else { over = "" } }, cancel: back,
-            home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { over = ""; visiting = false; page = "settings" }, desktop: () => host.desktop(),
+            home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { over = ""; visiting = false; page = "settings" }, desktop: () => host.desktop(running ? () => over = "menu" : null),
             quit: () => { wanted = null; if (!running) { top.refuse() } else if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
             power: () => over = "power", sleep: () => { over = ""; if (!trial) { session.item?.suspend() } }, restart: () => leave("restart"), off: () => leave("off") }[what];
         if (act) { act() } else { top.refuse() }
@@ -189,8 +189,9 @@ Window {
         function restart(): void {
             question({ title: qsTr("Restart now?"), text: window.running ? qsTr("%1 is still running. Save first.").arg(window.running.name) : qsTr("It takes about a minute."), stay: qsTr("Not now"), go: qsTr("Restart"), icon: "rotate-ccw" }, () => window.leave("restart"));
         }
-        function desktop(): void {
-            question({ title: qsTr("Go to the desktop?"), text: qsTr("You’ll need a mouse or keyboard there."), stay: qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" }, () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { Qt.quit() } });
+        function desktop(not: var): void {
+            question({ title: qsTr("Go to the desktop?"), text: window.running ? qsTr("%1 stays open. You’ll need a mouse or keyboard there.").arg(window.running.name) : qsTr("You’ll need a mouse or keyboard there."), stay: qsTr("Stay"), go: qsTr("Desktop"), icon: "monitor" },
+                () => { window.over = ""; window.visiting = false; window.page = "home"; if (!window.trial) { Qt.quit() } }, not);
         }
     }
     function kept(is: bool): void { const done = host.kept; host.kept = null; over = ""; if (done) { done(is) } }

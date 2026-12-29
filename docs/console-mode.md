@@ -24,7 +24,7 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 ## Getting in and out
 
 - **In:** the start menu, "Console Mode". To open it after signing in: Settings, Console mode, "Open console mode after signing in", which is off.
-- **Out with the controller:** the center button, then Desktop.
+- **Out with the controller:** the center button, then Desktop. A game that is open stays open.
 - **Out with a keyboard:** Alt+F4 closes it. Alt+Tab and the Windows key lead to the desktop while it stays open.
 - **When it hangs** the same keys work, because they are KWin's: Alt+F4, and after a few seconds KWin asks whether to end it. All of this was tried with the base's KWin (UNIT, E-891).
 - **It takes no part in signing in or in the start of the desktop.** Nothing of it runs until somebody opens it: no service that is switched on, no entry that starts by itself. With the switch above it opens after the desktop has started, from the person's own autostart list, where KDE's
