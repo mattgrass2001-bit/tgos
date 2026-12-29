@@ -10,6 +10,7 @@ Item {
     property bool opened: false          // its window is there, behind or in front of us
     property bool closing: false         // it was there, and perhaps the next one comes
     property bool launcher: false        // the launcher has a window open, which may ask something
+    property bool center: true           // the controller has a center button
     property int waited: 0               // seconds since the start
     readonly property bool gaveUp: waited >= 90 && !opened
     readonly property bool busy: !failed && !gaveUp && (!opened || closing)
@@ -42,7 +43,7 @@ Item {
                 textFormat: Text.PlainText; color: Look.text; font.pixelSize: 32
             }
         }
-        Text { opacity: starting.busy || starting.opened ? 1 : 0; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("The button in the middle of your controller always brings you back here."); color: Look.mute; font.pixelSize: 28 }
+        Text { opacity: starting.center && (starting.busy || starting.opened) ? 1 : 0; anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("The button in the middle of your controller always brings you back here. Hold it to see what’s open."); color: Look.mute; font.pixelSize: 28 }
     }
     Row {
         anchors { right: parent.right; rightMargin: 96; bottom: parent.bottom; bottomMargin: 60 }

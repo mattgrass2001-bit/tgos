@@ -26,6 +26,7 @@ Item {
         Binding { target: wifi.item; property: "shown"; value: settings.radio; when: !!wifi.item }
         Connections { target: wifi.item; function onPendingChanged(): void { settings.joining = wifi.item.pending } }
     }
+    Pairing { id: pairing; host: settings.host }
     property bool eager: false           // right was pressed before the lines were there
 
 
@@ -82,7 +83,7 @@ Item {
             Loader {
                 id: view
                 readonly property string wanted: settings.open ? settings.sections[settings.index].page : ""
-                onWantedChanged: { item?.closing(); if (wanted) { setSource(wanted, { host: settings.host }) } else { source = "" } if (!settings.calm) { come.value = 0; come.running = true } }
+                onWantedChanged: { item?.closing(); if (wanted) { setSource(wanted, wanted === "BluetoothPage.qml" ? { host: settings.host, pairing: pairing } : { host: settings.host }) } else { source = "" } if (!settings.calm) { come.value = 0; come.running = true } }
             }
             Column {                     // the shapes of the lines while they are being read
                 visible: settings.page?.wait ?? false
@@ -98,7 +99,8 @@ Item {
                 here: settings.inside
                 held: settings.held
                 calm: settings.calm
-                onRowsChanged: if (settings.inside && index < 0) { settings.inside = false } else if (settings.eager) { settle.restart() }
+                onAtChanged: if (settings.inside && at === "") { settings.inside = false }        // no line is left
+                onRowsChanged: if (settings.eager) { settle.restart() }
                 Timer { id: settle; interval: 100; onTriggered: if (settings.eager && settings.ready) { settings.eager = false; if (list.enter()) { settings.inside = true } else { nudge.go(1, 0) } } }      // the lines come in twos and threes
             }
             Text {

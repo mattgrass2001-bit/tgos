@@ -11653,7 +11653,7 @@ class Couch:
         wait(3)
 
     def press(self, words: str, after: float = 1.5) -> None:
-        """A B X Y center, l r u d, or seconds to wait, one after the other."""
+        """A B X Y center, hold (the center button, for longer), l r u d, or seconds to wait, one after the other."""
         self.v.answer(f"echo '{words}' | sudo tee -a /run/lab-controller >/dev/null")
         time.sleep(0.35 * len(words.split()))
         wait(after)
@@ -11804,6 +11804,15 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(the_games_life(v)[1] and v.answer("wc -l < ~/lab-console/asked") == "1", "while the game is in front, the console mode does nothing with the buttons")
     v.answer("systemd-run --user -q --collect --unit=app-lab-files dolphin")
     wait(10)
+    couch.press("hold", 3)
+    v.picture("console-07-what-is-open")
+    v.r.check(couch.at() == "Hades" and "Dolphin" in couch.names(), f"holding the center button shows what is open, on the window from before: {couch.at()!r} of {couch.names()[-6:]}")
+    couch.press("A", 3)
+    v.r.check(the_games_life(v)[1], "A leads back to the game")
+    couch.press("hold", 3)
+    v.r.check(couch.at() == "Dolphin", f"and the same again to the other program: {couch.at()!r}")
+    couch.press("A", 3)
+    v.r.check(not the_games_life(v)[1], "it is in front of the game")
     couch.press("center", 3)
     v.picture("console-07-menu-over-another-program")
     couch.press("X", 2)
@@ -11811,8 +11820,13 @@ def the_console_mode_with_a_controller(v: Edge):
     couch.choose("Quit game", "r", 5)
     v.r.check(not v.answer(THE_LAB_GAME), "the game was asked to close, and it did")
     v.r.check(v.answer("systemctl --user is-active app-lab-files || true") == "active", "a program of the desktop that was opened meanwhile stays open")
-    v.answer("systemctl --user stop app-lab-files")
-    wait(3)
+    couch.press("hold", 3)
+    if couch.to("Dolphin", "l"):
+        couch.press("X", 4)
+    v.picture("console-07-closed-from-there")
+    v.r.check(v.answer("systemctl --user is-active app-lab-files || true") != "active", "X closes it there")
+    v.answer("systemctl --user stop app-lab-files || true")
+    couch.press("B", 2)
     couch.press("center", 2)
     couch.press("center", 2)
     v.r.check(couch.at() == "Hades", f"the home screen is back on the game: {couch.at()!r}")

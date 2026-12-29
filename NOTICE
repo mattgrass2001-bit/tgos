@@ -39,6 +39,13 @@ source, and the README or record next to it names that source.
 - packaging/look/draw/lines.json: outlines of line icons from Lucide 1.96.0
   (https://lucide.dev), ISC license, some of them from Feather, MIT license
   (packaging/look/draw/LICENSE.lucide).
+- /usr/share/tgos/console/controllers.txt on an installed system: a part of
+  SDL's list of controllers and of its table of makes, which the build takes
+  out of the base's SDL 3 (https://libsdl.org), zlib license
+  (packaging/console/LICENSE.sdl).
+- packaging/console/qml/lines.js: outlines of line icons from Lucide 1.96.0
+  (https://lucide.dev), ISC license, some of them from Feather, MIT license
+  (packaging/console/LICENSE.lucide).
 - packaging/look/build/style/: our build of KDE's Breeze style, which is under
   GPL-2.0-or-later and other licenses (LICENSES/ in the archive that
   sources.txt names). Patches in patches/ are under the license of the file

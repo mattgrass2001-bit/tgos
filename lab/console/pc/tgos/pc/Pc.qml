@@ -6,12 +6,13 @@ QtObject {
     id: pc
     property var windows: null           // the list of windows (TasksModel.qml)
     property var notices: null           // the notices that wait (WatchedNotificationsModel.qml)
-    property var networks: null          // the Wi-Fi networks and cables (AppletProxyModel.qml)
+    property var networks: null          // the Wi-Fi networks and cables (NetworkModel.qml)
     property var radio: null             // what joins them (Handler.qml)
     property var devices: []             // what is known over Bluetooth (Manager.qml)
     property var sounds: []              // where sound can come out (PulseObjectFilterModel.qml)
     property var watchers: []            // who listens on the session bus (SignalWatcher.qml)
     property bool service: false         // console mode's service is on the bus
+    property bool plasma: true           // the desktop is there, which hands out the notices
     property string listening: ""        // how much of the controller it was asked to tell
     property var x11: []                 // the windows that are X11 ones, by their ids
     property bool deaf: false            // programs do not close when they are asked to
@@ -20,7 +21,7 @@ QtObject {
     property var did: []                 // everything that was asked of the PC, in turn: [what, ...]
     signal raised(string name)           // the list of windows was asked to put this one in front
 
-    function reset(): void { service = deaf = false; listening = ""; longest = 1; answers = {}; did = []; watchers = []; devices = []; sounds = []; x11 = [] }
+    function reset(): void { service = deaf = false; plasma = true; listening = ""; longest = 1; answers = {}; did = []; watchers = []; devices = []; sounds = []; x11 = [] }
     function note(...what): void { did.push(what) }
     function of(what: string): var { return did.filter(d => d[0] === what).map(d => d.slice(1)) }
     function tell(face: string, name: string, ...values): void { for (const w of watchers.filter(w => w.iface === face && typeof w["dbus" + name] === "function")) { w["dbus" + name](...values) } }

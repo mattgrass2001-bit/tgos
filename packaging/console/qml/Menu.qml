@@ -9,6 +9,7 @@ Item {
     property bool held: false
     property string clock
     property string battery
+    property int others: -1              // how many windows are open; -1: nobody knows
     property var game: null              // the running game
     property bool there: true            // and it has a window by now
     property int minutes: 0              // how long it has been running, -1: nobody saw it start
@@ -17,7 +18,7 @@ Item {
     property int column: 0
     readonly property var blocks: game ? [{ text: game.tool ? qsTr("Go back") : there ? qsTr("Keep playing") : qsTr("Keep waiting"), icon: "play", what: "close" }, { text: qsTr("Home"), icon: "house", what: "home" }, { text: !there ? qsTr("Stop") : game.tool ? qsTr("Quit") : qsTr("Quit game"), icon: "x", what: "quit", button: "cross" }]
         : [{ text: qsTr("Home"), icon: "house", what: "home" }, { text: qsTr("Library"), icon: "layout-grid", what: "library" }, { text: qsTr("Desktop"), icon: "monitor", what: "desktop" }]
-    readonly property var rows: ["top"].concat(sound?.there ? ["volume", "output"] : [], ["settings"], game ? ["desktop"] : [], ["power"])
+    readonly property var rows: ["top"].concat(sound?.there ? ["volume", "output"] : [], others < 0 ? [] : ["switch"], ["settings"], game ? ["desktop"] : [], ["power"])
     signal chosen(string what)
 
     function move(x: int, y: int): bool {
@@ -29,7 +30,7 @@ Item {
     }
     function act(): void {
         if (row === "top") { chosen(blocks[column].what) }
-        else if (["settings", "desktop", "power"].includes(row)) { chosen(row) }
+        else if (["switch", "settings", "desktop", "power"].includes(row)) { chosen(row) }
         else if (row === "output") { if (!sound.next()) { nudge.go(1, 0) } }
         else { nudge.go(1, 0) }
     }
@@ -69,9 +70,22 @@ Item {
                     anchors { left: menu.game ? art.right : parent.left; leftMargin: 24; right: time.left; rightMargin: 20; verticalCenter: art.verticalCenter }
                     spacing: 2
                     Text { width: parent.width; text: menu.game ? menu.game.name : qsTr("Menu"); textFormat: Text.PlainText; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95; color: "white"; font { pixelSize: menu.game ? 35 : 44; weight: Font.DemiBold } }
-                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : menu.minutes < 1 ? qsTr("Just started") : menu.minutes < 60 ? qsTr("Playing for %1 min").arg(menu.minutes) : qsTr("Playing for %1 h %2 min").arg(Math.floor(menu.minutes / 60)).arg(menu.minutes % 60); color: Look.mute; font.pixelSize: 28 }
+                    Text { visible: !!menu.game; text: !menu.there ? qsTr("Starting…") : menu.game?.tool || menu.minutes < 0 ? qsTr("Running") : When.playing(menu.minutes); color: Look.mute; font.pixelSize: 28 }
                 }
-                Text { id: time; anchors { right: parent.right; rightMargin: 14; verticalCenter: art.verticalCenter } text: menu.clock; color: Look.text; font { pixelSize: 32; features: { "tnum": 1 } } }
+                Column {
+                    id: time
+                    anchors { right: parent.right; rightMargin: 14; verticalCenter: art.verticalCenter }
+                    spacing: 2
+                    Text { anchors.right: parent.right; text: menu.clock; color: Look.text; font { pixelSize: 32; features: { "tnum": 1 } } }
+                    Row {                // the controller's battery
+                        visible: menu.battery !== ""
+                        anchors.right: parent.right
+                        spacing: 10
+                        Accessible.name: qsTr("Controller") + " " + menu.battery
+                        Line { anchors.verticalCenter: parent.verticalCenter; name: "gamepad-2"; size: 30; color: Look.mute }
+                        Text { text: menu.battery; color: Look.mute; font { pixelSize: 28; features: { "tnum": 1 } } }
+                    }
+                }
             }
             Row {
                 spacing: 12
@@ -92,14 +106,9 @@ Item {
             }
             Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onClicked: menu.row = "volume" }
             Key { visible: !!menu.sound?.there; width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); about: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
+            Key { visible: menu.others >= 0; width: parent.width; icon: "gallery-horizontal"; text: qsTr("What’s open"); value: menu.others || ""; here: menu.row === "switch"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "switch"; menu.act() } }
             Key { width: parent.width; icon: "sliders-horizontal"; text: qsTr("Settings"); here: menu.row === "settings"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "settings"; menu.act() } }
             Key { visible: !!menu.game; width: parent.width; icon: "monitor"; text: qsTr("Desktop"); here: menu.row === "desktop"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "desktop"; menu.act() } }
-            Item {
-                visible: menu.battery !== ""
-                width: parent.width; height: 76
-                Row { x: 24; anchors.verticalCenter: parent.verticalCenter; spacing: 24; Line { name: "gamepad-2" } Text { text: qsTr("Controller"); color: Look.text; font { pixelSize: 32 } } }
-                Text { anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter } text: menu.battery; color: Look.mute; font { pixelSize: 30; features: { "tnum": 1 } } }
-            }
         }
         Key { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 26 } icon: "power"; text: qsTr("Power"); here: menu.row === "power"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "power"; menu.act() } }
     }

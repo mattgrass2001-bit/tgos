@@ -25,7 +25,7 @@ Item {
     opacity: show.value
     enabled: open
     Spring { id: show; target: question.open ? 1 : 0; response: 0.24; calm: question.calm }
-    Rectangle { anchors.fill: parent; color: "#b804060a" }
+    Rectangle { anchors.fill: parent; color: "#b804060a"; MouseArea { anchors.fill: parent; onClicked: question.refuse() } }        // nothing behind a question can be pressed
     Rectangle {
         anchors.centerIn: parent
         width: list.count < 3 ? 960 : list.count * 266 + 84

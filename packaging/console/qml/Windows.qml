@@ -18,13 +18,17 @@ Item {
     property bool lives: false           // and the service says that it still runs
     readonly property bool there: { all.count; return of(w => w.name === mine).length > 0 }
     property var others: []              // what else KWin asks to close before the PC goes off, by the names that a person knows. It doesn't ask X11 windows, and they hold nothing up
+    property var shown: []               // the windows that somebody can go to, the one that was used last first
+    property int turn: 0                 // counts up each time another window comes to the front
     property string unseen: ""           // the window of a game that is open and that nobody follows
     function look(): void {
         const names = of(w => holds(w) && (!asked || asked.includes(w.win))).map(called), now = names.filter((n, i) => names.indexOf(n) === i);
         if (now.join("\n") !== others.join("\n")) { others = now }
+        shown = of(shows).sort((a, b) => b.used - a.used || b.index - a.index);
         unseen = of(w => !nobodys(w) && game(w) && !belongs(w)).slice(-1)[0]?.win ?? "";
     }
     property var asked: null             // the windows that KWin has asked to close. It asks nothing of one that opens after that, and doesn't wait for it
+    function shows(w: var): bool { return w.name !== mine && !system.includes(w.name) && !small.includes(w.name) }         // never one that asks for a password
     function holds(w: var): bool { return w.name !== mine && !w.x11 }
     function fix(on: bool): void { asked = on ? of(holds).map(w => w.win) : null; look() }
     readonly property string mine: me.toLowerCase()
@@ -34,7 +38,8 @@ Item {
     readonly property var launchers: [].concat(...Object.values(houses).map(h => h.names), small)
     readonly property var small: ["zenity", "org.gnome.zenity", "yad", "kdialog", "org.kde.kdialog"]        // the questions that scripts of the launchers ask
     readonly property var system: ["polkit-kde-authentication-agent-1", "org.kde.polkit-kde-authentication-agent-1", "kwalletd6", "org.kde.kwalletd6", "ksecretd", "org.kde.ksecretd", "plasmashell", "org.kde.plasmashell",
-        "krunner", "org.kde.krunner", "kded6", "org.kde.kded6", "xdg-desktop-portal-kde", "org.freedesktop.impl.portal.desktop.kde", "ksmserver-logout-greeter", "org.kde.kwin.killer", "kwin_killer_helper"]
+        "krunner", "org.kde.krunner", "kded6", "org.kde.kded6", "xdg-desktop-portal-kde", "org.freedesktop.impl.portal.desktop.kde", "ksmserver-logout-greeter", "org.kde.kwin.killer", "kwin_killer_helper",
+        "ksshaskpass", "org.kde.ksshaskpass", "pinentry", "pinentry-qt", "org.gnupg.pinentry-qt", "gcr-prompter", "org.gnome.keyring.systemprompter"]
     signal opened()                      // one more window of what was started
     signal entered(string steam, string name)      // a game was started in the store that is open: Steam's number of it, and what its program is called
     signal either(var w)                 // a window has opened that belongs to this game or to the one that was given up before
@@ -43,6 +48,7 @@ Item {
     function number(w: var): string { return /^steam_app_([1-9]\d*)$/.exec(w.name)?.[1] ?? /^app-steam-app(\d+)-/.exec(w.unit ?? "")?.[1] ?? "" }
     function called(w: var): string { const m = w.model; return (/^applications:/.test(m.LauncherUrlWithoutIcon) ? m.AppName : m.display) || m.AppName || m.AppId }       // what the start menu calls it, or else the title of its window
     function game(w: var): bool { return number(w) !== "" || Object.values(houses).some(h => h.unit.test(w.unit ?? "")) }
+    function silent(w: var): bool { return game(w) || !w.unit || w.full || /^steam_|\.exe$/.test(w.name) }           // a game, or it could be one, as whatever Proton starts for another launcher: that closes without asking about what isn't saved
     function old(w: var): bool { return before.includes(w.win) }
     function nobodys(w: var): bool { return w.name === mine || system.includes(w.name) || launchers.includes(w.name) }
     function belongs(w: var): bool {
@@ -111,6 +117,7 @@ Item {
     function still(house: string): bool { return of(w => houses[house]?.names.includes(w.name)).length > 0 }      // this store's window is open
 
     function raise(found: var): bool { for (const w of found) { all.requestActivate(all.makeModelIndex(w.index)) } return found.length > 0 }
+    function shut(win: string): bool { const w = of(w => w.win === win)[0]; if (w) { all.requestClose(all.makeModelIndex(w.index)) } return !!w }
     function show(): void { raise(of(holds).slice(-1)) }           // what holds the PC up
     function front(): void { raise(of(w => w.name === mine)) }
     function forward(): bool { return raise(its()) || raise(asking()) }        // the game, or the launcher's question that holds it up
@@ -150,6 +157,9 @@ Item {
             readonly property bool full: !!model.IsFullScreen
             property var unit: null      // null: not known yet, "": nobody can say
             property bool x11: false
+            property int used: 0         // `turn`, when it was in front last
+            readonly property bool active: !!model.IsActive
+            onActiveChanged: if (active) { used = ++windows.turn; Qt.callLater(windows.look) }
             onX11Changed: windows.look()
             function which(): void {     // KWin knows the machine of an X11 window, and of no other. The text comes in an object, which is never "false"
                 const reply = DBus.SessionBus.asyncCall({ service: "org.kde.KWin", path: "/KWin", iface: "org.kde.KWin", member: "getWindowInfo", arguments: [new DBus.string(win)], signature: "(s)" });
@@ -160,7 +170,7 @@ Item {
                 if (pid > 1 && windows.ask) { windows.ask("unit", { pid: pid }, answer => { if (one && one.pid === asked) { one.unit = answer.unit ?? "" } }) } else { unit = "" }
             }
             onPidChanged: find()
-            Component.onCompleted: { find(); which() }
+            Component.onCompleted: { find(); which(); if (active) { used = ++windows.turn } }
             onUnitChanged: { Qt.callLater(windows.count); Qt.callLater(windows.look) }
             onNameChanged: Qt.callLater(windows.count)
             onFullChanged: Qt.callLater(windows.count)

@@ -2668,6 +2668,8 @@ class Sofa:
         here = self.over[-1] if self.over else self.page
         if here == "settings":
             return self.lines()
+        if here == "switch":
+            return sorted(["Hades"] * (self.game == "game") + ["Dolphin"] * self.files, key=lambda name: name != {"game": "Hades", "files": "Dolphin"}.get(self.path[0] if self.path else "")) + ["Home", "Desktop"]
         return {"home": ["Hades", "Portal", "Celeste"][:1 if "the games" in self.lacks else 3] + ["Library", "Get games", "Settings"], "game": ["Play"], "menu": (["Keep playing", "Home", "Quit"] if self.game else ["Home", "Library", "Desktop"]) + ["Desktop"] * (bool(self.game) and "the way out over a game" not in self.lacks) + ["Power"],
                 "change": ["Keep playing", "Quit game"], "stores": ["Steam", "Lutris"], "sizes": ["1920 × 1080", "1280 × 720"], "keep": ["Go back", "Keep it"], "typing": ["q"], "notice": ["OK"],
                 "hangs": ["Go back", "Force quit"], "desktop": ["Stay", "Desktop"], "power": ["Sleep", "Turn off", "Restart", "Cancel"], "held": ["Go back", "x anyway" if "KWin's question" in self.lacks else self.going + " anyway"]}[here]
@@ -2686,6 +2688,19 @@ class Sofa:
             return
         if not {"an arrow that comes", "an arrow that goes"} & set(self.lacks):
             self.moves = len([a for a in self.v.asked if a[0] == "input-send-event"])
+        if self.over == ["switch"] and word in ("A", "X", "B", "hold"):
+            name = self.items()[self.at["switch"]]
+            if word == "A" and name in ("Hades", "Dolphin"):
+                self.front, self.over, self.path = "game" if name == "Hades" or "the way to another window" in self.lacks else "files", [], []
+            elif word == "X" and name == "Dolphin":
+                self.files = "a program that closes there" in self.lacks
+            elif word == "B":
+                self.over = []
+            return
+        if word == "hold" and "the switcher" not in self.lacks:
+            self.over, self.path, self.front = ["switch"], [self.front] if self.front else [], ""
+            self.at["switch"] = len(self.path)
+            return
         if self.front:
             if word == "center":
                 self.front, self.over, self.path = "", ["menu"], [self.front]
@@ -2702,7 +2717,7 @@ class Sofa:
                 self.inside, self.at["line"] = True, 0
             elif k == "menu" and word in "ud":
                 self.at[k] = min(max(i, 2) + 1, len(items) - 1) if word == "d" else i - 1 if i > 3 else 0       # three blocks side by side, and rows under them
-            elif (word in "lr") == (k in ("home", "menu", "change", "keep", "hangs", "desktop", "power", "held")):
+            elif (word in "lr") == (k in ("home", "switch", "menu", "change", "keep", "hangs", "desktop", "power", "held")):
                 self.at[k] = max(0, min(len(items) - 1, i + (1 if word in "rd" else -1)))
         elif word == "A":
             self.act(items[i])
@@ -2795,7 +2810,10 @@ class Sofa:
             self.plugged, self.pulled = "--unit" in command and not ("a controller that comes later" in self.lacks and self.pulled), self.pulled or "stop" in command
             return 0, ""
         if "app-lab-files" in command:
-            self.files = "systemd-run" in command or "is-active" in command and self.files
+            if "systemd-run" in command:
+                self.files, self.front = True, "files"
+            elif "stop" in command:
+                self.files = False
             return 0, "active" if self.files else "inactive"
         if command == ec.BOOT_ID:
             return 0, f"start {self.starts}"
@@ -2878,7 +2896,7 @@ class Sofa:
     ("an urgent notice", "an urgent notice is on the TV"), ("its own notices", "a notice of TGOS's own is on the TV"), ("a notice that closes", "A closes an urgent notice"), ("Lutris", "Get games opens Lutris"),
     ("a wrong password", "the wrong password"), ("the old picture", "the old one is back"), ("what was kept", "it was confirmed and stays"), ("the lock", "a locked PC takes nothing from the controller"),
     ("a quiet log", "the console mode's log has no error"), ("the way out", "the way to the desktop ends the console mode"), ("the way out over a game", "the controller gets to 'Desktop'"), ("after signing in", "after signing in the console mode is there"), ("a program that stays", "nothing has crashed"),
-    ("the other program", "a program of the desktop that was opened meanwhile stays open"), ("a game that hangs", "a game that hangs is still there"), ("force", "then it is gone"), ("a controller that comes later", "plugged in while the console mode is open"),
+    ("the other program", "a program of the desktop that was opened meanwhile stays open"), ("the switcher", "holding the center button shows what is open"), ("the way to another window", "it is in front of the game"), ("a program that closes there", "X closes it there"), ("a game that hangs", "a game that hangs is still there"), ("force", "then it is gone"), ("a controller that comes later", "plugged in while the console mode is open"),
     ("a question first", "it asks before it goes to the desktop"), ("KWin's question", "a program does not close, and the console mode says so"), ("the way back from it", "the PC stays on, with the program"), ("a question that stays", "the center button leaves the question there"),
     ("a game from the desktop", "a game that was opened on the desktop is in the menu"), ("a restart that nothing holds up", "Restart with a game in an X11 window: the session has ended at once"), ("Steam's big screen", "Steam is asked for its big screen"), ("off", "the PC is off"),
 ])

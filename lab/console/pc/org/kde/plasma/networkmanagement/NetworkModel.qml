@@ -1,3 +1,7 @@
 import QtQuick
+import tgos.pc
 
-QtObject { }
+ListModel {
+    id: all
+    Component.onCompleted: Pc.networks = all
+}

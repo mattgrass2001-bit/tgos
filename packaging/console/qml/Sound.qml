@@ -12,10 +12,10 @@ Item {
     readonly property string output: there ? OutputNames.of(sink, all, true) : ""
 
     function louder(by: real): bool {
-        const next = Math.max(0, Math.min(1, Math.round((level + by) * 20) / 20));
-        if (!there || Math.abs(next - level) < 0.001) { return false }
+        const next = Math.max(0, Math.min(Math.max(1, level), Math.round((level + by) * 20) / 20)), heard = muted && by > 0;       // KDE can go above 100, and nothing louder comes from here
+        if (!there || !heard && Math.abs(next - level) < 0.001) { return false }
         sink.volume = Math.round(next * PulseAudio.NormalVolume);
-        if (sink.muted && by > 0) { sink.muted = false }
+        if (heard) { sink.muted = false }
         return true;
     }
     function next(): bool {

@@ -5,6 +5,7 @@ Qt is the one of the package PySide6-Essentials, in the version that the base ha
 import importlib.util
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -32,8 +33,15 @@ def test_what_the_buttons_do_on_every_screen(qt):
 @pytest.mark.parametrize("file, old, new, word", [
     ("Windows.qml", "return fresh.length ? fresh : found }", "return of(w => w.name !== mine) }", "quitting a game"),
     ("Notices.qml", "held.ways[on ? 1 : 0]", "held.ways[on ? 0 : 1]", "turns off"),
-    ("Main.qml", "function back(): void {", "function back(): void { nothing.like.that();", "leads home")],
-    ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function"])
+    ("Main.qml", "function back(): void {", "function back(): void { nothing.like.that();", "leads home"),
+    ("Main.qml", "    visible: true\n", "    visible: true\n    Timer { interval: 1000; running: true; onTriggered: Qt.quit() }\n", "nobody confirms"),
+    ("Main.qml", "if (alone) { Qt.quit() }", "if (alone) { Qt.exit(0) }", "lets the PC restart"),
+    ("Main.qml", "else { home.refuse() }", "else { Qt.quit() }", "leads home"),
+    ("Windows.qml", '["steam", "steamwebhelper"]', "[]", "Steam"),
+    ("Main.qml", "if (!windows.item.back(last)) { front() }", "", "what was in front"),
+    ("Main.qml", "session.item?.suspend()", "session.item?.requestShutdown(session.item.skip)", "sleeps")],
+    ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
+         "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""
     shutil.copytree(QML, tmp_path / "qml")
@@ -50,3 +58,31 @@ def test_screens_that_cannot_be_shown_end_the_program(qt, tmp_path):
     (tmp_path / "qml/Main.qml").write_text("import QtQuick\n\nWindow { nothing: }\n")
     code, said = screens.run(["leads home"], tmp_path / "qml", qt, seconds=20)
     assert code == 1 and "can't be shown" in said and "did not end" not in said, said
+
+
+@pytest.mark.parametrize("then, good", [("", True), ("    Timer { interval: 100; running: true; onTriggered: Qt.quit() }\n", False)], ids=["to its end", "it ends by itself"])
+def test_opening_every_page_counts_only_when_it_got_to_its_end(qt, tmp_path, then, good):
+    """screens.py --kde, with one page that is made up: KDE's own parts are in the image only."""
+    (tmp_path / "Main.qml").write_text("""import QtQuick
+
+Window {
+    property bool trial
+    property string page: "home"
+    property var top: ({ page: "TheOnlyPage_QMLTYPE_1", sections: ["it"] })
+    property var windowsItem: 1
+    property var noticesItem: 1
+    visible: true
+""" + then + "}\n")
+    code, said = screens.run(qml=tmp_path, qt=qt, kde=True, seconds=20)
+    assert (code == 0, "END TheOnlyPage" in said, "BAD" in said) == (good, good, not good), said
+
+
+@pytest.mark.parametrize("kde", [False, True])
+def test_no_bus_of_this_pc_is_reached(monkeypatch, kde):
+    """KDE's own parts would search for networks over the system bus, which disturbs a game that is running."""
+    seen = {}
+    monkeypatch.setattr(screens.subprocess, "run", lambda *a, env, **k: seen.update(env) or SimpleNamespace(returncode=0, stderr=b"qml: END 1 cases, 0 bad\n"))
+    assert screens.run(kde=kde)[0] == 0
+    for bus in ("SESSION", "SYSTEM"):
+        kind, _, path = seen[f"DBUS_{bus}_BUS_ADDRESS"].partition("=")
+        assert kind == "unix:path" and not Path(path).exists()

@@ -5,17 +5,19 @@ import os
 import re
 import shutil
 import signal
+import struct
 import subprocess
 import sys
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from consolebus import Bus
 from test_dashboard_simple import pc
-from tgos.console import app, facts as F, library as Y, service
+from tgos.console import app, buttons, facts as F, library as Y, service
 from tgos.dashboard import updates as U
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -262,7 +264,7 @@ def by_windows(open_, code):
     file = (CONSOLE / "qml/Windows.qml").read_text()
     lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "houses", "launchers", "system")}
     names = re.findall(r"^    function (\w+)\(", file, re.M)
-    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, lives: false, unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
+    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
     code = f"""{" ".join(f"{name} = {js};" for name, js in lists.items())} {functions("Windows.qml", *names)}
         const w = (name, pid, unit, x11) => ({{ name, pid, unit, x11: !!x11, win: name + pid, full: false, index: 0, model: {{ display: name, IsActive: false }} }});
         const timer = {{ interval: 6000, runs: false, start() {{ this.runs = true }}, stop() {{ this.runs = false }}, restart() {{ this.runs = true }} }};
@@ -397,9 +399,9 @@ def test_what_of_a_game_still_runs(tmp_path, monkeypatch):
     ("sure", False, True, ["menu", ""]), ("", False, True, ["menu", ""])])
 def test_the_center_button_hides_no_question_that_holds_up_a_restart(over, held, active, then):
     """The PC restarts after two minutes, whatever is on the screen. Half a password isn't thrown away either."""
-    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, did: "", visiting: false, center: 0, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, requestActivate() {{ }},
+    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, did: "", visiting: false, center: 0, stays: 0, switcher: {{ }}, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, requestActivate() {{ }},
         top: {{ refuse() {{ world.did = "refused" }} }}, windows: {{ item: {{ front() {{ world.did = "in front" }} }} }}"""
-    assert by_node(world, functions("Main.qml", "center") + "center(); return [over, did]") == then
+    assert by_node(world, functions("Main.qml", "stays", "center") + "center(); return [over, did]") == then
 
 
 @pytest.mark.parametrize("change, asks", [("", 1), ("held = null", 0), ("answered = 7", 0), ("going = ''", 0), ("over = 'sure'; sure.request = { held: true }", 0), ("over = 'menu'", 1), ("over = 'sure'", 1)])
@@ -769,6 +771,8 @@ def base(tmp_path):
     for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
         (tmp_path / "usr/bin" / program).write_text("")
     (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout getWindowInfo clientMachine")
+    lines, numbers = [f"{n:024x}00000000,Pad,a:b1,b:b2," for n in range(100)], [struct.pack("<HHI8x", n, 0x054c, 34) for n in range(0x05c4, 0x05c4 + 50)]
+    (tmp_path / "usr/lib64/libSDL3.so.0").write_bytes("\0".join(["", *lines, ""]).encode() + b"".join(numbers) + bytes(16))
     return tmp_path
 
 
@@ -780,7 +784,7 @@ def test_the_installation(base):
     p = install(base)
     assert p.returncode == 0, p.stderr
     shown = {f.name for f in (base / "usr/share/tgos/console").iterdir()}
-    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()}
+    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name} and buttons.TABLE.parent == app.SCREENS.parent
     for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service")):
         text = (base / file).read_text()
         assert module in text and "@" not in text and os.access(base / file, os.X_OK)
@@ -790,7 +794,7 @@ def test_the_installation(base):
     assert (base / f"usr/share/applications/{app.APP}.desktop").is_file() and app.SCREENS == Path("/usr/share/tgos/console/Main.qml")
 
 
-@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/kscreen-doctor"])
+@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)
@@ -803,3 +807,730 @@ def test_a_kwin_that_asks_in_another_way_stops_the_build(base, has, says):
     (base / "usr/lib64/libkwin.so.6").write_text(has)
     p = install(base)
     assert p.returncode != 0 and says in p.stderr
+
+
+# --- a new picture that nobody has answered for ------------------------------------------------------------------------------------------------------------------------
+
+def noted(tv, folder, wait=60.0):
+    """A picture with its note and its entry for the next sign-in, on the PC of TV. Each call is a new service on it."""
+    return F.Picture(ask=lambda: tv.text, tell=tv.tell, wait=wait, again=0.05, note=folder / "state/tgos/console-picture.json", sign_in=folder / "autostart/org.tgos.Console.picture.desktop")
+
+
+def files(folder):
+    return sorted(p.name for p in folder.rglob("*") if p.is_file())
+
+
+BOTH = ["console-picture.json", "org.tgos.Console.picture.desktop"]
+
+
+@pytest.mark.parametrize("value, there, back", CHANGES, ids=["resolution", "HDR", "variable refresh rate"])
+def test_the_old_picture_comes_back_when_the_service_or_the_pc_ended_before_the_answer(tmp_path, value, there, back):
+    """KWin has kept the new picture by then, and a TV that shows nothing stayed black after every sign-in."""
+    tv = Tv()
+    noted(tv, tmp_path).change({"name": "HDMI-A-1"} | value)
+    assert files(tmp_path) == BOTH and tv.told == [there]
+    entry = (tmp_path / "autostart/org.tgos.Console.picture.desktop").read_text()
+    assert "\nExec=systemctl --user start tgos-console.service\n" in entry and "\nTryExec=tgos-console\n" in entry
+    later = noted(tv, tmp_path)
+    later.recover()
+    assert soon(lambda: later.back is None) and tv.told == [there, back] and tv.picture.screen() == F.screens(KSCREEN)[0]
+    assert soon(lambda: files(tmp_path) == [])                               # nothing of it runs at the sign-in after that
+    later.recover()
+    assert later.back is None and len(tv.told) == 2
+
+
+def test_nothing_is_left_for_the_next_sign_in_after_an_answer(tmp_path):
+    tv = Tv()
+    picture = noted(tv, tmp_path, wait=0.2)
+    picture.change({"mode": "4"})
+    assert picture.keep() == {"kept": True} and files(tmp_path) == []
+    picture.change({"mode": "3"})
+    assert files(tmp_path) == BOTH and soon(lambda: files(tmp_path) == []) and tv.told[-1] == "mode.4"
+
+
+def test_the_note_knows_every_step_of_a_trial(tmp_path):
+    """The PC can end between the note and the change, or after a second change: what is shown then is still ours, and what was there before the first one comes back."""
+    tv = Tv()
+    first = noted(tv, tmp_path)
+    first.change({"mode": "4"})
+    first.change({"hdr": False})
+    first.timer.cancel()
+    first.restore, tv.deaf = lambda turn: None, 1                            # it ends here and does not go back by itself any longer
+    with pytest.raises(F.Failed):
+        first.change({"mode": "3"})
+    now = tv.picture.screen()
+    assert files(tmp_path) == BOTH and (now["mode"], now["hdr"]) == ("4", False)
+    later = noted(tv, tmp_path)
+    later.recover()
+    assert soon(lambda: files(tmp_path) == []) and tv.picture.screen() == F.screens(KSCREEN)[0]
+
+
+@pytest.mark.parametrize("since", ["somebody chose another picture", "somebody chose the old one", "a month has passed", "the note can't be read", "another version wrote the note", "the note is gone"])
+def test_an_old_note_changes_nothing(tmp_path, since):
+    tv = Tv()
+    noted(tv, tmp_path).change({"mode": "4"})
+    note = tmp_path / "state/tgos/console-picture.json"
+    if "chose" in since:
+        tv.tell("output.HDMI-A-1.mode." + ("3" if "another" in since else "1"))
+    elif "month" in since:
+        [(uuid, trial)] = json.loads(note.read_text()).items()
+        note.write_text(json.dumps({uuid: trial | {"at": time.time() - 40 * 86400}}))
+    elif "gone" in since:
+        note.unlink()
+    else:
+        note.write_text('{"back": ' if "read" in since else '{"back": {"name": "HDMI-A-1", "hdr": true, "places": {}}, "tried": {}}')
+    told, text = len(tv.told), tv.text
+    later = noted(tv, tmp_path)
+    later.recover()
+    assert soon(lambda: files(tmp_path) == []) and later.back is None and len(tv.told) == told and tv.text == text
+
+
+def test_a_tv_that_is_off_at_the_next_sign_in_is_waited_for(tmp_path):
+    tv = Tv()
+    noted(tv, tmp_path).change({"mode": "4"})
+    text, tv.text = tv.text, ""
+    later = noted(tv, tmp_path)
+    later.recover()
+    time.sleep(0.2)
+    assert later.back and files(tmp_path) == BOTH                            # and when the service ends before the TV comes, the sign-in after that does it
+    tv.text = text
+    assert soon(lambda: files(tmp_path) == []) and tv.told == ["mode.4", "mode.1"]
+
+
+def test_a_full_disk_does_not_keep_the_picture_from_changing(tmp_path, capsys):
+    tv = Tv()
+    (tmp_path / "state").write_text("in the way")
+    picture = noted(tv, tmp_path)
+    picture.change({"mode": "4"})
+    picture.restore()
+    assert tv.told == ["mode.4", "mode.1"] and "not written down" in capsys.readouterr().out
+
+
+OURS = F.PICTURE
+
+
+@pytest.fixture(autouse=True)
+def nobodys_picture(monkeypatch):
+    """No test looks for a note on the PC that it runs on, or asks for its picture."""
+    monkeypatch.setattr(F, "PICTURE", Tv().picture)
+
+
+def test_the_service_has_a_note(tmp_path):
+    assert OURS.note.parts[-2:] == ("tgos", BOTH[0]) and OURS.sign_in.name == BOTH[1] and OURS.sign_in.parent == F.autostart().parent
+    assert F.trial({"XDG_STATE_HOME": str(tmp_path)}) == tmp_path / "tgos/console-picture.json" and F.trial({"XDG_STATE_HOME": "x"}) == F.trial({}) == Path.home() / ".local/state/tgos/console-picture.json"
+
+
+def test_the_service_goes_back_at_its_start(serving, monkeypatch, tmp_path):
+    """The sign-in after a trial starts it, and nobody asks it anything. It ends by itself."""
+    tv = Tv()
+    noted(tv, tmp_path).change({"mode": "4"})
+    picture = noted(tv, tmp_path)
+    monkeypatch.setattr(F, "PICTURE", picture)
+
+    def plan(bus):
+        gio = sys.modules["gi.repository"].Gio
+        own = gio.bus_own_name_on_connection
+        monkeypatch.setattr(gio, "bus_own_name_on_connection", lambda bus_, name, flags, got, lost: got and bus.later(got, bus_, name) or own(bus_, name, flags, got, lost))
+    serving(plan)
+    assert tv.told == ["mode.4", "mode.1"] and files(tmp_path) == []
+
+
+def test_the_service_goes_back_when_it_is_stopped(serving, monkeypatch, tmp_path):
+    """At the end of the session systemd sends it a signal, in the middle of the 15 seconds."""
+    tv = Tv()
+    picture = noted(tv, tmp_path)
+    monkeypatch.setattr(F, "PICTURE", picture)
+    monkeypatch.setitem(F.ANSWERS, "screen", picture.change)
+    got, before = [], signal.signal(signal.SIGTERM, lambda *_: got.append("nobody listens"))
+
+    def plan(bus):
+        bus.at(1, bus.call, ":1.7", service.PATH, "Ask", "screen", '{"mode": "4"}')
+        bus.at(20, lambda: os.kill(os.getpid(), signal.SIGTERM))
+        bus.at(200, lambda: got.append("it runs on") or bus.quit())
+    try:
+        serving(plan)
+    finally:
+        signal.signal(signal.SIGTERM, before)
+    assert got == [] and tv.told == ["mode.4", "mode.1"] and files(tmp_path) == []
+
+
+# --- two screens ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+def two(tv=(0, 0, 1, 1), monitor=(1920, 0), copies=0):
+    """kscreen-doctor on a PC with a TV and a monitor side by side: (left, top, scale, rotation), (left, top). COPIES: the TV shows the picture of the monitor."""
+    left, top, scale, turned = tv
+    return f"""Output: 1 HDMI-A-1 6f1c
+\tenabled
+\treplication source:{copies}
+\tModes:  1:1920x1080@60.00*!  2:1280x720@59.94  3:2560x1440@59.95  4:1920x1080@50.00
+\tGeometry: {left},{top} 1920x1080
+\tScale: {scale}
+\tRotation: {turned}
+\tVrr: incapable
+\tHDR: incapable
+Output: 2 DP-1 77aa
+\tenabled
+\treplication source:0
+\tModes:  5:1920x1080@60.00*!  6:1280x720@60.00
+\tGeometry: {monitor[0]},{monitor[1]} 1920x1080
+\tScale: 1
+\tRotation: 1
+\tVrr: incapable
+\tHDR: incapable
+"""
+
+
+class Desk(Tv):
+    """kscreen-doctor on a PC with two screens."""
+
+    def __init__(self, text):
+        super().__init__()
+        self.text = text
+
+    def tell(self, *what):
+        self.told.append([w.removeprefix("output.") for w in what])
+        for w in what:
+            _output, name, key, value = w.split(".")
+            parts = re.split(r"(?=Output: )", self.text)
+            for i, part in enumerate(parts):
+                if f" {name} " in part:
+                    parts[i] = (re.sub(rf"( {value}:\S+)", r"\1*", re.sub(r"\*", "", part), count=1) if key == "mode" else re.sub(r"Geometry: \S+", f"Geometry: {value}", part))
+            self.text = "".join(parts)
+
+
+@pytest.mark.parametrize("tv, monitor, mode, to", [
+    ((0, 0, 1, 1), (1920, 0), "2", "1280,0"), ((0, 0, 1, 1), (1920, 0), "3", "2560,0"), ((0, 0, 1, 1), (0, 1080), "2", "0,720"), ((0, 0, 1.5, 1), (1280, 0), "2", "853,0"),
+    ((0, 0, 1, 2), (1080, 0), "3", "1440,0"), ((0, 0, 1, 1), (1920, 800), "2", "1280,440"),
+    ((1920, 0, 1, 1), (0, 0), "2", None), ((0, 0, 1, 1), (1920, 0), "4", None), ((0, 1080, 1, 1), (0, 0), "3", None)],
+    ids=["smaller", "larger", "below", "with a scale", "on its side", "lower than the TV's middle", "the TV is on the right", "only another refresh rate", "the TV is below"])
+def test_the_other_screen_stays_beside_the_tv(tmp_path, tv, monitor, mode, to):
+    """KWin left it where it was: the mouse could not get over the gap, or both showed the same part of the desktop."""
+    pc = Desk(two(tv, monitor))
+    before, picture = pc.text.replace("!", ""), noted(pc, tmp_path)
+    picture.change({"name": "HDMI-A-1", "mode": mode})
+    assert pc.told == [[f"HDMI-A-1.mode.{mode}"] + ([f"DP-1.position.{to}"] if to else [])]          # in one call
+    picture.restore()
+    assert pc.text.replace("!", "") == before
+    picture.change({"name": "HDMI-A-1", "mode": mode})
+    later = noted(pc, tmp_path)
+    later.recover()
+    assert soon(lambda: files(tmp_path) == []) and pc.text.replace("!", "") == before
+    later.change({"name": "HDMI-A-1", "mode": mode})
+    pc.tell("output.DP-1.position.0,2000")                                   # somebody has moved it since
+    last = noted(pc, tmp_path)
+    last.recover()
+    assert soon(lambda: files(tmp_path) == []) and last.screen("HDMI-A-1")["mode"] == "1" and last.screen("DP-1")["place"] == [0, 2000]
+
+
+def test_a_tv_that_shows_the_picture_of_the_monitor():
+    """The page showed the monitor's resolutions as the TV's, and changed the monitor."""
+    pc = Desk(two(copies=2))
+    assert [(s["name"], s["same"]) for s in F.screens(pc.text)] == [("HDMI-A-1", ["DP-1"]), ("DP-1", ["HDMI-A-1"])] and [s["same"] for s in F.screens(two())] == [[], []]
+    pc.picture.change({"name": "HDMI-A-1", "mode": "3"})                     # it takes no room of its own, so nothing moves
+    pc.picture.keep()
+    pc.picture.change({"name": "DP-1", "mode": "6"})
+    assert pc.told == [["HDMI-A-1.mode.3"], ["DP-1.mode.6"]]
+
+
+class Sockets:
+    """kscreen-doctor on a PC whose screens come and go. As KWin does it, a picture and a uuid belong to the screen, on whichever socket it is."""
+    SIZES = {"1": (1920, 1080), "2": (1280, 720), "3": (2560, 1440)}
+
+    def __init__(self, **plugged):
+        self.told, self.asked, self.mode, self.place = [], 0, {"tv": "1", "monitor": "1"}, {"tv": "0,0", "monitor": "1920,0"}
+        self.plug(**plugged)
+
+    def plug(self, **plugged):
+        self.plugged = {name.replace("_", "-"): its for name, its in plugged.items()}
+
+    @property
+    def text(self):
+        self.asked += 1
+        return "".join(f"Output: {i} {name} {its}\n\tenabled\n\treplication source:0\n\tModes: " + " ".join(f"{n}:{w}x{h}@60.00" + "*" * (n == self.mode[its]) for n, (w, h) in self.SIZES.items())
+                       + "\n\tGeometry: {} {}x{}\n\tScale: 1\n\tRotation: 1\n\tHDR: incapable\n".format(self.place[its], *self.SIZES[self.mode[its]]) for i, (name, its) in enumerate(self.plugged.items(), 1))
+
+    def tell(self, *what):
+        self.told.append(what)
+        for w in what:
+            _output, name, key, value = w.split(".")
+            getattr(self, {"mode": "mode", "position": "place"}[key])[self.plugged[name]] = value
+
+
+@pytest.mark.parametrize("ended", [True, False], ids=["the PC was turned off", "console mode stayed open"])
+def test_a_tv_that_is_gone_keeps_nobody_from_changing_another_screen(tmp_path, ended):
+    """Every pick for the screen that was there ended with "That didn't work", because the TV's old picture had to come back first."""
+    pc = Sockets(HDMI_A_1="tv")
+    picture = noted(pc, tmp_path, wait=60 if ended else 0.2)
+    picture.change({"mode": "2"})
+    pc.plug(HDMI_A_2="monitor")
+    if ended:
+        picture = noted(pc, tmp_path)
+        picture.recover()
+    picture.wait = 60
+    time.sleep(0.3)
+    for mode in ("2", "3"):
+        assert picture.change({"name": "HDMI-A-2", "mode": mode})["mode"] == mode and picture.keep() == {"kept": True}
+    assert pc.mode == {"tv": "2", "monitor": "3"} and files(tmp_path) == BOTH and picture.keep() == {"kept": False}
+    pc.plug(HDMI_A_2="monitor", HDMI_A_1="tv")
+    assert soon(lambda: files(tmp_path) == []) and pc.mode == {"tv": "1", "monitor": "3"}
+
+
+def test_the_old_picture_comes_back_on_another_socket(tmp_path):
+    """Somebody who sees nothing plugs the TV in elsewhere, and KWin takes the new picture along."""
+    pc = Sockets(HDMI_A_1="tv", DP_1="monitor")
+    noted(pc, tmp_path).change({"name": "HDMI-A-1", "mode": "2"})
+    assert (pc.mode["tv"], pc.place["monitor"]) == ("2", "1280,0")
+    pc.plug(HDMI_A_1="monitor", HDMI_A_2="tv")
+    later = noted(pc, tmp_path)
+    later.recover()
+    assert soon(lambda: files(tmp_path) == []) and (pc.mode["tv"], pc.mode["monitor"], pc.place["monitor"]) == ("1", "1", "1920,0")
+
+
+def test_an_answer_counts_for_the_screen_that_was_asked_about(tmp_path):
+    pc = Sockets(HDMI_A_1="tv", DP_1="monitor")
+    picture = noted(pc, tmp_path)
+    for name in ("HDMI-A-1", "DP-1"):
+        picture.change({"name": name, "mode": "2"})
+    both = json.loads((tmp_path / "state/tgos/console-picture.json").read_text())
+    assert picture.keep() == {"kept": True} and list(both) == ["tv", "monitor"]
+    later = noted(pc, tmp_path)
+    later.recover()
+    assert soon(lambda: files(tmp_path) == []) and pc.mode == {"tv": "1", "monitor": "2"}
+
+
+def test_a_yes_on_another_screen_is_no_answer(tmp_path):
+    """The TV shows nothing and somebody pulls its plug. The question "Can you see this?" moves to the monitor then, where everybody can see it."""
+    pc = Sockets(HDMI_A_1="tv", DP_1="monitor")
+    picture = noted(pc, tmp_path)
+    picture.change({"name": "HDMI-A-1", "mode": "2"})
+    pc.plug(DP_1="monitor")
+    assert picture.keep() == {"kept": False} and files(tmp_path) == BOTH
+    picture.restore()
+    pc.plug(HDMI_A_1="tv", DP_1="monitor")
+    assert soon(lambda: files(tmp_path) == []) and pc.mode["tv"] == "1"
+    picture.change({"name": "HDMI-A-1", "mode": "2"})
+    picture.ask = lambda: F.run(["/nobody/has/this"])                        # kscreen-doctor doesn't answer: the word of somebody who sees the picture counts
+    assert picture.keep() == {"kept": True} and files(tmp_path) == [] and pc.mode["tv"] == "2"
+
+
+def test_a_tv_that_stays_away_is_looked_for_less_and_less(tmp_path, monkeypatch, capsys):
+    """The service started kscreen-doctor every 3 seconds for as long as console mode was open, also behind a game."""
+    clock, timers = [1000.0], []
+
+    class Timer:
+        def __init__(self, seconds, what, given):
+            timers.append((seconds, what, given))
+
+        def start(self):
+            pass
+        cancel = start
+    monkeypatch.setattr(F, "threading", SimpleNamespace(Timer=Timer, RLock=threading.RLock))
+    monkeypatch.setattr(F, "time", SimpleNamespace(time=time.time, monotonic=lambda: clock[0]))
+    pc = Sockets(HDMI_A_1="tv")
+    picture = noted(pc, tmp_path, wait=15.0)
+    picture.again = 3.0
+    picture.change({"mode": "2"})
+    pc.plug()
+
+    def goes_off():
+        seconds, what, given = next(t for t in reversed(timers) if t[1].__self__ is picture)       # not one that another test has left
+        clock[0] += seconds
+        what(*given)
+        return seconds
+    assert goes_off() == 15.0
+    away, pc.asked, gone = clock[0], 0, []
+    while clock[0] < away + 4 * 3600:
+        gone.append((clock[0] - away, goes_off()))
+    assert all(seconds <= max(3.01, since / 9) for since, seconds in gone) and round(max(seconds for _since, seconds in gone)) == 60 and pc.asked < 300, pc.asked
+    assert capsys.readouterr().out.count("not back yet") == 1
+    pc.plug(HDMI_A_1="tv")
+    goes_off()
+    assert pc.mode["tv"] == "1" and files(tmp_path) == []
+
+
+def page_of_the_picture(world, code):
+    text = (CONSOLE / "qml/PicturePage.qml").read_text()
+    rows = re.search(r"^    rows: (.*?)\n\n", text, re.M | re.S)[1]
+    return by_node("mode: null, changing: '', qsTr: text => text, act: 0, sizes: 0, speeds: 0, which: 0, socket: 0, got: 0, asked: [], chosen: null, host: { choose(title, options) { world.chosen = options } }, "
+                   "ask(what, value) { this.asked.push([what, value]) }, " + world, functions("PicturePage.qml", "socket", "which", "got") + f"const rows = {rows}; {code}")
+
+
+def test_with_two_screens_that_show_the_same_the_page_asks_which():
+    assert page_of_the_picture('screen: { name: "DP-1", same: [], hdr: null, vrr: null }', "return rows") == []
+    code = "rows[0].act(); const names = chosen.map(o => [o.text, o.marked]); chosen.forEach(o => o.what()); return [rows.map(r => [r.key, r.value]), names, asked]"
+    assert page_of_the_picture('screen: { name: "DP-1", same: ["HDMI-A-1", "eDP-1", "Virtual-1"], hdr: null, vrr: null }', code) == [
+        [["which", "DisplayPort 1"]], [["DisplayPort 1", True], ["HDMI 1", False], ["Virtual-1", False], ["Built-in screen", False]],
+        [["screen", {"name": n}] for n in ("HDMI-A-1", "Virtual-1", "eDP-1")]]
+
+
+@pytest.mark.parametrize("does, plugged, on, screen, asked, shown", [
+    ("plugged", "HDMI-A-2", ["HDMI-A-2"], "HDMI-A-1", ["HDMI-A-2"], "HDMI-A-2"), ("plugged", "", [], "HDMI-A-1", [], "HDMI-A-1"), ("plugged", "HDMI-A-1", ["HDMI-A-1"], None, [], None),
+    ("failed", "HDMI-A-2", ["HDMI-A-2"], "HDMI-A-1", ["HDMI-A-1", "HDMI-A-2"], "HDMI-A-2"), ("failed", "DP-1", ["DP-1", "HDMI-A-1"], "HDMI-A-1", ["HDMI-A-1"], "HDMI-A-1"), ("failed", "HDMI-A-1", [], "HDMI-A-1", ["HDMI-A-1"], "HDMI-A-1")],
+    ids=["another socket", "no screen for a moment", "the page has just opened", "a pick for the TV that is gone", "a pick that failed for another reason", "nothing can be read"])
+def test_the_page_follows_a_tv_that_somebody_plugs_in_elsewhere(does, plugged, on, screen, asked, shown):
+    """It went on with the screen that was gone, and each pick ended with "That didn't work"."""
+    text = (CONSOLE / "qml/PicturePage.qml").read_text()
+    world = f"plugged: {json.dumps(plugged)}, screen: {json.dumps(screen and {'name': screen})}, failed: false, changing: 'mode', look: 0, got: 0, said: [], qsTr: text => text, asked: [], host: {{ say(words) {{ world.said.push(words) }} }}, " \
+            f"ask(what, value, done) {{ world.asked.push(value.name); done({json.dumps(on)}.includes(value.name) ? {{ name: value.name }} : {{ error: 'gone' }}) }}"
+    code = re.search(r"onPluggedChanged: (.*)", text)[1] if does == "plugged" else "got({ error: 'gone' })"
+    assert by_node(world, functions("PicturePage.qml", "look", "got") + f"{code}; return [asked, screen && screen.name, said.length]") == [asked, shown, does == "failed"]
+
+
+# --- updates that don't come, and findings that nobody names --------------------------------------------------------------------------------------------------------------
+
+from test_failed_updates import BAD, GOOD, TIMER_ON, dep, fu, page, ref  # noqa: E402, F401 - the program itself says how each of these PCs is
+
+
+OFF = {**TIMER_ON, "uupd.timer": {**TIMER_ON["uupd.timer"], "UnitFileState": "disabled", "ActiveState": "inactive"}}
+SOON = {**TIMER_ON, "uupd.timer": {**TIMER_ON["uupd.timer"], "UnitFileState": "disabled"}}
+STOPPED = {**TIMER_ON, "uupd.timer": {**TIMER_ON["uupd.timer"], "ActiveState": "inactive"}}
+MASKED = {**TIMER_ON, "uupd.timer": {"LoadState": "masked", "UnitFileState": "masked", "ActiveState": "inactive"}}
+ARRIVE = "Updates arrive by themselves."
+
+
+def updates_of(monkeypatch, doc):
+    with monkeypatch.context() as m:
+        m.setattr(F.subprocess, "run", lambda argv, **k: subprocess.CompletedProcess(argv, 0, json.dumps(doc), ""))
+        return F.updates()
+
+
+@pytest.mark.parametrize("address, shows, more, words", [
+    ("tgos:stable", TIMER_ON, {}, ARRIVE), ("tgos:0.1.9", TIMER_ON, {}, "Updates are on hold"), ("tgos@" + GOOD, TIMER_ON, {}, "Updates are on hold"), ("tgos:0.1.9", OFF, {"updating": True}, "Updates are on hold"),
+    ("tgos:stable", OFF, {}, "Automatic updates are off"), ("tgos:stable", MASKED, {}, "Automatic updates are off"), ("tgos:stable", {**TIMER_ON, "uupd.service": {"LoadState": "masked"}}, {}, "Automatic updates are off"),
+    ("tgos:stable", {}, {}, "Open the security dashboard"), ("tgos:stable", OFF, {"updating": True}, "Checking for updates"), ("tgos:stable", TIMER_ON, {"updating": True}, "Checking for updates"),
+    ("tgos-nvidia:stable", TIMER_ON, {}, ARRIVE), ("tgos-dev:latest", TIMER_ON, {}, ARRIVE), ("tgos:stable", SOON, {}, "Open the security dashboard"), ("tgos:stable", STOPPED, {}, "Open the security dashboard"),
+    ("../ublue-os/bazzite:stable", TIMER_ON, {}, "Open the security dashboard"), ("tgos:old", TIMER_ON, {}, "Open the security dashboard")],
+    ids=["as it should be", "held on a version", "held on a build", "held, and the daily update runs", "the timer is off", "the timer is masked", "the service is masked", "systemd says nothing",
+         "off, and somebody updates by hand", "the daily update runs", "the image for NVIDIA cards", "developer builds", "the timer is off from the next restart on", "the timer is stopped", "Bazzite's address", "an old address"])
+def test_the_page_updates_says_when_none_come(fu, capsys, monkeypatch, address, shows, more, words):  # noqa: F811
+    """"Updates arrive by themselves" stood there on a PC that is on hold, and on one whose daily update is switched off."""
+    doc = page(fu, capsys, [dep("45.20261214-tgos.0.1.9", GOOD, booted=True) | {"container-image-reference": ref(address).replace("mattgrass2001-bit/../", "")}], shows=shows) | more
+    said = by_node(f"said: {json.dumps(updates_of(monkeypatch, doc))}, qsTr: text => text, words: 0", functions("UpdatesPage.qml", "words") + "return words(said)")
+    assert said.startswith(words) and (said == ARRIVE) == (words == ARRIVE)
+
+
+def test_a_change_of_the_same_version_is_no_update(fu, capsys, monkeypatch):  # noqa: F811
+    """After `rpm-ostree kargs` the page offered "Restart to update"."""
+    old, new = dep("45.20261214-tgos.0.1.9", GOOD, booted=True), dep("45.20261214-tgos.0.1.9", GOOD, staged=True, checksum="d" * 64)
+    for loaded, ready in ((new, False), (dep("45.20261221-tgos.0.1.10", BAD, staged=True), True)):
+        told = updates_of(monkeypatch, page(fu, capsys, [loaded, old]))
+        assert (told["ready"], told["other"]) == (ready, not ready) and ("this version again" in told["after"]) != ready
+
+
+def test_what_needs_attention_is_named_on_the_page_security(monkeypatch):
+    """The text ended with "1 thing needs your attention: see below", and there was nothing below."""
+    from tgos.dashboard import model, sources
+    now, status = time.time(), pc()
+    for without, titles in (("admin", ["An administrator account on this PC has no password"]), (None, [])):
+        monkeypatch.setattr(sources, "gather", lambda **_: model.Inputs(status=status | {"meta": {"generated_at": now - 20, "boot_id": "b"}}, status_source="helper", now=now, local_boot_id="b", without_password=without))
+        told = F.security()
+        assert told["look"] == "pass" and told["attention"] == titles and "below" not in told["text"] and ("needs your attention." in told["text"]) == bool(titles)
+        assert page_of_security(told) == [[told["title"], ""], [told["text"], *(["•  " + titles[0], ON_THE_DESKTOP] if titles else [])]]
+
+
+ON_THE_DESKTOP = "The security dashboard on the desktop says what to do."
+
+
+def page_of_security(said):
+    """What its line says, and what the text below says, line by line."""
+    return by_node(f"said: {json.dumps(said)}, qsTr: text => ({{ toString: () => text, arg: n => text.replace('%1', n) }}), words: 0, first: 0",
+                   functions("SecurityPage.qml", "words", "first") + "const top = first(said.title); return [[top.text, top.about], words(said).toString().split('\\n')]")
+
+
+def test_no_finding_is_cut_off_on_the_page_security():
+    """A line of the card has room for some 60 letters and nobody can go to one that is only read: "its main key is a test key that's publicly kno…"."""
+    from tgos import whygame
+    long = [whygame.WARNED["SB-1"], whygame.OLD_LOADER, whygame.FILES_NOT_REACHED, *(bad for _good, bad in whygame.PLAIN.values())][:7]
+    assert min(map(len, long[:3])) > 64
+    said = {"look": "fail", "title": "This virtual machine didn't meet the security requirements when it was last checked", "text": "", "attention": long}
+    assert page_of_security(said) == [["This virtual machine didn't meet the security requirements", "when it was last checked"], [*("•  " + t for t in long[:5]), "And 2 more.", ON_THE_DESKTOP]]
+    assert page_of_security(said | {"look": "pass", "text": "It passed.", "attention": long[:1]})[1] == ["It passed.", "•  " + long[0], ON_THE_DESKTOP]
+    rows = re.search(r"^    rows: (.*)$", (CONSOLE / "qml/SecurityPage.qml").read_text(), re.M)[1]
+    assert rows == "!said || said.error ? [] : [first(said.title)]"             # no finding in a line
+
+
+# --- a question that hangs ------------------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("what", ["games", "updates", "security"])
+def test_a_question_that_hangs_holds_up_no_other(serving, monkeypatch, what):
+    """Each "games" kept one of three workers for as long as a drive didn't answer. After the third one no game started, and "Keep it" for a new picture didn't arrive either."""
+    held, asked, got = threading.Event(), [], []
+    monkeypatch.setattr(F, "PICTURE", Tv().picture)
+    monkeypatch.setitem(F.ANSWERS, what, lambda v: asked.append(1) or held.wait(20) and {"at": "last"})
+    monkeypatch.setitem(F.ANSWERS, "start", lambda v: {"on": False})
+
+    def plan(bus):
+        for second in range(1, 5):
+            bus.at(second, lambda: got.append(bus.call(":1.7", service.PATH, "Ask", what, "{}")))
+        bus.at(5, lambda: got.extend(bus.call(":1.7", service.PATH, "Ask", other, "{}") for other in ("start", "keep")))
+        bus.at(55, lambda: said.extend(got[-2:]) or held.set())
+        bus.at(100, bus.leaves, ":1.7")
+    said = []
+    serving(plan)
+    held.set()
+    assert said == [[('{"on": false}',)], [('{"kept": false}',)]]
+    assert got[:4] == [[('{"at": "last"}',)]] * 4 and asked == [1]           # one reading, and all four hear of it
+
+
+# --- the pages of the settings, the library, and what lies over them ----------------------------------------------------------------------------------------------------
+
+def screen(file, world):
+    """One of the screens as an object for node: its functions, over the names of WORLD."""
+    names = re.findall(r"^    function (\w+)\(", (CONSOLE / "qml" / file).read_text(), re.M)
+    return f"(world => {{ with (world) {{ {functions(file, *names)} }} return world }})({{ {', '.join(n + ': 0' for n in names)}, {world} }})"
+
+
+def bound(file, name, of, deep=4):
+    """What the screen gives its property NAME now, read from the object OF. DEEP is how far in the line stands."""
+    text = (CONSOLE / "qml" / file).read_text()
+    rest, end, depth = text[re.search(rf"^ {{{deep}}}(?:readonly )?(?:property \w+ )?{name}: ", text, re.M).end():], 0, 0
+    while depth or rest[end] != "\n":
+        depth += {"{": 1, "(": 1, "[": 1, "}": -1, ")": -1, "]": -1}.get(rest[end], 0)
+        end += 1
+    value = re.sub(r"\s+// .*$", "", rest[:end])
+    return f"(world => {{ with (world) {{ {value if value.startswith(('{', 'if ')) else f'return ({value})'} }} }})({of})"
+
+
+HOST = """host = { choose(title, options) { log.push("choose " + title); host.options = options }, question(request, yes) { log.push("ask " + request.title); host.yes = yes; host.text = request.text }, say(words) { log.push("say " + words) },
+    type(request, done) { log.push("type " + request.title); host.done = done }, pick(text) { host.options.find(o => o.text === text).what() } }"""
+WORDS = "String.prototype.arg = function(x) { return this.replace(/%\\d/, x) }; const qsTr = text => text, log = [];"
+NET = """const net = (name, more) => Object.assign({ index: 0, name, key: "wifi " + name, place: "wifi " + name, wireless: true, cable: false, saved: true, secret: true, locked: false, active: false, busy: false, ending: false, failed: false, fresh: false, company: false,
+    model: { Uuid: "u " + name, ConnectionPath: "/c/" + name, DevicePath: "/d/w", SpecificPath: "/a/" + name, Ssid: name } }, more), cable = (uuid, socket, more) => net("Cable", Object.assign({ key: uuid, place: "cable " + socket, wireless: false, cable: true, secret: false, model: { Uuid: uuid, ConnectionPath: "/c/" + uuid, DevicePath: "/d/" + socket, SpecificPath: "" } }, more));"""
+
+
+def network_page(nets, code, failed=""):
+    """CODE on the page of the networks. `row(name).act()` is a press; `log` is what came of it."""
+    return by_node("", f"""{WORDS} {NET} const {HOST}, all = {nets}; all.forEach((n, i) => {{ n.index = i; n.failed ||= n.key === {json.dumps(failed)} }});
+        const wifi = {{ there: true, on: true, all, find: key => all.find(n => n.key === key), leave: n => log.push("leave " + n.name), forget: n => log.push("forget " + n.name), connect: (n, password) => log.push("connect " + n.name + " " + password) }};
+        const page = {screen("NetworkPage.qml", "wifi, host, qsTr")}; page.nets = {bound("NetworkPage.qml", "nets", "page")};
+        const rows = {bound("NetworkPage.qml", "rows", "page")}, row = name => rows.find(r => r.text === name); {code}""")
+
+
+def test_a_cable_that_was_disconnected_can_be_connected_again():
+    """It left the list, and the page asked for a cable that was plugged in."""
+    assert network_page('[cable("u1", "eth0"), net("Living Room")]', 'row("Cable").act(); return [row("Cable").value, log]') == ["Not connected", ["connect Cable "]]
+    assert network_page('[cable("u1", "eth0", { active: true })]', 'row("Cable").act(); host.pick("Disconnect"); return [row("Cable").marked, log]') == [True, ["choose Cable", "leave Cable"]]
+    # one line for each socket, however many networks are saved for it: the one in use, or the one that was used last
+    assert network_page('[cable("u1", "eth0", { active: true }), cable("u2", "eth0"), cable("u3", "eth1"), cable("u4", "eth1")]', "return rows.map(r => r.key)") == ["wifi", "u1", "u3"]
+
+
+def test_forgetting_a_network_asks_first():
+    assert network_page('[net("Home", { active: true })]', 'row("Home").act(); host.pick("Forget this network"); const before = [...log]; host.yes(); return [before, log.slice(before.length)]') == [["choose Home", "ask Forget Home?"], ["forget Home"]]
+
+
+def test_a_saved_network_that_does_not_connect_takes_another_password():
+    """The router has a new one. Each press tried the old one again, for 25 seconds."""
+    nets = '[net("Home"), net("Work", { secret: false })]'
+    assert network_page(nets, 'row("Home").act(); return log') == ["connect Home "]
+    assert network_page(nets, 'row("Home").act(); host.pick("Type the password again"); host.done("new one"); return log', "wifi Home") == ["choose Home", "type Password for Home", "connect Home new one"]
+    assert network_page(nets, 'row("Home").act(); host.pick("Try again"); return log', "wifi Home") == ["choose Home", "connect Home "]
+    assert network_page(nets, 'row("Home").act(); host.pick("Forget this network"); host.yes(); return log', "wifi Home") == ["choose Home", "ask Forget Home?", "forget Home"]
+    assert network_page(nets, 'row("Work").act(); return host.options.map(o => o.text)', "wifi Work") == ["Try again", "Forget this network"]      # a name and a password open it: that needs the desktop
+
+
+def wifi(code):
+    """CODE on Wifi.qml and Joining.qml, with a made-up router. `lines` are the networks in reach and `known` the saved ones; `saves(name)` is the PC that saves one more, `it.take()` KDE's list that has settled."""
+    return by_node("", f"""{WORDS} {NET} const {HOST}, home = net("Home"), work = net("Work", {{ saved: false, model: {{ Uuid: "", ConnectionPath: "", DevicePath: "/d/w", SpecificPath: "/a/Work", Ssid: "Work" }} }}), wired = cable("u1", "eth0"), known = [home, wired];
+        let lines = [home, work, wired];
+        const clock = () => {{ const c = {{ on: false, restart() {{ c.on = true }}, stop() {{ c.on = false }} }}; return c }}, saves = (name, more) => {{ const n = net(name, Object.assign({{ model: {{ Uuid: "new", ConnectionPath: "/c/new", DevicePath: "/d/w", Ssid: name }} }}, more)); lines.unshift(n); known.push(n); return n }};
+        const handler = {{ activateConnection: path => log.push("start " + path), addAndActivateConnection: (d, ap, password) => log.push("add " + ap + " " + (password ?? "")), deactivateConnection: path => log.push("stop " + path), removeConnection: path => log.push("remove " + path) }};
+        const its = (cable, wire, air) => {bound("Wifi.qml", "joining", "{ cable, wire, air }", deep=12)}, it = {screen("Wifi.qml", """all: [], on: true, host, handler, qsTr, air: null, wire: null, Network: { Enums: { Activated: 2 } }, list: { get count() { return lines.length }, itemAt: i => ({ index: i, now: Object.assign(lines[i], { index: i, joining: its(lines[i].cable, it.wire, it.air) }) }) },
+            kept: { get count() { return known.length }, itemAt: i => ({ model: { ...known[i].model, ConnectionState: known[i].active ? 2 : 4 } }) }""")};
+        const joining = () => {screen("Joining.qml", 'from: it, asked: "", failed: "", fresh: null, gone: null, qsTr, patience: clock(), rest: clock()')}, unwanted = () => {bound("Joining.qml", "unwanted", "it.air")}, air = it.air = joining(), wire = it.wire = joining(); it.take(); {code}""")
+
+
+def test_a_network_that_is_connecting_can_be_called_off():
+    """The line said "Connecting" for 25 seconds more, and then that it couldn't connect."""
+    assert wifi('it.connect(home, ""); it.leave(home); return [air.asked, air.patience.on, log]') == ["", False, ["start /c/Home", "stop /c/Home"]]
+    # one that wasn't saved goes altogether, also when the PC saves it only now, and the PC is free to look for one it knows
+    assert wifi('it.connect(work, "password"); it.leave(work); const early = unwanted(); saves("Work"); return [air.asked, !!air.fresh, early, unwanted(), log]') == ["", False, "", "/c/new", ["add /a/Work password"]]
+    assert wifi('it.connect(work, ""); saves("Work"); it.leave(work); return unwanted()') == "/c/new"
+    # and when another one is pressed meanwhile
+    assert wifi('it.connect(work, "password"); saves("Work"); it.connect(home, ""); return [air.asked, unwanted(), air.patience.on, log]') == ["wifi Home", "/c/new", True, ["add /a/Work password", "start /c/Home"]]
+    # called off, and tried once more at once: the second try is not thrown away
+    assert wifi('it.connect(work, "wrong"); it.leave(work); it.connect(work, "password"); saves("Work"); return unwanted()') == ""
+    # another network that is saved on the desktop meanwhile stays
+    assert wifi('it.connect(work, "wrong"); saves("Cafe"); it.leave(work); return unwanted()') == ""
+
+
+def test_a_new_password_takes_the_place_of_the_old_one_only_when_it_works():
+    old = 'it.connect(home, ""); air.gaveUp(); it.connect(home, "password"); '
+    assert wifi(old + 'saves("Home", { active: true }); it.take(); return [unwanted(), air.failed, log]') == ["", "", ["start /c/Home", "say Couldn’t connect.", "add /a/Home password", "remove /c/Home", "say Connected to Home"]]
+    assert wifi(old + 'saves("Home"); it.take(); air.gaveUp(); return [unwanted(), air.failed, log.slice(-1)]') == ["/c/new", "wifi Home", ["say Couldn’t connect. Check the password."]]
+    assert wifi(old + 'saves("Home"); home.active = true; it.take(); return [unwanted(), log.slice(-1)]') == ["/c/new", ["say Connected to Home"]]         # the old one was right after all
+    assert wifi('it.connect(home, ""); air.gaveUp(); home.active = true; it.take(); return [air.failed, log.length]') == ["", 2]                                # late, but it is there
+    # it was right after all while the new password was being typed: nothing is left to do
+    assert wifi('it.connect(home, ""); air.gaveUp(); home.active = true; it.connect(home, "password"); return [air.asked, air.failed, log.slice(2)]') == ["", "", ["say Connected to Home"]]
+
+
+def test_a_connected_network_is_told_although_its_line_was_a_connected_one_before():
+    """With the Wi-Fi connected too, the cable took the place of its line, where nothing changed: it stayed at "Connecting", and "Couldn't connect" came although it was connected."""
+    assert wifi('home.active = true; it.take(); it.connect(wired, ""); wired.active = true; lines = [wired, home]; it.take(); return [wire.asked, wire.patience.on, log]') == ["", False, ["start /c/u1", "say Connected"]]
+    assert wifi('home.active = true; it.connect(wired, ""); it.take(); it.take(); return [wire.asked, log]') == ["u1", ["start /c/u1"]]
+    assert network_page('[cable("u1", "eth0", { active: true })]', 'return [row("Cable").value, row("Cable").marked]', failed="u1") == ["", True]
+    # the page gets the networks only when KDE's list has settled: in between, a line was half one network and half another, and the controller moved to it
+    text = (CONSOLE / "qml/Wifi.qml").read_text()
+    assert "onNowChanged: Qt.callLater(wifi.take)" in text and "onItemRemoved: Qt.callLater(wifi.take)" in text and len(re.findall(r"\ball = ", text)) == 1
+
+
+def test_the_wifi_and_the_cable_do_not_end_each_others_attempt():
+    """A press on the cable threw away the network that was being joined, although its password was right."""
+    both = 'it.connect(work, "password"); const n = saves("Work"); it.take(); it.connect(wired, ""); '
+    assert wifi(both + 'const kept = unwanted(); n.active = true; it.take(); wired.active = true; it.take(); return [kept, unwanted(), log]') == ["", "", ["add /a/Work password", "start /c/u1", "say Connected to Work", "say Connected"]]
+    fails = re.search(r"onConnectionActivationFailed: (.*) \}$", (CONSOLE / "qml/Wifi.qml").read_text(), re.M)[1]
+    assert wifi(both + f'const wifi = it, fails = {fails}; fails("/c/u1"); const first = [wire.failed, air.asked]; fails("/c/new"); return [first, air.failed, log.slice(2)]') == [
+        ["u1", "wifi Work"], "wifi Work", ["say Couldn’t connect.", "say Couldn’t connect. Check the password."]]
+    # what the PC says of one that nobody waits for anymore, or of the old password, is not about this attempt
+    assert wifi(f'const wifi = it, fails = {fails}; it.connect(home, ""); air.gaveUp(); it.connect(home, "password"); fails("/c/Home"); return air.asked') == "wifi Home"
+    assert wifi(both + f'const wifi = it, fails = {fails}; it.connect(home, ""); fails("/c/new"); return air.asked') == "wifi Home"
+
+
+def test_turning_the_wifi_off_ends_the_attempt():
+    """"Couldn't connect" came 18 seconds later, and the network that never worked stayed saved."""
+    off = f'it.on = false; {bound("Wifi.qml", "onOnChanged", "it")}; lines = []; it.take(); '
+    assert wifi('it.connect(work, "wrong"); saves("Work"); it.take(); ' + off + 'const gone = unwanted(); return [gone, air.asked, air.patience.on, log]') == ["/c/new", "", False, ["add /a/Work wrong"]]
+    assert wifi('it.connect(work, "wrong"); ' + off + 'const early = unwanted(); saves("Work"); return [early, unwanted()]') == ["", "/c/new"]           # the PC saves it only now
+    # a saved one with the same name that was out of reach, perhaps for another adapter, stays
+    assert wifi('known.push(net("Work", { model: { Uuid: "u9", ConnectionPath: "/c/9", Ssid: "Work" } })); it.connect(work, "wrong"); ' + off + 'return unwanted()') == ""
+
+
+def test_two_sockets_have_two_lines_that_differ():
+    """They can share one saved network. Both lines were called "Cable" then and had the same key, and a press on the second one restarted the first."""
+    keys = [by_node("", "return " + bound("Wifi.qml", "key", f'{{ wireless: false, model: {{ DeviceName: "{socket}", Uuid: "u1" }} }}', deep=12)) for socket in ("eth0", "eth1")]
+    assert keys == ["cable eth0 u1", "cable eth1 u1"]
+    names = 'const names = () => { it.take(); return it.all.filter(n => n.cable).map(n => n.name) }; '
+    assert wifi(names + 'const one = names(); lines.unshift(cable("u1", "eth1")); const two = names(); lines.shift(); return [one, two, names()]') == [["Cable"], ["Cable 2", "Cable 1"], ["Cable"]]
+    assert wifi(names + 'lines.unshift(cable("u2", "eth0")); return names()') == ["Cable", "Cable"]         # two saved networks for one socket: the page shows one line
+
+
+def test_a_network_that_needs_a_name_is_not_forgotten_without_a_warning():
+    """After "Forget it" a press on it said that it has to be set up on the desktop."""
+    for kind, saved in ((2, True), (2, False), (1, True)):
+        enums = "NoneSecurity: 0, StaticWep: 1, Wpa2Eap: 2"
+        assert by_node("", "return " + bound("Wifi.qml", "company", f"{{ saved: {json.dumps(saved)}, model: {{ SecurityType: {kind} }}, Network: {{ Enums: {{ {enums} }} }} }}", deep=12)) == (kind == 2)
+    nets = '[net("Work", { secret: false, company: true, active: ACTIVE, saved: SAVED }), net("Home", { active: ACTIVE }), net("Cafe", { secret: false, free: true, active: ACTIVE })]'
+    active, away, new = (nets.replace("ACTIVE", a).replace("SAVED", s) for a, s in (("true", "true"), ("false", "true"), ("false", "false")))
+    ask = 'row("{}").act(); host.pick("Forget this network"); return host.text'
+    assert [network_page(active, ask.format(name)) for name in ("Work", "Home", "Cafe")] == ["You’ll need the desktop to set it up again.", "You’ll need its password to join it again.", "Your PC won’t join it by itself anymore."]
+    assert network_page(away, 'row("Work").act(); return log') == ["connect Work "] and network_page(new, 'row("Work").act(); return log') == ["say Set this one up on the desktop first."]
+
+
+PADS = """const pad = (hci, address, more) => Object.assign({ ubi: "/org/bluez/" + hci + "/dev_" + address, address, name: "Pad", friendlyName: "Pad", icon: "input-gaming", paired: true, connected: true, trusted: true, battery: null,
+    adapter: { removeDevice: d => log.push("remove " + d.address) }, call(what) { log.push(what + " " + address); return { error: 0, finished: { connect(done) { calls.push(done) } } } }, pair() { return this.call("pair") }, connectToDevice() { return this.call("connect") },
+    disconnectFromDevice() { return this.call("disconnect") } }, more), calls = [];"""
+
+
+def bluetooth(devices, code):
+    page = 'manager: { devices, adapters: [] }, wait: false, there: true, on: true, looking: false, busy: {}, plain: name => name, host, pairing, enough: 0, qsTr'
+    return by_node("", f"""{WORDS} {PADS} const {HOST}, devices = {devices}, pairing = {screen("Pairing.qml", "host, busy: {}, qsTr, added() { log.push('added') }")}, page = {screen("BluetoothPage.qml", page)};
+        const rows = {bound("BluetoothPage.qml", "rows", "page")}; {code}""")
+
+
+def test_a_controller_that_is_paired_on_two_adapters_has_two_lines():
+    """Both had its address as their key, and the controller could not go past the first."""
+    keys = bluetooth('[pad("hci0", "11"), pad("hci1", "11", { connected: false }), pad("hci1", "12")]', "return rows.map(r => r.key)")
+    assert len(keys) == 5 and len(set(keys)) == 5
+
+
+def test_forgetting_the_only_controller_asks_first():
+    """After it nothing on the couch could add it again."""
+    press = 'page.press(devices[0]); host.pick("Forget it"); const before = [...log]; host.yes?.(); return [before, log.slice(before.length)]'
+    assert bluetooth('[pad("hci0", "11"), pad("hci0", "12", { connected: false }), pad("hci0", "13", { icon: "audio-headset" })]', press) == [["choose Pad", "ask Forget Pad?"], ["remove 11"]]
+    assert bluetooth('[pad("hci0", "11"), pad("hci0", "12")]', press) == [["choose Pad", "remove 11"], []]                       # the other one can add it again
+    assert bluetooth('[pad("hci0", "11", { connected: false })]', press) == [["choose Pad", "remove 11"], []]
+
+
+@pytest.mark.parametrize("error, then", [(0, ["added", "connect 11", "say Connected to Pad"]), (1, ["say Couldn’t add Pad. Make its light blink again."])])
+def test_a_controller_is_added_also_when_the_page_is_left(error, then):
+    """The rest was left out then: it was paired, but not trusted and not connected, so it did not come back by itself."""
+    settings = (CONSOLE / "qml/Settings.qml").read_text()
+    assert re.search(r"^    Pairing \{ id: pairing; host: settings\.host \}", settings, re.M) and "{ host: settings.host, pairing: pairing }" in settings       # in the settings, not in the page
+    ran = bluetooth('[pad("hci0", "11", { paired: false, connected: false, trusted: false })]', f"""const pair = devices[0].pair.bind(devices[0]); devices[0].pair = () => Object.assign(pair(), {{ error: {error} }});
+        page.add(devices[0]); const busy = Object.keys(pairing.busy).length; for (const name in page) {{ delete page[name] }}
+        while (calls.length) {{ calls.shift()() }} return [busy, Object.keys(pairing.busy).length, devices[0].trusted, log]""")
+    assert ran == [1, 0, not error, ["pair 11"] + then]
+
+
+@pytest.mark.parametrize("file, first", [("Sound.qml", ""), ("SoundPage.qml", "sink, ")])
+def test_louder_never_makes_it_quieter(file, first):
+    """KDE's volume goes up to 150 %. From there one press to the right led down to 100."""
+    def turn(volume, muted, *by):
+        return by_node("", f"""const sink = {{ volume: {volume} * 65536, muted: {json.dumps(muted)} }}, it = {screen(file, 'sink, there: true, get level() { return sink.volume / 65536 }, get muted() { return sink.muted }, PulseAudio: { NormalVolume: 65536 }')};
+            return [{json.dumps(by)}.map(by => it.louder({first}by)), Math.round(sink.volume / 655.36), sink.muted]""")
+    assert turn(1.3, False, 0.05) == [[False], 130, False] and turn(1.3, False, -0.05, -0.05) == [[True, True], 120, False]
+    assert turn(1, False, 0.05) == [[False], 100, False] and turn(0.98, False, 0.05) == [[True], 100, False] and turn(0.03, False, -0.05, -0.05) == [[True, False], 0, False]
+    assert turn(1, True, 0.05) == [[True], 100, False]                       # it can't be louder, but it can be heard again
+
+
+def test_a_press_that_did_nothing_is_told():
+    """The line then moves aside a little. Turning the sound on again is no such press."""
+    assert by_node("", f"""const line = act => ({screen("Rows.qml", "index: 0, rows: [{ act }]")}).act(); return [line(() => {{ }}), line(() => true), line(() => false), line(null)]""") == [True, True, False, False]
+    assert network_page('[net("Home", { busy: true, ending: true }), net("Work", { busy: true })]', 'return [row("Home").act(), row("Work").act(), log]') == [False, True, ["leave Work"]]
+    assert bluetooth('[pad("hci0", "11")]', "page.busy[devices[0].ubi] = true; return [page.press(devices[0]), page.add(devices[0]), log]") == [False, False, []]
+    muted = f"""const device = {{ name: "tv", volume: 0, muted: true }}, page = {screen("SoundPage.qml", "PulseAudio: { NormalVolume: 65536 }, OutputNames: { of: () => 'TV' }, plain: name => name, qsTr: text => text")};
+        return page.block({{ count: 1, itemAt: () => ({{ device }}) }}, device, "out", "", "", "")[0].act() !== false && !device.muted"""
+    assert by_node("", muted)
+
+
+def test_the_chosen_game_stays_the_chosen_one():
+    """A game that was installed or removed meanwhile put another one under the finger, and A opened that one."""
+    world = """i: 0, get index() { return this.i }, set index(to) { if (to !== this.i) { this.i = to; onIndex() } }, row: [], at: "", column: 0, across: 7, ready: true, shops: false, used: false, going: false, visible: true, store: "", stores: [""],
+        get game() { return this.row[this.i] ?? null }, nudge: { go: () => false }, slide: { jump() { } }"""
+
+    def library(code, visible=True):
+        return by_node("", f"""const games = names => [...names].map(id => ({{ id }})), onIndex = () => {bound("Library.qml", "onIndexChanged", "it")}, it = {screen("Library.qml", world.replace("visible: true", f"visible: {json.dumps(visible)}"))};
+            const list = names => {{ it.row = games(names); {bound("Library.qml", "onRowChanged", "it")} }}, on = () => [it.game?.id, it.index, it.column].join(''); {code}""")
+    assert library('list("abcdefghij"); it.move(1, 0); it.move(1, 0); const all = [on()]; for (const l of ["Xabcdefghij", "XYZUVabcdefghij", "bcdefghij", "bdc", "bd", ""]) { list(l); all.push(on()) } return all') == [
+        "c22", "c33", "c70", "c11", "c22", "d12", "-10"]             # and when it is gone, the one in its place
+    assert library('list("ab"); list("Xab"); return on()') == "a11"          # it is on the screen, so it was chosen
+    assert library('list("ab"); list("Xab"); return on()', visible=False) == "X00"          # nobody has been there yet
+    assert library('list("abc"); it.move(1, 0); list("Xabc"); return on()', visible=False) == "b22"
+    assert library('list("abcdefghi"); it.move(0, 1); it.move(1, 0); it.move(0, -1); it.move(1, 0); it.move(0, 1); const short = on(); list("bacdefghi"); it.move(0, -1); return [short, on()]') == ["i82", "c22"]      # a short last row
+
+
+def test_the_line_beside_one_that_went_away_is_chosen():
+    """After "Forget it" no line was. One that is away for a moment, as a controller is while it is being added, is chosen again."""
+    world = """key: "", get at() { return this.key }, set at(to) { if (to !== this.key) { this.key = to; this.missed = ""; onAt(to) } }, index: -1, last: 0, missed: "", going: false, rows: [], forget: { restart() { waits++ } }"""
+
+    def lines(code):
+        return by_node("", f"""let waits = 0; const all = [], onAt = to => all.push(to), it = {screen("Rows.qml", world)};
+            const show = (keys, first) => {{ it.rows = [...keys].map(key => ({{ key, act: key === "-" ? undefined : () => true }})); const now = () => {{ it.index = it.rows.findIndex(r => r.key === it.at); {bound("Rows.qml", "onIndexChanged", "it")} }};
+                if (first) {{ now() }} {bound("Rows.qml", "onRowsChanged", "it")}; now() }}; {code}""")
+    for first in ("true", "false"):                                          # Qt says that the lines are others before or after it counts anew
+        assert lines(f'show("abcd", {first}); it.at = "b"; show("abcd", {first}); show("acd", {first}); show("ac", {first}); show("a", {first}); show("", {first}); return all') == ["b", "c", "a", ""]
+        assert lines(f'show("ab", {first}); it.at = "b"; show("ab", {first}); show("a-", {first}); show("ab", {first}); return all') == ["b", "a", "b"]      # it was away for a moment
+        assert lines(f'show("ab", {first}); it.at = "b"; show("Xab", {first}); show("Xa", {first}); return all') == ["b", "a"]
+        # the one that took its place goes too: it is still the first one that the person had chosen, and still for 15 seconds
+        assert lines(f'show("wclu", {first}); it.at = "c"; show("wclu", {first}); show("wlu", {first}); show("wu", {first}); show("wlcu", {first}); return [all, waits]') == [["c", "l", "u", "c"], 1]
+        # something was pressed meanwhile: the controller stays, and the next press is for the same line
+        for press in ("act()", "move(1, 0)", "enter()"):
+            assert lines(f'show("wclu", {first}); it.at = "c"; show("wclu", {first}); show("wlu", {first}); it.{press}; show("wclu", {first}); return all') == ["c", "l"]
+    settings = (CONSOLE / "qml/Settings.qml").read_text()
+    assert re.search(r'^ +onAtChanged: if \(settings\.inside && at === ""\) \{ settings\.inside = false \}', settings, re.M)            # out of the list only when no line is left
+
+
+def test_a_list_finds_its_place_again_when_its_length_changes():
+    """Qt makes all lines of a list anew then, and it stood at its top, with the chosen line out of sight."""
+    rows, library = ((CONSOLE / "qml" / f).read_text() for f in ("Rows.qml", "Library.qml"))
+    assert "Item focused: list.index >= 0 && list.index < each.count ? each.itemAt(list.index) : null" in rows and re.search(r"contentY: \{ model; return ", library)
+    for text in (rows, library):                                             # and only a press lets it slide: otherwise the chosen line stays where it is
+        assert re.search(r"Spring \{ id: slide; .*calm: \w+\.calm \|\| !\w+\.going && !slide\.running", text)
+
+
+@pytest.mark.parametrize("file", ["Question.qml", "Choice.qml", "Typing.qml", "Menu.qml", "Leaving.qml"])
+def test_a_click_beside_a_question_reaches_nothing_behind_it(file):
+    """Behind the question of the power button a click chose another game, and a second one started it."""
+    text = (CONSOLE / "qml" / file).read_text()
+
+    def around(at):
+        """What the elements that hold this place say of themselves, without the root."""
+        found, own, depth = [], "", 0
+        for i in range(at - 1, -1, -1):
+            depth += {"}": 1, "{": -1}.get(text[i], 0)
+            own = own if depth > 0 else text[i] + own
+            if depth < 0:
+                found.append(own)
+                own, depth = "", 0
+        return found[:-1]
+    areas = [m.start() for m in re.finditer(r"MouseArea \{ anchors\.fill: parent[;} ]", text)]
+    assert any(all("anchors.fill: parent" in head for head in around(at)) for at in areas)

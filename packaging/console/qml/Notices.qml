@@ -22,6 +22,12 @@ Item {
     }
 
     WatchedNotificationsModel { id: all }
+    // It signs up with Plasma once. When Plasma has ended and is back, nobody knows it there anymore. (A new one in its place would crash at the next notice)
+    DBus.DBusServiceWatcher {
+        busType: DBus.BusType.Session
+        watchedService: "org.freedesktop.Notifications"
+        onRegisteredChanged: if (registered) { DBus.SessionBus.asyncCall({ service: watchedService, path: "/org/freedesktop/Notifications", iface: "org.kde.NotificationManager", member: "RegisterWatcher", arguments: [], signature: "" }) }
+    }
     Repeater {
         model: all
         Item {

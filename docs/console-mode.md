@@ -3,8 +3,8 @@
 Console mode is a full-screen interface for a television and a controller, with the look of the desktop and the same games. It is optional: it opens from the start menu, or after signing in when somebody switches that on, and one
 folder leaves it out of a version.
 
-**State on 2026-12-28: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-454](decisions.md#d-454)).** It has run in containers with the real base (UNIT), and not yet on an installed system in a virtual PC. Nothing here was
-seen with a real controller, a television, a graphics card or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
+**State on 2026-12-29: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-458](decisions.md#d-458)).** It has run in containers with the real base (UNIT), and not yet on an installed system in a virtual PC. On a real PC it was
+[opened once](../evidence/console-mode/README.md#the-first-use-on-a-real-pc-e-899), with a controller and before the switcher was there. Nothing here was seen with a television or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
 
 How we know what is written here: **read** means read in the base 45.20261221 (Plasma and KWin 6.8.4, Qt 6.12.1, SDL 3.4.22), in the sources of these versions or on a page that is linked. **Tried** means run, with the level in
 [what was tried](#what-was-tried).
@@ -12,11 +12,13 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 ## What it does
 
 - **Home:** the games that were played last, with the picture and the name of the one that is chosen, and Library, Get games and Settings behind them.
-- **Library:** every installed game of Steam, Heroic, Lutris and Epic's own launcher, with a tab for each store. Not yet: programs that somebody added to Steam by hand.
+- **Library:** every installed game of Steam, Heroic (Epic Games, GOG, Amazon Games and ZOOM Platform), Lutris and Epic's own launcher, with a tab for each store. Not yet: programs that somebody added to Steam by hand.
 - **A page for each game:** play, last played, play time, size.
-- **The menu over a game,** by the controller's center button: keep playing, home, quit, volume, where the sound goes, settings, the controller's battery, power. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
+- **The menu over a game,** by the controller's center button: keep playing, home, quit, volume, where the sound goes, what's open, settings, the desktop, the controller's battery, power. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
+- **A switcher:** the center button, held for half a second, shows everything that is open side by side: the picture of a game or the icon of a program, and its name. What was used last stands first, Home and Desktop stand at the end, and the controller is on the window that somebody came
+  from before this one. A goes there, X closes it, B goes back. The menu leads there too: "What's open". It reads KDE's list of windows and shows no picture of what is in them ([D-458](decisions.md#d-458)). A program that is made for a mouse says so.
 - **Get games** opens a launcher that is on the PC: Steam in its own full-screen interface, Heroic and Lutris as they are.
-- **Settings:** Wi-Fi with passwords, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks, and opening after signing in.
+- **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, and opening after signing in.
 - **Turning off and restarting.** When a program on the desktop doesn't close, for example because it asks whether to save, the question comes to the TV: go back, or turn off anyway.
 - **Typing with the controller** in fields of its own. A keyboard that is plugged in types there too.
 - Reduced motion, names for a screen reader, and English only.
@@ -27,7 +29,8 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 - **Out with the controller:** the center button, then Desktop. A game that is open stays open, minimized in the taskbar.
 - **Out with a keyboard:** Alt+F4 closes it. Alt+Tab and the Windows key lead to the desktop while it stays open.
 - **When it hangs** the same keys work, because they are KWin's: Alt+F4, and after a few seconds KWin asks whether to end it. All of this was tried with the base's KWin (UNIT, E-891).
-- **It takes no part in signing in or in the start of the desktop.** Nothing of it runs until somebody opens it: no service that is switched on, no entry that starts by itself. With the switch above it opens after the desktop has started, from the person's own autostart list, where KDE's
+- **It takes no part in signing in or in the start of the desktop.** Nothing of it runs until somebody opens it: no service that is switched on, no entry that starts by itself. There is one exception: when the PC goes off while a new picture is on trial, the next sign-in starts the service once, which brings the old
+  picture back and ends ([D-453](decisions.md#d-453)). With the switch above it opens after the desktop has started, from the person's own autostart list, where KDE's
   settings can switch it off too.
 
 ## How it runs
@@ -41,8 +44,8 @@ This way most of what TGOS hangs on the desktop session goes on working: the loc
 |---|---|
 | The screens, [`packaging/console/qml`](../packaging/console/README.md) | Qt Quick. Networks, Bluetooth, sound outputs, windows and power come from the parts of KDE that the desktop uses, so passwords and pairings are the same ones |
 | The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls five public functions of Qt. The build stops when Qt lacks one of them |
-| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
-| The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved |
+| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
+| The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved. A process of its own reads them, and has 4 seconds: a drive that doesn't answer costs its own games and not the others |
 
 | Instead of this | Why not |
 |---|---|
@@ -61,7 +64,7 @@ This way most of what TGOS hangs on the desktop session goes on working: the loc
 5. **Opening after signing in and signing in without a password are two switches.** The first is an entry in the person's own autostart list. The second is KDE's own setting, asks for the administrator's password, and is off.
 6. **Nothing in TGOS says that an anti-cheat allows it.** The [requirements of Easy Anti-Cheat for Linux v2](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) name no interface of this kind. [BattlEye's answers](https://www.battleye.com/support/faq/) say that overlays
    which are not cheats "are generally supported unless desired otherwise by the game developers", without naming Linux.
-7. **A new picture on the TV goes back by itself** after 15 seconds unless somebody says that it can be seen.
+7. **A new picture on the TV goes back by itself** after 15 seconds unless somebody says that it can be seen, also when the PC was turned off meanwhile.
 
 ## Measures for the couch
 
@@ -72,8 +75,9 @@ can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a
 |---|---|---|
 | A / Cross | open, play | the game's |
 | B / Circle | one step back, never ends a game | the game's |
-| X / Square | in the menu over a game: quit, after one question; while typing: delete | the game's |
+| X / Square | in the menu over a game: quit, after one question; in the switcher: close, and what could be a game asks first; while typing: delete | the game's |
 | Y / Triangle | more about the chosen game; while typing: space | the game's |
+| Center button, held for half a second | everything that is open | the same |
 | Center button | our menu; not while something is typed or a question holds up a restart | our menu. Steam uses this button too: [step 4](#what-only-a-real-pc-can-answer) |
 
 **A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key.
@@ -88,8 +92,11 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Quitting and turning off with the base's real KWin and Plasma, other programs open | UNIT, in a container, E-891 | as described here |
 | Thousands of presses at random, in every screen | UNIT in a container, VIRTUAL on the installed system, E-892 | six runs of 3,500 presses found one fault, which is repaired; three more with the repair found nothing. The installed system: not run yet |
 | Speed: the answer to each press and the longest stop in a movement | UNIT in a container, VIRTUAL on the installed system, E-893 | without a graphics card a press shows after 60 ms or less, and the longest stop in a movement is 58 ms (medians of five starts, the limit is 100 ms for both). The installed system: not run yet |
-| The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, PHYSICAL; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in every built image | 33 cases |
+| The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, not recorded; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
+| The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
+| Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
+| The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 69 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -104,7 +111,7 @@ Short steps, in the order of an evening on the couch. Each is a yes or a no, and
 **Playing**
 
 3. Start a Steam game. Does it come to the front by itself?
-4. Press the center button in the game. Does our menu come? Does Steam's come too, or instead?
+4. Press the center button in the game. Does our menu come? Does Steam's come too, or instead? Then hold it for a second: does the switcher come, and does Steam do something at the same time?
 5. With our menu open, press down a few times and A on Volume. Did the game react to any of it? Look at the character or the game's own menu.
 6. Press B. Are you back in the game, and does the controller work at once?
 7. Center button, X, Quit game. Does the game close, and is the home screen back on that game?

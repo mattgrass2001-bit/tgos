@@ -1,0 +1,23 @@
+The presses of the switcher and of the notices after Plasma has come back, 2026-12-29 (UNIT: the containers and the words of cases.txt; hold: the center button is held).
+
+== tasks
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+hold() { echo "key switch" >>/tmp/pad; sleep ${1:-1.5}; }
+prog org.kde.kate app-org.kde.kate@1.service; prog steam app-steam@1.service; prog ksshaskpass app-x@1.service; sleep 3
+tgos-console >/run/out/con.log 2>&1 &
+sleep 7; who start; hold; who "held at home"; picture /run/out/1; b back 1.5; who "back at home"; b A 5; who "the game"
+LAB_UNIT=app-flatpak-org.mozilla.firefox-7.scope setsid python3 ~/lab-console/game.py org.mozilla.firefox >/dev/null 2>&1 &
+sleep 3; who "a film in Firefox"; hold; who "held"; picture /run/out/2; b A 1.5; who "A on the second: the game again"; hold; b A 1.5; who "held and A again: the film"; hold; b back 1.5; who "held and B: still the film"
+hold; b r r .5; picture /run/out/3; b A 1.5; who "the fourth"; hold; b cross 2.5; who "X closes"; picture /run/out/4; b l l l l .5; b A 1.5; who "A on the first"
+hold; b r r r r r r r l A 1.5; who "Home"; picture /run/out/5; hold; b A 1.5; who "from home, A on the first"; hold; b r r r r r r r A 1.5; who "Desktop"; picture /run/out/6
+b r A 2; who "on the desktop"; pgrep -af "game.py" | sed 's/^[0-9]* //'
+
+== plasma
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+LAB_UNIT=app-kate@1.service setsid python3 ~/lab-console/game.py org.kde.kate small stubborn >/dev/null 2>&1 &
+off() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown $1; }
+sleep 3; tgos-console >/run/out/con.log 2>&1 &
+sleep 8; who start; notify-send -u critical -a "Disk" "Before" "One press is enough."; sleep 1.5; picture /run/out/4; b A 1; picture /run/out/5; pkill -x plasmashell; sleep 3; who "Plasma has ended"; setsid plasmashell --no-respawn >>/run/out/shell2.log 2>&1 &
+sleep 21; who "Plasma is back"; b home 1; notify-send -u critical -a "Disk" "Your disk is failing" "Save your files now."; sleep 1; b back 1.5; picture /run/out/1; b A 1; picture /run/out/6
+b home 1 d d d A 1 r r A .3; off logoutAndReboot; sleep 13; who "13 s after restart was pressed"; picture /run/out/2
+b A 2; who "go back"; picture /run/out/3; pgrep -af "game.py" | sed 's/^[0-9]* //'

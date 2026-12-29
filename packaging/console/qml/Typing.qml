@@ -64,7 +64,7 @@ Item {
     visible: show.value > 0
     enabled: open
     Spring { id: show; target: typing.open ? 1 : 0; response: 0.3; calm: typing.calm }
-    Rectangle { anchors.fill: parent; color: "#b804060a"; opacity: show.value; MouseArea { anchors.fill: parent } }
+    Rectangle { anchors.fill: parent; color: "#b804060a"; opacity: show.value; MouseArea { anchors.fill: parent; onClicked: typing.refuse() } }
     Rectangle {
         id: board
         readonly property int unit: 128

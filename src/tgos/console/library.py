@@ -9,15 +9,25 @@ their files, nothing is sent and nothing is looked up. A file that cannot be rea
   tall, wide, hero, logo
            pictures that the launcher, or the player, has already put on this PC, read in place. A game without one has "".
 
+A drive that sleeps, or a network share whose server is off, can hold a reading for minutes, and neither the reading nor the program that waits for it can then be ended in every case. So the files are
+read in a process of their own (`games`), and what can lie on such a drive in a thread of its own there: only the games of that folder are missing from the answer, or they are the ones that were read there last.
+
 Steam's folders carry the number of the player's account. It stays in the paths of pictures and is not given out on its own.
 """
 from __future__ import annotations
 
+import contextlib
 import json
+import os
+import pickle
 import re
+import select
+import signal
+import threading
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import quote
@@ -25,7 +35,7 @@ from urllib.parse import quote
 from .. import games as G
 from .. import launchers as L
 
-SECONDS = 3.0
+SECONDS = 4.0                           # all launchers are read at the same time
 FLATPAKS = ".var/app"
 PLAIN = re.compile(r"[A-Za-z0-9._-]{1,100}")
 LARGEST_PICTURE = 20 * 1024 * 1024
@@ -40,10 +50,21 @@ STEAM_PICTURES = {"tall": ("library_600x900.jpg", "library_capsule.jpg"), "wide"
 STEAM_OLD = {"tall": "_library_600x900.jpg", "wide": "_header.jpg", "hero": "_library_hero.jpg", "logo": "_logo.png"}
 STEAM_OWN = {"tall": "p", "wide": "", "hero": "_hero", "logo": "_logo"}     # a picture the player chose: userdata/<account>/config/grid/<id><end>.<type>
 
-# Heroic's store -> its list of the player's games, the list's name in it, the store's word in heroic://, and the name to show
-HEROIC_LISTS = (("store_cache/legendary_library.json", "library", "legendary", "Epic Games"), ("store_cache/gog_library.json", "games", "gog", "GOG"),
-                ("store_cache/nile_library.json", "library", "nile", "Amazon Games"), ("store_cache/zoom_library.json", "games", "zoom", "ZOOM Platform"),
-                ("sideload_apps/library.json", "games", "sideload", "Heroic"))
+# Heroic's store -> its list of the player's games, the list's name in it, the store's word in heroic://, the name to show, and the file with what is installed, where the list doesn't say that:
+# in GOG's list every game stands as not installed (launchers.HEROIC_STORES)
+HEROIC_LISTS = (("store_cache/legendary_library.json", "library", "legendary", "Epic Games", ""), ("store_cache/gog_library.json", "games", "gog", "GOG", "gog_store/installed.json"),
+                ("store_cache/nile_library.json", "library", "nile", "Amazon Games", ""), ("store_cache/zoom_library.json", "games", "zoom", "ZOOM Platform", "zoom_store/installed.json"),
+                ("sideload_apps/library.json", "games", "sideload", "Heroic", ""))
+
+
+@dataclass
+class Part:
+    """The games of one launcher, or of one folder of it."""
+    place: str
+    games: list
+    missed: bool            # some of them can't be read, or are not there
+    late: bool              # there was no time for all of them
+    held: bool              # it was still waiting for the disk at the end
 
 
 @dataclass
@@ -63,14 +84,50 @@ class Game:
 
 
 class Reading:
-    """One launcher's turn. Called at every file and every game, it ends the turn when the time is over; `missed` says why games may be missing from what was read."""
+    """One launcher's turn, or that of one folder of games (`apart`), in a thread of its own. Called at every file and every game, it ends the turn when the time is over; `missed` says why games may be
+    missing from what was read."""
 
-    def __init__(self, seconds: float = 60.0):
-        self.end, self.missed = time.monotonic() + seconds, []
+    def __init__(self, seconds: float = 60.0, place: str = "", skip: frozenset = frozenset()):
+        self.end, self.place, self.skip = time.monotonic() + seconds, place, skip
+        self.missed: list[str] = []
+        self.found: list[Game] = []
+        self.parts: list[Reading] = []
+        self.late = False                   # there was no time for all of it
 
     def __call__(self) -> None:
         if time.monotonic() > self.end:
             raise L.OutOfTime
+
+    def apart(self, place, work) -> None:
+        """WORK(reading) gives the games of a folder that can lie on another drive. One that still doesn't answer an earlier reading is not asked again."""
+        part = Reading(0, f"{self.place}:{place}", self.skip)
+        part.end = self.end
+        self.parts.append(part)
+        part.begin(work)
+
+    def begin(self, work) -> None:
+        self.late = self.place in self.skip
+        self.thread = threading.Thread(target=self.read, args=[work], daemon=True)
+        if not self.late:
+            self.thread.start()
+
+    def read(self, work) -> None:
+        try:
+            for game in work(self):
+                game.name = G.clean(game.name, 120)
+                if game.name:
+                    self.found.append(game)
+        except L.OutOfTime:
+            self.late = True
+        except Exception as e:  # noqa: BLE001 - one launcher's broken file must not hide the games of the others
+            self.missed.append(f"{type(e).__name__}: {e}")
+
+    def told(self) -> list[Part]:
+        """What was read by the end, of this one and of its folders."""
+        if self.thread.ident:
+            self.thread.join(max(0.0, self.end - time.monotonic()))
+        held = self.thread.is_alive()
+        return [Part(self.place, list(self.found), bool(self.missed), self.late or held, held), *(p for part in list(self.parts) for p in part.told())]
 
 
 def picture(path: Path) -> str:
@@ -156,31 +213,32 @@ def steam_pictures(cache: Path, account: Path | None, appid: int) -> dict[str, s
 
 
 def steam(home: Path, tick: Reading):
-    seen_apps: set[int] = set()
     for root in G.steam_roots(home):
         account = steam_account(root)
         played = below(read_vdf(account / "config/localconfig.vdf", MAX_CONFIG_BYTES), "UserLocalConfigStore", "Software", "Valve", "Steam", "apps") if account else {}
-        seen: set[Path] = set()                      # a drive can stand in both of Steam's lists, and behind a link
-        for folder in G.library_folders(root, tick.missed, home)[:G.MAX_LIBRARIES]:
-            apps = G.steamapps_dir(folder)
-            if not apps:
-                if G._key(folder) != G._key(root) or G.why_not_there(folder):    # a new Steam has no steamapps folder of its own before its first game
-                    tick.missed.append("a folder with games is not there")       # a drive that isn't plugged in, or not yet
-                continue
-            if (real := apps.resolve()) in seen:
-                continue
-            seen.add(real)
-            for file in sorted(apps.glob("appmanifest_*.acf"))[:G.MAX_MANIFESTS]:
-                tick()
-                if not (state := below(read_vdf(file), "AppState")):
-                    tick.missed.append(f"{file.name} can't be read")
-                appid, name, flags = G.number(G.get_ci(state, "appid")), G.get_ci(state, "name"), G.number(G.get_ci(state, "StateFlags"))
-                if not appid or appid in seen_apps or not isinstance(name, str) or G.TOOL_NAME.match(name) or not (flags or 0) & G.STATE_FULLY_INSTALLED:
-                    continue
-                seen_apps.add(appid)
-                mine = below(played, str(appid))
-                yield Game(f"steam:{appid}", name, "Steam", f"steam://rungameid/{appid}", max(when(G.get_ci(state, "LastPlayed")), when(G.get_ci(mine, "LastPlayed"))),
-                           count(G.get_ci(mine, "Playtime")), count(G.get_ci(state, "SizeOnDisk")), **steam_pictures(root / "appcache/librarycache", account, appid), flatpak=root.is_relative_to(home / FLATPAKS))
+        folders: dict[str, Path] = {}                # a drive can stand in both of Steam's lists
+        for folder in G.library_folders(root, tick.missed, home):
+            folders.setdefault(G._tilde(str(folder), home), folder)
+        for folder in list(folders.values())[:G.MAX_LIBRARIES]:
+            tick.apart(folder, partial(steam_folder, home, root, folder, account, played))
+    return []
+
+
+def steam_folder(home: Path, root: Path, folder: Path, account: Path | None, played: dict, tick: Reading):
+    if not (apps := G.steamapps_dir(folder)):
+        if G._key(folder) != G._key(root) or G.why_not_there(folder):            # a new Steam has no steamapps folder of its own before its first game
+            tick.missed.append("a folder with games is not there")               # a drive that isn't plugged in, or not yet
+        return
+    for file in sorted(apps.glob("appmanifest_*.acf"))[:G.MAX_MANIFESTS]:
+        tick()
+        if not (state := below(read_vdf(file), "AppState")):
+            tick.missed.append(f"{file.name} can't be read")
+        appid, name, flags = G.number(G.get_ci(state, "appid")), G.get_ci(state, "name"), G.number(G.get_ci(state, "StateFlags"))
+        if not appid or not isinstance(name, str) or G.TOOL_NAME.match(name) or not (flags or 0) & G.STATE_FULLY_INSTALLED:
+            continue
+        mine = below(played, str(appid))
+        yield Game(f"steam:{appid}", name, "Steam", f"steam://rungameid/{appid}", max(when(G.get_ci(state, "LastPlayed")), when(G.get_ci(mine, "LastPlayed"))),
+                   count(G.get_ci(mine, "Playtime")), count(G.get_ci(state, "SizeOnDisk")), **steam_pictures(root / "appcache/librarycache", account, appid), flatpak=root.is_relative_to(home / FLATPAKS))
 
 
 # --------------------------------------------------------------------------------------------------------------
@@ -198,16 +256,18 @@ def heroic(home: Path, tick: Reading):
     for base in (home / rel for rel in L.HEROIC):
         times = read_json(base / "store/timestamp.json")
         times = times if isinstance(times, dict) else {}
-        for file, key, runner, store in HEROIC_LISTS:
+        for file, key, runner, store, installed in HEROIC_LISTS:
             library = read_json(base / file, tick.missed)
+            listed = read_json(base / installed, tick.missed) if installed else None
+            listed = {L.text(g.get("appName")) for g in L.dicts(listed.get("installed") if isinstance(listed, dict) else None) if g.get("is_dlc") is not True}
             for game in L.dicts(library.get(key) if isinstance(library, dict) else None):
                 tick()
                 app, name = L.text(game.get("app_name")), L.text(game.get("title"))
                 install = game["install"] if isinstance(game.get("install"), dict) else {}
-                here = game.get("is_installed") is not False if runner == "sideload" else game.get("is_installed") is True
+                here = app in listed if installed else game.get("is_installed") is not False if runner == "sideload" else game.get("is_installed") is True
                 if not here or not name or not PLAIN.fullmatch(app) or install.get("is_dlc") is True or install.get("platform") == "Browser" or L.is_launcher(name):
                     continue
-                note = times.get(app) if isinstance(times.get(app), dict) else {}
+                note = below(times, *([app] if isinstance(times.get(app), dict) else app.split(".")))        # Heroic's settings take each dot of an Amazon game's id for a step down
                 art = {kind: heroic_picture(base, game.get(field)) for kind, field in
                        (("tall", "art_square"), ("wide", "art_cover"), ("hero", "art_background"), ("logo", "art_logo"))}
                 yield Game(f"heroic:{runner}:{app}", name, store, f"heroic://launch?appName={quote(app)}&runner={runner}&gui=false",
@@ -254,16 +314,27 @@ def epic(home: Path, tick: Reading):
     for folder in (home / rel for rel in L.EPIC_LINUX):
         records = G.epic_records(folder, tick.missed, tick) or []
         titles = G.epic_titles(folder, tick) if records else {}
+        places: dict[Path, list[tuple[Path, Game]]] = {}
         for game in records:
             tick()
             space, item, app = ids = [L.text(game.get(k)) for k in ("namespace", "itemId", "artifactId")]
             if not all(map(PLAIN.fullmatch, ids)) or game.get("parentInstallationId") or game.get("isFab") is True or app.startswith("UE_"):
                 continue
             place = Path(L.text(game.get("dir")) or ".")
-            if not place.is_absolute() or not place.is_dir() or (game.get("complete") is False and not game.get("version")):
+            if not place.is_absolute() or (game.get("complete") is False and not game.get("version")):
                 continue
-            yield Game(f"epic:{app}", titles.get((space, app), ("", ""))[0] or place.name or app, "Epic Games",
-                       f"com.epicgames.launcher://apps/{space}%3A{item}%3A{app}?action=launch&silent=true", flatpak=folder.is_relative_to(home / FLATPAKS))
+            places.setdefault(place.parent, []).append((place, Game(f"epic:{app}", titles.get((space, app), ("", ""))[0] or place.name or app, "Epic Games",
+                       f"com.epicgames.launcher://apps/{space}%3A{item}%3A{app}?action=launch&silent=true", flatpak=folder.is_relative_to(home / FLATPAKS))))
+        for parent, its in places.items():
+            tick.apart(parent, partial(epic_folder, its))
+    return []
+
+
+def epic_folder(its: list[tuple[Path, Game]], tick: Reading):
+    for place, game in its:
+        tick()
+        if place.is_dir():
+            yield game
 
 
 def count_hours(row: dict) -> float:
@@ -271,22 +342,59 @@ def count_hours(row: dict) -> float:
     return value if isinstance(value, (int, float)) and value == value else 0.0      # NaN is not equal to itself
 
 
+HELD: dict[int, frozenset] = {}                 # a reading process that a drive still holds in the kernel -> the folders it waits for
+LAST: dict[tuple[str, str], list[Game]] = {}    # what each launcher and each folder had when it was read to the end
+ONE = threading.Lock()                          # one reading at a time
+
+
+def read(home: Path, seconds: float, launchers, skip: frozenset) -> list[Part]:
+    turns = [Reading(seconds, launcher.__name__, skip) for launcher in launchers]
+    for turn, launcher in zip(turns, launchers):
+        turn.begin(partial(launcher, home))
+    return [part for turn in turns for part in turn.told()]
+
+
+def in_a_process(home: Path, seconds: float, launchers) -> list[Part]:
+    """What a process of its own has read, at the latest a second after the end of the reading. One that a drive holds is left behind, and what holds it is not asked again while it does."""
+    for pid in [p for p in HELD if G._ended(p)]:
+        del HELD[pid]
+    skip = frozenset().union(*HELD.values())
+
+    def work(send) -> None:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)        # whoever asks may have an answer of its own to it
+        send("parts", read(home, seconds, launchers, skip))
+
+    end, got, parts = time.monotonic() + seconds + 1, b"", []
+    pid, pipe = G._in_a_process(work)
+    try:
+        while not parts and select.select([pipe], [], [], max(0.0, end - time.monotonic()))[0] and (more := os.read(pipe, 1 << 20)):
+            got += more
+            if len(got) >= 8 and len(got) >= 8 + int.from_bytes(got[:8], "big"):
+                parts = pickle.loads(got[8:])[1]              # noqa: S301 - from the process that this function has just started
+    finally:
+        os.close(pipe)
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+        if not G._ended(pid, 0.1):
+            HELD[pid] = frozenset(part.place for part in parts if part.held)
+    return parts or [Part(launcher.__name__, [], True, True, True) for launcher in launchers]
+
+
 def games(home: Path, seconds: float = SECONDS, launchers=(epic, heroic, lutris, steam), left_out: list | None = None) -> list[Game]:
-    """All of them, the one that was played last first, then by name. Each launcher has `seconds`; one that needs longer keeps what was read by then.
-    `left_out` gets the name of every launcher whose games may be missing, because it was slow, a file of it can't be read or a drive is not there, so that a screen does not say
-    "No games yet" then."""
+    """All of them, the one that was played last first, then by name, after `seconds` at the latest. A launcher or a folder that needs longer keeps what was read by then, and what it had when it was
+    last read to the end. `left_out` gets the name of every launcher whose games may be missing or old, because it was slow, a file of it can't be read or a drive is not there or doesn't answer, so
+    that a screen does not say "No games yet" then."""
     found: dict[str, Game] = {}
-    for launcher in launchers:
-        turn = Reading(seconds)
-        try:
-            for game in launcher(home, turn):
-                game.name = G.clean(game.name, 120)
-                if game.name:
-                    found.setdefault(game.id, game)
-        except Exception as e:  # noqa: BLE001 - one launcher's broken file, or slow one, must not hide the games of the others
-            turn.missed.append(f"{type(e).__name__}: {e}")
-        if turn.missed and left_out is not None:
-            left_out.append(launcher.__name__)
+    with ONE:
+        for part in in_a_process(home, seconds, launchers):
+            old = [game for (whose, place), had in LAST.items() if part.late and whose == str(home) and f"{place}:".startswith(f"{part.place}:") for game in had]
+            if not part.late:
+                LAST[str(home), part.place] = part.games
+            for game in part.games + old:
+                found.setdefault(game.id, game)
+            name = part.place.partition(":")[0]
+            if (part.late or part.missed) and left_out is not None and name not in left_out:
+                left_out.append(name)
     return sorted(found.values(), key=lambda g: (-g.last, G.name_key(g.name), g.id))
 
 
