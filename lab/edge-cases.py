@@ -9167,7 +9167,9 @@ def the_windows_of_the_look(v: Edge):
 
     in_kwin(v, "workspace.activeWindow = workspace.stackingOrder.find(w => w.caption.startsWith('A very'));")
     v.out("qdbus-qt6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut 'Window Quick Tile Right'")
-    wait(2)
+    wait(1)
+    pointer(v, left[2] - 6, 700)                                      # the pointer first, or KWin sees the press at the place before
+    wait(1)
     pointer(v, left[2] - 6, 700, True)
     pointer(v, left[2] - 6, 700, False)
     wait(1)
@@ -9336,7 +9338,7 @@ def a_dragged_window_leaves_no_trail(v: Edge):
     v.r.check((wide, high) == BIG and "1.75" in said, f"the screen has {wide} by {high} points: {said}")
     bar, whole = high - high * 170 // 2160, wide * high                   # the bar with its clock is left out
     window, beside, few = whole // 400, whole // 700, whole // 41000      # red points that are the window; too many to be missing at its corners and under the pointer; and more than the pointer's edge
-    chance, seen, trails, stays = random.Random(1), 0, [], []
+    chance, seen, trails, stays, stuck = random.Random(1), 0, [], [], []
 
     def anew() -> None:
         """KWin draws the whole screen."""
@@ -9352,8 +9354,11 @@ def a_dragged_window_leaves_no_trail(v: Edge):
                          "{ workspace.activeWindow = w; if (typeof at[w.caption] === 'number') w.tile = columns[at[w.caption]]; else if (at[w.caption]) workspace['slotWindowQuickTile' + at[w.caption]](); const g = w.frameGeometry; "
                          "say([w.caption, g.x, g.y, g.width, g.height].join(' ')); }" % json.dumps(place))
         wait(2)
-        frame = next(x["frame"] for k, x in windows_of(v).items() if k == "Red")
+        red = lambda: next(x["frame"] for k, x in windows_of(v).items() if k == "Red")
+        frame = red()
         v.r.say(f"{name}: {say}; the red one is at {frame}")
+        if frame[2] == 720:
+            stuck.append(f"{name}: it never had its place beside the others: {frame}")
         point = 1.75 / 2                                                   # pointer() counts in a screen of 1920 by 1080
         x, y = (frame[0] + frame[2] * 0.4) * point, (frame[1] + 18) * point
         pointer(v, x, y)
@@ -9374,6 +9379,9 @@ def a_dragged_window_leaves_no_trail(v: Edge):
                             keep(v, f"trail-{len(trails)}-in-motion", (w, h, data))
             x, y = to
             time.sleep(1.2)
+            last, frame = frame, red()
+            if frame[2] != 720 or frame[:2] == last[:2]:
+                stuck.append(f"{name}, {leg}: from {last} to {frame}")
             before = v.screen()[2][:3 * wide * bar]
             anew()
             after = v.screen()[2][:3 * wide * bar]
@@ -9391,7 +9399,8 @@ def a_dragged_window_leaves_no_trail(v: Edge):
             profile = v.answer("ls /usr/share/color/icc/colord/AdobeRGB1998.icc /usr/share/color/icc/colord/*.icc 2>/dev/null | head -1")
             v.r.say(v.out(f"systemd-run --user -q --pipe --wait --collect kscreen-doctor output.1.iccprofile.{profile} output.1.colorProfileSource.ICC 2>&1"))
             wait(5)
-            v.r.say(v.answer("systemd-run --user -q --pipe --wait --collect kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -iE 'icc|color|power' | head -8"))
+            has = v.answer("systemd-run --user -q --pipe --wait --collect kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -iE 'icc|color|power' | head -8")
+            v.r.check(Path(profile).name in has, f"the screen has the color profile: {has}")
         for kind, how in (("the system's frame", "GDK_BACKEND=wayland {} system"), ("no frame, through Xwayland", "GDK_BACKEND=x11 {} none")):
             for title, color in COLORS.items():
                 v.out(f"systemd-run --user -q --collect --unit=lab-{title.lower()} --setenv={how.split()[0]} python3 ~/lab-colors.py {title} {color} {how.split()[-1]}; sleep 1")
@@ -9401,7 +9410,8 @@ def a_dragged_window_leaves_no_trail(v: Edge):
             v.picture(f"trail-{'plain' if colors == 'as it comes' else 'profile'}-{how.split()[-1]}")
             v.out("systemctl --user stop lab-green lab-blue lab-red")
             wait(2)
-    v.r.check(seen > 60, f"the red window was seen in motion in {seen} pictures")
+    v.r.check(not stuck, f"each drag takes the red window out of its place and moves it: {'; '.join(stuck[:6]) or 'all did'}")
+    v.r.check(seen > 60, f"the red window was seen in {seen} pictures")
     v.r.check(not trails, f"in none of them there is red beside the window: {'; '.join(trails) or 'none'}")
     v.r.check(not stays, f"and at rest nothing of it is left: {'; '.join(stays) or 'nothing'}")
     v.verdict()

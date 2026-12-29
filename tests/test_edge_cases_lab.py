@@ -3843,7 +3843,7 @@ class Dragged:
                 self.at = (data["value"] / 32767 * 2194, self.at[1]) if data["axis"] == "x" else (self.at[0], data["value"] / 32767 * 1234)
             else:
                 self.held = (self.at[0] - self.red[0], self.at[1] - self.red[1]) if data["down"] else None
-        if self.held:
+        if self.held and "a drag that moves it" not in self.lacks:
             if "a clean way" in self.lacks:
                 self.left.append([*self.red[:2], 720, 430])                   # every place where it was stays red
             self.red = [self.at[0] - self.held[0], self.at[1] - self.held[1], 720, 430]
@@ -3855,13 +3855,13 @@ class Dragged:
             code = base64.b64decode(script[1]).decode()
             if "say(JSON.stringify" in code:
                 return 0, json.dumps({"name": "Red", "frame": [round(x) for x in self.red], "inside": [0, 0, 1, 1], "full": False, "active": True, "minimized": False})
-            self.red, self.left = [1097, 0, 1097, 1130], []
+            self.red, self.left = [300, 200, 720, 430] if "a place beside the others" in self.lacks else [1097, 0, 1097, 1130], []
             return 0, ""
         if "highlightwindow" in command:
             self.left = []
             return 0, ""
         if "kscreen-doctor -o" in command:
-            return 0, "Geometry: 0,0 2194x1234\nScale: " + ("1" if "175 %" in self.lacks else "1.75")
+            return 0, "Geometry: 0,0 2194x1234\nScale: " + ("1" if "175 %" in self.lacks else "1.75") + "\nICC profile: " + ("incapable" if "a color profile" in self.lacks else "/usr/share/color/icc/colord/AdobeRGB1998.icc")
         if "ls /usr/share/color" in command:
             return 0, "/usr/share/color/icc/colord/AdobeRGB1998.icc"
         return (0, "100") if "-x plasmashell" in command else None
@@ -4001,8 +4001,9 @@ def test_windows_that_are_not_as_designed_do_not_pass(lacks, said, tmp_path, mon
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("a clean way", "in none of them there is red beside the window"), ("a clean way", "at rest nothing of it is left"), ("a clean rest", "at rest nothing of it is left"), ("a red window", "the red window was seen in motion in 0 pictures"),
-    ("175 %", "the screen has 384 by 216 points"),
+    ("a clean way", "in none of them there is red beside the window"), ("a clean way", "at rest nothing of it is left"), ("a clean rest", "at rest nothing of it is left"), ("a red window", "the red window was seen in 0 pictures"),
+    ("175 %", "the screen has 384 by 216 points"), ("a color profile", "the screen has the color profile"),
+    ("a drag that moves it", "each drag takes the red window out of its place"), ("a place beside the others", "each drag takes the red window out of its place"),
 ])
 def test_a_window_that_leaves_a_trail_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

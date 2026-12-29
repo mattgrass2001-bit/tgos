@@ -1,0 +1,63 @@
+# A window dragged out of its place beside others, drawn by the graphics card of the development PC into a screen without a monitor, 2026-12-28 (E-1016, PHYSICAL).
+# Old copies: red points beside the red window in KWin's own picture buffer. At rest: the buffer against a picture drawn anew.
+
+== As it is, two rounds
+X11 display :2
+Driver: Unknown
+GPU class: Unknown
+Geometry: 0,0,2194x1234
+KWin version: 6.8.4
+OpenGL renderer string: AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.64, 7.3.9-ogc1.1.fc45.x86_64)
+OpenGL vendor string: AMD
+OpenGL version string: OpenGL ES 3.2 Mesa 26.3.2
+Refresh Rate: 60000
+Scale: 1.75
+wayland over wayland: 0 of 14 pictures in motion have old copies, 0 of 24 at rest
+x11 without a frame over gtk4: 0 of 24 pictures in motion have old copies, 0 of 24 at rest
+x11 without a frame over wayland: 0 of 24 pictures in motion have old copies, 0 of 24 at rest
+all together: 0 of 62 in motion, 0 of 72 at rest
+exit 0
+
+== With a wrong age of the buffers, given on purpose, one round
+X11 display :2
+Driver: Unknown
+GPU class: Unknown
+Geometry: 0,0,2194x1234
+KWin version: 6.8.4
+OpenGL renderer string: AMD Radeon RX 9070 XT (radeonsi, gfx1201, ACO, DRM 3.64, 7.3.9-ogc1.1.fc45.x86_64)
+OpenGL vendor string: AMD
+OpenGL version string: OpenGL ES 3.2 Mesa 26.3.2
+Refresh Rate: 60000
+Scale: 1.75
+  left over: 3147957 points in (1920, 0, 3840, 2160)
+  left over: 2600499 points in (893, 0, 3840, 2160)
+  left over: 737245 points in (2329, 1006, 3594, 1765)
+  left over: 1504188 points in (0, 202, 3018, 2088)
+  left over: 3189783 points in (10, 6, 3840, 2154)
+  left over: 2839511 points in (10, 6, 3840, 2154)
+  left over: 412113 points in (773, 702, 1557, 1512)
+wayland over wayland: 8 of 8 pictures in motion have old copies, 7 of 12 at rest
+  left over: 4078700 points in (0, 0, 3840, 2160)
+  left over: 2321384 points in (69, 0, 3840, 2160)
+  left over: 1079083 points in (1112, 0, 3840, 2160)
+  left over: 376538 points in (1094, 329, 2635, 1507)
+  left over: 796001 points in (1112, 0, 3840, 2160)
+  left over: 1599913 points in (398, 169, 3840, 2145)
+  left over: 1690185 points in (0, 0, 3820, 2160)
+  left over: 2120094 points in (0, 0, 2717, 2160)
+  left over: 2006496 points in (0, 0, 3840, 2160)
+x11 without a frame over gtk4: 11 of 12 pictures in motion have old copies, 9 of 12 at rest
+  left over: 1232659 points in (1922, 943, 3442, 2160)
+  left over: 985637 points in (712, 0, 3840, 2160)
+  left over: 4259511 points in (0, 0, 3840, 2160)
+  left over: 4153889 points in (0, 0, 3840, 2160)
+  left over: 2981747 points in (0, 0, 3840, 2160)
+  left over: 2849230 points in (99, 0, 3840, 2160)
+  left over: 3037717 points in (99, 0, 3840, 2160)
+  left over: 1693226 points in (611, 0, 3731, 1110)
+  left over: 2033074 points in (0, 1044, 3840, 2160)
+  left over: 986594 points in (429, 882, 1941, 1707)
+  left over: 2808840 points in (0, 504, 3840, 2160)
+x11 without a frame over wayland: 12 of 12 pictures in motion have old copies, 11 of 12 at rest
+all together: 31 of 32 in motion, 27 of 36 at rest
+exit 0

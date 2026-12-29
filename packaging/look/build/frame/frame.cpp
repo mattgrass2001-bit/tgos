@@ -39,7 +39,7 @@ constexpr qreal TitlePadding = 16;      // beside the title
 constexpr qreal Line = 1.75 * 16 / 24;  // the line of all signs, at 16 points
 constexpr qreal StandardLetters = 13.3; // pixels of 10 points: with larger letters the whole bar grows
 constexpr qreal ResizeReach = 8;        // how far outside the window its edge can still be taken
-constexpr qreal TiledReach = 4;         // the same toward a neighbor in a tile: more would take away the neighbor's scroll bar
+constexpr qreal TiledReach = 4;         // the same for a window in a tile, whose neighbor begins there: more would take away the neighbor's scroll bar
 constexpr qreal NarrowButton = 10;      // less room than this shows no button
 constexpr int ShortDuration = 100;      // Kirigami.Units.shortDuration at normal speed
 constexpr qreal PressedSign = 0.92;     // a sign gets a little smaller while it is pressed
@@ -447,9 +447,13 @@ bool Frame::init()
             return;
         }
         // On its way it turns around where it is. Started again, it would jump to its end first: the shadow of a window that is without the keyboard for a moment blinked.
-        m_shadow.setDirection(active ? QAbstractAnimation::Forward : QAbstractAnimation::Backward);
-        if (m_shadow.state() != QAbstractAnimation::Running) {
+        // At rest it gets its length before its direction: a new length moves the time, and with the new direction that would already be the other shadow.
+        const bool rests = m_shadow.state() != QAbstractAnimation::Running;
+        if (rests) {
             m_shadow.setDuration(duration);
+        }
+        m_shadow.setDirection(active ? QAbstractAnimation::Forward : QAbstractAnimation::Backward);
+        if (rests) {
             m_shadow.start();
         }
     });
@@ -544,7 +548,7 @@ void Frame::recalculate()
     });
 
     // The edge can also be taken a little outside of the window, where it has no border of its own. At the edge of the screen not: what lies outside there is a window on
-    // the next screen, and a press on its close button would be lost. Only a window in a tile has such edges, and its other sides stand beside other tiles.
+    // the next screen, and a press on its close button would be lost. Only a window in a tile without a gap has such edges, and its other sides stand beside other tiles.
     const qreal reach = snap(edges ? TiledReach : ResizeReach);
     const auto outside = [&](Qt::Edge edge, bool filled, qreal border) { return filled || edges & edge || border > 0 ? 0 : reach; };
     setResizeOnlyBorders(QMarginsF(outside(Qt::LeftEdge, across, left), outside(Qt::TopEdge, upright, 0), outside(Qt::RightEdge, across, right), outside(Qt::BottomEdge, upright, bottom)));

@@ -59,7 +59,9 @@ def test_a_shadow_turns_around_on_its_way():
     """Started again while it runs, it jumps to one of its ends first: the shadow of a window that is without the keyboard for a moment blinked."""
     active = CODE[CODE.index("DecoratedWindow::activeChanged, this, [this](bool active)"):]
     active = active[:active.index("});")]
-    assert active.index("m_shadow.setDirection(") < active.index("if (m_shadow.state() != QAbstractAnimation::Running) {") < active.index("m_shadow.start();")
+    parts = re.search(r"const bool rests = m_shadow\.state\(\) != QAbstractAnimation::Running;\s*if \(rests\) \{([^}]*)\}([^{}]*)if \(rests\) \{([^}]*)\}", active)
+    assert parts, "at rest and on the way are two cases"
+    assert [re.findall(r"m_shadow\.(\w+)", part) for part in parts.groups()] == [["setDuration"], ["setDirection"], ["start"]], "a new length moves the time: after the new direction it would show the other shadow"
     assert active.count("m_shadow.stop()") == 1 and re.search(r"duration <= 0\) \{\s*m_shadow\.stop\(\);", active), "it stops only when motion is turned off"
 
 
@@ -69,6 +71,13 @@ def test_a_window_takes_little_of_the_one_beside_it():
     assert re.search(r"reach = snap\(edges \? TiledReach : ResizeReach\);", CODE)
     assert re.search(r"outside = \[&\]\(Qt::Edge edge, bool filled, qreal border\) \{ return filled \|\| edges & edge \|\| border > 0 \? 0 : reach; \};", CODE)
     assert re.findall(r"outside\(Qt::(\w+)Edge", CODE) == ["Left", "Top", "Right", "Bottom"]
+
+
+def test_a_narrow_window_keeps_its_cross():
+    """The buttons grow with the letters. The one that closes takes the room that is left; the others go when they have none."""
+    place = CODE[CODE.index("const auto place = "):]
+    assert re.search(r"if \(b->type\(\) == DecorationButtonType::Close && room < here \+ gap && room >= snap\(NarrowButton\) \+ gap\) \{\s*here = snap\(room - gap\);", place)
+    assert number("NarrowButton") == 10 and re.search(r"if \(room < -0\.5\) \{\s*b->leaveOut\(\);", place), "what rounding to pixels leaves is no lack of room"
 
 
 def test_the_build_makes_the_file_that_the_settings_name(tmp_path):
@@ -165,25 +174,27 @@ def test_a_window_that_gets_smaller_is_seen_once(frame):
 # KWin with the list of Alt+Tab, as src/tabbox/tabbox.cpp of 6.8.4 changes it when a window closes: the number of the chosen one stays, or is 0 when there is none with it
 ALT_TAB = r"""
 const later = [], Qt = {callLater: f => later.includes(f) || later.push(f)};
-let list = ["a", "b", "c", "d", "e"], at = 0, chosen = "", among = -1;
+let list = ["a", "b", "c", "d", "e"], at = 0, chosen = 0, listed = [];
 const windows = {itemAt: i => i < list.length ? {windowId: list[i]} : null};
 const switcher = {get currentIndex() { return at; }, set currentIndex(i) { if (i !== at) { at = i; onCurrentChanged(); } }};
 const grid = {get keepChoice() { return keepChoice; }};
 Object.defineProperties(globalThis, {count: {get: () => list.length}, current: {get: () => at}});
 CODE
-const close = id => {
-    if (list[at] === id) switcher.currentIndex = (at + 1) % list.length;
-    list = list.filter(x => x !== id);
-    onCountChanged();
-    if (at >= list.length) switcher.currentIndex = 0;
+const close = (...ids) => {
+    for (const id of ids) {                                             // the chosen one closes: KWin goes on to the next before the list changes
+        if (list[at] === id) switcher.currentIndex = (at + 1) % list.length;
+        list = list.filter(x => x !== id);
+        onCountChanged();
+        if (at >= list.length) switcher.currentIndex = 0;
+    }
     later.splice(0).forEach(f => f());
 };
 const result = [];
-for (const [press, closed] of [[3, "b"], [2, "c"], [1, "e"], [4, "b"], [4, "e"], [0, "a"]]) {
+for (const [press, ...closed] of [[3, "b"], [2, "c"], [1, "e"], [4, "b"], [4, "e"], [0, "a"], [1, "b", "c"], [2, "a", "c", "d"], [4, "e", "a"]]) {
     list = ["a", "b", "c", "d", "e"]; at = 1;
     onCompleted();
     switcher.currentIndex = press;
-    close(closed);
+    close(...closed);
     result.push(list[at]);
 }
 list = ["a", "b", "c"]; at = 1; onCompleted(); list = ["new", "a", "b", "c"]; onCountChanged(); later.splice(0).forEach(f => f()); result.push(list[at]);
@@ -200,7 +211,7 @@ def test_the_choice_in_alt_tab_stays_when_a_window_closes():
     code = "\n".join([*functions, *(f"function {name}() {{ {what} }}" for name, what in says.items())])
     r = subprocess.run(["node", "-e", ALT_TAB.replace("CODE", code)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    assert r.stdout.strip() == "ddbeabb"
+    assert r.stdout.strip() == "ddbeabdebb"
 
 
 def test_a_window_of_a_few_points_has_its_icon_in_alt_tab():

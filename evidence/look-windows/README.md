@@ -96,23 +96,26 @@ On the development PC (developer builds since 2026-12-25) a window that is dragg
 ([KI-621](../../docs/known-issues.md)). It is another fault than the ghost above, which only a maximized window had.
 
 - **The lab case** `a-dragged-window-leaves-no-trail` was written for it: three windows of one color each fill a screen of 3840 by 2160 at 175 %, as halves, as quarters and in KDE's three columns, and the red one is dragged over the others, with the system's frame and as a program without
-  one has it. Red that is not the window is a trail. At rest the screen is compared with a picture drawn anew. It has not run in a VM yet. The unit tests plant a trail in motion, a strip that stays, and a screen of the wrong size, and it finds each.
+  one has it. Red that is not the window is a trail. At rest the screen is compared with a picture drawn anew. It has not run in a VM yet. The unit tests plant a trail in motion, a strip that stays, a window that never moves, a screen of the wrong size and one without the color profile, and it finds each.
 - **On the development PC's graphics card (PHYSICAL)** the base's KWin drew the same drags into a screen without a monitor, 60 pictures a second, and its buffers were read: no trail in 62 pictures in motion and in 72 at rest. When KWin was told a wrong age of its buffers on purpose, 31 of 32 and
-  27 of 36 had one, so the test sees it. The real screen gets its pictures in another layout, with more colors and more often. That way has not been tried.
+  27 of 36 had one, so the test sees it ([the output](on-the-graphics-card.txt)). The real screen gets its pictures in another layout, with more colors and more often. That way is not in this record.
 - **In the container (UNIT)** there was none either: with the frame, the motions and the blur of the look, with programs that answer late, and with a browser's own title bar.
 
 ## Odd situations (E-1017, E-1018)
 
-Tried in the container with the KWin of the base (UNIT), [the output](odd-situations.txt). Each repair has a test that fails without it.
+Tried in the container with the KWin of the base (UNIT), [the output](odd-situations.txt). Each repair has a test in `tests/test_look_windows.py` that fails without it. For the frame these tests read its source: only the harness runs it.
 
 | Situation | Before | Now |
 |---|---|---|
-| A window loses the keyboard for less than its shadow takes to change (100 ms) | its shadow jumped to the faint one and back, a blink | it turns around where it is: no step is larger than one of six |
-| A window that can't be resized is maximized, snapped, dragged to an edge or a corner, double-clicked, minimized | nothing changes its size, it has no button for it, and nothing of it stays on the screen | the same |
-| Two windows side by side, the right one used last: a press on the last points of the left one, where its scroll bar is | the last 8 points belonged to the right one | the last 4, and none at the edge between two screens; the line between the two can still be dragged from both sides |
-| A window is closed with its cross in Alt+Tab | the choice went to another window when the closed one was the chosen one or stood before it: in 3 of 6 cases Alt opened the wrong one. KDE's own page has the same fault, and it is KWin that keeps the number and not the window | the choice stays with its window; when that one closes, the next one is chosen |
-| Title letters of 18 points and a window 60 points wide | no button at all, so no cross | the cross takes the room that is there, down to 10 points |
-| A window of 1 by 1 point in Alt+Tab | a card with a thin line | the program's icon |
+| A window loses the keyboard for less than its shadow takes to change (100 ms) | its shadow jumped to the faint one and back, a blink | it turns around where it is |
+| A window that can't be resized is maximized, snapped, minimized, brought to full screen, dragged to an edge or a corner, double-clicked | nothing makes it larger but full screen, it has no button for it, and nothing of it stays on the screen | the same |
+| Two windows side by side, the right one used last: a press on the last points of the left one, where its scroll bar is | the last 8 points belonged to the right one | the last 4, and none at the edge between two screens. The line between the two can still be dragged from both sides. In KDE's own three columns, which leave 4 points free around each window, it is 4 points as before |
+| A window is closed with its cross in Alt+Tab | the choice went to another window when the closed one was the chosen one or stood before it: in 3 of 6 cases Alt opened the wrong one. KWin keeps the number of the chosen window and not the window | the choice stays with its window; when that one closes, it goes on to the next that is still there |
+| Title letters of 18 points and a window 60 points wide | no button at all, so no cross | the cross takes the room that is there, down to 10 points ([18 and 28 points](narrow-windows.png)) |
+| A window of 1 by 1 point in Alt+Tab | a card with a thin line | [the program's icon](small-windows-in-alt-tab.png) |
+
+An independent review ([what a review is here](../../docs/overview.md#method)) ran the repairs too. It found that the first repair of the shadow brought a new blink: a window that had just come back from full screen and then lost the keyboard showed the faint shadow at once and faded again, in 9 of 9
+tries. It is gone, in 9 of 9 tries as well. It also found two checks of the lab cases that could pass without the drag or the press they are about, and both are repaired.
 
 Left as KDE has them: two quick presses on the cross close two maximized windows that lie on top of each other; a window that is kept above others lies behind a full-screen game; a program that starts full screen and then becomes a window stands in the corner of the screen.
 
