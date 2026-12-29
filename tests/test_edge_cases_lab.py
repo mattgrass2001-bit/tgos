@@ -3360,8 +3360,10 @@ class FirstLook(Look):
             return 0, "\n".join(["KDE's own page" if "the lock's page" in self.lacks else "the page stands"] * self.locks)
         elif command == "systemctl --user is-active lab-console":
             return 0, "active" if "lab-console" in self.runs else "inactive"
-        elif command in ("pgrep -x dolphin", "pgrep -x kdialog"):
-            return int({"dolphin": "lab-files", "kdialog": "lab-open"}[command.split()[-1]] not in self.runs), ""
+        elif command in ("pgrep -x dolphin", "pgrep -x kdialog", "pgrep -x systemsettings"):
+            return int({"dolphin": "lab-files", "kdialog": "lab-open", "systemsettings": "lab-settings"}[command.split()[-1]] not in self.runs), ""
+        elif command == "systemctl --user is-active --quiet lab-updater":
+            return int("lab-updater" not in self.runs), ""
         elif "coredumpctl" in command and command.endswith("wc -l"):
             return 0, str(int("a program that stays" in self.lacks))
         elif "--unit=lab-" in command:
@@ -3372,7 +3374,7 @@ class FirstLook(Look):
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("the bar", "the bar: "), ("lab-files", "Files is open"), ("lab-open", "the window for opening a file is there"), ("lab-console", "the console mode is open"), ("a way out", "and Alt+F4 leaves it"),
+    ("the bar", "the bar: "), ("lab-files", "Files is open"), ("lab-open", "the window for opening a file is there"), ("lab-settings", "Settings is open"), ("lab-updater", "System Updater is open"), ("lab-console", "the console mode is open"), ("a way out", "and Alt+F4 leaves it"),
     ("a lock that opens", "opened 2 times of 3"), ("the lock's page", "opened 0 times of 3"), ("a program that stays", "nothing has crashed: 1"),
 ])
 def test_a_build_that_fails_at_first_sight_does_not_pass(lacks, said, tmp_path, monkeypatch):

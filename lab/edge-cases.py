@@ -8448,8 +8448,8 @@ def to_look_at(v: Edge, *more: str) -> tuple[str, Monitor]:
 
 @case("D-415 D-510", 20)
 def a_first_look_at_a_build(v: Edge):
-    """The least that a new developer build shows before it goes on a PC that somebody uses: a sign-in with a password, the bar and the start menu, Files, the window for opening a file, the console mode and back, and
-    the desktop locked and opened three times. Nothing of it crashes. The pictures are for eyes."""
+    """The least that a new developer build shows before it goes on a PC that somebody uses: a sign-in with a password, the bar and the start menu, Files, the window for opening a file, Settings, System Updater, the
+    console mode and back, and the desktop locked and opened three times. Nothing of it crashes. The pictures are for eyes."""
     to_look_at(v)
     wait(20)
     v.picture("first-1-login")
@@ -8473,7 +8473,15 @@ def a_first_look_at_a_build(v: Edge):
     wait(8)
     v.picture("first-5-open-a-file")
     v.r.check(v.yes("pgrep -x kdialog"), "the window for opening a file is there")
-    v.out("systemctl --user stop lab-open; systemd-run --user -q --collect --unit=lab-console tgos-console")
+    v.out("systemctl --user stop lab-open; systemd-run --user -q --collect --unit=lab-settings systemsettings kcm_about-distro")
+    wait(15)
+    v.picture("first-5-settings")
+    v.r.check(v.yes("pgrep -x systemsettings"), "Settings is open")
+    v.out("systemctl --user stop lab-settings; systemd-run --user -q --collect --unit=lab-updater bazzite-updater")
+    wait(25)
+    v.picture("first-5-updater")
+    v.r.check(v.yes("systemctl --user is-active --quiet lab-updater"), "System Updater is open")
+    v.out("systemctl --user stop lab-updater; systemd-run --user -q --collect --unit=lab-console tgos-console")
     wait(15)
     v.picture("first-6-console-mode")
     v.r.check(v.answer("systemctl --user is-active lab-console") == "active", "the console mode is open")
