@@ -53,7 +53,8 @@ STEPS = [
     ("advanced-new", "ask(lambda: press('button_add'))", 1, CLOSE),
     ("advanced-done", "soon(lambda: press('Done'))", 1.5, AGAIN),
     ("advanced-there", "print(enter('StorageSpoke'), pick('sda')); part('blivetguiRadioButton').set_active(True); print(press('Done')); settle(2); part('treeview_logical').set_cursor(1)", 1, ""),
-    ("advanced-delete", "ask(lambda: press('button_delete'))", 1, CLOSE + AGAIN),
+    ("advanced-delete", "ask(lambda: press('button_delete'))", 1, "answer(Gtk.ResponseType.OK)\0"),
+    ("advanced-deleted", "", .8, AGAIN),
     ("network", "print(enter('NetworkSpoke'))", .6, ""),
     ("network-add", "ask(lambda: press('add_toolbutton'))", .6, CLOSE),
     ("network-settings", "print(press('Configure...'))", 3, "import os; os.system('pkill nm-connection'); settle(.5); " + HUB),
@@ -82,6 +83,8 @@ STANDS = {
     "key": "KEY.builder and __import__('org_tgos_kernel_key.kernel_key', fromlist=['x']).PASSWORD in texts()",
 }
 STANDS["key-off"] = STANDS["key"]
+STANDS |= dict.fromkeys(("keyboard", "time", "disk-again", "network"), "main().get_focus() is page().tgos_done")       # or the first Enter changes something on the page
+STANDS["advanced-deleted"] = "any(c.isdigit() for c in part('summary_label').get_text())"                   # what waits to be done
 
 
 def main(argv: list[str]) -> int:

@@ -13,21 +13,21 @@ More pictures: [the question before a disk is emptied](pictures/disk-reclaim-dar
 
 ## How it was tried
 
-`lab/installer-pages` starts the installer that came with the 0.1.10 ISO, with this branch's files laid over it as `images/product.img` does. `tour.py` goes through 52 pages and questions, from the choice of the language to the last page, takes a picture of each and reports a word that is cut, a part outside its
+`lab/installer-pages` starts the installer that came with the 0.1.10 ISO, with this branch's files laid over it as `images/product.img` does. `tour.py` goes through 53 pages and questions, from the choice of the language to the last page, takes a picture of each and reports a word that is cut, a part outside its
 window, a window larger than the screen, a letter that no font has, a button in small letters, a step that did not come about, and in a part that scrolls a hidden line of an error, column of a table, check box or chosen disk.
 It also compares what the look shows with what the installer knows: which disk is chosen, which entry is missing, which button is the main one and which one deletes.
 
 | Walk | Result |
 |---|---|
-| Dark and light at 1920x1080, dark at 1280x720 and 800x600 | nothing reported on 52 pages and questions ([log](logs/walks.txt)) |
-| German at 1366x768 | nothing reported on 52 |
+| Dark and light at 1920x1080, dark at 1366x768 and 1280x720 | nothing reported on 53 pages and questions ([log](logs/walks.txt)) |
+| Dark at 800x600, German at 1366x768 | nothing reported on 52, before the last four repairs. Dark at 800x600 had nothing on 53 after them either, but that log was not kept, and the German walk was not repeated |
 | 45 languages at 800x600, the 13 widest pages of each | eight had a page that was wider than the screen or a line without room. Repaired, and nothing reported in these eight since |
 | German at 800x600, with a disk of a long name; six disks of 4 TB, four of them of one model, at 1366x768 | see [What a review found](#what-a-review-found) |
 | Earlier versions of the same branch: 1366x768, 3840x2160, French, Arabic, eleven disks, the keyboard alone | nothing left to report; not repeated with the last version |
 
 ## The words
 
-`same_words.py` compares all that could be read on the 52 pages and questions of the plain installer with the same walk in the look: 1,383 texts, none missing, dark and light at 1920x1080 and dark at 1280x720 and 800x600. A text counts as there when it stands there, or when `words.txt` replaces it and the
+`same_words.py` compares all that could be read on the 53 pages and questions of the plain installer with the same walk in the look: 1,400 texts, none missing, dark and light at 1920x1080 and dark at 1280x720. At 800x600 none of 1,383 was missing on 52 pages, before the last four repairs. A text counts as there when it stands there, or when `words.txt` replaces it and the
 replacement stands there. Nine texts are left out on purpose; the program lists each with the place that says the same. The comparison is as good as that list and `words.txt`: whether a replacement says the same as Fedora's text is for a reader to judge.
 
 A disk that is too small was tried with made-up disks of 20 and 35 GB. The page says "TGOS can't be installed this way yet. See why" or "There's a warning about the disk. See what it says", and the question behind it names the partition and the size.
@@ -56,7 +56,7 @@ A third review looked at these repairs only, and found eleven faults:
 
 | Found | Now |
 |---|---|
-| With six or more disks, the keyboard was on the first disk, out of view, when the page was opened again and scrolled to the chosen one. The space bar then chose a disk that nobody saw | the keyboard is on the chosen disk |
+| With six or more disks, the keyboard was on the first disk, out of view, when the page was opened again and scrolled to the chosen one. The space bar then chose a disk that nobody saw | the keyboard starts on Done, as in Fedora's look, and what it is on is in view |
 | At 800x600 the custom partitioning in German and French and the account in French made the window wider than the screen, and it stayed so on every later page. Fedora's own pages do the same | the list of partitions is narrower there, and the words of a check box go on in a second line |
 | "Administrator" was as gray as the line that explains it | only the explanation is gray |
 | `tour.py` said "fine" when a press found no button or a question did not open. So nobody had seen the question before a partition is deleted: the step for it removed one that did not exist yet | a step that does not come about is a fault. Three steps are new: partitions that are on the disk, in both ways of dividing it by hand, and the questions before one is deleted |
@@ -74,6 +74,9 @@ A fourth review read and tried the whole change without knowing the earlier list
 | The same page asked the look for its size and had no answer of its own: with a fault there, nobody would have been told the password | it takes the window's size then |
 | Two partitions chosen in the custom partitioning: the line that counts them was black on the dark card | in the text's color, also when it is written again |
 | The wallpaper before the first page never came: the installer's system has no `timeout`, and gnome-kiosk reads its settings in a place of its own | a small service of its own and that place. In the container it is there half a second after the screen |
+| Advanced partitioning: "1 pending action", the only line that says that something is going to be deleted, was pure blue on dark gray, with a contrast of 1.4 to 1 | in the look's color for links |
+| With the keyboard alone, the page about the disk began on the first disk, so the first Enter or Space changed the choice | it begins on Done, as in Fedora's look |
+| In "Reclaim disk space" long names ended in dots although the screen had room, and the buttons moved after a click | names are cut only when the question is as wide as the screen allows |
 | Turkish headings had the wrong i, and Greek ones lost their accents | right in Turkish. Greek keeps its capitals |
 | "Dividing the disk" came a second time after the copy, and in text mode a bar was spoken of that is not there | words that are true at each step and in both modes |
 
@@ -108,8 +111,18 @@ A broken `anaconda.mo` does end the installer: Anaconda reads its words before a
 
 The page about the disk asks Anaconda for its plan before it goes, with the look and without it; its limit is 150 ms higher.
 
+## A whole installation
+
+The lab case `installed-by-hand` (`lab/install-cases.py`) goes through the installer with automated input, as a person does: the stick's menu, the language, the disk, the account, the installation, the page about the kernel's key, the
+blue screen, the first sign-in and the welcome. It ran once, on 2026-12-29 in a test PC (VIRTUAL, E-1076, [record](vm/installed-by-hand-1.txt)), with the look as it was at `b0fee583`, so before the repairs of the separate attempt to break it. TGOS was installed in 828 s,
+the blue screen took the answers from the installer's last page, the password from the installer's page opened the desktop, the welcome was open, two starts were healthy, and no part of the look failed. `tgos.plain` in the start line gave the plain installer.
+
+One of 18 checks failed: the installer's shell did not say that it had labeled the files of the lab's login. The login itself worked later in the same run. Why it was not said is not known; the case now writes down what the shell says. The pictures also showed
+plain gray instead of the wallpaper for about three seconds before the first page. `tgos-look.service` and a dconf profile are meant to repair that, and have not been in an installation yet.
+
 ## What is not shown
 
-- An installation, on a virtual or a real PC. The lab case `installed-by-hand` (`lab/install-cases.py`) goes from the stick's menu through these pages to the first sign-in. It has not run yet.
+- An installation with the look as it is now, and one on a real PC. A run on a PC with two equal disks was stopped before its end and has no result.
+- That a running installer survives the look in every state: a separate attempt to break exactly that was stopped after 90 minutes without a written result. Until then no crash and no hang had been noted.
 - That systemd starts `tgos-look.service` before the installer. In the container its command runs by hand.
 - A screen reader. The names that Anaconda gives to its parts for one are not changed, but nobody listened.

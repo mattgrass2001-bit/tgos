@@ -1,0 +1,69 @@
+installed-by-hand: cases 3.1. VIRTUAL. 2026-12-29 03:17:04Z, tgos-45.20261221-tgos.0.9.0-x86_64-installer.iso (sha256 5190f9685e18da35828ca556c082056a3d0ddf35c43026e82e95c27c07907fae), b0fee58393245fc72264cf65a760ea473eed694b
+picture: installed-by-hand-00-plain-1-the-stick-s-menu.png
+picture: installed-by-hand-00-plain-2-the-first-page.png
++++ ok: the word is in the kernel's start line
++++ ok: with tgos.plain in the start line the installer has no look
+picture: installed-by-hand-01-the-stick-s-menu.png
+picture: installed-by-hand-02-start-000.0-s.png
+picture: installed-by-hand-02-start-020.1-s.png
+picture: installed-by-hand-02-start-021.1-s.png
+picture: installed-by-hand-02-start-021.6-s.png
+picture: installed-by-hand-02-start-022.1-s.png
+picture: installed-by-hand-02-start-022.6-s.png
+picture: installed-by-hand-02-start-023.1-s.png
+picture: installed-by-hand-02-start-024.0-s.png
+picture: installed-by-hand-02-start-031.0-s.png
+picture: installed-by-hand-02-start-033.7-s.png
+picture: installed-by-hand-02-start-034.2-s.png
+picture: installed-by-hand-02-start-034.7-s.png
+the first page is there 35 s after Return in the stick's menu
+picture: installed-by-hand-03-language.png
+picture: installed-by-hand-04-main-page.png
++++ ok: Install TGOS is off as long as something is missing
+picture: installed-by-hand-05-disk.png
+picture: installed-by-hand-06-main-page-with-a-disk.png
+picture: installed-by-hand-07-account.png
+picture: installed-by-hand-08-account-filled-in.png
+picture: installed-by-hand-09-main-page-ready.png
++++ ok: nothing has been written to the disk before Install TGOS
+picture: installed-by-hand-10-installing.png
++++ ok: the page of the installation has come
+picture: installed-by-hand-11-installing-03-min.png
+picture: installed-by-hand-11-installing-06-min.png
+picture: installed-by-hand-11-installing-09-min.png
+picture: installed-by-hand-11-installing-12-min.png
+installed 828 s after Install TGOS
+picture: installed-by-hand-12-installed.png
+the installer's shell did not say LAB-LOGIN 0
++++ FAILED: the lab's login is in the installed system
+    TGOS: the look is on
++++ ok: the look was on, and no part of it failed
+picture: installed-by-hand-13-the-question-after-the-restart-1.png
+picture: installed-by-hand-13-the-question-after-the-restart-2.png
++++ ok: Restart now restarts the PC
+──┐│ [Enroll MOK] ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[down] screen: ┘┌────────────┐│ View key 0 ││ Continue │└────────────┘
+[select Continue] screen: ────────────────────────────────────────────────────────────────────┐│ Enroll the key(s)? ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌─────┐│ No ││ Yes │└─────┘
+[down] screen: ┘┌─────┐│ No ││ Yes │└─────┘
+[select Yes] screen: ┘┌─────┐│ No ││ Yes │└─────┘┘┌───────────────────────┐│ Password: │└───────────────────────┘
+[password entered] screen: agement ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ ││ │└──────────────────────────────────────────────────────────────────────────────────────────────────┘┘┌───────────────────────┐│ Reboot ││ Enroll key from disk ││ Enroll hash from disk │└───────────────────────┘
+[select Reboot] screen: 5;:0H *TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) UEFI Firmware Settings TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0) - General (developer) mode TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel [23;:0H The highlighted entry will be executed automatically in 5s.
+enrollment confirmed; VM rebooting
+
++++ ok: the blue screen asks the questions of the installer's last page, and takes its answers
+picture: installed-by-hand-14-sign-in.png
++++ ok: the account has the name from the installer's page and is an administrator
++++ ok: the password from the installer's page opens the desktop
+picture: installed-by-hand-15-desktop-1.png
+picture: installed-by-hand-15-desktop-2.png
+picture: installed-by-hand-15-desktop-3.png
++++ ok: the welcome is open
+the first start: the PC runs sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g598eb3a on Bazzite Stable (F45.20261221)
++++ ok: the first start: the start is healthy
++++ ok: the first start: tgos status: exit 3
++++ ok: the first start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+the next start: the PC runs sha256:d528b95076ef857e2eb2f05c643a6d4bc2a6da72049f1613c24bcb0d787c8bf1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g598eb3a on Bazzite Stable (F45.20261221)
++++ ok: the next start: the start is healthy
++++ ok: the next start: tgos status: exit 3
++++ ok: the next start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+RESULT: FAIL (17 checks passed, 1 failed)

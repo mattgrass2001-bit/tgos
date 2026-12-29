@@ -20,7 +20,7 @@ Without the second `--over` it is the plain installer, and `--lang de_DE.UTF-8` 
 | File | What it does |
 |---|---|
 | `run.py` | starts and stops the installer, runs Python code in its window program, takes pictures of its screen |
-| `tour.py` | goes through 52 pages and questions, takes a picture of each, and names what is cut, outside its window or its part that scrolls, larger than the screen, or not what the installer knows (another disk shown as chosen, a sign at the wrong entry). It ends with 1 when it named something in the look, and when a part of the look failed or the look is not there |
+| `tour.py` | goes through 53 pages and questions, takes a picture of each, and names what is cut, outside its window or its part that scrolls, larger than the screen, or not what the installer knows (another disk shown as chosen, a sign at the wrong entry). It ends with 1 when it named something in the look, and when a part of the look failed or the look is not there |
 | `same_words.py PLAIN LOOK` | compares what could be read on two walks, one without the look: no warning may get lost or shorter. Both walks have to have the same steps. What is left out on purpose is a list in the file |
 | `speed.py NAME` | how long a click waits for its first picture, and the longest time between two pictures while a page fades in; it fails above its limits |
 | `helpers.py` | what `tour.py` runs in the installer: open a page, press a button, type, check |

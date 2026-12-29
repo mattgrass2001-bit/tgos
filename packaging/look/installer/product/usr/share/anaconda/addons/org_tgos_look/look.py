@@ -365,7 +365,10 @@ class Look:
     @staticmethod
     @guarded
     def all_columns(columns, table):
-        """No column may lie outside the box: the last one says what happens to a partition. Where there is no room for all, the widest one gives way, and its words end in dots."""
+        """No column may lie outside the box: the last one says what happens to a partition. Where there is no room for all, the widest one gives way, and its words end in dots.
+        First the box grows as far as the screen has room, a little later than its table."""
+        if (box := table.get_ancestor(Gtk.ScrolledWindow)).get_allocated_width() < box.get_max_content_width():
+            return
         over = math.ceil(columns.get_upper() - columns.get_page_size())
         shown = [c for c in table.get_columns() if c.get_visible() and any(isinstance(cell, Gtk.CellRendererText) for cell in c.get_cells())]
         if over < 1 or not shown:
@@ -392,6 +395,8 @@ class Look:
             guarded(part)(window)
         guarded(self.arrows)(self.main.current_action)
         self.seen.add(window)
+        if window is stack.get_visible_child() and hasattr(window, "tgos_done"):
+            window.tgos_done.grab_focus()       # as in Fedora's look, where it is the first part of the page: Enter goes back, and chooses no disk. A page with a field of its own for the keyboard takes it a moment later
 
     @staticmethod
     def later(widget):
@@ -617,7 +622,7 @@ class Look:
         box.pack_end(row, False, False, 0)
         box.reorder_child(row, 1)
         done.set_properties(margin_start=0, margin_end=0, margin_top=0, margin_bottom=0)
-        window.tgos_buttons = row
+        window.tgos_buttons, window.tgos_done = row, done
         grid.remove(done)
         row.pack_end(done, False, False, 0)
 
@@ -831,10 +836,10 @@ class Look:
                 label.set_text(sentence(label.get_text()))
 
     def advanced(self, window):
-        """How many changes wait stands in a button, as a link in a fixed blue, and is written anew with every change."""
-        waiting = parts_of(window).get("label_actions")
-        if waiting and window not in self.seen:
-            waiting.connect("notify::label", self.anew)
+        """How many changes wait stands in a button, as a link in a fixed blue, and is written anew with every change. The page about the disks has a label with the same name."""
+        parts = parts_of(window)
+        if "undoLastActionButton" in parts and window not in self.seen:
+            parts["summary_label"].connect("notify::label", self.anew)
 
     @staticmethod
     @guarded

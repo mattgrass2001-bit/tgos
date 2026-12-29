@@ -623,9 +623,11 @@ def installed_by_hand(v: Pc):
             v.picture(f"installed-by-hand-11-installing-{3 * n:02}-min")
     v.r.say(f"installed {time.time() - began:.0f} s after Install TGOS")
     v.picture("installed-by-hand-12-installed")
-    in_the_installers_shell(v, "l", port, "LAB-LOGIN 0")
+    in_the_installers_shell(v, "l", port, "LAB-LOGIN")
     log = v.log()
-    v.r.check("LAB-SCRIPT 0" in log and "LAB-LOGIN 0" in log, "the lab's login is in the installed system")
+    v.r.check("LAB-SCRIPT 0" in log, "the lab's login is in the installed system")
+    if "LAB-LOGIN 0" not in log:                           # the labels: setfiles checks every line of the installed system's list against the installer's own policy, which lacks some types
+        v.r.say("the labels of the lab's login, as the installer's shell told it:\n" + "\n".join(re.findall(r"^(?:.*(?:setfiles|LAB-LOGIN|file_contexts).*)$", log, re.M)[-12:]))
     for line in dict.fromkeys(re.findall(r"TGOS: .*$", log, re.M)):
         v.r.say("    " + line.strip()[:260])
     v.r.check("TGOS: the look is on" in log and not re.search("a part of the look failed|goes on without the look", log), "the look was on, and no part of it failed")

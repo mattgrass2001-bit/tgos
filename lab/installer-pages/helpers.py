@@ -352,6 +352,8 @@ def untrue():
         main_ones = [x for x in walk(w) if isinstance(x, Gtk.Button) and any(x.get_style_context().has_class(c) for c in ("suggested-action", "destructive-action"))]
         if answers and main_ones != answers[-1:]:
             yield f"WRONG MAIN BUTTON: {[plain(x.get_label()) for x in main_ones]}"
+        if (first := w.get_default_widget()) in answers and main_ones and first is not main_ones[0] and not main_ones[0].get_style_context().has_class("destructive-action"):
+            yield f"ENTER PRESSES {plain(first.get_label())}, and another button is blue"
         for x in main_ones:
             word = plain(english(x.get_label() or "")).rpartition("\x04")[2]
             deletes = word.startswith("Delete") or Gtk.Buildable.get_name(w) == "confirm_delete_dialog"        # blivet-gui's, where it is called OK
