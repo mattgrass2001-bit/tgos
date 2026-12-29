@@ -93,6 +93,9 @@ old functions.
 Plasma refuses the same words twice within a second, so the second partition had no notice; and a press that had opened nothing was kept in memory, so that the panel opened by itself when unplugging failed later. All were repaired, the tests
 hold them, and every case of the table ran again with the final version.
 
+**Together with the icons on the desktop:** `tgos-newest-usb` first asked `tgos-drives`, which came with the icons (D-591), to open the drive. That program doesn't wait, so a press before the drive was ready brought its window "This drive isn't there"
+(`k15-with-tgos-drives`). Now `tgos-newest-usb` only names the disk, and the tray opens the drive as soon as it is ready (`k15`). `k1`, nine of the moments of `k12` and three of `k14` ran again with all parts together. They did the same as before, but for the press at 0.3 seconds: it still fell into the notice's first half second and opened nothing.
+
 **A click that was lost:** in one run of `k1` a press opened nothing. The card had the pointer and heard of no button: [fake.py](../edge-case-rounds/plasma-without-a-vm/fake.py), which moves the pointer and presses, creates the session's first pointer, and a press right after it reaches no window. With 1 ms between them
 three of four first presses were lost, and none of four when the pointer had been there for a second (`k13`, with a card that wrote each press into a log). The script waits 200 ms since.
 

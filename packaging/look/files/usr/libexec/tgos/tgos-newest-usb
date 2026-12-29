@@ -1,11 +1,9 @@
 #!/usr/bin/python3 -I
 """Says what the USB device is that was plugged in last, for a press on the desktop's notice "USB Device Detected" (org/tgos/notices/Ways.qml): it prints one of the names that the page
-knows. A drive is opened by tgos-drives; without that program, or if it can't, the answer is "files", where the drive stands in the list. Only notes of the kernel and of udev are read."""
-import subprocess
+knows. Of a drive it also says which disk it is, as in "files sdb": the part of the tray for drives opens it as soon as it is ready. Only notes of the kernel and of udev are read."""
 import sys
 from pathlib import Path
 
-DRIVES = Path(__file__).with_name("tgos-drives")
 AUDIO, INPUT, PICTURES, PRINTER, STORAGE, HUB, VIDEO, RADIO = "01", "03", "06", "07", "08", "09", "0e", "e0"
 TOGETHER = 600_000                                          # microseconds. KDE's program shows one notice for what comes within half a second, with the name of the first
 
@@ -53,17 +51,9 @@ def kind(device: Path) -> tuple[str, str]:
     return "other" if typed[:1] == ["keyboard"] and "mouse" in typed else next(iter(typed), "other"), ""
 
 
-def main(root: Path = Path("/"), drives: Path = DRIVES) -> None:
+def main(root: Path = Path("/")) -> None:
     device = newest(root)
-    name, drive = kind(device) if device else ("other", "")
-    if drive and drives.exists():
-        opener = subprocess.Popen([drives, "open", f"/dev/{drive}"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        try:
-            if opener.wait(10) == 0:
-                return
-        except subprocess.TimeoutExpired:                   # it asks something in a window of its own
-            return
-    print(f"{name} {drive}".strip())
+    print(" ".join(kind(device) if device else ("other",)).strip())
 
 
 if __name__ == "__main__":

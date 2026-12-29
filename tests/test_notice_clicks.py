@@ -229,7 +229,7 @@ def test_the_newest_device_is_named(parts, extra, wanted, tmp_path, capsys):
     plug(tmp_path, "1-2", 100_000, 5, [("03", "01", "01")])
     plug(tmp_path, "1-1", 2_000_000, 7, parts, extra=extra)
     plug(tmp_path, "1-3", 2_100_000, 8, [("09", "00", "00")], "09")                       # the hub of a dock comes with its devices
-    usb.main(tmp_path, tmp_path / "no-such-program")
+    usb.main(tmp_path)
     assert capsys.readouterr().out == wanted + "\n"
 
 
@@ -238,18 +238,13 @@ def test_two_devices_at_once_open_the_page_of_all_devices(later, wanted, tmp_pat
     """KDE shows one notice for both, with the name of the first."""
     plug(tmp_path, "1-1", 5_000_000, 7, [("08", "06", "50")])
     plug(tmp_path, "1-2", 5_000_000 + later, 8, [("03", "01", "01")])
-    usb.main(tmp_path, tmp_path / "no-such-program")
+    usb.main(tmp_path)
     assert capsys.readouterr().out == wanted + "\n"
 
 
-@pytest.mark.parametrize("code, said", [(0, ""), (1, "files sdz\n")])
-def test_a_drive_is_opened_by_the_program_for_drives(code, said, tmp_path, capsys):
-    plug(tmp_path, "1-1", 5, 7, [("08", "06", "50")], extra=["1-1:1.0/host6/target6:0:0/6:0:0:0/block/sdz/sdz1"])
-    drives = tmp_path / "tgos-drives"
-    drives.write_text(f'#!/bin/sh\necho "$@" > {tmp_path}/asked\necho "words for nobody"\nexit {code}\n')
-    drives.chmod(0o755)
-    usb.main(tmp_path, drives)
-    assert (tmp_path / "asked").read_text() == "open /dev/sdz\n" and capsys.readouterr().out == said
+def test_a_drive_is_only_named_and_the_tray_opens_it():
+    """tgos-drives opened it here first. It doesn't wait: a press a second too early brought a window that said "This drive isn't there"."""
+    assert not re.search(r"subprocess|Popen|os\.exec|tgos-drives", (FILES / "usr/libexec/tgos/tgos-newest-usb").read_text())
 
 
 def test_nothing_plugged_in_or_pulled_out_again_is_no_fault(tmp_path, capsys):
