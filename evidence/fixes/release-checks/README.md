@@ -37,6 +37,10 @@
 
   After the newest developer version had been merged, a run in a copy of the container found 19 more. In 17 of them the reason was again `sh`; one test wrote into the real `/var/lib/tgos` of the machine (two more did so without failing), and one counted the reasons for a skipped test. They are repaired too. On December 29 all unit tests passed in such a copy (UNIT, commit `96d01a39`, [the ends of the logs](rehearsal/step-1-copy.txt)).
 
+  Then console mode and other repairs came onto the developer branch, and 32 tests failed in the copy. 30 of them loaded a program with `load_module()`, which Python 3.15 no longer has: Fedora 45 and TGOS have 3.15, and the check of each pull request
+  ran with 3.13. One signed with SHA-1 and an RSA key, which Fedora's OpenSSL refuses. These 31 are repaired. The last one failed everywhere, and it was right: a controller's press just before it was unplugged was no longer told (pull request 391).
+  The check of each pull request now runs with Python 3.15 and with bash as `sh`, as TGOS does, so a test that holds only with another Python or `sh` fails before it is merged.
+
 ## What this does not show
 
 - The stages ran on commit `5c4f080c`. TGOS's own look and the new sign-in came into the branch after that, so no stage of the release run has seen them yet.

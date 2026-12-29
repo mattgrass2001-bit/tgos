@@ -2,10 +2,10 @@ name: Unit tests
 
 # Runs the unit tests on every pull request and on every push to main. It does not build or publish anything and has no secrets: the image is built by image.yml.
 #
-# Python 3.13 runs inside the official python image, so the workflow needs no action besides the checkout that image.yml already pins. The image is pinned by digest.
+# Python 3.15, the version in TGOS and in the lab's container, runs inside the official python image, so the workflow needs no action besides the checkout that image.yml already pins. The image is pinned by digest.
 # It is pulled through Google's Docker Hub mirror (mirror.gcr.io): from 2026-12-16 20:23 UTC every pull from Docker Hub on GitHub's runners failed
 # ("unauthorized", then "toomanyrequests"), and no pull request could run its tests. The digest is the same, so the image is the same.
-# To move to a newer Python or a newer patch release: change the tag and the digest together (docker buildx imagetools inspect python:3.13-trixie).
+# To move to a newer Python or a newer patch release: change the tag and the digest together (docker buildx imagetools inspect python:3.15-trixie).
 #
 # Tests that need a program skip themselves where it is missing. Until E-320 this workflow installed only jq, so 85 tests never ran here, among them the installer's
 # ISO tests, the polkit rules, the `ujust` recipes and every test that asks systemd or udev itself. The step below installs what those tests ask for, from
@@ -30,11 +30,11 @@ concurrency:
 
 jobs:
   unit-tests:
-    name: unit tests (Python 3.13)
+    name: unit tests (Python 3.15)
     runs-on: ubuntu-24.04
     timeout-minutes: 30                              # 10 to 17 minutes as a rule
     container:
-      image: mirror.gcr.io/library/python:3.13-trixie@sha256:c755b9da2bbf247d2ee0b9ea65436657f28b6e16fe086a8f5a3db99eea1d46de
+      image: mirror.gcr.io/library/python:3.15-trixie@sha256:75ff2c421ef26d5a83ea3bfa5296d8fb66942745325809744f930547dc74067d
       options: --cap-add LINUX_IMMUTABLE            # for `chattr +i` in tests/test_game_drives.py (E-964)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,8 +51,8 @@ jobs:
             e2fsprogs `# chattr, for tests/test_game_drives.py (E-964)` \
             systemd-cryptsetup            # systemd-cryptenroll, for tests/test_disk_unlock.py (E-547)
           for p in editenv script-check; do ln -s "grub-$p" "/usr/bin/grub2-$p"; done   # Fedora's names, which TGOS uses
-          # backports.zstd: Python 3.14's zstd module for 3.13, as the image build reads its initramfs with it (E-268, test_initramfs_contents.py).
-          python -m pip install --no-cache-dir pytest pytest-xdist cryptography pyyaml pykickstart rust-just backports.zstd
+          ln -sf bash /bin/sh             # what `sh` is on Fedora and on TGOS. Debian's is dash, and 54 tests passed with it and failed in the container of the release run (E-970)
+          python -m pip install --no-cache-dir pytest pytest-xdist cryptography pyyaml pykickstart rust-just
       - name: Run the unit tests
         shell: bash
         env:

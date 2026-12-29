@@ -390,12 +390,16 @@ def pc():
             subprocess.run(["chattr", "-R", "-i", d], capture_output=True)
 
 
+# Loads the program as `m` in a process of its own. Not with load_module(): Python 3.15, which Fedora 45 has, no longer knows it.
+LOAD = f"import importlib.machinery, importlib.util; l = importlib.machinery.SourceFileLoader('g', {str(HELPER)!r}); m = importlib.util.module_from_spec(importlib.util.spec_from_loader('g', l)); l.exec_module(m)"
+
+
 def as_daemon(library, home, drives=(), mounts=()) -> str:
     """What the check says to the account `daemon`, which then runs the commands."""
     me = pwd.getpwnam("daemon")
-    script = (f"import importlib.machinery, os; os.setgroups([]); os.setgid({me.pw_gid}); os.setuid({me.pw_uid}); m = importlib.machinery.SourceFileLoader('g', {str(HELPER)!r}).load_module(); "
+    script = (f"import os; os.setgroups([]); os.setgid({me.pw_gid}); os.setuid({me.pw_uid}); {LOAD}; "
               f"m.DRIVE_FOLDERS += {tuple(drives)!r}; print('\\n'.join(m.show(f.text) for f in m.check({str(library)!r}, {str(home)!r}, m.read_mounts({chr(10).join([ROOT_LINE, *mounts])!r}))[1]))")
-    said = subprocess.run([sys.executable, "-B", "-W", "ignore", "-c", script], capture_output=True, text=True, check=True).stdout
+    said = subprocess.run([sys.executable, "-B", "-c", script], capture_output=True, text=True, check=True).stdout
     for command in re.findall(r"`(sudo chown [^`]+)`", said):
         subprocess.run(["bash", "-c", 'sudo() { "$@"; }; ' + command], env={"PATH": "/usr/bin:/bin", "USER": "daemon"}, check=True)
     return said
@@ -717,12 +721,12 @@ def test_the_drive_that_is_named_is_the_one_that_does_not_answer(box, monkeypatc
 
 def test_what_a_silent_drive_holds_keeps_nothing_of_the_program(box):
     """The process that is left behind had the program's output open, so `... | less` never ended; and it is told to end."""
-    code = (f"import sys, time; sys.argv = ['x']; from importlib.machinery import SourceFileLoader as L; m = L('x', {str(HELPER)!r}).load_module()\n"
+    code = (f"import sys, time; sys.argv = ['x']; {LOAD}\n"
             "import signal; pids = []; fork = m.os.fork; m.os.fork = lambda: pids.append(fork()) or pids[-1]\n"
             "ends = lambda: signal.signal(signal.SIGTERM, signal.SIG_IGN) and 0 or time.sleep(20)\n"
             "print(m.in_time(ends, 0.3), flush=True); time.sleep(0.2); print(m.os.waitpid(pids[0], m.os.WNOHANG)[1], flush=True)\n"
             "print(m.in_time(lambda: print('not seen') or 5), flush=True)\n")
-    done = subprocess.run([sys.executable, "-W", "ignore", "-c", code], capture_output=True, text=True, timeout=15)
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=15)
     assert done.stdout == "None\n9\n5\n" and not done.stderr
 
 

@@ -292,7 +292,7 @@ their logs hold the player's name and ids and are never published as they are), 
 ## Unit tests
 
 The unit tests are in `tests/` and `bench/tests/`, 1,753 of them on `main` (5c9b454). GitHub runs them on every pull request and every push to
-`main` (`.github/workflows/tests.yml`: Python 3.13 in the official `python` image on Debian 13, in four processes). Since E-320 it installs the
+`main` (`.github/workflows/tests.yml`: Python 3.15 in the official `python` image on Debian 13, in four processes, with bash as `sh`, as on TGOS). Since E-320 it installs the
 programs that tests ask for (systemd, udev, node, skopeo, xorriso and others). It fails when a test is left out for a reason that `tests/allowed-skips.txt` does not have, and so does the release build
 ([D-487](decisions.md#d-487)): the release build of 0.1.10 left out 25 tests because `node`, `just`, `dash` and `shasum` were missing in the lab, and passed. A new reason gets a line there, with the place where the test does run. That run is a check of the code, not a release test. They also run in the release build (step 1) and by hand.
 
