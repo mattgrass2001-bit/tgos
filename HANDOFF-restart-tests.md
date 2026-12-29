@@ -243,6 +243,9 @@ Never ran:
 ## 5. How to rehearse in the lab (VIRTUAL)
 
 Before anything:
+- *Since 2026-12-29* the lab on the development PC is empty ([status.md](docs/status.md#the-lab)): the container, `tgos-dev`, both copies of the VM `rehearsal` and the 0.1.7 LAB
+  image are deleted. A new rehearsal starts from [an empty lab](docs/build-and-test.md#in-an-empty-lab), on the PC or on one of GitHub's machines, and
+  takes a snapshot of the version it is about instead of `m6-protected-0.1.7`. The next points describe the lab before that.
 - The lab has been down since the PC's restart on 2026-12-14. Starting it needs root, so only the maintainer does it. The PC's own
   steps (the lab's disk first, then `podman start tgos-lab`; *since 2026-12-22* `sudo lab/host-container.sh again`, which waits for a game to end) are written on the PC in `/var/srv/tgos-lab-tools/READ-ME.txt`,
   not in the repository. About the lab: [record](evidence/fixes/real-pc/lab/README.md) (E-066).
