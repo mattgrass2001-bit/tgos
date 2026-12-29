@@ -320,7 +320,7 @@ def test_notify_sends_one_notification_per_disk_and_nothing_without_a_file(tmp_p
     assert dh.notify(f, run) == 1                                                      # the second one was never taken: the unit ends as failed, and the journal has the text
     assert "tgos-disk-health: not shown: The disk M (sdb) shows warning signs: r. " in capsys.readouterr().err
     assert [a[:4] for a in calls] == [[str(HELPER.with_name("tgos-show-notice")), f"--urgency={u}", "--expire-time=60000", "--icon=drive-harddisk"] for u in ("critical", "normal")]
-    assert [a[4] for a in calls] == ["The disk M (sda) is failing", "The disk M (sdb) shows warning signs"]
+    assert [a[5] for a in calls if a[4] == "--hint=string:x-tgos-opens:disks"] == ["The disk M (sda) is failing", "The disk M (sdb) shows warning signs"]
 
 
 def test_main_takes_only_its_two_words():

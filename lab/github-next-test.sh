@@ -62,6 +62,7 @@ d = json.load(sys.stdin); print(d["Digest"], d["Labels"]["org.opencontainers.ima
   [[ " $FIRST $* " == *" $BUILD "* ]] || break
   sleep 10
 done
+[[ -n "$BUILD" && " $FIRST $* " != *" $BUILD "* ]] || { echo "+++ FAILED: no new build came in time (the address has ${BUILD:-nothing})"; exit 1; }
 step "the next build: $BUILD $DIGEST $VERSION"
 quiet
 load "$DIGEST"
@@ -75,7 +76,7 @@ gssh "sudo coredumpctl -q --no-pager list 2>/dev/null; true"
 timeout 300 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1
 step "somebody signs in"
 "$REPO/lab/vm-snapshot.sh" "$VM" create next-build
-LAB_STARTS=1 python3 "$REPO/lab/edge-cases.py" run --installed --from next-build a-password-typed-at-once 2>&1 && echo "+++ ok: the desktop opens" || echo "+++ FAILED: the desktop opens"
+python3 "$REPO/lab/edge-cases.py" run --installed --from next-build a-first-look-at-a-build 2>&1 && echo "+++ ok: a first look at the desktop" || echo "+++ FAILED: a first look at the desktop"
 } 2>&1 | tee "$OUT" || echo "+++ FAILED: the test stopped early (see above)" | tee -a "$OUT"
 if grep -q "^+++ FAILED" "$OUT"; then echo "RESULT: FAIL" | tee -a "$OUT"; exit 1; fi
 echo "RESULT: PASS ($(grep -c '^+++ ok' "$OUT") checks)" | tee -a "$OUT"
