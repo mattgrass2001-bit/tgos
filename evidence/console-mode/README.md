@@ -251,7 +251,7 @@ the 15 seconds in which a new resolution has to be confirmed, so the old one cam
 
 `the-console-mode-answers-at-once` found a real fault: with the ring on the way in (E-1141) console mode drew the home screen anew about 25 times a second for as long as it was open, while nothing moved. The ring in the first window went on after that window was gone, and as long as one such movement runs,
 Qt draws every window of the program. No picture showed it, and the case couldn't measure any step because something always moved. The ring ends with its window now. In a container (UNIT) the home screen, the menu, the switcher and the row at both ends draw nothing at rest, where it was 75 pictures in 3 seconds before.
-On the installed system (VIRTUAL) nothing is drawn at rest any more, and 15 of 16 checks passed ([`vm/speed-2.txt`](vm/speed-2.txt)): closing the menu took 111 ms at worst until the first picture, with a limit of 100 ms and a median of 72 ms, as in the first run of this case. The processor draws there,
+On the installed system (VIRTUAL) nothing is drawn at rest now, and 15 of 16 checks passed ([`vm/speed-2.txt`](vm/speed-2.txt)): closing the menu took 111 ms at worst until the first picture, with a limit of 100 ms and a median of 72 ms, as in the first run of this case. The processor draws there,
 and the picture with the menu in it is the most work for it. The limit stays, so this check fails until it is faster.
 
 ## One picture, and one place for the buttons (E-1167)
