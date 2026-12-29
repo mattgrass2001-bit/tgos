@@ -47,7 +47,11 @@ quiet() { grep -v "INFO Not using native diff" || true; }
 log "TGOS $VER: release build"
 if (( TESTS )); then
   log "unit tests"
-  ( cd "$REPO" && PYTHONPATH=src python3 -m pytest -q -rfEs -p no:cacheprovider tests/ bench/tests/ ) >"$EV/unit-tests.txt" 2>&1 \
+  # pytest keeps every test's folder, and the lab's /tmp is memory: 27,263 tests left 8 GB there, and the kernel ended the lab's container when the first PC started beside them.
+  T=$(mktemp -d /tmp/ut.XXXXXX); rc=0
+  ( cd "$REPO" && PYTHONPATH=src python3 -m pytest -q -rfEs -p no:cacheprovider --basetemp="$T/t" tests/ bench/tests/ ) >"$EV/unit-tests.txt" 2>&1 || rc=1
+  log "the tests' folders took $(du -sm "$T" 2>/dev/null | cut -f1) MB; $(rm -rf --one-file-system "$T" 2>/dev/null || true; du -sm "$T" 2>/dev/null | cut -f1 | grep . || echo 0) MB are left"
+  (( rc == 0 )) \
     || { grep -aE '^(FAILED|ERROR) ' "$EV/unit-tests.txt" | cut -c1-300 | head -60 || true; tail -1 "$EV/unit-tests.txt"; die "unit tests failed ($EV/unit-tests.txt)"; }
   tail -1 "$EV/unit-tests.txt"
   python3 -I "$REPO/tools/skips.py" "$EV/unit-tests.txt" || die "unit tests were left out ($EV/unit-tests.txt)"
