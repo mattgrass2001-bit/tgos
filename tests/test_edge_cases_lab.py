@@ -4159,6 +4159,10 @@ def test_a_first_sign_in_and_apps_that_lack_something_do_not_pass(lacks, said, t
 class Speed(Look):
     """The same desktop, and what bench/uiperf.py says of it."""
 
+    def size(self, width, height):
+        if "a size that is kept" not in self.lacks:
+            super().size(width, height)
+
     def ssh(self, command):
         if command.endswith("uiperf.py cost"):
             return 0, json.dumps({"programs": {name: {"work_percent": 40.0 if "rest" in self.lacks else 0.1} for name in ("plasmashell", "kwin_wayland")}})
@@ -4171,7 +4175,7 @@ class Speed(Look):
         return super().ssh(command)
 
 
-@pytest.mark.parametrize("lacks, said", [("a quiet bar", "a game over the whole screen is left alone"), ("a count", "a game over the whole screen is left alone"), ("rest", "a desktop that nobody touches hardly works"), ("an answer", "start menu: open: first_ms [30, 400]"), ("a step", "every step was measured")])
+@pytest.mark.parametrize("lacks, said", [("a size that is kept", "the screen has the size that the limits are for: 1280x800"), ("a quiet bar", "a game over the whole screen is left alone"), ("a count", "a game over the whole screen is left alone"), ("rest", "a desktop that nobody touches hardly works"), ("an answer", "start menu: open: first_ms [30, 400]"), ("a step", "every step was measured")])
 def test_a_slow_desktop_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)

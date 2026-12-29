@@ -8614,7 +8614,7 @@ def to_look_at(v: Edge, *more: str) -> tuple[str, Monitor]:
     v.off()
     screen_and_sound = f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE} -audiodev none,id=snd -device usb-audio,audiodev=snd"
     v.start(screen_and_sound)
-    monitor = Monitor(v.dir / "run/vnc.sock")
+    v.monitor = monitor = Monitor(v.dir / "run/vnc.sock")          # kept as long as the VM: QEMU may forget the size when the viewer that asked for it leaves at once
     monitor.size(1920, 1080)
     return screen_and_sound, monitor
 
@@ -8694,6 +8694,7 @@ def the_look_answers_at_once(v: Edge):
     log_in(v)
     v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
     wait(60)
+    v.r.check((size := v.screen()[:2]) == (1920, 1080), f"the screen has the size that the limits are for: {size[0]}x{size[1]}")
     v.out("kwriteconfig6 --notify --file kdeglobals --group KDE --key CursorBlinkRate 0; sudo modprobe uinput")
     put(v, "uiperf.py", (REPO / "bench/uiperf.py").read_bytes())
     idle = v.answer(f"sudo python3 -I {SHORT}/uiperf.py cost")
