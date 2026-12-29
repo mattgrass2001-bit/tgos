@@ -193,7 +193,7 @@ put("etc/xdg/kdeglobals", "KFileDialog Settings", {"Places Icons Auto-resize": "
 put("etc/xdg/dolphinrc", "PlacesPanel", {"IconSize": "16"})
 # the menu of a right click in Files without what few need. All of it stays in Files' settings, "Context Menu"
 put("etc/xdg/dolphinrc", "ContextMenu", {"ShowOpenInSplitView": "false", "ShowCopyLocation": "false", "ShowDuplicateHere": "false"})
-put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false"})
+put("etc/xdg/kservicemenurc", "Show", {"filelight": "false", "kactivitymanagerd_fileitem_linking_plugin": "false", "tagsfileitemaction": "false", "movetonewfolderitemaction": "false"})
 # the menu behind one button at the right instead of a menu bar. Ctrl+M shows the bar
 for editor in ("katerc", "kwriterc"):
     put(f"etc/xdg/{editor}", "General", {"Show Menu Bar": "false"})
