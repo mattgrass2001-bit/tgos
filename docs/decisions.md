@@ -379,6 +379,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-545](#d-545) | Steam's windows are minimized while a full-screen game covers them, by a KWin script that is on by itself | accepted for the developer builds of 0.9; for the release after a measurement on a real card | 2026-12-28 |
 | [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; VIRTUAL, and PHYSICAL for one choice that stayed | 2026-12-28 |
 | [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; VIRTUAL, and in use on the development PC (PHYSICAL) | 2026-12-28 |
 | [D-552](#d-552) | Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; VIRTUAL for the drivers, UNIT for the port; a third driver taken out on 2026-12-29 | 2026-12-28 |
@@ -10534,6 +10535,23 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-545
+
+**Steam's windows are minimized while a full-screen game covers them, by a KWin script that is on by itself (2026-12-28)**
+
+- **Status:** accepted for the developer builds of version 0.9; UNIT. For the release only after a measurement on a real card (below).
+- **Context:** with HDR on, about 10 pictures a second stay too long on the screen ([KI-695](known-issues.md), E-1087). KWin has to draw the game's pictures then, and Steam's window behind the game draws as often as the game. That takes 3 percent of the
+  card and starts extra drawings of KWin's, and so the pictures reach the screen early and late in turn. A minimized Steam draws nothing.
+- **Decision:** the KWin script `org.tgos.steamrests` minimizes Steam's windows when the window with the focus has filled a screen and covered them for a second, and brings them back at their old place as soon as that ends. It is for Steam alone. It
+  leaves alone what somebody minimized, Big Picture, and a window of which a part can be seen. KWin gives the focus after a game as it does without the script: Steam is back before KWin looks for the next window. It is on with HDR off too, where it saves Steam's share of the card. System Settings >
+  Window Management > KWin Scripts turns it off.
+- **The rule about measuring:** [D-054](#d-054) and [D-553](#d-553) ask for a measurement before a gain in smoothness becomes a default. Here a developer build is how it gets measured. It is on there, and stays on in the release only when a real card shows the gain.
+- **Rejected:** (1) KWin with one picture in flight (`KWIN_DRM_DISABLE_TRIPLE_BUFFERING=1`): one line, and as good in the model, but above 150 pictures a second up to 30 percent are never shown. (2) A change of KWin's source so that covered windows no longer start a
+  drawing: worse in the model (34.9 instead of 13.6), because Steam goes on drawing, and a KWin of our own to maintain. (3) A frame limit: it works in the model, but costs frames, has to fit each game, and TGOS has no way to set one for games without Proton. (4) HDR off
+  while a game runs: it gives up what the screen was bought for. (5) To minimize every covered window: a call or a video would go away. (6) To hand the picture on without drawing it: not possible with HDR on an AMD card with this KWin and kernel (E-1086).
+- **Consequences:** Steam's entry in the bar looks minimized during a game. Steam can come back with a wrong zoom after a long game (an open report to Valve), and maximizing it again repairs that. Another covered program that draws all the time still has the old effect.
+- **Evidence:** E-1087, E-1088, [record](../evidence/fixes/game-stutter/README.md), `tests/test_steam_rests.py`.
 
 ### D-550
 
