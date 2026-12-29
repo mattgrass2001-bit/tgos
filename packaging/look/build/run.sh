@@ -72,7 +72,8 @@ while read -r path; do
   ! grep -qaF -e "$work" -e "$HERE" -e "$SOURCES" "$file" || bad+=("$path names a folder of the build")
   if [[ -e /$path ]]; then                           # in the place of a library of the base: the same name for the loader, and everything that programs may take from it
     [[ $(soname "$file") == "$(soname "/$path")" ]] || bad+=("$path has another name inside than the base's: $(soname "$file")")
-    gone=$(LC_ALL=C comm -13 <(exported "$file") <(exported "/$path"))
+    theirs=$(exported "/$path"); [[ -n $theirs ]] || bad+=("$path: nm finds nothing in the base's")
+    gone=$(LC_ALL=C comm -13 <(exported "$file") <(echo "$theirs"))
     [[ -z $gone ]] || bad+=("$path lacks what the base's gives to programs: ${gone//$'\n'/ }")
   else
     others=$(exported "$file" | grep -vxE 'qt_plugin_(query_metadata_v2|instance)' || true)

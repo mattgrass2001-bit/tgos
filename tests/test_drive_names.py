@@ -94,7 +94,7 @@ def test_the_running_system_is_one_drive(pc):
 
 def test_the_start_partition_of_another_system_is_not_ours(pc):
     pc.disk("sda", 500107862016, parts={1: 2 * 2**30, 2: 490 * GB})
-    pc.fstab("UUID=B /boot ext4 defaults 1 2\n#UUID=OTHER /boot ext4 defaults 1 2\n")
+    pc.fstab("UUID=\"B\" /boot ext4 defaults 1 2\n#UUID=OTHER /boot ext4 defaults 1 2\n")
     assert "UDISKS_IGNORE" not in pc.ask("sda1", ID_FS_TYPE="ext4", ID_FS_UUID="OTHER")
     assert "UDISKS_IGNORE" not in pc.ask("sda1", ID_FS_TYPE="ext4")
 

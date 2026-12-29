@@ -7,6 +7,7 @@
 #   UDISKS_IGNORE=1 or 0        whether programs leave it out of their lists. Programs for partitions show it in any case
 #
 # usage: tgos-drive-names KERNEL-NAME          SYS and ETC are other folders in the tests
+export LC_ALL=C
 name=$1 sys=${SYS:-/sys} etc=${ETC:-/etc}
 shopt -s nullglob
 
@@ -54,7 +55,7 @@ echo "TGOS_DRIVE=$size $kind"
 system= label=$ID_FS_LABEL
 if [[ $ID_FS_UUID && -r $etc/fstab ]]; then
   while read -r what where _; do
-    [[ $what == "UUID=$ID_FS_UUID" ]] || continue
+    [[ ${what//\"/} == "UUID=$ID_FS_UUID" ]] || continue
     case $where in
       /boot | /boot/efi | /efi) echo "UDISKS_IGNORE=1"; exit 0 ;;
       / | /sysroot | /var | /home | /var/home) system=1 ;;
