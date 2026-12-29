@@ -5,6 +5,7 @@ b     presses buttons one after another: A, home (the center button), cross (X),
 who   writes the open windows from the lowest to the highest, with a star at the active one (said.txt)
 prog  opens a small window with that name in that unit of systemd, the way the desktop would
 how   what the stand-in for Steam does with the next game
+c     presses keys of a keyboard in KWin itself, by their numbers in Linux: 56+15 Alt+Tab, 56+62 Alt+F4, 125 Meta, 1 Esc
 game.py and launcher.sh are the files in lab/console. steam_app_1145360, _400, _620 and _504230 are stand-ins with the numbers of real games.
 
 b() { for w in "$@"; do case $w in A) echo "press 1" >>/tmp/pad; sleep .08; echo "press 0" >>/tmp/pad;; home) echo "key center" >>/tmp/pad;; cross) echo "key x" >>/tmp/pad;; back|more) echo "key $w" >>/tmp/pad;; l) echo "go -1 0" >>/tmp/pad;; r) echo "go 1 0" >>/tmp/pad;; u) echo "go 0 -1" >>/tmp/pad;; d) echo "go 0 1" >>/tmp/pad;; *) sleep $w; continue;; esac; sleep .45; done; }
@@ -62,3 +63,16 @@ off() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown $1; }
 LAB_UNIT=app-kate@1.service setsid python3 ~/lab-console/game.py org.kde.kate small stubborn >/dev/null 2>&1 & LAB_UNIT=app-kate@2.service setsid python3 ~/lab-console/game.py org.kde.dolphin small stubborn >/dev/null 2>&1 &
 sleep 3; tgos-console >/run/out/con.log 2>&1 &
 sleep 8; who start; b home 1 d d A 1 r r A .3; off logoutAndReboot; sleep 13; picture /run/out/1; pkill -f "game.py org.kde.kate"; sleep 1; pkill -f "game.py org.kde.dolphin"; for i in 1 2 3 4; do echo "$i $(pgrep -f 'bin/tgos-console$') $(pgrep -f kwin_wayland | head -1)"; sleep .5; done
+
+== escape (2026-12-29)
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+c() { python3 /run/kit/combo.py "$@"; }
+prog org.kde.dolphin app-dolphin@1.service; sleep 2; tgos-console >/run/out/con.log 2>&1 &
+sleep 8; who start; c 56+15; sleep 1; who "Alt+Tab"; c 56+15; sleep 1; who "Alt+Tab again"
+c 125; sleep 2; who "Meta"; picture /run/out/1; c 1; sleep 1; who "Esc"
+P=$(pgrep -f 'bin/tgos-console$'); kill -STOP $P; sleep 1; echo "--- it hangs"
+c 56+15; sleep 2; who "Alt+Tab"; picture /run/out/2; c 56+15; sleep 1; who "Alt+Tab again"
+c 125; sleep 2; who "Meta"; picture /run/out/3; c 125; sleep 1
+c 56+15; sleep 1; who "at"; c 56+15; sleep 1; who "at the console"; c 56+62; sleep 13; who "Alt+F4, 13 s later"; picture /run/out/4
+kill -CONT $P; sleep 2; who "goes on"; pgrep -f 'bin/tgos-console$'
+tgos-console >/run/out/con2.log 2>&1 & sleep 6; who "opened again"; c 56+62; sleep 3; who "Alt+F4 when well"; pgrep -af 'tgos-console'

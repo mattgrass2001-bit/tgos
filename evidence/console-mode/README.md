@@ -35,8 +35,9 @@ The base's real KWin with other programs open. [`kwin/cases.txt`](kwin/cases.txt
 | A game hangs and does not close | After ten seconds there is "Force quit". Then the next game starts as usual |
 | Restart, while a program on the desktop does not close | "Kate isn't closing", with "Go back" and "Restart anyway". Going back stops the restart and shows that program |
 | Restart, and the program closes a little later by itself | The restart goes on |
+| Keys of a keyboard, while console mode is well and while its program is stopped as if it hung | Alt+Tab goes to the other program and back, Meta opens the start menu above it, Alt+F4 closes it. When it hangs, KWin asks after a few seconds whether to end it |
 
-Before 2026-12-28 the last two had a fault: KWin asks every window to close, console mode's too, so it was gone when KWin's notice came, and that notice needs a mouse ([D-453](../../docs/decisions.md#d-453)).
+Before 2026-12-28 the two about a restart had a fault: KWin asks every window to close, console mode's too, so it was gone when KWin's notice came, and that notice needs a mouse ([D-453](../../docs/decisions.md#d-453)).
 
 ## Presses at random (E-892)
 

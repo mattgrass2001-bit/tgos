@@ -61,3 +61,19 @@ turn off anyway: KWin has ended, and the session with it
 == leave4
 start: plasmashell org.kde.kate org.kde.dolphin plasmashell org.tgos.Console*
 0.5 s after the last program closed: process 2129 of console mode is still there; from 1 s on neither it nor KWin
+== escape
+start: plasmashell org.kde.dolphin plasmashell org.tgos.Console*
+Alt+Tab: plasmashell org.tgos.Console org.kde.dolphin* plasmashell
+Alt+Tab again: plasmashell org.kde.dolphin plasmashell org.tgos.Console*
+Meta: plasmashell org.kde.dolphin org.tgos.Console plasmashell org.kde.plasmashell*
+Esc: plasmashell org.kde.dolphin plasmashell org.tgos.Console*
+--- it hangs
+Alt+Tab: plasmashell org.tgos.Console org.kde.dolphin* plasmashell
+Alt+Tab again: plasmashell org.kde.dolphin plasmashell org.tgos.Console*
+Meta: plasmashell org.kde.dolphin org.tgos.Console plasmashell org.kde.plasmashell*
+at: plasmashell org.tgos.Console org.kde.dolphin* plasmashell
+at the console: plasmashell org.kde.dolphin plasmashell org.tgos.Console*
+Alt+F4, 13 s later: plasmashell org.kde.dolphin plasmashell org.tgos.Console org.kde.kwin.killer*
+goes on: plasmashell org.kde.dolphin* plasmashell
+opened again: plasmashell org.kde.dolphin plasmashell org.tgos.Console*
+Alt+F4 when well: plasmashell org.kde.dolphin* plasmashell
