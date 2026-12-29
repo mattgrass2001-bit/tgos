@@ -192,6 +192,17 @@ def test_a_list_that_cannot_be_read_lists_nothing_and_k10_fails(tmp_path, wk_cop
     assert v["state"] == "not_met" and "K-10" in v["failing"]
 
 
+def test_an_unlisted_grub_has_one_advice(wk_copy):
+    """MX-04: MB-2 and K-1 name the command, and K-10, which can't compare anything then, names those two. It named an initramfs of one's own as the cause, and steps that change nothing there."""
+    published = measured.GrubAllowlist.load(measured.DEFAULT_GRUB_ALLOWLIST)._by_digest
+    wk_copy.grubs = measured.GrubAllowlist([b for d, b in published.items() if bytes.fromhex(d) not in raw()], "an older list")
+    assert 0 < len(wk_copy.grubs) < len(published), "control"
+    checks = local(raw(), wk=wk_copy)[0]
+    for i in ("MB-2", "K-1"):
+        assert checks[i].status == FAIL and measured.OLD_MENU_COMMAND in checks[i].remediation, i
+    assert checks["K-10"].status == FAIL and "MB-2 and K-1 say what stood in the way and what to do" in checks["K-10"].remediation and "initramfs" not in checks["K-10"].remediation
+
+
 # =========================================================================================================================
 # 2. Genuine boots pass
 # =========================================================================================================================
@@ -950,6 +961,7 @@ def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_
         assert c[i].remediation.startswith("A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first."), c[i].remediation
         assert "A remote verifier needs the build in its" in c[i].remediation
         said, whole = simple.advice(c[i].remediation)
+        said = said.removeprefix(simple.BITLOCKER + " ")                 # the way for an old boot menu ends with a newer Secure Boot certificate
         assert whole and said.startswith("The service that checked this PC doesn't know this boot program."), said
         checked = whygame.Checks([], [i], [], {i: c[i].remediation}, "")
         assert whygame.failed_name(checked, i) == simple._finding(i, checked, {}).title == whygame.LOADER_UNKNOWN

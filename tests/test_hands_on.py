@@ -222,6 +222,13 @@ def test_a_boot_partition_without_room_stops_the_installation_before_it_is_touch
     assert "(( boot_mb > 0 && 2 * boot_mb + 2 <= needs_mb ))" in (REPO / "lab/image-iso.sh").read_text(encoding="utf-8")
 
 
+def _rest(screen: int) -> bytes:
+    try:
+        return os.read(screen, 4096)
+    except OSError:                                         # a terminal that nobody writes to anymore ends with an error
+        return b""
+
+
 @pytest.mark.parametrize("news, mounted, free_kb, left_kb, goes_on", [
     ("Updates available: EFI", 0, 2 * 1024, 0, False), ("Updates available: BIOS EFI", 0, 3 * 1024 + 512, 0, False), ("Updates available: EFI", 0, 4 * 1024 + 64, 0, True),
     ("Updates available: EFI", 0, 0, 5 * 1024, True),                              # bootupd removes the half copy of an update that did not fit before it writes the next one
@@ -247,5 +254,12 @@ def test_a_new_boot_loader_is_written_only_when_it_fits(news, mounted, free_kb, 
     assert r.stderr == "" and r.returncode == (0 if goes_on else 1)
     assert r.stdout == "" if goes_on else r.stdout.startswith("<4>The boot loader on the EFI partition was not updated: ") and f": {(free_kb + left_kb) // 1024} MB are free" in r.stdout
     assert sorted(f.name for f in esp.iterdir()) == ([".btmp.fedora"] if left_kb and goes_on else []) + ["fedora"]           # nothing is left behind when nothing will be written
+    if not goes_on:                                         # by hand, as the first part of the command for an old boot menu (D-499)
+        (screen, there), out = os.openpty(), b""
+        r = subprocess.run([helper, esp.parent, tmp_path / "new"], stdout=there, env={"PATH": f"{b}:/usr/bin:/bin"})
+        os.close(there)
+        while (text := _rest(screen)):
+            out += text
+        assert r.returncode == 1 and out.startswith(b"The new boot loader doesn't fit on the EFI partition: ") and b"Nothing was changed. With more room, run the same command again." in out
     unit = (REPO / "image/files/usr/lib/systemd/system/bootloader-update.service.d/20-tgos-room.conf").read_text()
     assert "\n[Service]\nExecCondition=/usr/libexec/tgos/tgos-boot-loader-room\n" in unit

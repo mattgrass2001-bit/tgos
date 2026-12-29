@@ -495,7 +495,8 @@ def test_every_file_that_tgos_installs_passes_the_check_for_other_ways_back(tmp_
     assert rc.check(root) == []
     assert rc.TIP.pattern == us.TIP.pattern and set(rc.KNOWN) == {("usr/share/ublue-os/just/60-custom.just", "tgos-updates"),
                                                                  ("usr/share/ublue-os/just/40-nvidia.just", "toggle-nvk"), ("usr/share/ublue-os/just/92-bazzite-verify.just", "verify-image"),
-                                                                 ("usr/libexec/tgos/tgos-failed-updates", "")}    # `ujust tgos-updates back` (E-170, D-085)
+                                                                 ("usr/libexec/tgos/tgos-failed-updates", ""),    # `ujust tgos-updates back` (E-170, D-085)
+                                                                 ("usr/libexec/tgos/tgos-repair-updates", "")}    # `ujust tgos-updates repair` (KI-609)
 
 
 def test_the_check_for_other_ways_back_still_stops_an_unknown_program_that_moves_versions(tmp_path):
@@ -612,6 +613,7 @@ DIGEST = "sha256:" + "d" * 64
 ON_DEV = [dep(V7, "tgos-dev:latest", booted=True, digest=DIGEST), dep(V6, "tgos:stable")]                # a PC that follows the developer builds
 DEV_ASKS = "before any test has run on them"
 SWITCH, FIRST = "AS ROOT: env CONTAINERS_POLICY_JSON=/etc/containers/policy.json bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/", "AS ROOT: /usr/libexec/tgos/tgos-failed-updates put-first"
+ACCOUNTS = "AS ROOT: /usr/libexec/tgos/tgos-failed-updates bring-accounts\n"
 GOES = "The next restart removes: "
 ASKED = "Without hold, the next start would run "
 
@@ -639,7 +641,10 @@ ASKED = "Without hold, the next start would run "
     ("hold", "desktop", QUEUED, "", 1, None, [f"You run version {named(V6, 'tgos:stable')}. {ASKED}version {named(V7, 'tgos:stable')}.",
                                              f"The next restart removes: {named(V7, 'tgos:stable')}.", "Nothing changed."], []),
     ("hold", "desktop", QUEUED, "n\n", 1, None, ["Nothing changed."], []),
-    ("hold", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos:0.1.6", [ASKED, "stays on version 0.1.6"], ["Nothing changed", FIRST]),
+    ("hold", "desktop", QUEUED, "y\n", 0, SWITCH + "tgos:0.1.6", [ASKED, "stays on version 0.1.6", "come first, so this asks for the password twice.\n" + ACCOUNTS], ["Nothing changed", FIRST]),
+    # what a person loaded by hand comes before the other two
+    ("hold", "desktop", [dep(V7, "tgos:stable", staged=True), *QUEUED], "y\n", 0, SWITCH + "tgos:0.1.6", [ACCOUNTS], [FIRST]),
+    ("nvidia", "desktop", QUEUED, "", 0, SWITCH + "tgos-nvidia:stable", [ACCOUNTS], []),
     # an update is loaded for the next start (HOLD-STAGED): the question names it, and a pinned version is not removed (HOLD-MESSAGE)
     ("hold", "desktop", [dep(V7, "tgos:stable", staged=True), dep(V6, "tgos:stable", booted=True), dep(V5, "tgos:stable", pinned=True)], "y\n", 0, SWITCH + "tgos:0.1.6",
      [f"{ASKED}the loaded update {named(V7, 'tgos:stable')}.", f"The next restart removes: {named(V7, 'tgos:stable')}."], [named(V5, "tgos:stable")]),
@@ -714,7 +719,7 @@ ASKED = "Without hold, the next start would run "
     ("", "desktop", ON_DEV, "", 0, SWITCH + "tgos:stable", [], [DEV_ASKS, "stays on"]),
     ("", "nvidia-open", [dep(V7, "tgos-nvidia-dev@" + DIGEST, booted=True, digest=DIGEST)], "", 0, SWITCH + "tgos-nvidia:stable", [], []),
 ])
-def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, tool="works"):
+def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, tool="works", accounts=0):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
     "hold" keeps the running version, and the next restart removes the others that are not pinned: if another version goes, the helper names it and asks (second to fourth
     review). When the running version already follows the address, `bootc switch` changes nothing; then the helper puts the running entry first (third review, HOLD-NOOP).
@@ -734,7 +739,7 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     first = {"works": f"touch '{tmp_path}/first'; exit 0", "complains": f"touch '{tmp_path}/first'; exit 1", "refuses": "exit 1", "unchanged": "exit 0", "cancelled": "exit 126"}[tool]
     switch = {"unchanged": "exit 0", "refuses": "echo 'error: Switching: unauthorized'; exit 1",
               "cancelled": "echo 'Error executing command as another user: Request dismissed'; exit 126"}.get(tool, f"touch '{tmp_path}/loaded'; exit 0")
-    for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$2" = put-first ]; then {first}; fi\nif [ "$1" = env ]; then {switch}; fi'),
+    for name, text in (("pkexec", f'echo "AS ROOT: $*"\nif [ "$2" = put-first ]; then {first}; fi\nif [ "$2" = bring-accounts ]; then exit {accounts}; fi\nif [ "$1" = env ]; then {switch}; fi'),
                        ("rpm-ostree", f"for f in first loaded; do if [ -e '{tmp_path}'/$f ]; then cat '{tmp_path}'/$f.json 2>/dev/null || cat '{tmp_path}/after.json'; exit 0; fi; done; cat '{tmp_path}/status.json'")):
         (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{text}\n")
         (tmp_path / "bin" / name).chmod(0o755)
@@ -745,7 +750,9 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     if want is None:
         assert ("put-first" not in out and "bootc switch" not in out) or tool in ("refuses", "cancelled"), out
     else:
-        assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1, out
+        assert want + ("\n" if want.startswith(SWITCH) else "") in out and out.count("AS ROOT") == 1 + (ACCOUNTS in out), out
+        picked = not next(d for d in deployments if not d["staged"])["booted"] and next(d for d in deployments if d["booted"])["container-image-reference"].split("/")[-1] != want.split("/")[-1]
+        assert (ACCOUNTS in out) is (want.startswith(SWITCH) and picked) and out.find(ACCOUNTS) < out.find(want), out          # the restart removes the version that would have started (D-496)
         if tool == "works":                                                                                         # a restart is asked for exactly when something was loaded
             assert ("Restart the computer now." in out) is want.startswith(SWITCH) and ("no restart is needed" in out) is (not want.startswith(SWITCH)), out
 
@@ -770,7 +777,7 @@ def test_the_helper_hands_back_to_the_program_before_it_reads_anything(tmp_path)
                            env=dict(os.environ, PATH=f"{tmp_path / 'bin'}:{os.environ['PATH']}"))
         assert r.returncode == rc and says in r.stdout + r.stderr, (word, r.stdout, r.stderr)
         assert ("CALLED" in r.stderr) is (word != "back") and ("PROGRAM" in r.stdout) is (word == "back"), (r.stdout, r.stderr)
-    assert "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]" in body
+    assert "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop|repair]" in body
 
 
 @linux
@@ -805,6 +812,21 @@ def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
     if tool == "refuses":
         says, never = never, says
     test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None, [says], [*done, never], tool=tool)
+
+
+@linux
+@pytest.mark.parametrize("answers, goes_on", [("y\ny\n", True), ("y\nn\n", False), ("y\n", False)])
+def test_it_asks_when_some_accounts_do_not_come_along(tmp_path, answers, goes_on):
+    asked = "Continue without them? [y/N]"
+    test_the_helper_for_updates(tmp_path, "hold", "desktop", QUEUED, answers, 0, SWITCH + "tgos:0.1.6" if goes_on else None,
+                                [ACCOUNTS, asked, *([] if goes_on else ["Nothing was loaded."])], [] if goes_on else [SWITCH, "stays on version", "Restart the computer now."], accounts=3)
+
+
+@linux
+@pytest.mark.parametrize("rc, says", [(126, "You closed the password window, so nothing was changed.\n"), (127, "The system didn't allow it"), (1, "bring-accounts\n")])
+def test_nothing_is_loaded_when_the_accounts_could_not_come_along(tmp_path, rc, says):
+    """The restart would remove the version that they are in."""
+    test_the_helper_for_updates(tmp_path, "hold", "desktop", QUEUED, "y\n", rc, None, [ACCOUNTS, says], [SWITCH, "stays on version", "Restart the computer now."], accounts=rc)
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------

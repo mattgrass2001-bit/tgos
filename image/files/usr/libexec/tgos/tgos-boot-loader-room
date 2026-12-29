@@ -22,6 +22,8 @@ free=$((free + ${left:-0}))
 needs=$((needs + 1024))
 ((free < needs)) || exit 0
 rm -rf -- "$esp"/EFI/.btmp.*
-echo "<4>The boot loader on the EFI partition was not updated: $((free / 1024)) MB are free there, and the new one needs $((needs / 1024)) MB while it is written." \
-  "This PC goes on with the one it has. With more room, the next start updates it."
+room="$((free / 1024)) MB are free there, and the new one needs $((needs / 1024)) MB while it is written."
+# by hand in Terminal, as the first part of the command for an old boot menu (D-499): nothing after it runs
+[[ ! -t 1 ]] || { echo "The new boot loader doesn't fit on the EFI partition: $room Nothing was changed. With more room, run the same command again."; exit 1; }
+echo "<4>The boot loader on the EFI partition was not updated: $room This PC goes on with the one it has. With more room, the next start updates it."
 exit 1

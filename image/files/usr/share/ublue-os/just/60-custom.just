@@ -172,11 +172,13 @@ tgos-updates WHAT="":
     [[ $what != back ]] || exec /usr/libexec/tgos/tgos-failed-updates back
     # "status": what updates do on this PC, read only, without a password (E-223, D-111). No word at all follows the tested versions.
     [[ $what != status ]] || exec /usr/libexec/tgos/tgos-failed-updates status
+    # "repair": for an update system that doesn't answer anymore. It runs without rpm-ostree, says what it does and asks first (KI-609).
+    [[ $what != repair ]] || exec /usr/libexec/tgos/tgos-repair-updates
     info=/usr/share/tgos/image-info.json
     data=/usr/lib/tgos/data/update-source.json
     image=$(jq -er .variant "$info")
     status=$(rpm-ostree status --json) || {
-        echo "The state of updates can't be read right now (the message above says why), so nothing was changed. Try again in a minute. If it's the same then, restart the PC."
+        echo "The state of updates can't be read right now (the message above says why), so nothing was changed. Try again in a minute. If it's the same then, restart the PC. If that doesn't help either, run: ujust tgos-updates repair"
         exit 1
     }
     # The question is printed also when the answer comes from a pipe, and the answer after it, so that a log shows what was asked (fifth review, HARN-11).
@@ -213,7 +215,7 @@ tgos-updates WHAT="":
             held=$(sed -nE 's|.*:([0-9]+\.[0-9]+\.[0-9]+)$|\1|p' <<<"$running")
             [[ $channel != tested || -z $held ]] || tag=$held
             [[ $channel != dev || $running != *@sha256:* ]] || echo "The developer build you run was held. The other image has no build under the same name, so the hold ends: this PC will follow its newest developer build." ;;
-        *) echo "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop]"; exit 2 ;;
+        *) echo "usage: ujust tgos-updates [status|back|hold|dev|nvidia|desktop|repair]"; exit 2 ;;
     esac
     if [[ $channel == dev ]]; then
         src=$(jq -er --arg v "$image" --arg p "$pin" '.dev[$v] + (if $p == "" then ":" + .dev.tag else "@" + $p end)' "$data")
@@ -291,6 +293,19 @@ tgos-updates WHAT="":
             echo "This PC has local changes made with rpm-ostree: $added"
             echo "They are not taken along. Make them again after the restart."
             reply "Continue?" || { echo "Nothing changed."; exit 0; }
+        fi
+        # In a version that somebody picked in the boot menu, the restart gives the new image this version's settings and removes the version that would have started. The accounts that were
+        # made there come along first (D-496). Not by `put-first`: that would turn the boot menu around before anybody knows whether the image can be loaded.
+        if [[ $(q 'first(.deployments[] | select(.staged != true)) | if (.booted | not) and ($b | ref) != $o then "picked" else "" end') == picked ]]; then
+            echo "Accounts that were made in the other version come first, so this asks for the password twice."
+            rc=0
+            SHELL=/usr/bin/bash pkexec /usr/libexec/tgos/tgos-failed-updates bring-accounts || rc=$?
+            if [[ $rc == 3 ]]; then
+                reply "Continue without them?" || { echo "Nothing was loaded."; exit 0; }
+            elif [[ $rc != 0 ]]; then
+                allowed $rc
+                exit "$rc"
+            fi
         fi
         echo "Updates come from $src and must be signed with TGOS's key."
         # The rule is the one in /etc, which tgos-update-rule.service keeps right, also if root has a policy.json of its own in its home.

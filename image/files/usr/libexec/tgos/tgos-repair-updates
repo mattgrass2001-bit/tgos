@@ -1,0 +1,200 @@
+#!/usr/bin/bash
+# `ujust tgos-updates repair`: when the update system stops at a version's record that is gone or damaged (KI-609).
+#
+# ostree keeps every version's files and one record (commit) for each. After a fault of the disk a record can be missing. The PC starts as before, but rpm-ostree and bootc read all records
+# before they do anything, also `bootc switch`, so no update comes anymore. The way out: the version that runs is loaded once more, which writes its record and every other missing piece anew;
+# and a version that does not run and is damaged goes. In this order, and only what is damaged:
+#   - each damaged list goes first: ostree takes one without content for an empty folder, and would then leave that folder out of the next update and tidy its files away
+#   - ostree's notes on the layers of this image (refs under ostree/container) go when a piece of the layer is missing, or the load would skip it. A whole layer keeps its note: bootc gives
+#     no answer without them, and the load can break off. The same holds for the layers of other versions
+#   - a version goes only after the load. `ostree admin undeploy` tidies the store, and files that only a missing record names would go with it: also those of the version that runs.
+#     First the accounts that were made in a newer one come along (D-496)
+# No file of a version that runs is removed: with composefs the system reads its files from this very store.
+set -u
+export LC_ALL=C
+REPO=/ostree/repo UPDATES=/usr/libexec/tgos/tgos-failed-updates
+HELP="\"The update system doesn't answer\" on https://github.com/mattgrass2001-bit/tgos/blob/main/docs/when-something-goes-wrong.md"
+AGAIN="Loading it didn't work (above). Run the same command again. If it doesn't help, $HELP says what else you can do."
+stop() { echo "$1"; exit 1; }
+record() { echo "$REPO/objects/${1:0:2}/${1:2}.commit"; }
+whole() { ostree ls --repo=$REPO -R "$1" &>/dev/null; }      # every list and file of it is there
+good() { [[ $(sha256sum "$(record "$1")" 2>/dev/null) == "$1 "* ]]; }          # a record is named after its own content
+
+version=$(jq -r '"TGOS " + .tgos_version' /usr/share/tgos/image-info.json)
+
+if [[ ${1-} != now ]]; then
+  echo "This repairs the update system of this PC: it loads the version that runs, $version, once more (up to 10 GB) and writes its lists anew. Your files, programs and settings stay."
+  echo "If the other version on this PC is damaged too, it goes, with the settings that were changed in it. Accounts that were made in a newer one come along. Until the next update there is none to go back to then."
+  printf 'Repair it? [y/N] '
+  read -r answer || answer=""
+  [[ -t 0 ]] || echo "$answer"
+  [[ ${answer,,} == y* ]] || stop "Nothing changed."
+  [[ $EUID != 0 ]] || exec "$0" now
+  SHELL=/usr/bin/bash pkexec "$0" now
+  case $? in
+  0) exit 0 ;;
+  126) stop "You closed the password window, so nothing was changed." ;;
+  127) stop "The system didn't allow it, so nothing was changed. It needs the password of an administrator on this PC." ;;
+  *) exit 1 ;;
+  esac
+fi
+
+[[ $EUID == 0 ]] || stop "Run: ujust tgos-updates repair"
+busy() { systemctl is-active uupd.service uupd-manual.service bootc-fetch-apply-updates.service rpm-ostreed-automatic.service | grep -qxE 'active|activating|deactivating|reloading'; }
+! busy || stop "An update is running right now. Nothing changed. Try again when it has finished."
+[[ ${TGOS_OWN_MOUNTS-} == yes ]] || TGOS_OWN_MOUNTS=yes exec unshare -m -- "$0" now
+mount -o remount,rw /sysroot || stop "The disk can't be written to, so nothing was changed. $HELP says what else you can do."
+
+# From ostree itself: the path in the start options (ostree=) is no longer there once a version was removed in this session. But ostree crashes at some damaged records, which go only below.
+DEPLOY=/ostree/deploy CMDLINE=/proc/cmdline BOOT_ID=/proc/sys/kernel/random/boot_id NOTE=/run/tgos/update-notice.json
+read -r system entry <<<"$(ostree admin status 2>/dev/null | awk '$1 == "*" {print $2, $3}')"
+if [[ -z $entry ]]; then
+  here=$(realpath -e "/sysroot$(sed -nE 's|^(.* )?ostree=(/[^ ]+).*|\2|p' $CMDLINE)" 2>/dev/null)
+  entry=${here##*/}; system=${here%/deploy/*}; system=${system##*/}
+fi
+versions=$DEPLOY/$system/deploy; origin=$versions/$entry.origin; runs=${entry%.*}
+address=$(sed -n 's/^container-image-reference=//p' "$origin" 2>/dev/null)
+if [[ -z $address ]]; then          # that small file is empty or gone, and rpm-ostree stops there. This image knows its own address
+  lost_address=$(jq -r '.update_source // ""' /usr/share/tgos/image-info.json); address=$lost_address
+fi
+[[ $runs =~ ^[0-9a-f]{64}$ && -n $address ]] || stop "This PC doesn't say which version of TGOS runs, so nothing was changed. $HELP says what else you can do."
+changed() { grep -qE '^((requested|remove|replace)[a-z-]*=.|regenerate-initramfs=true|initramfs-(args|etc)=.)' "$origin"; }          # with rpm-ostree, so its lists are on no server
+elsewhere() {                                               # the way out for a version that no server has: another one on this PC, where this one is only the damaged other one
+  local folder name place there=""
+  for folder in "$versions"/*/usr/; do
+    name=${folder%/usr/}; name=${name##*/}
+    [[ $name != "$entry" && -d $folder ]] || continue
+    [[ ! -e ${folder}libexec/tgos/tgos-repair-updates ]] || { echo "Restart the PC, choose the other version in the boot menu, and run the same command there."; return; }
+    ! whole "${name%.*}" || there=yes                       # or removing this one there would tidy away files that nothing names anymore, under that running version
+  done
+  place=$(ostree admin status 2>/dev/null | awk '$1 == "*" {print n + 0} $2 ~ /^[0-9a-f]+\.[0-9]+$/ {n++}')
+  [[ $there && $place ]] || { echo "$HELP says what else you can do."; return; }
+  printf '%s\n' "Restart the PC, choose the other version in the boot menu, and run these two commands there:" "  sudo ostree admin undeploy $place" "  sudo ostree refs --delete ostree/container/image" \
+    "They remove $version with the settings and accounts that were made in it. After them, \`ujust update\` works again. The files in /home stay."            # the second: its note on this image would stop the next update
+}
+good "$runs" || ! changed || stop "$version was changed on this PC (packages or start files were added with rpm-ostree), and its damaged record can't be loaded again. Nothing changed. $(elsewhere)"
+
+# The very image that runs, by its digest: the address follows a tag, which can have moved on. The digest is in the version's own record, or in that of the image below it when packages were
+# added, or in TGOS's note of the last good start, when that was one of this version.
+in_record() { good "$1" && ostree show --repo=$REPO --print-metadata-key=ostree.manifest-digest "$1" 2>/dev/null | tr -d "'"; }
+is_digest='^sha256:[0-9a-f]{64}$'
+digest=$(in_record "$runs")
+[[ $digest =~ $is_digest ]] || digest=$(in_record "$(ostree rev-parse --repo=$REPO "$runs^" 2>/dev/null)")
+[[ $digest =~ $is_digest ]] || digest=$(jq -r --arg v "$(sed -nE "s/^OSTREE_VERSION=[\"']?([^\"']+).*/\1/p" /usr/lib/os-release)" 'select(.version == $v).digest' /var/lib/tgos/last-start.json 2>/dev/null)
+name=${address##*/}; name=${name%%[:@]*}
+[[ $digest =~ $is_digest ]] || stop "This PC has no note of which build of $version runs, so nothing was changed. $(elsewhere)"
+address="${address%/*}/$name@$digest"
+echo "Asking the update server for $version..."
+image=$(sed -E 's,^ostree-(image-signed|unverified-image|unverified-registry|remote-image:[^:]+|remote-registry:[^:]+):(docker://|registry:)?,,' <<<"$address")
+layers_of() { jq -r '.layers[].digest | "ostree/container/blob/" + sub(":"; "_3A_")'; }
+layers=$(set -o pipefail; skopeo inspect --no-tags --raw "docker://$image" | layers_of) && [[ -n $layers ]] ||
+  stop "The update server didn't answer, or doesn't have this version anymore. Nothing changed. Check the internet connection, then try again."
+
+damaged() {                                                 # each list and record whose content doesn't seem to fit its name
+  local all=(find "$REPO/objects" -type f \( -name '*.dirtree' -o -name '*.dirmeta' -o -name '*.commit' \))
+  comm -23 <("${all[@]}" | sort) <("${all[@]}" -print0 | xargs -0r sha256sum 2>/dev/null | awk '{n = split($2, part, "/")} index(part[n - 1] part[n], $1 ".") == 1 {print $2}' | sort)
+}
+unreadable() {                                              # each file of the system that the disk gives no contents of: a damaged place, or a file that a power loss left empty
+  find "$REPO/objects" -type f -name '*.file' -size +0 -print0 | xargs -0r cat 2>&1 >/dev/null | sed -n 's/^cat: \(.*\): Input\/output error$/\1/p'
+  local file sum
+  while read -r file; do
+    sum=${file#"$REPO/objects/"} sum=${sum/\//}
+    [[ $(ostree checksum "$file" 2>/dev/null) == "${sum%.file}" ]] || echo "$file"
+  done < <(find "$REPO/objects" -type f -name '*.file' -size 0)
+}
+refs() { ostree refs --repo=$REPO --list "$1" 2>/dev/null; }
+forget() { ostree refs --repo=$REPO --delete "$@"; }
+with_packages() { ostree show --repo=$REPO --print-metadata-key=rpmostree.clientlayer "$1" &>/dev/null; }
+sound() {                                                   # NAME of a version: all of it is there, with packages also of the image below it, and rpm-ostree can read where it came from
+  whole "${1%.*}" && { ! with_packages "${1%.*}" || whole "${1%.*}^"; } && grep -qE '^(container-image-reference|refspec|baserefspec)=.' "$versions/$1.origin" 2>/dev/null
+}
+noted() {                                                   # NAME of a version: ostree's notes on all layers of its image are there. bootc gives no answer when the first one is not
+  local id=${1%.*} known layer; ! with_packages "$id" || id=$(ostree rev-parse --repo=$REPO "$id^")
+  known=$(refs ostree/container/blob)
+  while read -r layer; do grep -qxF "$layer" <<<"$known" || return 1; done < <(ostree show --repo=$REPO --print-metadata-key=ostree.manifest "$id" 2>/dev/null | sed "s/^'//; s/'$//" | layers_of 2>/dev/null)
+}
+others_layers() { refs ostree/container/blob | grep -vxF "$layers"; }
+others() { ostree admin status 2>/dev/null | grep -E '^[* ] \S+ [0-9a-f]{64}\.[0-9]+' | awk '{print NR - 1, ($1 == "*" ? "*" : $2)}' | grep -v '\*$' | sort -rn; }      # "INDEX NAME" of each version that does not run, the last one first
+remove() {                                                  # INDEX NAME
+  if [[ $2 == "${staged-}" ]]; then echo "The update that was loaded for the next start is damaged too, and goes."; else echo "The other version on this PC is damaged too, and goes."; fi
+  $UPDATES menu-turns                                       # GRUB's count was about this one, and the power can go at any moment
+  $UPDATES bring-from "$2" "$entry" "$digest"
+  ostree admin undeploy "$1" &>/dev/null                    # it ends with an error when a list is missing; `in_order` has the last word
+}
+forget_bases() { for base in $(refs rpmostree/base); do whole "$base" || forget "$base"; done; }          # rpm-ostree's notes on the images below versions with packages. It writes them anew
+in_order() {                                                # prune: every list that a version, a layer or a package needs is there. What went wrong stays in $error
+  error=$(good "$runs" || echo "error: No such metadata object $runs.commit")
+  [[ -z $error ]] && error=$(ostree prune --repo=$REPO --refs-only --no-prune 2>&1 >/dev/null) && error=$(bootc status 2>&1 >/dev/null)
+}
+lacks() { grep -qiE 'no such metadata object|missing base image ref|corrupted' <<<"$error"; }          # and not, for example, that another program holds the store
+answers() {                                                 # rpm-ostree too. Its service may need a moment after a restart; what it says stays in $error
+  systemctl try-restart rpm-ostreed.service
+  local _
+  for _ in 1 2 3; do error=$(rpm-ostree status 2>&1 >/dev/null) && return; sleep 2; done
+  return 1
+}
+
+for file in "$versions"/*.origin; do                        # one that is empty or gone does no harm, but ostree reads nothing at all when one holds junk
+  [[ $file == "$origin" || ! -s $file ]] || grep -qaxF '[origin]' "$file" || rm -f "$file"
+done
+while read -r file; do                                      # one by one: when the reading above was cut short (no memory left), good ones are in this list as well
+  sum=$(sha256sum "$file" 2>/dev/null); (( $? < 2 )) || stop "Reading the update system's lists was interrupted. Run the same command again."
+  id=${file#"$REPO/objects/"}; id=${id/\//}
+  [[ $sum == "${id%.*} "* ]] || rm -f "$file"
+done < <(damaged)
+echo "Reading all files of the system once. That can take a few minutes..."
+mapfile -t files < <(unreadable)
+(( ${#files[@]} <= 1000 )) || stop "The disk can't be read in ${#files[@]} places, so nothing was changed. Copy your own files to another drive first. $HELP says what else you can do."
+(( ${#files[@]} == 0 )) || rm -f "${files[@]}"               # nothing is lost with them, and `ostree ls` finds only what is missing
+forget ostree/container/image
+for layer in $layers; do whole "$layer" || forget "$layer"; done
+echo "Loading $version once more. That can take a while..."
+if ! ostree container image pull $REPO "$address"; then      # also when all is there: at the end ostree reads every version's record, and one is gone. Its note on the image comes right before that
+  ! grep -qvxFf <(refs ostree/container/blob) <<<"$layers" && { [[ -n $(refs ostree/container/image) ]] || { good "$runs" && whole "$runs"; }; } || stop "$AGAIN"
+  late=yes
+fi
+good "$runs" || stop "The update server's $version is another build than the one that runs. $(elsewhere)"
+if ! whole "$runs"; then
+  changed || stop "$AGAIN"
+  stop "A part of the update system's lists is on no server, because $version was changed on this PC (packages or start files were added with rpm-ostree). $(elsewhere)"
+fi
+[[ -z ${late-} ]] || echo "All of $version is there now, so this goes on."
+! busy || stop "An update has started meanwhile. Run the same command again when it has finished."
+if [[ ${lost_address-} ]]; then
+  printf '[origin]\ncontainer-image-reference=%s\n' "$lost_address" >"$origin.new" && mv "$origin.new" "$origin"
+  ! with_packages "$runs" || echo "This PC's note of the packages that were added with rpm-ostree was damaged too. They go with the next update. Add them again after it."
+fi
+while read -r at name; do good "${name%.*}" || remove "$at" "$name"; done < <(others)
+for layer in $(others_layers); do whole "$layer" || forget "$layer"; done                   # always: the next update shares most layers with the other version, takes what is there, and stops at a file that is not
+for package in $(refs rpmostree/pkg); do
+  whole "$package" || { forget "$package"; package=${package#rpmostree/pkg/}; echo "The stored copy of the package ${package%%/*} is damaged too, and goes. The next update loads it again. If you installed it from a file, install it again."; }
+done
+forget_bases
+staged=$(ostree admin status 2>/dev/null | sed -nE 's/^ *\S+ ([0-9a-f]{64}\.[0-9]+) \(staged\)$/\1/p')
+[[ -z $staged ]] || sound "$staged" || remove 0 "$staged"    # or the PC would start it without the missing file
+if ! in_order; then                                         # a piece that only another version has
+  while read -r at name; do sound "$name" || remove "$at" "$name"; done < <(others)
+  forget_bases
+fi
+if ! in_order && lacks; then                                # or a layer of one of them
+  while read -r at name; do noted "$name" || remove "$at" "$name"; done < <(others)
+fi
+if ! in_order && lacks; then                                # or it can't be told of which one
+  others_layers | xargs -r ostree refs --repo=$REPO --delete
+  while read -r at name; do remove "$at" "$name"; done < <(others)
+  forget_bases
+fi
+in_order || stop "The update system still stops with this error: ${error##*$'\n'}
+Restart the PC, then run the same command again. If it doesn't help, $HELP says what else you can do."
+if ! answers; then
+  while read -r at name; do sound "$name" || remove "$at" "$name"; done < <(others)
+  answers || stop "The update system's lists are in order, but rpm-ostree still stops with this error: ${error##*$'\n'}
+If this began with an update, restart the PC, choose the version before it in the boot menu, and run there: ujust tgos-updates back. $HELP says what else you can do."
+fi
+# This start's check passed without an answer (D-565), so nothing was noted, and the starts of an update that is loaded now would not be counted: one that never starts would stay for good.
+if systemctl is-active -q greenboot-success.target; then
+  # Only once in a start: greenboot's words about a way back are still in its journal, and the menu's second line may be another version by now, which would be taken for the one that failed.
+  jq -e --arg start "$(<"$BOOT_ID")" '.boot_id == $start and (.blind | not)' "$NOTE" &>/dev/null || systemd-cat -t tgos-failed-updates $UPDATES record
+  systemctl start tgos-count-after-check.service
+fi
+echo "Done: the update system answers again. To get the newest version, run: ujust update"

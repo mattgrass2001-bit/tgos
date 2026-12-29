@@ -135,7 +135,8 @@ def test_the_files_for_the_installer_get_the_rights_of_a_system_and_nothing_stra
     assert r.returncode == 0, r.stderr
     tree = defaults(out)
     assert not list(tree.rglob("__pycache__")) and (tree / "etc/anaconda/conf.d/90-tgos.conf").is_file()
-    assert {oct(p.stat().st_mode & 0o7777) for p in tree.rglob("*")} == {"0o755", "0o644"}
+    assert {oct(p.stat().st_mode & 0o7777) for p in tree.rglob("*") if p.is_dir() or p.parent == tree / "usr/bin"} == {"0o755"}          # folders and programs
+    assert {oct(p.stat().st_mode & 0o7777) for p in tree.rglob("*") if p.is_file() and p.parent != tree / "usr/bin"} == {"0o644"}
     out.unlink()
     (conf / "link.conf").symlink_to("/etc/passwd")
     r, out = finish(tmp_path / "in.iso", script=repo / "lab" / SCRIPT.name)

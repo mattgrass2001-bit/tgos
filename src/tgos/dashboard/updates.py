@@ -67,6 +67,9 @@ class UpdatesView:
     back_text: str = ""
     keep: str = ""
     leave: str = ""
+    back_accounts: str = ""          # accounts that the older version does not have, in words
+    back_held: str = ""              # who in the older version could open those accounts' files, in words
+    back_again: str = ""             # accounts that were deleted since and that the older version still has, in words
     back_missing: str = ""           # extra packages and other rpm-ostree changes that the older version does not have, in words
     back_drop: bool = False          # a loaded copy of the version to leave (a kernel parameter added by hand, for example) goes
     back_restart: bool = False       # the older version starts only after a restart (the newer one runs now)
@@ -158,10 +161,11 @@ def _back(v: UpdatesView, back) -> None:
         return
     v.keep, v.leave, v.digest, v.checksum, v.drop_checksum = keep, leave, digest, checksum, drop
     v.back_restart, v.back_drop, v.back_missing = back.get("restart") is True, back.get("drop") is True, _text(back.get("missing"))
+    v.back_accounts, v.back_again, v.back_held = _text(back.get("accounts")), _text(back.get("again")), _text(back.get("held"))
     if back.get("done") is True:
         v.back = "done"
         v.back_text = (f"Done already: {keep} starts next, and updates skip {leave}. You'll get the next new version as usual."
-                       + (f" {SOON.format(keep=keep)}" if v.back_restart else ""))
+                       + (f" {SOON.format(keep=keep)} If {keep} doesn't start, this PC comes back to {leave} by itself after four tries." if v.back_restart else f" If {keep} has the same trouble, the help page says how to load a still older version."))
         return
     if back.get("failed") is True and not v.back_restart:
         v.back = "done"
@@ -182,6 +186,10 @@ def question(v: UpdatesView) -> tuple[str, str, str]:
     first += f" The change to {v.leave} that's waiting for the next start will be dropped." if v.back_drop else ""
     first += (f" TGOS {v.keep} doesn't have what you changed with rpm-ostree since: {v.back_missing}. If you still need any of it, make "
               f"the change again in TGOS {v.keep}.") if v.back_missing else ""
+    first += (f" TGOS {v.keep} doesn't have these accounts, because they were made since: {v.back_accounts}. Their files stay. After the restart, make them again before anybody makes another "
+              "account: a new one could open their files." + (f" In TGOS {v.keep}, {v.back_held} can open some of them until then, because the numbers are the same." if v.back_held else "")
+              + " The help page says how.") if v.back_accounts else ""
+    first += (f" These accounts aren't in TGOS {v.leave} anymore, but {v.keep} still has them, with their old passwords: {v.back_again}. If you don't want one, delete it there too.") if v.back_again else ""
     heading = f"Go back to TGOS {v.keep}?" if v.back_restart else f"Keep TGOS {v.keep}?"
     return heading, f"{first} You'll get the next new version as usual. {UNTIL_THEN.format(leave=v.leave)}\n\n{KEPT.format(keep=v.keep)}", \
         "Go back" if v.back_restart else "Keep it"

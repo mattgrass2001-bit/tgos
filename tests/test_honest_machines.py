@@ -189,6 +189,8 @@ def test_a_refused_restart_changes_nothing(system, monkeypatch, capsys, before, 
     monkeypatch.setattr(md.os, "geteuid", lambda: 0)
 
     def refuse(argv, **kw):
+        if argv[:2] == ["sync", "-f"]:                              # each written file goes to the disk at once (D-176)
+            return subprocess.CompletedProcess(argv, 0)
         assert argv == ["systemctl", "reboot"]
         raise subprocess.CalledProcessError(1, argv)
     monkeypatch.setattr(md.subprocess, "run", refuse)
@@ -239,7 +241,7 @@ def test_a_failed_undo_says_that_general_mode_is_armed(system, monkeypatch, caps
 def test_every_pkexec_call_names_a_known_shell():
     """pkexec exits with 127 before it asks for the password if $SHELL is not in /etc/shells (Homebrew's zsh)."""
     just = [line.strip() for line in (FILES / JUST).read_text(encoding="utf-8").splitlines() if "pkexec " in line and not line.strip().startswith("#")]
-    assert len(just) == 6 and all(line.startswith("SHELL=/usr/bin/bash ") for line in just), just            # 0.1.6: tgos-updates switches, or rolls back (HOLD-NOOP); the last one: tgos-mainboard-bus (D-237)
+    assert len(just) == 7 and all(line.startswith("SHELL=/usr/bin/bash ") for line in just), just            # 0.1.6: tgos-updates switches, or rolls back (HOLD-NOOP); 0.9: `hold` brings the accounts along before the load (D-496); the last one: tgos-mainboard-bus (D-237)
     app = (REPO / "src/tgos/dashboard/app.py").read_text(encoding="utf-8")
     assert "if argv[:1] == [act.PKEXEC]:" in app and 'launcher.setenv("SHELL", "/usr/bin/bash", True)' in app and "Gio.Subprocess.new(" not in app
 

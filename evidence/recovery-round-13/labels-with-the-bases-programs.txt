@@ -1,0 +1,124 @@
+before
+  /etc/passwd                          unlabeled_t
+  /etc/shadow                          unlabeled_t
+  /var/home/one/Shared                 samba_share_t
+  /var/home/two                        unlabeled_t
+  /var/home/two/.ssh/authorized_keys   unlabeled_t
+  /var/home/two/.local/share           unlabeled_t
+  /var/home/two/game/save              unlabeled_t
+  /var/home/two/a[1].txt               unlabeled_t
+  /var/home/two/a1.txt                 samba_share_t
+  /var/home/two/{x,y}                  unlabeled_t
+  /var/home/two/x                      samba_share_t
+  /var/srv/new                         unlabeled_t
+  /var/srv/shared                      public_content_rw_t
+  /var/lib/flatpak/app                 unlabeled_t
+$ tgos-labels start
+<5>SELinux was off, and files saved meanwhile have no label. This start gives them one
+<5>labels for /etc are set, after 0 s
+<5>labels for people's folders are set, after 0 s
+<5>labels for the login's files in them are set, after 0 s
+<5>labels for /var are set, after 0 s
+  /etc/passwd                          passwd_file_t
+  /etc/shadow                          shadow_t
+  /var/home/one/Shared                 samba_share_t
+  /var/home/two                        user_home_dir_t
+  /var/home/two/.ssh/authorized_keys   ssh_home_t
+  /var/home/two/.local/share           data_home_t
+  /var/home/two/game/save              unlabeled_t
+  /var/home/two/a[1].txt               user_home_t
+  /var/home/two/a1.txt                 samba_share_t
+  /var/home/two/{x,y}                  user_home_t
+  /var/home/two/x                      samba_share_t
+  /var/srv/new                         var_t
+  /var/srv/shared                      public_content_rw_t
+  /var/lib/flatpak/app                 unlabeled_t
+  notes: home-without-labels
+$ tgos-labels rest
+<5>labels for people's files are set, after 0 s
+  /etc/passwd                          passwd_file_t
+  /etc/shadow                          shadow_t
+  /var/home/one/Shared                 samba_share_t
+  /var/home/two                        user_home_dir_t
+  /var/home/two/.ssh/authorized_keys   ssh_home_t
+  /var/home/two/.local/share           data_home_t
+  /var/home/two/game/save              user_home_t
+  /var/home/two/a[1].txt               user_home_t
+  /var/home/two/a1.txt                 samba_share_t
+  /var/home/two/{x,y}                  user_home_t
+  /var/home/two/x                      samba_share_t
+  /var/srv/new                         var_t
+  /var/srv/shared                      public_content_rw_t
+  /var/lib/flatpak/app                 var_lib_t
+  notes: 
+without room for the second note
+$ tgos-labels start
+<5>SELinux was off, and files saved meanwhile have no label. This start gives them one
+<5>labels for /etc are set, after 0 s
+<5>labels for people's folders are set, after 0 s
+<5>labels for the login's files in them are set, after 0 s
+<5>labels for /var are set, after 0 s
+/usr/libexec/tgos-labels: line 24: /var/lib/tgos/home-without-labels: No space left on device
+<3>/var/lib/tgos/home-without-labels could not be written: if SELinux was off, files stay without labels
+  /etc/passwd                          passwd_file_t
+  /etc/shadow                          shadow_t
+  /var/home/one/Shared                 samba_share_t
+  /var/home/two                        user_home_dir_t
+  /var/home/two/.ssh/authorized_keys   ssh_home_t
+  /var/home/two/.local/share           data_home_t
+  /var/home/two/game/save              unlabeled_t
+  /var/home/two/a[1].txt               user_home_t
+  /var/home/two/a1.txt                 samba_share_t
+  /var/home/two/{x,y}                  user_home_t
+  /var/home/two/x                      samba_share_t
+  /var/srv/new                         var_t
+  /var/srv/shared                      public_content_rw_t
+  /var/lib/flatpak/app                 var_lib_t
+  notes: selinux-was-off
+with room again
+$ tgos-labels start
+<5>SELinux was off, and files saved meanwhile have no label. This start gives them one
+<5>labels for /etc are set, after 0 s
+<5>labels for people's folders are set, after 0 s
+<5>labels for the login's files in them are set, after 0 s
+<5>labels for /var are set, after 0 s
+  /etc/passwd                          passwd_file_t
+  /etc/shadow                          shadow_t
+  /var/home/one/Shared                 samba_share_t
+  /var/home/two                        user_home_dir_t
+  /var/home/two/.ssh/authorized_keys   ssh_home_t
+  /var/home/two/.local/share           data_home_t
+  /var/home/two/game/save              unlabeled_t
+  /var/home/two/a[1].txt               user_home_t
+  /var/home/two/a1.txt                 samba_share_t
+  /var/home/two/{x,y}                  user_home_t
+  /var/home/two/x                      samba_share_t
+  /var/srv/new                         var_t
+  /var/srv/shared                      public_content_rw_t
+  /var/lib/flatpak/app                 var_lib_t
+  notes: home-without-labels
+$ tgos-labels rest
+<5>labels for people's files are set, after 0 s
+  /etc/passwd                          passwd_file_t
+  /etc/shadow                          shadow_t
+  /var/home/one/Shared                 samba_share_t
+  /var/home/two                        user_home_dir_t
+  /var/home/two/.ssh/authorized_keys   ssh_home_t
+  /var/home/two/.local/share           data_home_t
+  /var/home/two/game/save              user_home_t
+  /var/home/two/a[1].txt               user_home_t
+  /var/home/two/a1.txt                 samba_share_t
+  /var/home/two/{x,y}                  user_home_t
+  /var/home/two/x                      samba_share_t
+  /var/srv/new                         var_t
+  /var/srv/shared                      public_content_rw_t
+  /var/lib/flatpak/app                 var_lib_t
+  notes: 
+the first start of the version in which it was off, after another version's
+  Home.nmconnection                    unlabeled_t
+$ tgos-labels start
+<5>SELinux was off, and files saved meanwhile have no label. This start gives them one
+<5>labels for /etc are set, after 0 s
+  notes: 
+  Home.nmconnection                    NetworkManager_etc_rw_t
+  notes in /etc/tgos: 
