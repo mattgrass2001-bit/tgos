@@ -104,6 +104,7 @@ class App:
     command: str = ""
     kinds: tuple[str, ...] = ()      # its categories
     hidden: bool = False             # it is not in the menu
+    program: str = ""                # its own name, where TGOS's menu names it after what it does: "Dolphin" for "Files" (packaging/look/names.py)
 
     @property
     def installed(self) -> bool:
@@ -117,13 +118,25 @@ class App:
 
     @property
     def called(self) -> str:
-        """Its name for a sentence. In quotation marks if any program of the player can have written it."""
-        return clean(self.name, 60) if self.file.startswith(("/usr/", "/var/lib/flatpak/")) else f'"{gamelogs.quoted(self.name, 60)}"'
+        """Its name for a sentence. In quotation marks if any program of the player can have written it. "Files crashed" would sound like lost files, so it's "Files (Dolphin)" (RL-29)."""
+        ours = self.file.startswith(("/usr/", "/var/lib/flatpak/"))
+        name, own = self.name, clean(self.program, 60).strip() if self.of_the_image or not ours else ""          # an app from Flathub is not asked for this one
+        if own and own.lower() not in name.lower():
+            name = own if own.startswith("TGOS ") else f"{name} ({own})"
+        return clean(name, 60) if ours else f'"{gamelogs.quoted(name, 60)}"'
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """Every word that somebody can ask for it with."""
+        return self.id, self.name, self.program
 
 
 def entry(file: Path, app: str) -> App | None:
-    """An entry of the app menu (.desktop)."""
-    fd = gamelogs.open_log(file) if not file.is_symlink() else gamelogs.open_log(Path(os.path.realpath(file)))       # Flatpak's are links into the app
+    """An entry of the app menu (.desktop). Not by a way through "..": it would look like the image's own (App.called)."""
+    if ".." in file.parts:
+        return None
+    real = Path(os.path.realpath(file)) if file.is_symlink() else file       # Flatpak's are links into the app
+    fd = gamelogs.open_log(real)
     if fd is None:
         return None
     try:
@@ -143,7 +156,10 @@ def entry(file: Path, app: str) -> App | None:
             has.setdefault(key.strip(), value.strip())
     if not has.get("Name"):
         return None
-    return App(app, has["Name"], str(file), has.get("Exec", ""), tuple(x for x in has.get("Categories", "").split(";") if x), "true" in (has.get("NoDisplay", "").lower(), has.get("Hidden", "").lower()))
+    if str(real).startswith("/usr/share/applications/"):                     # KDE's "Add to Desktop" makes a link to the image's own entry
+        file = real
+    return App(app, has["Name"], str(file), has.get("Exec", ""), tuple(x for x in has.get("Categories", "").split(";") if x), "true" in (has.get("NoDisplay", "").lower(), has.get("Hidden", "").lower()),
+               has.get("X-TGOS-ProgramName", ""))
 
 
 def menus(home: Path, env=os.environ) -> list[Path]:
@@ -510,7 +526,7 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
     """(the cause, the title, one paragraph, what to do beyond that) about programs that crashed together: the title and the paragraph are the notice. `leaving`: it had finished its work. `last_time`: the next
     crashes of it get no notice, if this one can say so: one with a cause has other things to say."""
     from .whygame import CLOSE_SOME
-    lead, others = all_[0], [x for x in all_[1:] if not x.desktop]
+    lead, others, bar = all_[0], [x for x in all_[1:] if not x.desktop], the_bar_too(all_)
     all_ = [lead, *others]
     at, who, one = graphics.clock(lead.record.at), names(all_), len({x.name for x in all_}) == 1
     it, them = ("it", "it") if one else ("they", "them")
@@ -539,8 +555,8 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
     if a.woke:
         return ("wake", cut(who, " crashed right after the PC woke up"), f"{started}Some programs can't go on after the PC has slept. {likely} Just start {them} again.", todo)
     if not one:
-        return ("together", cut(who, " crashed"), f"{upper_words([x.name for x in all_])} crashed within seconds of each other, at {at}. That can have one common cause, such as the desktop or the graphics driver. "
-                "Start them again. If it keeps happening, restart the PC.", [graphics.AFTER_AN_UPDATE])
+        return ("together", cut(who, " crashed"), fitting(lambda programs: f"{programs} crashed within seconds of each other, at {at}. That can have one common cause, such as the desktop or the graphics driver. "
+                "Start them again. If it keeps happening, restart the PC.", all_, 4, len(bar)), [graphics.AFTER_AN_UPDATE])
     inside = " inside the graphics driver" if OF_THE_CARD.match(a.library) else ""
     if lead.by and lead.record.comm.startswith("gamescope"):
         return ("crash", cut(who, " crashed again" if lead.times > 1 else " crashed"), f"{started}It runs around a game, which closed with it. {again}Start the game again. If it keeps happening, "
@@ -555,13 +571,33 @@ def upper_words(items: list[str], most: int = 4) -> str:
     return words(items if len(items) <= most + 1 else [*items[:most], f"{len(items) - most} more"])
 
 
+def fitting(text, programs: list[Crashed], most: int, beside: int = 0) -> str:
+    """TEXT with as many names of PROGRAMS as a notice has room for, `beside` that many characters. A notice that is too long loses its last sentence, and that one says what to do."""
+    from .whygame import LONGEST_BODY
+    for n in range(most, 0, -1):
+        said = text(upper_words([x.name for x in programs], n))
+        if len(said) + beside + len(" Click to see more.") <= LONGEST_BODY:
+            break
+    return said
+
+
+def the_bar_too(all_: list[Crashed]) -> str:
+    """The taskbar, beside programs that didn't go because of it (together)."""
+    bar = next((x for x in all_[1:] if x.desktop), None) if not all_[0].desktop else None
+    return f" The taskbar crashed too{' and came back by itself' if bar.back else ''}." if bar else ""
+
+
 KEEP_RUNNING = "Your open programs keep running, so there's nothing you need to do."
 STAYS_AWAY = "If it's still gone, save your work, then log out and in again."
 
 
 def _desktop(lead: Crashed, others: list[Crashed], a: Around, at: str) -> tuple[str, str, str, list[str]]:
     """The desktop's own programs. What crashed with them is named: that went because of it."""
-    with_it = f"{upper_words([x.name for x in others], 3)} went with it. " if others else ""
+    cause, title, text, todo = _of_the_desktop(lead, "", a, at)
+    return cause, title, fitting(lambda programs: _of_the_desktop(lead, f"{programs} went with it. ", a, at)[2], others, 3) if others else text, todo
+
+
+def _of_the_desktop(lead: Crashed, with_it: str, a: Around, at: str) -> tuple[str, str, str, list[str]]:
     g = a.card
     why = f"Just before that, the graphics card {graphics.did(g)}, and {graphics.how(g)}. " if g else ""
     todo = ["If it keeps happening, restart the PC.", *([graphics.AGAIN] if g else []), graphics.AFTER_AN_UPDATE]
@@ -611,9 +647,7 @@ def details(all_: list[Crashed], a: Around, cause: str) -> list[str]:
 
 def report(all_: list[Crashed], a: Around, boot_id: str = "", leaving: bool = False, last_time: bool = False) -> tuple[Problem, str]:
     cause, title, summary, todo = explain(all_, a, leaving, last_time)
-    bar = next((x for x in all_[1:] if x.desktop), None) if not all_[0].desktop else None          # the taskbar, beside programs that didn't go because of it (together)
-    if bar:
-        summary += f" The taskbar crashed too{' and came back by itself' if bar.back else ''}."
+    summary += the_bar_too(all_)
     sections = [Section("What you can do", [clean(x, problems.MAX_LINE) for x in todo]), Section("Details", [clean(x, problems.MAX_LINE) for x in details(all_, a, cause)])]
     lead = all_[0]
     return Problem("program", problems.make_id(f"program/{'desktop' if lead.desktop else lead.mark}", lead.record.at), problems.utc(lead.record.at), clean(title, problems.MAX_TITLE),
@@ -981,7 +1015,7 @@ def went_on(x: Crashed, home: Path, run=gamelogs.run_bounded) -> bool:
             return False
     except (OSError, ValueError, KeyError, IndexError, TypeError, RecursionError, subprocess.SubprocessError):
         return False
-    return not any(p.kind == "program" and abs(problems.seconds(p.time) - r.at) <= LONGEST and x.name in p.title + p.summary for p in problems.read_all(home)[0])
+    return not any(p.kind == "program" and abs(problems.seconds(p.time) - r.at) <= LONGEST and x.name in problems.as_text(p) for p in problems.read_all(home)[0])
 
 
 def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounded, ask=subprocess.run) -> tuple[list[Crashed], Around, bool] | str | None:
@@ -1002,7 +1036,7 @@ def last(home: Path, want: str = "", since: float = 0.0, run=gamelogs.run_bounde
         if id(r) in closed:
             continue
         c, why = (known[id(r)], "") if id(r) in known else crashed(r, home, ask)
-        words = [name_of(r), *([c.name, c.app.id if c.app else ""] if c else [x.name for x in [app_of(r.unit, home)] if x])]
+        words = [name_of(r), *([c.name, *(c.app.names if c.app else ())] if c else [k for x in [app_of(r.unit, home)] if x for k in x.names])]
         if want and not any(_matches("".join(_words(want)), k) for k in words if k):
             continue
         if c and not (c.desktop or c.by or gamelogs.STEAM_UNIT.fullmatch(r.unit) or name_of(r).lower().startswith(OWN_WINDOW)) and went_on(c, home, run):          # their own window kept the unit, and PART knows their pages
