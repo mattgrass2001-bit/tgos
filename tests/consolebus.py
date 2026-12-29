@@ -1,4 +1,6 @@
-"""The session bus and GLib's main loop for the tests of console mode's service, fifty times as fast as real ones and without GLib: `gi` is not there where the unit tests run."""
+"""The session bus and GLib's main loop for the tests of console mode's service, fifty times as fast as real ones and without GLib: `gi` is not there where the unit tests run.
+
+Its clock counts only the time that the loop waits. What a test or the program does in between takes no time, so nothing is late on a slow machine or in a large process."""
 import itertools
 import os
 import queue
@@ -36,7 +38,7 @@ class Bus:
         self.lock, self.names, self.said, self.objects, self.subscribed, self.watches, self.monitors = lock, set(), [], {}, [], {}, []      # lock: None: nobody says whether the screen is locked
         self.taken, self.ended, self.asked = False, False, 0
         self.numbers, self.timers, self.files, self.idle = itertools.count(1), {}, {}, queue.Queue()
-        self.poke = os.pipe()
+        self.poke, self.now = os.pipe(), 0.0
         self.main = threading.current_thread()
         gio = SimpleNamespace(
             BusType=SimpleNamespace(SESSION=2), bus_get_sync=lambda *_: self, DBusNodeInfo=SimpleNamespace(new_for_xml=lambda text: SimpleNamespace(interfaces=[text])), DBusSignalFlags=SimpleNamespace(NONE=0),
@@ -59,7 +61,7 @@ class Bus:
 
     def timer(self, seconds, fn, *a):
         n = next(self.numbers)
-        self.timers[n] = (time.monotonic() + seconds / FAST, seconds, fn, a)
+        self.timers[n] = (self.now + seconds / FAST, seconds, fn, a)
         return n
 
     at = timer
@@ -79,8 +81,10 @@ class Bus:
         end = time.monotonic() + limit
         while not self.ended:
             assert time.monotonic() < end, "it did not end"
-            due = min((when for when, *_ in self.timers.values()), default=end)
-            got = select.select([self.poke[0], *(fd for fd, *_ in self.files.values())], [], [], max(0.0, min(due, end) - time.monotonic()))[0]
+            due = min((when for when, *_ in self.timers.values()), default=self.now + 1.0)
+            before = time.monotonic()
+            got = select.select([self.poke[0], *(fd for fd, *_ in self.files.values())], [], [], max(0.0, due - self.now))[0]
+            self.now = min(due, self.now + time.monotonic() - before)
             if self.poke[0] in got:
                 os.read(self.poke[0], 4096)
             while not self.idle.empty() and not self.ended:
@@ -89,12 +93,14 @@ class Bus:
             for n, (fd, fn, a) in list(self.files.items()):
                 if fd in got and n in self.files and not fn(fd, 1, *a):
                     self.files.pop(n, None)
-            for n, (when, seconds, fn, a) in sorted(self.timers.items(), key=lambda x: x[1][0]):
-                if when <= time.monotonic() and n in self.timers and not self.ended:
-                    if fn(*a) is True:
-                        self.timers[n] = (time.monotonic() + seconds / FAST, seconds, fn, a)
-                    else:
-                        self.timers.pop(n, None)
+            n = min(self.timers, key=lambda n: self.timers[n][0], default=None)          # one at a time: what it brings about comes before the next one
+            if n is None or self.ended or self.timers[n][0] > self.now:
+                continue
+            _when, seconds, fn, a = self.timers[n]
+            if fn(*a) is True:
+                self.timers[n] = (self.now + seconds / FAST, seconds, fn, a)
+            else:
+                self.timers.pop(n, None)
 
     # --- the bus
     def watch(self, _bus, name, _flags, came, went):
