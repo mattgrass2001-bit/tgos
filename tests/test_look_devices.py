@@ -62,6 +62,17 @@ def test_the_settings_of_a_person_stay_and_the_pcs_own_disks_are_not_shown():
     assert set(re.findall(r"\bchosen\.(\w+)", text(DEVICES, "main.qml"))) | {"nonRemovableDevices"} == set(said)
 
 
+def test_a_drive_has_one_name_everywhere():
+    """KDE's list called a stick without a name "28.9 GiB Removable Media" while Files and the desktop said "32 GB USB" (D-590). And KDE never sets how the last thing went before there was one, so a
+    drive that another program mounted had an "Unknown error type"."""
+    drive, rows = text(DEVICES, "Drive.qml"), text(DEVICES, "Rows.qml")
+    assert drive.count("deviceDescription") == 1 and 'called: String(known.properties.HintName ?? "") || device.deviceDescription\n' in drive and "deviceDescription: drive.called," in rows
+    known = next(blocks(drive, r"DBus\.Properties"))
+    assert all(x in known for x in ("busType: DBus.BusType.System\n", 'service: "org.freedesktop.UDisks2"\n', 'iface: "org.freedesktop.UDisks2.Block"\n', 'startsWith("/org/freedesktop/UDisks2/")'))
+    assert '"%1 free of %2", amount(device.deviceFreeSpace), amount(device.deviceSize)' in drive and "Locale.DataSizeSIFormat" in drive, "the name says GB, and so do Files"
+    assert re.search(r'words: device\.deviceMessage === i18nd\("plasma_applet_org\.kde\.plasma\.devicenotifier", "Unknown error type"\) \? "" :', drive)
+
+
 def test_a_stick_that_is_plugged_in_does_not_take_the_keyboard_from_a_game():
     """The window manager gives a panel the keyboard when it opens. So the panel never opens by itself: a card without the keyboard comes, and not for what was there at the sign-in."""
     for file in DEVICES.rglob("*.qml"):
