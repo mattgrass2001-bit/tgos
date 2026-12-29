@@ -748,7 +748,7 @@ def test_every_drawing_that_is_named_is_there():
     named = set()
     for f in QML:
         text = re.sub(r'===? "[^"]*"', "", f.read_text())
-        for part in re.findall(r"\b(?:icon|drawing): ([^,;}\n]+)", text) + re.findall(r"Line \{[^}]*?name: ([^;}\n]+)", text) + re.findall(r"say\([^\n]*?, ([^\n]*?)\)", text):
+        for part in re.findall(r"\b(?:icon|drawing): ([^,;}\n]+)", text) + re.findall(r"Line \{[^}]*?name: ([^;}\n]+)", text) + re.findall(r"\b(?:say|tell)\([^\n]*?, ([^\n]*?)\)", text):
             named |= set(re.findall(r'"([a-z][a-z0-9-]*)"', part))
     assert len(drawn) > 35 and named <= drawn, sorted(named - drawn)
     assert {"wifi", "wifi-off", "wifi-low", "tv", "x", "circle-alert", "battery-low"} <= named      # what the search has to find
@@ -794,6 +794,7 @@ def base(tmp_path):
         folder = tmp_path / "usr/lib64/qt6/qml" / module.replace(".", "/")
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "qmldir").write_text("")
+    (tmp_path / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes").write_text(" ".join(f'"{name}"' for name in re.findall(r"LayerShell\.Window\.(\w+)", (CONSOLE / "qml/Above.qml").read_text())))
     units = tmp_path / "usr/lib/systemd/user"
     units.mkdir(parents=True)
     (units / "plasma-plasmashell.service").write_text("[Service]\nType=dbus\nBusName=org.kde.plasmashell\n")
@@ -842,7 +843,7 @@ def test_the_installation(base):
 
 
 @pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service",
-                                  "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver"])
+                                  "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver", "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)
@@ -855,6 +856,23 @@ def test_a_kwin_that_asks_in_another_way_stops_the_build(base, has, says):
     (base / "usr/lib64/libkwin.so.6").write_text(has)
     p = install(base)
     assert p.returncode != 0 and says in p.stderr
+
+
+def test_a_layer_that_lost_a_name_stops_the_build(base):
+    names = base / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"
+    names.write_text(names.read_text().replace('"KeyboardInteractivityNone"', ""))
+    p = install(base)
+    assert p.returncode != 0 and names.name in p.stderr
+
+
+def test_the_window_over_a_game_takes_no_key_no_pointer_and_no_touch():
+    """lab/console/screens.py leaves the lines of the layer out, because its stand-ins can't have them. Without them, or with a window that takes the keys, a game would stop as soon as somebody turns the volume."""
+    text = (CONSOLE / "qml/Above.qml").read_text()
+    asked = dict(re.findall(r"^ +LayerShell\.Window\.(\w+): (.*)$", text, re.M))
+    assert (asked["layer"], asked["keyboardInteractivity"], asked["activateOnShow"]) == ("LayerShell.Window.LayerOverlay", "LayerShell.Window.KeyboardInteractivityNone", "false")
+    assert asked["scope"] == '"on-screen-display"'                               # KWin's own movement for windows that open stays away from these
+    assert {"Qt.WindowTransparentForInput", "Qt.WindowDoesNotAcceptFocus"} <= set(re.search(r"^ +flags: (.*)$", text, re.M)[1].split(" | "))
+    assert not re.search(r"MouseArea|Handler|Keys|requestActivate", text)
 
 
 # --- a new picture that nobody has answered for ------------------------------------------------------------------------------------------------------------------------

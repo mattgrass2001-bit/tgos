@@ -302,6 +302,28 @@ Not shown: the page with a real screen reader.
 **The lab case for both**, `the-center-button-opens-the-console-mode` in [`lab/edge-cases.py`](../../lab/edge-cases.py), passed with 36 of 36 checks on an installed system in a VM (VIRTUAL, [`vm/button-1.txt`](vm/button-1.txt), 2026-12-29). What it presses and asks had been tried in the same container (UNIT), with stand-ins for the VM, for the controller and for the lock:
 [33 checks passed](button/case.txt). The controller that it makes up was tried with the base's kernel: held for 3 seconds nothing opens, held for 6 and for 12 seconds the program opens console mode once each.
 
+## Messages over a running game (E-1165)
+
+[D-608](../../docs/decisions.md#d-608), on 2026-12-29, in a container with a whole session of the base 45.20261221 (UNIT): its real KWin on a virtual screen, its own sound server with a made-up output, a made-up game that fills the screen, and a made-up controller. [The raw output](shell/above.txt) has KWin's windows after each step, and [a picture](pictures/a-message-over-a-game.webp) shows one message.
+
+| Step | What happens |
+|---|---|
+| Another program sets the volume to 45 % during the game; the desktop's key for louder | "45%", then "50%" at the top right. Plasma's own sign for the volume isn't there, because the desktop isn't running |
+| The controller goes away during the game | nothing after 1.5 seconds; after two "Your controller is disconnected." |
+| It comes back; its battery falls to 12 % | "Your controller is connected."; "Your controller's battery is low." |
+| While a message shows | the game is KWin's active window and has its full screen. The message lies in a small window of its own on a layer above it, which is not active |
+| A click on the message, one beside it, and a key | the game gets all three, and says itself that it is still the window in use |
+| Asked every three quarters of a second, four messages | the small window is there for about five seconds. 5.9 seconds after each message it is gone, and KWin has the two windows from before |
+| KDE's list of windows, which the switcher and our own rules read | the message never comes up in it |
+| The center button while a message shows | the menu comes, the message goes, and B leads back into the game |
+| The volume while the menu is open | only the line in the menu moves |
+| The same on our own screens, without a game | the message stands on the home screen, as before, and no small window comes |
+| 3840 by 2160 at 175 % | the letters are sharp in the picture that KWin takes in the screen's own dots |
+
+One fault was found on the way and repaired: the file with the small window was loaded in the background, and on the slow 4K screen of the container two changes of the volume, eight seconds apart, were not told, because it was not there yet. It is loaded in one go now, as soon as the ring on the way in is gone, which took 17 and 24 ms, and the first change is told.
+
+Not shown: a graphics card, and so neither whether a game stutters when a message comes or goes nor what it does to a game that is passed on to the screen directly, to tearing or to the variable refresh rate; a real controller, over Bluetooth or with Xbox's wireless adapter; a volume that a television's remote or a headset has turned; a real game, also one in an X11 window; two screens. The lab case `the-console-mode-over-other-programs` has a check for the volume over the game, which was not run yet.
+
 ## Open again after a crash, and the switch for the password (E-1166)
 
 On 2026-12-29, in a whole session of the base 45.20261221 in a container, with real units and the base's KWin 6.8.4 (UNIT). [`shell/again.txt`](shell/again.txt) has the steps and what each one said.

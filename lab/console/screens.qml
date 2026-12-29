@@ -66,7 +66,8 @@ QtObject {
     function asked(what: string): var { return Pc.of("ask").filter(a => a[0] === what).map(a => a[1]) }
     function is(what: string, got: var, want: var): void { if (JSON.stringify(got) !== JSON.stringify(want)) { say(what + ": " + JSON.stringify(got) + " in place of " + JSON.stringify(want)) } }
     function say(what: string): void { wrong.push(what) }
-    function toast(): string { return within(m, t => typeof t.say === "function" && typeof t.icon === "string", [])[0].text }        // the short word at the top
+    function toast(): string { return within(m, t => typeof t.say === "function" && typeof t.icon === "string", []).pop().text }        // the short word at the top. The one over a game comes before it
+    function above(): string { return m.aboveItem.there ? m.aboveItem.message.text : "" }         // and the one over a game
     readonly property string at: m ? m.page + "/" + (m.over || "-") : ""
 
     // --- the cases. `yield` lets the screens go on for a moment, `yield ["what", () => ...]` waits until it is so
@@ -1025,6 +1026,48 @@ QtObject {
             is("not what was turned here", toast(), "35%");
             s.volume = was;
         },
+        "over a game the volume and the controller are told in a small window that goes again": function* () {
+            const s = PulseAudio.PreferredDevice.sink, was = s.volume, pad = (what, value) => Pc.tell("org.tgos.Pad1", what, value);
+            yield ["the small window", () => !!m.aboveItem];
+            pad("Here", false); pad("Here", true);
+            is("nothing at the start", [toast(), above()], ["", ""]);
+            yield* portal();
+            Pc.longest = 200;            // with KDE's animations
+            const before = Pc.of("front").length, now = () => [at, m.active, m.visiting, toast(), Pc.of("front").length - before];
+            s.volume = Math.round(65536 * 0.35);
+            is("the volume", [above(), ...now()], ["35%", "starting/-", false, false, "", 0]);
+            m.aboveItem.leave();
+            is("called off before anything was drawn", above(), "");
+            s.volume = Math.round(65536 * 0.4);
+            yield ["the word", () => m.aboveItem.message.opacity === 1];
+            pass(4); is("for four seconds", above(), "40%"); pass(5);
+            const faded = Date.now();
+            yield ["the end of it", () => !m.aboveItem.there];
+            is("gone as soon as it has faded", Date.now() - faded < 3000, true);
+            pad("Battery", 12); is("the battery", above(), "Your controller’s battery is low.");
+            pad("Here", true); is("a controller that was there", above(), "Your controller’s battery is low.");
+            pad("Here", false); is("without a controller", above(), "Your controller is disconnected.");
+            pad("Here", false); pad("Here", true); is("it is back", [above(), ...now()], ["Your controller is connected.", "starting/-", false, false, "", 0]);
+            press("C");
+            yield ["the menu, and nothing beside it", () => at === "starting/menu" && m.active && !m.aboveItem.there];
+            press("B");
+            yield ["the game", () => !m.active];
+            yield* moments();
+            close("steam_app_400");
+            yield* over("home/-");
+            pad("Here", false); is("on our own screens", [toast(), above()], ["Your controller is disconnected.", ""]);
+            s.volume = was;
+        },
+        "with the desktop there the small messages leave the volume to it": function* () {
+            m.shell = false;
+            yield ["no window for them", () => !m.aboveItem];
+            open("kate", 41, "app-kate@1.service");
+            yield ["the program", () => !m.active];
+            const s = PulseAudio.PreferredDevice.sink, was = s.volume;
+            s.volume = Math.round(65536 * 0.35);
+            is("told", toast(), "");
+            s.volume = was;
+        },
         "a program without a window is among what is open": function* () {
             const items = [{ id: ":1.5/Item", name: "Voice chat", icon: "", pid: 77, unit: "app-voice@1.service" }, { id: ":1.6/Item", name: "Kate", icon: "", pid: 41, unit: "" }];
             Pc.answers = Object.assign({}, Pc.answers, { tray: { tray: items }, wake: {} });
@@ -1558,7 +1601,7 @@ QtObject {
 
     // --- where things are, on the sheet of 1920 by 1080
     property Component sound: Component { QtObject { property string name; property string description; property int volume: 32768; property bool muted: false } }
-    function words(): string { return parts(m.contentItem, p => typeof p.say === "function")[0]?.text ?? "" }        // what the small message at the edge says
+    function words(): string { return parts(m.contentItem, p => typeof p.say === "function" && typeof p.icon === "string")[0]?.text ?? "" }        // what the small message at the edge says
     function parts(from: var, test: var): var { return !from.visible || from.opacity < 0.01 ? [] : [].concat(test(from) ? [from] : [], ...Array.from(from.children, c => parts(c, test))) }
     function on(p: var): rect { return p.mapToItem(m.top.parent, 0, 0, p.width, p.height) }
     function key(p: var): var { while (p && p.tall === undefined) { p = p.parent } return p }

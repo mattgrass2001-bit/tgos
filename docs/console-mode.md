@@ -17,6 +17,8 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 - **What the buttons do** stands at the bottom right, at the same place on every page, in every list and at every question.
 - **The menu over a game,** by the controller's center button, with the game in sight behind it: keep playing, home, quit, volume, where the sound goes, what's open, settings, the desktop, the controller's battery, power, and the notices that came meanwhile. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
   The settings, every list and every question that the menu leads to lie over the game too ([D-607](decisions.md#d-607)).
+- **Small messages over a running game,** at the top right for about five seconds: the controller's battery is low, the last controller is disconnected, one is connected again, and the volume when a key, a remote or a headset has turned it. The game stays in front and gets every press, also a click on the message.
+  Each one is a window of its own that is gone again after the message ([D-608](decisions.md#d-608)). While it is there KWin can't pass the game's picture on to the screen as it is; what that costs was not measured with a graphics card.
 - **Other programs, and games that run in a window,** get the whole screen: KWin's own full screen, as if somebody had chosen it in the menu of the window. On the way to the desktop they get their size back. Windows with one size, questions and Steam stay as they are. A browser hides its tabs then, as with F11.
 - **A window that asks for a password or a file** stays in sight. It lies over what was there, which gets dark, and a line says that it needs a mouse or keyboard. The center button and B lead back to it, and so does the switcher.
 - **A switcher:** the center button, held for half a second, shows everything that is open side by side: the picture of a game or the icon of a program, and its name. What was used last stands first, Home and Desktop stand at the end, and the controller is on the window that somebody came
@@ -77,7 +79,7 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 
 1. **It never starts a game or a launcher as its own child.** The person's own systemd opens the launcher's entry of the start menu with the address of the game (`steam://`, `heroic://`, `lutris:`, `com.epicgames.launcher://`), as the start menu does. In Protected Gaming Mode a
    program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that started games could read all of them. The lab case walks from a started game up to the first process and fails when the console is on the way.
-2. **Nothing goes into a game:** no library, no Vulkan layer, no made-up controller, key or pointer. While a game is in front the console listens for the center button only, and so does the program that waits for it on the desktop. Neither writes anything to a controller.
+2. **Nothing goes into a game:** no library, no Vulkan layer, no made-up controller, key or pointer. The small messages over a game are a window beside it, on KWin's layer over all others. While a game is in front the console listens for the center button only, and so does the program that waits for it on the desktop. Neither writes anything to a controller.
 3. **It never freezes a game**, never claims to be a Steam Deck, and records nothing by itself.
 4. **The lock is KWin's.** The console draws no lock of its own. While the PC is locked it does not listen to the controller at all.
 5. **Starting in console mode and signing in without a password are two switches.** The first is an entry in the person's own autostart list. The second is KDE's own setting, asks for the administrator's password, and is off.
@@ -121,6 +123,7 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | A program and a game under our menu, on a screen of 3840 by 2160 at 175 % that was open on the desktop before; there and back; everything with a controller | VIRTUAL, E-1141 | 15 of 15 and 24 of 24 checks passed, and 76 of 78 with a controller: once the games came later than the case waited, and a screen reader didn't get the name of the game in the menu. Both are repaired, without another run |
 | The settings over a program, KWin's full screen, a password window over a game and over the home screen | UNIT, in a container with the base's real KWin, E-1142; the settings and the full screen VIRTUAL on the installed system | as described here; 18 of 18 checks passed |
 | One picture and name for three pages, the buttons at one place, every screen looked at | UNIT, in a container with the base's real KWin, E-1167 | as described here |
+| The small messages over a game that fills the screen, with a real sound server and a controller that is made up: the game's focus and full screen, a click on the message, the menu meanwhile, and 3840 by 2160 at 175 % | UNIT, in a container with the base's real KWin and without a graphics card, E-1165 | as described here. After each message KWin has the same windows as before |
 | The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
 | The center button on the desktop, with a controller that the kernel makes up: 3, 4.5 and 12 seconds, a second controller that says the same press, one that goes away while it is held, the lock | UNIT: the base's own kernel in a small virtual PC without TGOS, E-1163 | opens once after five seconds, and only then. 18.6 MB of memory, 9.8 MB of it its own. It didn't wake up once while a stick moved 5,794 times in 20 seconds |
 | The same in a whole session of the base, with a made-up controller: on the desktop, with a game in front, with the lock on, after a crash of the program, switched off | UNIT, in a container, E-1163 | console mode lies over the game, which stays open. systemd is its parent |
@@ -129,7 +132,7 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Console mode crashes at home, under a game, at eight moments of its start and right after signing in, or hangs: once, and a second time. The switch for the password with KWin's lock | UNIT, in a container with a whole session of the base, E-1166 | as described here. [Not shown](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166): an installed system, a real game, a graphics card |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 100 cases, three of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 102 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -154,7 +157,7 @@ Short steps, in the order of an evening on the couch. Each is a yes or a no, and
 **Around it**
 
 10. Settings, Bluetooth: pair an Xbox and a PlayStation controller. Do they come back after they were off?
-11. Settings, Sound: switch to the TV. Does the sound move, also in a running game?
+11. Settings, Sound: switch to the TV. Does the sound move, also in a running game? Turn the volume with a key or a remote during the game, and then turn the controller off and on. Does each show at the top right for some seconds, and does the game go on without a stutter?
 12. Settings, TV and picture: pick another resolution and don't touch anything. Is the old picture back after 15 seconds? Then try HDR and the variable refresh rate with a game.
 13. Settings, Wi-Fi: connect to a network with a password, typed with the controller.
 14. Power, Sleep. Does a controller wake the PC, and is everything where it was after you've typed your password?
@@ -174,7 +177,7 @@ Step 5 decides the most. Linux tells every program every button, and from Proton
 ## What to know about it
 
 - **The page Security is as trustworthy as the person's own session.** A program that already runs as the same person can take the place of the console's other half and answer for it ([KI-527](known-issues.md)). The check by a server is the one that counts, as everywhere in TGOS.
-- **What the desktop brings along is not there meanwhile:** the wallpaper and the bar of a second screen, the start menu and the Windows key, the clipboard's history, things on the desktop, and the menus of programs in the tray. Keys for the volume work, and the new volume stands at the top. Files goes on copying, as it is a program of its own (read).
+- **What the desktop brings along is not there meanwhile:** the wallpaper and the bar of a second screen, the start menu and the Windows key, the clipboard's history, things on the desktop, and the menus of programs in the tray. Keys for the volume work, and the new volume stands at the top right, also over a game. Files goes on copying, as it is a program of its own (read).
 - **Notices can be read, but their buttons can't be pressed,** and they are gone from the list when console mode closes ([KI-533](known-issues.md)).
 - **Copy large things in Files** and not on the desktop itself before opening it. The desktop waits for the copies that it notices, and it can miss one ([KI-534](known-issues.md)).
 - **It stays open behind the game** and holds about 250 MB of memory there, 160 MB of it its own (UNIT, drawn by the processor, which keeps the pictures in that memory too).

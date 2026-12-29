@@ -3159,11 +3159,20 @@ class Shelf(Sofa):
 
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
-        self.now = ec.time.time()
+        self.now, self.loud = ec.time.time(), False
         monkeypatch.setattr(ec.time, "time", lambda: self.now)
         monkeypatch.setattr(v, "screen", self.screen)
-        monkeypatch.setattr(ec, "in_kwin", lambda v, code: [])
+        monkeypatch.setattr(ec, "in_kwin", self.in_kwin)
         monkeypatch.setattr(ec, "windows_of", lambda v: {"Green": {"frame": [0, 0, 2194, 1190 if not self.fell else 1234], "full": "KWin's full screen" not in self.lacks}, "Blue": {"frame": [600, 300, 900, 600], "full": True}})
+
+    def ssh(self, command):
+        self.loud = self.loud or "set-sink-volume" in command and "a message over the game" not in self.lacks
+        return super().ssh(command)
+
+    def in_kwin(self, _v, code):
+        there = self.loud and "onScreenDisplay" in code
+        self.loud = self.loud and (not there or "a message that goes" in self.lacks)           # it is gone the next time that somebody asks
+        return ["9"] * there
 
     def screen(self):
         self.now += 1
@@ -3197,7 +3206,7 @@ class Shelf(Sofa):
 
 @pytest.mark.parametrize("lacks, said", [
     ("the place of the bar", "Green has the whole screen, down to where the bar was"), ("a menu over it", "hold over Green, and back"), ("a menu over it", "center over Hades, and back"), ("settings over it", "settings over Blue, and back"),
-    ("KWin's full screen", "and KWin says so"), ("the switcher", "the controller gets to 'Green'"),
+    ("KWin's full screen", "and KWin says so"), ("the switcher", "the controller gets to 'Green'"), ("a message over the game", "the volume shows over the game"), ("a message that goes", "gone after some seconds"),
     ("the sizes from before", "both have the size from before"), ("a quiet log", "the console mode's log has no error")])
 def test_a_console_mode_that_hides_what_is_open_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)

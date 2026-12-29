@@ -27,6 +27,7 @@ FIRST, NEXT = 0.42, 0.11        # seconds until a held direction goes on, and fr
 ON, OFF = 0.55, 0.35            # the way of the stick to one side at which a direction begins and ends
 MIDDLE, STILL, RESTS = 0.2, 0.05, 0.3       # how near the middle a stick rests, how much it may tremble there, and the seconds after which we believe it: a pedal only passes the middle
 LONG = 6.0                      # seconds that such a stick may be held: a foot can rest on half a pedal, too, and then the choice must not run without end
+BACK = 2.0                      # seconds that the last controller may be away: a cable that is put into a wireless one makes it go and come back
 TWICE = 0.04                    # the same press from a second device within this time is one press: Steam shows some controllers a second time
 
 
@@ -293,6 +294,10 @@ class Pads:
         times = [pad.again for _fd, pad in self.pads.values() if pad.again and self.mode == "all"] + [pad.center + HOLD for _fd, pad in self.pads.values() if pad.center is not None]
         return max(0.0, min(times) - self.clock()) if times else None
 
+    def here(self, sys_input: Path = Path("/sys/class/input")) -> bool:
+        """Whether a controller is there. One that a program has made doesn't count, such as the copy that Steam makes for a game: it may stay when the real one goes."""
+        return any("/devices/virtual/input/" not in os.path.realpath(sys_input / Path(node).name) for node in self.pads)
+
     def battery(self, sys_input: Path = Path("/sys/class/input")) -> int:
         """The lowest charge among the controllers that tell one, in percent; -1: none does."""
         found = []
@@ -313,6 +318,7 @@ ABOUT = """<node><interface name="org.tgos.Pad1">
 <signal name="Battery"><arg name="percent" type="i"/></signal>
 <signal name="Kind"><arg name="kind" type="s"/></signal>
 <signal name="Center"><arg name="there" type="b"/></signal>
+<signal name="Here"><arg name="is" type="b"/></signal>
 <property name="Front" type="b" access="read"/>
 </interface></node>"""
 
@@ -322,7 +328,7 @@ def serve(bus, known=lambda who: None) -> None:
     from gi.repository import Gio, GLib, GLibUnix
 
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
-    kinds = {"go": ("Go", "(ii)"), "press": ("Press", "(b)"), "key": ("Key", "(s)"), "battery": ("Battery", "(i)"), "kind": ("Kind", "(s)"), "center": ("Center", "(b)")}
+    kinds = {"go": ("Go", "(ii)"), "press": ("Press", "(b)"), "key": ("Key", "(s)"), "battery": ("Battery", "(i)"), "kind": ("Kind", "(s)"), "center": ("Center", "(b)"), "here": ("Here", "(b)")}
 
     def tell(what, *values):
         name, form = kinds[what]
@@ -330,7 +336,7 @@ def serve(bus, known=lambda who: None) -> None:
 
     pads = Pads(about.Watcher(poke=lambda: (True, "")), tell, about, known=Known())
     heard: dict[str, tuple[int, int]] = {}      # controller -> (its file, GLib's number for waiting on it)
-    later = {"held": 0, "scan": 0, "asker": 0, "battery": None}
+    later = {"held": 0, "scan": 0, "asker": 0, "battery": None, "here": None, "gone": 0}
 
     def sync():
         for node, (fd, source) in list(heard.items()):
@@ -340,10 +346,33 @@ def serve(bus, known=lambda who: None) -> None:
         for node, (fd, _pad) in pads.pads.items():
             if node not in heard:
                 heard[node] = (fd, GLibUnix.fd_add_full(GLib.PRIORITY_HIGH, fd, GLib.IO_IN | GLib.IO_HUP | GLib.IO_ERR, ready, node))
+        here()
         charge = pads.battery()
         if charge != later["battery"]:
             later["battery"] = charge
             tell("battery", charge)
+
+    def here():
+        """Tell when the last controller has gone, or one is there again. While the PC is locked nothing is open, and that says nothing about them."""
+        if pads.locked:
+            return
+        is_ = pads.here()
+        if is_ == later["here"]:
+            if later["gone"]:
+                GLib.source_remove(later["gone"])
+                later["gone"] = 0
+        elif is_ or later["here"] is None:
+            later["here"] = is_
+            tell("here", is_)
+        elif not later["gone"]:
+            later["gone"] = GLib.timeout_add(round(BACK * 1000), gone)
+
+    def gone():
+        later["gone"] = 0
+        if not pads.locked and not pads.here():
+            later["here"] = False
+            tell("here", False)
+        return False
 
     def ready(_fd, _state, node):
         if not pads.read(node):
@@ -405,6 +434,8 @@ def serve(bus, known=lambda who: None) -> None:
         pads.listen(values.unpack()[0])
         hold()
         later["battery"], pads.kind = None, ""  # say both again: the one who listens may have come just now
+        if later["here"] is not None:
+            tell("here", later["here"])
         sync()
         if not pads.center:                     # the screens take it for granted
             tell("center", False)
