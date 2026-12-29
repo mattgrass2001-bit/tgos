@@ -1,0 +1,43 @@
+--- none
+221 passed
+--- no line for the kernel's last event (bind)
+FAILED test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node (2)
+2 failed, 219 passed
+--- that line for every key of Yubico's with a boot keyboard: ENV{ID_USB_INTERFACES}=="*:030101:*" in place of IMPORT{db}
+FAILED test_control_the_last_event_gives_no_usb_node_that_the_base_did_not_give (2)
+2 failed, 219 passed
+--- that line without Yubico's vendor number
+FAILED test_control_the_last_event_gives_no_usb_node_that_the_base_did_not_give (1)
+1 failed, 220 passed
+--- the smallest repair as first proposed: ENV{ID_SECURITY_TOKEN}!="1" on both lines
+FAILED test_control_a_keyboard_that_calls_itself_a_security_key_gets_nothing (2)
+FAILED test_control_of_a_yubikeys_hid_nodes_only_hidraw_over_usb_stays (1)
+FAILED test_the_rule_is_read_after_the_base_and_before_the_helper (1)
+4 failed, 217 passed
+--- the hidraw node by the vendor number of any parent
+FAILED test_control_a_keyboard_that_calls_itself_a_security_key_gets_nothing (1)
+1 failed, 220 passed
+--- the hidraw node on every bus
+FAILED test_control_of_a_yubikeys_hid_nodes_only_hidraw_over_usb_stays (1)
+1 failed, 220 passed
+--- the hidraw node by the product number of any maker
+FAILED test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node (2)
+FAILED test_control_a_keyboard_that_calls_itself_a_security_key_gets_nothing (2)
+4 failed, 217 passed
+--- the hiddev node too: one more line with SUBSYSTEM=="usbmisc", ATTRS{idVendor}=="1050"
+FAILED test_control_of_a_yubikeys_hid_nodes_only_hidraw_over_usb_stays (1)
+1 failed, 220 passed
+--- every node of a YubiKey, its event node too
+FAILED test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node (3)
+FAILED test_control_a_keyboard_that_calls_itself_a_security_key_gets_nothing (1)
+FAILED test_control_of_a_yubikeys_hid_nodes_only_hidraw_over_usb_stays (1)
+5 failed, 216 passed
+--- only the USB node
+FAILED test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node (3)
+3 failed, 218 passed
+--- the recipe's uninstall leaves the old file 71
+FAILED test_opentabletdrivers_rules_come_after_the_file_that_takes_the_usb_node (1)
+1 failed, 220 passed
+--- the build compares only the recipe's lines with rules.d/
+FAILED test_the_build_stops_at_another_recipe_for_opentabletdriver (1)
+1 failed, 220 passed

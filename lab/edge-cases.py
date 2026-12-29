@@ -4599,6 +4599,69 @@ def a_driver_that_hands_out_the_processor(v: Edge):
     v.verdict()
 
 
+def kernels_line(v: Edge, change: str) -> None:
+    """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
+    said = v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
+    v.r.say(f"kernel's line, {change}: {said}")
+
+
+# What `tgos status` says of the kernel's line (PM-1, K-6) and of TGOS's own guards.
+SAYS_OF_THE_LINE = ("sudo tgos status --json | python3 -c 'import json, sys; d = json.load(sys.stdin); print(json.dumps({c[\"id\"]: [c[\"status\"], c[\"evidence\"], c[\"remediation\"]] for c in d[\"checks\"] "
+                    "if c[\"id\"] in (\"PM-1\", \"K-6\")} | {\"guards\": [n[\"text\"] for n in d[\"guards\"][\"notes\"]]}))'")
+A_PARAMETER = "proc_mem.force_override=ptrace"
+
+
+@case("KI-552", 20)
+def a_players_own_start_options(v: Edge):
+    """A player blocked a driver with a start option of the kernel, and TGOS's own one stands behind it, so the kernel forgets the player's (KI-553). A parameter of Protected Gaming Mode went away (KI-552), and one of
+    TGOS's guards is switched off (KI-555). The driver stays out, `tgos status` names each of the three, and its own commands put all of it right."""
+    says = lambda: json.loads(v.answer(SAYS_OF_THE_LINE).strip().splitlines()[-1])
+    modules = lambda: v.answer("cut -d' ' -f1 /proc/modules").split()
+    kernels_list = lambda: v.out("sudo cat /sys/module/kernel/parameters/module_blacklist").strip()
+    in_line = lambda: [w for w in v.out("cat /proc/cmdline").split() if w.startswith("module_blacklist=")]
+    v.r.check("Current boot: protected" in v.out("tgos mode status"), "the PC runs in Protected Gaming Mode")
+    found = says()
+    v.r.check(found["PM-1"][0] == found["K-6"][0] == "pass" and not found["guards"], f"before: PM-1 and K-6 pass, and nothing is said of the guards: {found}")
+    name = next((n for n in ("i2c_i801", "lpc_ich", "iTCO_wdt") if n in modules()), None)
+    if name is None:
+        raise Failed("none of the three drivers is loaded, so there is nothing to block")
+    from_its_file = f"sudo modprobe -a $(modinfo -F depends {name} | tr , ' ') 2>/dev/null; sudo insmod $(modinfo -n {name}) 2>&1"
+
+    kernels_line(v, f"--delete=module_blacklist=ryzen_smu --delete={A_PARAMETER} --append=module_blacklist={name} --append=module_blacklist=ryzen_smu")
+    v.restart()
+    v.r.check(in_line() == [f"module_blacklist={name}", "module_blacklist=ryzen_smu"] and kernels_list() == "ryzen_smu", f"the player's word stands in front of TGOS's, and the kernel took the last one: {in_line()}, {kernels_list()}")
+    v.r.say(v.out("journalctl -b -o cat --no-pager -u tgos-keep-blacklist.service; cat /run/modprobe.d/00-tgos-module-blacklist.conf"))
+    v.r.check(name not in modules(), f"the start does not load {name}")
+    v.r.check(not v.yes(f"sudo modprobe {name} 2>&1") and name not in modules(), "nor does modprobe")
+    found = says()
+    v.r.check(found["K-6"][0] == "warn" and found["K-6"][1].get("kept_blocked") is True and found["K-6"][1].get("unread_blacklist") == [name], f"K-6 says that TGOS keeps the driver blocked: {found['K-6']}")
+    v.r.check(found["PM-1"][0] == "warn" and found["PM-1"][1].get("missing") == [A_PARAMETER] and "tgos-restore-parameters" in found["PM-1"][2], f"PM-1 names the parameter that is missing: {found['PM-1']}")
+
+    v.r.say(f"root loads it from its file: {v.out(from_its_file)}")
+    found = says()
+    command = re.search(r"sudo rpm-ostree kargs (--append=module_blacklist=\w+(?:,\w+)*)", found["K-6"][2])
+    v.r.check(name in modules() and found["K-6"][1].get("kept_blocked") is False and command is not None, f"then K-6 no longer says that it is blocked, and gives a command: {found['K-6'][2]}")
+    if command:
+        kernels_line(v, command[1])
+    v.r.say(v.out("sudo ujust tgos-restore-parameters 2>&1 | tail -2; sudo systemctl mask tgos-kernel-guards.service 2>&1"))
+    v.restart()
+    v.r.check(set(kernels_list().split(",")) == {"ryzen_smu", name}, f"after K-6's command the kernel's own list has both: {in_line()}")
+    said = v.out(from_its_file)
+    v.r.check(name not in modules() and "Operation not permitted" in said, f"so root does not load it from its file either: {said}")
+    found = says()
+    v.r.check(found["PM-1"][0] == "pass" and A_PARAMETER in v.out("cat /proc/cmdline").split(), f"ujust tgos-restore-parameters put the parameter back: {found['PM-1']}")
+    v.r.check(found["K-6"][0] == "pass", f"K-6 passes: {found['K-6']}")
+    v.r.check(len(found["guards"]) == 1 and "sudo systemctl unmask tgos-kernel-guards.service" in found["guards"][0], f"the guard that is switched off is named: {found['guards']}")
+
+    v.out("sudo systemctl unmask tgos-kernel-guards.service")
+    kernels_line(v, f"--delete=module_blacklist={name} --delete=module_blacklist=ryzen_smu,{name}")
+    v.restart()
+    found = says()
+    v.r.check(in_line() == ["module_blacklist=ryzen_smu"] and name in modules(), f"without the player's word the driver is back: {in_line()}")
+    v.r.check(found["PM-1"][0] == found["K-6"][0] == "pass" and not found["guards"], f"and nothing is said anymore: {found}")
+    v.verdict()
+
+
 @case("KI-213", 15)
 def programs_that_read_each_other(v: Edge):
     """A program without root opens the memory of another program of the same person, which it did not start (D-244): refused in both modes. Root and a debugger's own program go on, and the owner's
@@ -4864,9 +4927,7 @@ class SecondDisk:
         self.asked(old, *answers)
 
     def line(self, change: str) -> None:
-        """Another word on the kernel's line from the next start on. The day's own work of the PC may hold rpm-ostree for a while."""
-        said = self.v.out(f"for i in $(seq 60); do said=$(sudo rpm-ostree kargs {change} 2>&1); case $said in *'ransaction in progress'*) sleep 5;; *) break;; esac; done; echo \"$said\" | tail -2")
-        self.v.r.say(f"kernel's line, {change}: {said}")
+        kernels_line(self.v, change)
 
     def make(self) -> None:
         """The disk is made, encrypted with the passphrase and named in the kernel's line, and the PC has started once with it."""
@@ -4920,14 +4981,14 @@ def an_encrypted_disk_and_the_security_chip(v: Edge):
     other_secure_boot("off", pin, passphrase)
     v.r.check(is_open() and "token PIN" in questions[-2] and "passphrase" in questions[-1] and "disabled" in v.out("mokutil --sb-state"), "with Secure Boot off the PIN is not enough: the start asks for the passphrase after it")
 
-    line(f"--append={WITHOUT_THE_CHIP}")
+    kernels_line(v, f"--append={WITHOUT_THE_CHIP}")
     other_secure_boot("on", passphrase)
     v.r.check(is_open() and "passphrase" in questions[-1], "whoever forgot the PIN adds the help page's words to the kernel's line, and the start asks for the passphrase")
-    line(f"--delete={WITHOUT_THE_CHIP}")
+    kernels_line(v, f"--delete={WITHOUT_THE_CHIP}")
 
     said = sets_up("\\nn\\nWITHOUT PIN\\n")
     v.r.check("ended 0" in said.splitlines(), f"a key that needs no PIN takes its place: {said[-300:]}")
-    line("--append=lab.changed=1")
+    kernels_line(v, "--append=lab.changed=1")
     v.restart()
     changed = "lab.changed=1" in v.out("cat /proc/cmdline").split()
     v.r.check(is_open() and changed, "then the disk opens by itself, although the line in the boot menu has changed (KI-316)" + ("" if changed else ": but the line has not changed"))
@@ -5708,7 +5769,7 @@ def own_verifier(v: Edge, measures: bool = False, whole: bool = False, of_the_ve
         path.write_text(json.dumps(listed))
     source = {}
     if of_the_version:
-        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src | base64 -w0")))) as t:
+        with tarfile.open(fileobj=io.BytesIO(base64.b64decode(v.out("tar -C /usr/lib/tgos --exclude=__pycache__ -c src data/protected-kargs.conf | base64 -w0")))) as t:
             t.extractall(v.dir / "edge-verifier-src", filter="data")
         source = {"VERIFIER_SRC": str(v.dir / "edge-verifier-src/src")}
     elif older or not proves_its_key(v):

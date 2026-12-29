@@ -1,0 +1,29 @@
+# What tgos-screen-open answers when the base has other names, and the build's look for them (E-926). 2026-12-24, Bazzite 45.20261221, desktop: systemd 262.2-1, kscreenlocker 6.8.4-2.
+# First: the program with a loginctl and a pgrep of our own (UNIT). Exit 0 means "the screen is open", 1 "it is locked".
+
+an open PC, as today -> exit 0
+a locked PC, as today -> exit 1
+an open PC, logind has no LockedHint -> exit 1
+an open PC, the session has a new class -> exit 1
+a locked PC, KDE sets no hint -> exit 1
+a locked PC, KDE sets no hint and its lock screen has another name -> exit 0
+
+# Second: the step of image/build/build.sh in a chroot of the unpacked base, with the base's own logind and KDE library, and with copies in which one name is changed.
+
+## the base as it is
+goes on
+   (a plain grep -F SetLockedHint in KDE's library: 0 lines; LockedHint as a word of its own in logind: 0)
+## logind: LockedHint is LockedNote
+systemd-logind has no property name="LockedHint" any more: read tgos-screen-open again (KI-559)
+stops
+## KDE's library sets LockedNote
+KDE's libKScreenLocker no longer has SetLockedHint: read tgos-screen-open again (KI-559)
+stops
+## KDE's library starts klockscreen_welcome
+KDE's libKScreenLocker no longer has /usr/libexec/kscreenlocker_greet: read tgos-screen-open again (KI-559)
+stops
+## the program is called klockscreen_welcome
+KDE's lock screen is no longer /usr/libexec/kscreenlocker_greet: read tgos-screen-open again (KI-559)
+stops
+## the base as it is, again
+goes on

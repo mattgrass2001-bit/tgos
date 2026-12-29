@@ -31,7 +31,7 @@ from . import actions as act  # noqa: E402
 from . import notice, plain, simple  # noqa: E402
 from . import updates as upd  # noqa: E402
 from .hands import Hands  # noqa: E402
-from .model import (BASIS, GATING_TEXT, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
+from .model import (BASIS, GATING_TEXT, GUARDS_NOTE, PROVENANCE, STATUS_LABEL, CheckRow, DashboardModel, build_model,  # noqa: E402
                     lifetime_now, look_again, not_green, outdated, source_text)
 from .sources import (ATTEST_RUN, LIBRARY_SECONDS, LibraryRead, gather, local_boot_id, measured_from_now, read_root_json, root_files,  # noqa: E402
                       slept, tgos_command)
@@ -1233,6 +1233,8 @@ class DashboardWindow(Adw.ApplicationWindow):
                              [f"Kernel DMA Protection: {bd.dma_protection}"] if bd.dma_protection else [], bd.notes, bd.note))
         sc = m.secure_boot_certs
         box.append(info_card("Secure Boot certificates", sc.status, sc.text, sc.lines, sc.notes, sc.note))
+        if m.guards:                                                        # only about what may be off (tgos.status.guards, D-473)
+            box.append(info_card("TGOS's own guards", "warn", "At least one of them may be off.", [], m.guards, GUARDS_NOTE))
 
         # tiles
         fb = Gtk.FlowBox()

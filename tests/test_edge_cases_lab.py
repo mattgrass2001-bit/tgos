@@ -33,6 +33,8 @@ from test_ask_first import Net
 from test_failed_updates import NORMAL, dep, grub_says
 from test_failed_updates import module as failed_updates
 from tgos import bootentries, cli, gamelogs, graphics
+from tgos.policy import checks, cmdline
+from tgos.status import guards as status_guards
 from tgos.verifier.service import canonical
 
 REPO = Path(__file__).resolve().parents[1]
@@ -4210,7 +4212,7 @@ def healthy(name, tmp_path, monkeypatch):
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
     v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
-               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v),
+               "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v), "a-players-own-start-options": lambda: StartOptions(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
                "a-pc-that-goes-off-without-a-word": lambda: WentOff(v, monkeypatch), "a-notice-waits-for-a-full-screen-program": lambda: FullScreen(v, monkeypatch), "a-disk-that-stopped-saving-is-told-after-the-restart": lambda: DiskStops(v, monkeypatch),
@@ -4267,7 +4269,7 @@ MODULES, CLOSED = "/proc/modules", "cat /usr/lib/modprobe.d/tgos-closed-"
     ("a-usb-device-waits-until-the-pc-is-unlocked", "grep -lxsF"), ("a-new-sd-card-waits-until-the-pc-is-unlocked", "/sys/block/mmcblk*"), ("input-remappers-window-and-its-helper-of-root", "sleep 1; sudo cat /run/lab-heard"),
     ("homebrews-folder-is-run-only-for-its-owner", "echo; cat /run/lab-who"), ("steams-folders-are-made-on-an-sd-card", "findmnt -n"), ("steams-folders-are-made-on-an-sd-card", "Steam's folders on"), ("a-keyboard-at-a-locked-pc-is-named-after-the-unlocking", "It calls itself"),
     ("a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked", "findmnt -nro"), ("a-pci-device-waits-until-the-pc-is-unlocked", "/sys/bus/pci/devices/*; do echo"), ("a-pci-device-waits-until-the-pc-is-unlocked", "ls /sys/class/net"),
-    ("a-driver-that-hands-out-the-processor", MODULES), ("a-driver-that-hands-out-the-processor", "tgos mode status"), ("programs-that-read-each-other", "tgos mode status"), ("memory-of-games", "tgos-memory-guard.service"), ("memory-of-games", "tgos-memory-guard check"), ("memory-of-games", "-p $!"), ("memory-of-games", "tgos mode status"), ("what-programs-get-of-virtual-machines", MODULES),
+    ("a-driver-that-hands-out-the-processor", MODULES), ("a-players-own-start-options", MODULES), ("a-players-own-start-options", "sudo modprobe lpc_ich"), ("a-players-own-start-options", "d[\"guards\"]"), ("a-driver-that-hands-out-the-processor", "tgos mode status"), ("programs-that-read-each-other", "tgos mode status"), ("memory-of-games", "tgos-memory-guard.service"), ("memory-of-games", "tgos-memory-guard check"), ("memory-of-games", "-p $!"), ("memory-of-games", "tgos mode status"), ("what-programs-get-of-virtual-machines", MODULES),
     ("sockets-of-root-that-any-program-reaches", "ListHomes"), ("general-mode-chosen-and-taken-back", "grub2-editenv - list | sort"), ("a-new-grub-with-the-update", "sha256sum /boot/efi"),
     ("an-old-boot-menu-and-new-kernel-arguments", "test -s /boot/grub2/grub.cfg"), ("a-crash-is-kept-and-told", "[t]gos-dashboard --crash-notice'"), ("a-crash-is-kept-and-told", "system-crash-*.raw"), ("a-crash-on-a-full-disk", "cat /sys/firmware/efi/efivars/dump"),
     ("another-person-at-the-screen", "pgrep -u lab-second -x plasmashell"), ("another-person-at-the-screen", "systemctl --user --failed"), ("another-person-at-the-screen", "grep -c 'frames in'"), ("the-sound-devices-go", "pactl list short sources"), ("the-sound-devices-go", "systemctl --user --failed"),
@@ -6153,6 +6155,96 @@ def test_the_case_of_the_driver_sees_what_is_wrong(change, says, tmp_path):
     v = Dry(tmp_path)
     v.disks = Driver(v, **change)
     ec.a_driver_that_hands_out_the_processor(v)
+    v.r.file.flush()
+    failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else any(says in line for line in failed), failed
+
+
+class StartOptions:
+    """A player's own module_blacklist= in front of TGOS's, a parameter that went away and a guard that is switched off (KI-552, KI-553, KI-555). The words of the checks are TGOS's own."""
+
+    def __init__(self, v, **change):
+        self.v, self.line = v, ["rw", "tgos.mode=protected", "proc_mem.force_override=ptrace", "module_blacklist=ryzen_smu"]
+        self.next, self.by_hand, self.masked, self.off = list(self.line), False, False, False
+        self.keeps, self.notes, self.names, self.appends, self.restores = True, True, True, True, True
+        self.driver, self.wrong, self.told, self.starts, self.sneaks = "lpc_ich", {}, {}, 0, False                   # wrong: {(the start, what is asked): another answer}
+        self.__dict__.update(change)
+
+    def words(self):
+        return [w.partition("=")[2].split(",") for w in self.line if w.startswith("module_blacklist=")] or [[""]]
+
+    def lost(self):
+        return sorted({n for names in self.words()[:-1] for n in names} - set(self.words()[-1]))
+
+    def loaded(self):
+        return self.driver not in self.words()[-1] and (self.by_hand or self.driver not in self.lost() or not self.keeps)
+
+    def says(self):
+        missing = [] if ec.A_PARAMETER in self.line or not self.names else [ec.A_PARAMETER]
+        kept = not self.loaded()
+        fix = checks._one_blacklist(cmdline.parse(" ".join(self.line)), kept) if self.lost() else ""
+        guards = [status_guards.judge({"tgos-kernel-guards.service": {"load_state": "masked", "active_state": "inactive", "unit_file_state": "masked"}})[0].text] if self.off and self.notes else []
+        said = {"PM-1": ["warn" if missing else "pass", {"mode": "protected"} | ({"missing": missing} if missing else {}), checks._restore(cmdline.parse(" ".join(self.line)), "no_mark", missing) if missing else ""],
+                "K-6": ["warn" if self.lost() else "pass", {"unread_blacklist": self.lost(), "kept_blocked": kept} if self.lost() else {}, fix], "guards": guards}
+        return said | self.told.get((self.starts, self.by_hand), {})
+
+    def restarted(self):
+        self.line, self.by_hand, self.off, self.starts = list(self.next), False, self.masked, self.starts + 1
+
+    def ssh(self, command):
+        for (start, part), answer in self.wrong.items():
+            if start == self.starts and part in command:
+                return answer
+        if command == "cat /proc/cmdline":
+            return 0, " ".join(self.line) + "\n"
+        elif command == "cut -d' ' -f1 /proc/modules":
+            return 0, "fuse\n" + (self.driver if self.loaded() else "")
+        elif command.endswith("parameters/module_blacklist"):
+            return 0, ",".join(self.words()[-1])
+        elif command == ec.SAYS_OF_THE_LINE:
+            return 0, "a line of the shell\n" + json.dumps(self.says())
+        elif "sudo rpm-ostree kargs" in command:
+            for how, word in re.findall(r"--(append|delete)=(\S+)", command.partition("kargs")[2].partition(" 2>&1")[0]):
+                self.next.append(word) if how == "append" and self.appends else self.next.remove(word) if how == "delete" and word in self.next else None
+            return 0, "Changes queued for next boot."
+        elif command.startswith(f"sudo modprobe {self.driver} "):
+            self.by_hand = self.sneaks
+            return (0, "") if self.loaded() and not self.sneaks else (1, "Operation not permitted")
+        elif f"sudo insmod $(modinfo -n {self.driver})" in command:
+            refused = self.driver in self.words()[-1]
+            self.by_hand = not refused
+            return 0, "insmod: ERROR: could not insert module /var/tmp/lab.ko: Operation not permitted" if refused else ""
+        elif "unmask tgos-kernel-guards" in command:
+            self.masked = False
+        elif "mask tgos-kernel-guards" in command:
+            self.masked = True
+            if "ujust tgos-restore-parameters" in command and self.restores:
+                self.next.append(ec.A_PARAMETER)
+            return 0, "The protection settings are back."
+        return None
+
+
+@pytest.mark.parametrize("change, says", [
+    ({}, None), ({"keeps": False}, "the start does not load lpc_ich"), ({"names": False}, "PM-1 names the parameter that is missing"), ({"notes": False}, "the guard that is switched off is named"),
+    ({"restores": False}, "ujust tgos-restore-parameters put the parameter back"), ({"appends": False}, "the player's word stands in front of TGOS's"),
+    ({"line": ["rw", "tgos.mode=protected", "module_blacklist=ryzen_smu"]}, "before: PM-1 and K-6 pass"), ({"driver": "e1000e"}, "none of the three drivers is loaded"),
+    ({"wrong": {(1, "parameters/module_blacklist"): (0, "lpc_ich")}}, "the player's word stands in front"), ({"wrong": {(2, "parameters/module_blacklist"): (0, "ryzen_smu")}}, "after K-6's command"),
+    ({"wrong": {(1, "sudo modprobe lpc_ich "): (0, "")}}, "nor does modprobe"), ({"sneaks": True}, "nor does modprobe"),
+    ({"told": {(1, False): {"K-6": ["warn", {"unread_blacklist": ["lpc_ich"], "kept_blocked": False}, ""]}}}, "K-6 says that TGOS keeps"), ({"told": {(1, False): {"K-6": ["warn", {"unread_blacklist": ["e1000e"], "kept_blocked": True}, ""]}}}, "K-6 says that TGOS keeps"),
+    ({"told": {(1, False): {"PM-1": ["warn", {"missing": [ec.A_PARAMETER]}, "restart"]}}}, "PM-1 names the parameter"),
+    ({"told": {(1, True): {"K-6": ["warn", {"kept_blocked": True}, "sudo rpm-ostree kargs --append=module_blacklist=ryzen_smu,lpc_ich"]}}}, "then K-6 no longer says"),
+    ({"wrong": {(1, "sudo insmod"): (1, "")}, "told": {(1, False): {"K-6": ["warn", {"unread_blacklist": ["lpc_ich"], "kept_blocked": False}, "sudo rpm-ostree kargs --append=module_blacklist=ryzen_smu,lpc_ich"]}}}, "then K-6 no longer says"),
+    ({"wrong": {(2, "sudo insmod"): (0, "")}}, "so root does not load it from its file"), ({"told": {(2, False): {"K-6": ["warn", {}, ""]}}}, "K-6 passes"), ({"told": {(2, False): {"guards": ["another guard"]}}}, "the guard that is switched off is named"),
+    ({"wrong": {(3, "/proc/modules"): (0, "fuse")}}, "without the player's word the driver is back"), ({"told": {(3, False): {"guards": ["tgos-kernel-guards.service is masked"]}}}, "and nothing is said anymore"),
+], ids=["healthy", "the driver loads", "no word about the parameter", "no word about the guard", "not put back", "rpm-ostree adds nothing", "wrong before", "no such driver", "the kernel took the first word", "the kernel passes K-6's word over",
+        "modprobe says yes", "modprobe loads it", "not kept", "another driver is named", "no recipe", "still kept", "insmod does nothing", "insmod is not refused", "K-6 still warns", "another guard", "the driver stays away", "a note stays"])
+def test_the_case_of_a_players_start_options_sees_what_is_wrong(change, says, tmp_path):
+    v = Dry(tmp_path)
+    v.disks = StartOptions(v, **change)
+    try:
+        ec.a_players_own_start_options(v)
+    except ec.Failed as e:
+        v.r.check(False, str(e))
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else any(says in line for line in failed), failed

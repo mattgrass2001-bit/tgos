@@ -205,7 +205,7 @@ def test_the_terminal_has_nothing_to_click(status, monkeypatch):
 
 def test_the_json_carries_the_result_alone(status):
     rc, out = status("--json", SB_1="fail")
-    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs"}
+    assert rc == 1 and set(json.loads(out)) == {"checks", "verdict", "last_attestation", "last_attestation_check", "last_attestation_problem", "tpm", "board", "secure_boot_certs", "guards"}
 
 
 @pytest.mark.parametrize("verifier", [None, "a name", ["a"], 7, {}, {"name": None}])

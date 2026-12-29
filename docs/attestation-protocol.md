@@ -418,7 +418,7 @@ kernel's version number.
 against TGOS baseline 1, a fixed list that never changes once released (a stronger one is `tgos_baseline_v2`). Each of its
 19 `criteria` (the verdict's 15 checks and SB-4, IO-2, K-8, PM-1) must be in `checks` once and `pass` on a basis the TPM
 binds; TPM-1 may warn (a virtual TPM, or in the version after 0.1.10 a real one that a virtual machine used by its start-up log: `met_on_virtual_tpm`), SB-2 may warn about a device, K-6 about words that cannot weaken
-the start, and PM-2's pass is the attester's word. Its `reports` must not show a failure the attester reports about itself:
+the start and about a later `module_blacklist=`, and PM-2's pass is the attester's word. Its `reports` must not show a failure the attester reports about itself:
 MB-3, K-7 and CPU-1 not `fail`, VIRT-1 not a hypervisor on the attester's word. `missing` lists the check ids that keep it
 from `met`, and `reasons` says why. `tgos verify-result --require-baseline 1` needs the signed state `met`, the version 1,
 `hardware_trust` `physical`, and the signed checks judged anew by its own definition to give `met` too.

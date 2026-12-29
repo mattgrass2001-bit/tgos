@@ -413,16 +413,25 @@ each program does was read in its sources, not run. [UNTESTED]
   DualSense). Steam reads the touchpad through the controller's hidraw node; a game or emulator that opens the touchpad's event node itself loses it.
   `/dev/uinput`, where Steam Input makes its virtual controllers, is not touched.
 - **Tablets, touchpads and touchscreens** lose the tag where a base rule gave it. KWin and gamescope open them through logind, as before. A program
-  that opens them itself (OpenTabletDriver, not in the image) needs the way back below; which programs in the base do so was not checked.
-- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away, and `none`,
+  that opens them itself needs the way back below; which programs in the base do so was not checked.
+- **OpenTabletDriver** (`ujust opentabletdriver install`; not in the image) reaches its tablets from 0.9 on: the recipe now puts that program's rules behind
+  TGOS's. Up to 0.1.10 they came before it, TGOS took the USB node of many tablets away again, and the program did not find the tablet (KI-557).
+  Where it was installed then, run `ujust opentabletdriver install` once more on 0.9 and restart. Seen with a made-up tablet in a small VM
+  ([record](../evidence/fixes/yubikey-and-tablet-nodes/README.md)), with no real one.
+- **YubiKeys** do challenge-response (KeePassXC, `ykchalresp`, `ykman otp`) from 0.9 on: they keep the USB node and the hidraw nodes that the base gives. The price: every
+  program of the person can read what the key itself types, its one-time codes and a stored password ([D-474](decisions.md#d-474)). When another account comes to the screen, the nodes are that
+  account's; a program that has had the key open since before keeps it until the key is unplugged, so on a shared PC take the key out when somebody else takes over. Up to 0.1.10
+  these programs said "Access denied (insufficient permissions)" or did not connect (KI-556). Seen with made-up keys in the same VM, with no real one, and not with KeePassXC.
+- **Check.** `/usr/libexec/tgos/tgos-hid-keyboard /sys/class/hidraw/hidrawN` prints `keyboard` for a node that is taken away (a YubiKey's stays), and `none`,
   `valve-controller` or `known-controller` for one that stays; `getfacl /dev/hidrawN` shows whether the person has it.
 - **The way back for one device**, at the cost that every program of the person can read that device's keys again:
   1. Find the HID device: `udevadm info -q path /dev/hidrawN` ends in `.../BBBB:VVVV:PPPP.NNNN/hidraw/hidrawN` (bus, vendor, product).
   2. Write a rule file in `/etc/udev/rules.d` whose name sorts after `72-tgos-input-access.rules` and before `73-seat-late.rules`, for example
      `72-zz-local-lighting.rules` with `SUBSYSTEM=="hidraw", KERNELS=="0003:046D:407F.*", TAG+="uaccess"` (a G502 behind a Lightspeed
      receiver). For a device behind a receiver, name the device's own numbers, never the receiver's USB numbers (`ATTRS{idProduct}=="c539"`):
-     those would also give back every keyboard paired with the same receiver.
-  3. `sudo udevadm control --reload` and `sudo udevadm trigger --action=change --subsystem-match=hidraw`.
+     those would also give back every keyboard paired with the same receiver. A program that uses the USB node (`libusb`) also needs
+     `SUBSYSTEM=="usb", ATTR{idVendor}=="1a2b", ATTR{idProduct}=="3c4d", TAG+="uaccess"` with the device's USB numbers.
+  3. `sudo udevadm control --reload`, then unplug the device and plug it in again. For a device that cannot be unplugged, restart.
 - **OpenRGB and the lights of memory modules and mainboards** (the version after 0.1.10, [D-237](decisions.md#d-237), KI-265): these hang on a bus of the mainboard that the base gave
   to every program, and on which a wrong write can break the PC. Only root uses it now. Whoever has used OpenRGB when that version arrives keeps the access; whoever installs it later runs
   `ujust tgos-mainboard-bus on`. Lights of USB devices need nothing. [UNTESTED] on a PC.
