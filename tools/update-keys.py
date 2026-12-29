@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The private keys that sign TGOS's updates: make them, check them, sign a version. ONLY BY HAND, by the maintainer (CONTRIBUTING.md, rule 6). The guide is docs/update-keys.md.
 
-  python3 -I tools/update-keys.py make            once: two USB sticks with new keys and a copy of the present ones, and the key for developer builds. Nothing is deleted.
+  python3 -I tools/update-keys.py make            once: new keys on two USB sticks, and the key for developer builds. Nothing is deleted, and nobody needs the first keys for it.
                                                   With --one-stick the safe copy is a closed file for a cloud drive
   python3 -I STICK/update-keys.py sign VERSION DIGEST DIGEST
                                                   for each release: sign the images that GitHub has built, a few minutes. It writes VERSION.json, which holds nothing secret. The two
@@ -9,12 +9,14 @@
   python3 -I STICK/update-keys.py check           whether each key on this stick can be opened, signs, and is the right one. A safe copy that is a file is looked at too
   python3 -I tools/update-keys.py copy --keys COPY
                                                   a new stick from a copy that is left (a stick's folder, or the file), when a stick is lost or broken, or when a second one is there
-  python3 -I STICK/update-keys.py finish          once, when the developer builds have the new keys: checks both copies and then takes the old key away from GitHub
 
-Every PC with TGOS accepts an update only with a signature of a key that its version names. Whoever has such a key, and the project's address on GitHub, has every PC. So these keys are
-on no PC and not on GitHub (D-360, docs/decisions.md): the working stick has the main keys and is plugged in for the minutes of a release; the safe stick has all of them and stays in
-another place. Each stick has a passphrase of its own, on paper. `sign` runs from the stick, never from a checkout, which a stolen GitHub login could change. Who has only one stick keeps the safe copy
-as a file in a cloud drive (D-361).
+Every PC with TGOS accepts an update only with a signature of a key that its version names. Whoever has such a key, and the project's address on GitHub, has every PC. So the keys of the
+version after 0.1.10 and later ones are on no PC and not on GitHub (D-360, docs/decisions.md): the working stick has the main key and is plugged in for the minutes of a release; the safe stick has the
+spare, too, and stays in another place. Each stick has a passphrase of its own, on paper. `sign` runs from the stick, never from a checkout, which a stolen GitHub login could change. Who has only one
+stick keeps the safe copy as a file in a cloud drive (D-361).
+
+PCs with 0.1.6 to 0.1.10 know only the first keys. The first main key is a secret on GitHub, and GitHub's job signs along with it for those PCs (D-363). GitHub cannot give it back, so nothing in this
+program can delete or replace it.
 
 It needs a person at a terminal, and Python with the module `cryptography`, which TGOS has. No open key is ever shown or written, except the one for developer builds, which goes to
 GitHub closed, with its passphrase.
@@ -60,12 +62,11 @@ SAFE_FILE = "TGOS-safe-copy"                                # what is in that fo
 SEEN = "safe-copy-last-seen.txt"                            # on the stick: the day on which that file came back from its cloud drive and was good
 PKI = "etc/pki/containers/"
 OLD_SECRET, DEV_SECRET = "TGOS_SIGNING_KEY", "TGOS_DEV_SIGNING_KEY"
-# The keys of 0.1.6 to 0.1.10: the main one and the spare. PCs with those versions know no others.
+# The public halves of the first keys. PCs with 0.1.6 to 0.1.10 know no others. The main one's private half is GitHub's secret TGOS_SIGNING_KEY, and its job signs along with it (D-363).
 FIRST = {"first-main": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBC3GTF9UImqWU8hPmTG4zAFn/koYl4hQu6uBjlvp3kYI4lm6NEbPoRvlKWRHhd3suBEESK+hSBzT2tebSjgQXg==",
          "first-spare": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1KJirVBIe33zrC5SIOndEzCbk/g0p3QloDgfOGih2KkoPjRYc8KGeZRlyinx5jba7qzw1HCELYhG4WxfcaKtCQ=="}
-SAFE, WORK = ("main", "spare", "first-main", "first-spare"), ("main", "first-main")
+SAFE, WORK = ("main", "spare"), ("main",)
 IN_SAFE_FILE = ("READ-ME.txt", "keys.json", "to-print.txt", *(f"{n}.key" for n in SAFE))
-SIGNS = ("main", "first-main")                              # what `sign` uses: the new key, and the first one for PCs with 0.1.6 to 0.1.10 (D-177)
 LETTERS = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"                # no I, L, O, U
 PROOF = "TGOS update key %s. This text only shows that the private half exists and can be opened (docs/update-keys.md)."
 
@@ -179,7 +180,7 @@ class Stick:
                 raise Stop(f"the key {name} is missing on the {self.name}: {e}") from None
             except Exception:                                       # a wrong passphrase, or a file that came from outside and can be anything
                 raise Stop(f"the key {name} cannot be opened: the passphrase is not the one of the {self.name}, or the file is damaged") from None
-            want = FIRST.get(name, self.public[name])
+            want = self.public[name]
             text = (PROOF % want).encode()
             if public_text(key) != want or not good(want, text, sign(key, text)):
                 raise Stop(f"the file {name}.key is another key than it should be")
@@ -275,8 +276,8 @@ ORDER = {"READ-ME.txt": 0, "update-keys.py": 0, "keys.json": 2}         # everyt
 TRASH = "Delete it with Shift and Delete: Delete alone can leave it in the stick's trash."
 
 
-def write_stick(top: Path, *what) -> Stick:
-    """The folder with the keys, or nothing at all."""
+def write_stick(top: Path, *what, in_use: bool = False) -> Stick:
+    """The folder with the keys, or nothing at all. IN_USE: the project has these keys already, so what stays on a stick that fails counts."""
     folder = top / FOLDER
     try:
         folder.mkdir()
@@ -297,16 +298,16 @@ def write_stick(top: Path, *what) -> Stick:
             if usb_disk(top) is None:                               # what is in this PC's memory can be deleted without the stick
                 raise OSError(errno.ENODEV, os.strerror(errno.ENODEV))
         except OSError as left:                                     # a stick that has turned read-only, or that was pulled out
-            raise Stop(f"the NEW {what[0]} stick could not be written ({why}). {still_there(folder, left, begun)}") from None
+            raise Stop(f"the NEW {what[0]} stick could not be written ({why}). {still_there(folder, left, in_use and any(name not in ORDER for name in begun))}") from None
         if isinstance(e, (OSError, Stop)):
             raise Stop(f"the stick could not be written ({why}). The folder on it is deleted again") from None
         raise
 
 
-def still_there(folder: Path, why: OSError, begun: list[str]) -> str:
-    """What to do with a new stick when what was written so far could not be deleted. The keys are closed, but the first main key counts for good on PCs with 0.1.6 to 0.1.10.
-    BEGUN: the names of the files. The stick itself is not asked for them, because on FAT the folder of one that was pulled out can look empty. Another stick can be plugged in, so each sentence names the NEW one."""
-    keys, new = any(name not in ORDER for name in begun), f"the NEW stick ({folder.parent.name})"
+def still_there(folder: Path, why: OSError, keys: bool) -> str:
+    """What to do with a new stick when what was written so far could not be deleted. KEYS: keys that PCs trust can be on it. (Those of a `make` that stops are worth nothing.)
+    The stick itself is not asked for them, because on FAT the folder of one that was pulled out can look empty. Another stick can be plugged in, so each sentence names the NEW one."""
+    new = f"the NEW stick ({folder.parent.name})"
     destroy = f"destroy {new}: formatting does not take the keys away for sure"
     try:
         os.listdir(folder)
@@ -314,11 +315,11 @@ def still_there(folder: Path, why: OSError, begun: list[str]) -> str:
     except OSError:
         gone = True
     if gone:
-        return (f"It is gone or does not answer, and {'keys can be on it' if keys else 'no key is on it yet'}. Plug {new} in again, with no other stick, and delete the folder {FOLDER} on it, if it is still there then. "
+        return (f"It is gone or does not answer, and {'keys can be on it' if keys else 'what is on it is worth nothing'}. Plug {new} in again, with no other stick, and delete the folder {FOLDER} on it, if it is still there then. "
                 f"{TRASH}{f' If you cannot, {destroy}' if keys else ''}").rstrip(".")
     if keys:
         return f"Keys are on it, and they cannot be deleted ({why.strerror}). So {destroy}"
-    return f"The folder {folder} cannot be deleted ({why.strerror}). No key is in it, but take another stick"
+    return f"The folder {folder} cannot be deleted ({why.strerror}). What is in it is worth nothing, but take another stick"
 
 
 def write(file: Path, data: bytes) -> None:
@@ -505,34 +506,6 @@ def downloaded(digest: str, since: int) -> Stick | None:
     return None
 
 
-# --- the present keys -------------------------------------------------------------------------------------------------------------------------------------------------------------
-def as_utf8(data: bytes) -> bytes:
-    """A text file as Windows' editor may have written it."""
-    if data[:2] in (b"\xff\xfe", b"\xfe\xff"):
-        return data.decode("utf-16", "replace").encode()
-    return data.removeprefix(b"\xef\xbb\xbf")
-
-
-def present_keys(folder: Path) -> dict[str, ec.EllipticCurvePrivateKey]:
-    """The keys of 0.1.6 to 0.1.10 in FOLDER, whatever their files are called. Each closed key is tried with each line of text there: first those that stand in a file with a key (GitHub's secret has the passphrase in the line before it)."""
-    texts = [as_utf8(f.read_bytes()) for f in sorted(folder.rglob("*")) if f.is_file() and not f.is_symlink() and f.stat().st_size < 1 << 16]
-    closed = {m[1]: None for t in texts for m in COSIGN.finditer(t)}
-    lines = [x for t in sorted(texts, key=lambda t: not COSIGN.search(t)) for x in COSIGN.sub(b"\n", t).splitlines() if x.strip() and len(x) < 200 and not x.startswith(b"-----")]
-    phrases = {p: None for x in lines for p in (x, x.strip(), x.rpartition(b":")[2].strip()) if p}             # "Passphrase: ..." counts too
-    found: dict[str, ec.EllipticCurvePrivateKey] = {}
-    names = {v: k for k, v in FIRST.items()}
-    for body in closed:
-        key = next((k for p in phrases if (k := open_cosign(body, p))), None)
-        while key is None:
-            phrase = typed("No line of text in the folder opens one of the keys there. Type its passphrase, or nothing to leave this key out: ").encode()
-            if not phrase:
-                break
-            key = open_cosign(body, phrase)
-        if key and (name := names.get(public_text(key))):
-            found[name] = key
-    return found
-
-
 # --- make ------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 def developer_key() -> tuple[str, bytes, ec.EllipticCurvePrivateKey]:
     """(public half, the text for GitHub's secret, the key), made by skopeo, whose files GitHub's job reads. In a folder in memory, which is deleted."""
@@ -554,17 +527,19 @@ def in_memory() -> Path | None:
     return top if top.is_dir() else None
 
 
+SECRETS = f"https://github.com/{GITHUB}/settings/secrets/actions"
 CANNOT_SEE = "This program cannot see for sure which secrets GitHub has."
+LEAVE_IT = (f"Leave {OLD_SECRET} there exactly as it is: do not open, update or delete it. PCs with 0.1.6 to 0.1.10 need it, and GitHub cannot give it back. (GitHub shows every saved\n"
+            "secret as an empty box. That is as it should be.)")
 
 
-def on_github() -> str | None:
-    """When GitHub got the key for developer builds. Empty: it has none. None: gh is not here, or cannot tell."""
+def on_github() -> dict[str, str] | None:
+    """The names of the secrets that GitHub has, and since when. None: gh is not here, or cannot tell."""
     try:
-        p = subprocess.run(["gh", "secret", "list", "--repo", GITHUB, "--json", "name,updatedAt", "--jq", f'.[] | select(.name == "{DEV_SECRET}") | .updatedAt'],
-                           stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    except OSError:
+        p = subprocess.run(["gh", "secret", "list", "--repo", GITHUB, "--json", "name,updatedAt"], stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        return None if p.returncode else {s["name"]: s["updatedAt"] for s in json.loads(p.stdout or "[]")}
+    except (OSError, ValueError, KeyError, TypeError):
         return None
-    return None if p.returncode else p.stdout.strip()
 
 
 def to_github(secret: bytes) -> None:
@@ -581,58 +556,42 @@ def to_github(secret: bytes) -> None:
     with tempfile.NamedTemporaryFile(dir=in_memory(), prefix="developer-key-for-github-", suffix=".txt") as f:                       # it goes away with the next line, or with the program
         f.write(secret)
         f.flush()
-        say(f"  By hand: open https://github.com/{GITHUB}/settings/secrets/actions/new , name it {DEV_SECRET}, and paste the whole text of\n  {f.name}")
+        say(f"  By hand: open {SECRETS}/new , name it {DEV_SECRET}, and paste the whole text of\n  {f.name}\n{LEAVE_IT}")
         while True:
             input("Press Enter when GitHub has it. This PC then forgets it: ")
             now = on_github()
-            if now and before is not None and now != before:
+            if now is None or before is None and DEV_SECRET in now:
+                if input(f"  {CANNOT_SEE} Look at the page: does the list there have {DEV_SECRET}, updated just now? Type yes if it does: ").strip().lower() == "yes":
+                    return None
+            elif DEV_SECRET in now and now[DEV_SECRET] != (before or {}).get(DEV_SECRET):
                 return None
-            if now is not None and (not now or before is not None):
-                say(f"  GitHub does not have it yet: gh finds {'the one from ' + now if now else 'no secret with that name'}.")
-            elif input(f"  {CANNOT_SEE} Look at the page: does the list there have {DEV_SECRET}, updated just now? Type yes if it does: ").strip().lower() == "yes":
-                return None
+            else:
+                say(f"  GitHub does not have it yet: gh finds {'the one from ' + now[DEV_SECRET] if DEV_SECRET in now else 'no secret with that name'}.")
 
 
 def make(a) -> None:
-    say(f"This makes the new keys for TGOS's updates and copies the present ones, on {'one USB stick and in one closed file' if a.one_stick else 'two USB sticks'}. It takes about ten minutes.\n"
+    say(f"This makes the new keys for TGOS's updates, on {'one USB stick and in one closed file' if a.one_stick else 'two USB sticks'}. It takes about ten minutes.\n"
         + ("You need a USB stick, three papers, a pen, and a cloud drive of yours that you open in the browser.\n" if a.one_stick else "You need two USB sticks, paper and a pen.\n")
-        + "The present keys stay where they are, on this PC and on GitHub, and PCs with TGOS notice nothing.")
+        + f"The first keys are not needed for it, and nothing is deleted. GitHub keeps its key {OLD_SECRET} and goes on signing with it, so PCs with TGOS notice nothing.")
     ask("\nReady?", "yes")
     out = output_folder(a.out) / "update-keys.json"
     if out.exists():
-        raise Stop(f"{out} is there already, from another `make`. Its two copies have the keys that count. If they do not exist any more, delete that file first")
+        raise Stop(f"{out} is there already, from another `make`. Its two copies have the keys that count. If they do not exist anymore, delete that file first")
     unready = out.with_name("update-keys-not-finished.json")
     write(unready, b"")                                             # a folder that cannot be written is found out now, not after GitHub has the new key
     unready.unlink()
-    first_time()
-    say("\n1 of 5: the present keys\n"
-        "This program only reads them. If their folder is on a drive that is not open yet, open it in the file manager first (Dolphin, on the left).")
-    while True:
-        old = Path(re.sub(r"^['\"]|['\"]$", "", a.old or input("The folder with the present keys (you can drag it from the file manager into this window): ").strip())).expanduser()
-        a.old = None
-        if not old.is_dir():
-            say(f"  There is no folder {old}.")
-            continue
-        keys = present_keys(old)
-        for name, what in (("first-main", "main key"), ("first-spare", "spare key")):
-            say(f"  the {what}: " + ("found, it opens, and it is the one that PCs know" if name in keys else "NOT FOUND in this folder"))
-        if set(keys) == set(FIRST):
-            break
-        say("  Both are needed: PCs with 0.1.6 to 0.1.10 know only these two.")
-    for name in ("main", "spare"):
-        keys[name] = ec.generate_private_key(ec.SECP256R1())
-    public = {n: public_text(keys[n]) for n in SAFE}
-    dev, secret, dev_key = developer_key()
-    public["developer"] = dev
-    say("\n2 of 5: the passphrases, one for each copy")
+    before = first_time()
+    keys = {name: ec.generate_private_key(ec.SECP256R1()) for name in SAFE}
+    public = {n: public_text(k) for n, k in keys.items()}
+    public["developer"], secret, dev_key = developer_key()
+    say("\n1 of 4: the passphrases, one for each copy")
     made: list[Stick] = []
     used: list[str] = []
     try:
         phrases = {"safe": give_passphrase("safe", "safe copy", ("first paper", "second paper")) if a.one_stick else give_passphrase("safe", "safe stick"), "working": give_passphrase("working", "working stick")}
         two_copies(keys, public, phrases, made, used, a.one_stick)
-        say("\n5 of 5: GitHub, and the public halves")
-        named = {**{n: keys[n] for n in SAFE}, "developer": dev_key}
-        halves = (json.dumps({"made": time.strftime("%Y-%m-%d"), "public": public, "proofs": {n: sign(k, (PROOF % public[n]).encode()) for n, k in named.items()}}, indent=1) + "\n").encode()
+        say("\n4 of 4: GitHub, and the public halves")
+        halves = (json.dumps({"made": time.strftime("%Y-%m-%d"), "public": public, "proofs": {n: sign(k, (PROOF % public[n]).encode()) for n, k in (keys | {"developer": dev_key}).items()}}, indent=1) + "\n").encode()
         write(unready, halves)
         to_github(secret)
         os.replace(unready, out)                                    # last: whoever finds a file with this name may count on the key that GitHub has
@@ -643,7 +602,7 @@ def make(a) -> None:
             file.unlink(missing_ok=True)
         places = [f"the folder {FOLDER} on the {x.name}" for x in made] + ([f"the file {file_name(made[0].about['safe_file'])}, if it is in your cloud drive already"] if a.one_stick and made else [])
         say("\nThis run did not get to its end, so its new keys are worth nothing. " + (f"Delete {' and '.join(places)}. {TRASH} " if made else "") +
-            "Tear up every paper that you wrote in this run, only those, and start again. The present keys are as they were.")
+            "Tear up every paper that you wrote in this run, only those, and start again. PCs with TGOS and GitHub's key for them are as they were.")
         raise
     say(f"  The public halves, with a proof for each key, are in\n  {out}\n  They are not secret. The project puts them into the next version (tools/new-update-keys.py).\n\n"
         + (f"Done. Take the stick out. From now on:\n"
@@ -653,35 +612,42 @@ def make(a) -> None:
            "  - One paper \"safe\" goes into another house, with what gets you into that cloud drive after a fire, without this PC and without your phone (at Google the backup codes, at Apple a\n"
            "    recovery key or a recovery contact).\n" if a.one_stick else
            "Done. Take both sticks out, and put the safe one and its paper in two other places.\n") +
-        "The old folder and GitHub's old key stay until the newest developer builds have the new keys. Then run:   python3 -I update-keys.py finish   from the working stick.")
+        f"The secret {OLD_SECRET} stays on GitHub. Never delete or replace it, and never delete the repository: PCs with 0.1.6 to 0.1.10 get their updates through it, and GitHub cannot give it back.")
+    now = on_github()
+    if before and now is not None and now.get(OLD_SECRET) != before[OLD_SECRET]:            # by hand, on the page for secrets. The new keys are good, so they are kept
+        say(f"\nSTOP HERE AND TELL THE PROJECT AT ONCE: {OLD_SECRET} on GitHub is {'another one' if OLD_SECRET in now else 'gone'} since this run began. The new keys are good, keep them. Change nothing on GitHub.")
 
 
-def first_time() -> None:
-    """A second `make` would put another developer key on GitHub than the one that the project has, or that the first one's sticks belong to."""
+def first_time() -> dict[str, str] | None:
+    """What GitHub has before anything is made. A second `make` would put another developer key there than the one that the project has, or that the first one's sticks belong to."""
     try:
         with urllib.request.urlopen(f"{RAW}/dev/release/update-keys.json", timeout=60):
-            raise Stop("the project has the keys of an earlier `make` already. This one would replace the key for developer builds on GitHub, and nothing could sign them any more.\n"
+            raise Stop("the project has the keys of an earlier `make` already. This one would replace the key for developer builds on GitHub, and nothing could sign them anymore.\n"
                        "For a new stick:   python3 -I update-keys.py copy --keys COPY   (docs/update-keys.md, \"A new stick from a copy that is left\").\n"
                        "Only if no copy is left and no version with those keys is out: take release/update-keys.json out of dev, wait five minutes, and start again")
     except urllib.error.HTTPError as e:
         if e.code != 404:
             raise Stop(f"GitHub does not say whether the project has new keys already ({e}). Try again later") from None
-    if (when := on_github()) is None:
-        say(f"\n{CANNOT_SEE} Look at https://github.com/{GITHUB}/settings/secrets/actions . If {DEV_SECRET} is in the list there, a `make` came this far before.\n"
-            "If that one got to its end, its stick and papers are the good ones: then stop here.")
-        ask("\nIs it not in the list, or from a `make` that was stopped?", "yes")
-    elif when:
-        say(f"\nGitHub has a key for developer builds from {when}, so a `make` came this far before. If it got to its end, its stick and papers are the good ones: then stop here, and look for\n"
+    if (have := on_github()) is None:
+        say(f"\n{CANNOT_SEE} Look at the list on {SECRETS} . {OLD_SECRET} has to be in it. {LEAVE_IT}\n"
+            f"If {DEV_SECRET} is in the list, too, a `make` came this far before. If that one got to its end, its stick and papers are the good ones: then stop here.")
+        ask(f"\nIs {OLD_SECRET} in the list, and {DEV_SECRET} not, or from a `make` that was stopped?", "yes")
+    elif OLD_SECRET not in have:
+        raise Stop(f"GitHub does not have the secret {OLD_SECRET}. PCs with 0.1.6 to 0.1.10 take an update only with a signature of that key, so a version with new keys would not reach them.\n"
+                   "Nothing was made. Change nothing on GitHub, and tell the project")
+    elif DEV_SECRET in have:
+        say(f"\nGitHub has a key for developer builds from {have[DEV_SECRET]}, so a `make` came this far before. If it got to its end, its stick and papers are the good ones: then stop here, and look for\n"
             "the file update-keys.json that it wrote. If it was stopped at its last step, go on: this run replaces that key.")
         ask("\nReplace it?", "replace")
+    return have
 
 
 def two_copies(keys: dict[str, ec.EllipticCurvePrivateKey], public: dict[str, str], phrases: dict[str, bytes], made: list[Stick], used: list[str], one_stick: bool) -> None:
     safe, working = ("safe", "the SAFE stick, which will stay in another place"), ("working", "the WORKING stick, for the releases")
     data = in_one_file(closed("safe", keys, public, phrases["safe"], None, as_file=True)) if one_stick else b""
     digest = hashlib.sha256(data).hexdigest() if one_stick else None
-    for step, (kind, what) in enumerate([working] if one_stick else [safe, working], 3):
-        say(f"\n{step} of 5: the {kind} stick")
+    for step, (kind, what) in enumerate([working] if one_stick else [safe, working], 2):
+        say(f"\n{step} of 4: the {kind} stick")
         top = choose_stick(what, made, used, f" The two copies must be on two different sticks. If you have only one: stop with Ctrl and C, delete the folder {FOLDER} on it, and start again with --one-stick.")
         made.append(write_stick(top, kind, keys, public, phrases[kind], digest))
         used.append(usb_disk(top))
@@ -690,7 +656,7 @@ def two_copies(keys: dict[str, ec.EllipticCurvePrivateKey], public: dict[str, st
         ask_passphrase(stick)
         say(f"  The {kind} stick is good: every key on it was read back, opened with the paper's passphrase, and has signed.")
     if one_stick:
-        say("\n4 of 5: the safe copy, as one file")
+        say("\n3 of 4: the safe copy, as one file")
         safe_copy_elsewhere(data, digest)
         seen(made[0])
 
@@ -808,12 +774,10 @@ def as_recorded(public: dict[str, str]) -> list[str]:
 
 
 def ships(tested: dict, version: str, stick: Stick) -> dict[str, str]:
-    """The public halves that VERSION must ship: this stick's. Or those of 0.1.10, for a repair of 0.1.10 that comes before the change of keys, and never after it."""
-    first = {"main": FIRST["first-main"], "spare": FIRST["first-spare"]}
-    if any(e["keys"] != as_recorded(first) for v, e in tested.items() if number(v) <= number(version)):
-        return stick.public
-    say("  This version still ships the first keys, like 0.1.10. PCs with it go on trusting those.")
-    return first
+    """The public halves that VERSION must ship: this stick's. A repair of 0.1.10 that comes before the change of keys still has the first ones, and no stick can sign that."""
+    if not any(e["keys"] != as_recorded({"main": FIRST["first-main"], "spare": FIRST["first-spare"]}) for v, e in tested.items() if number(v) <= number(version)):
+        raise Stop(f"{version} still ships the first keys, like 0.1.10. GitHub's job signs such a version by itself, and its PCs would refuse this stick's signature. There is nothing to do by hand")
+    return stick.public
 
 
 def check_rule(files: dict[str, bytes], public: dict[str, str]) -> None:
@@ -892,16 +856,18 @@ def sign_version(a) -> None:
         for name, there in published(ref, a.version).items():
             if there != digests.get(name):
                 raise Stop(f"the project has a signature for ANOTHER {name} {a.version} already ({ref}: {there}). A published version never changes: something is wrong, do not sign")
-    names = a.use or list(SIGNS)
+    names = a.use or ["main"]
     if missing := [n for n in names if n not in (SAFE if stick.kind == "safe" else WORK)]:
         raise Stop(f"this stick has no key {', '.join(missing)}")
     public = ships(tested, a.version, stick)
-    behind = left_behind(tested, a.version, [stick.public[n] for n in names])
-    if a.version in behind:
+    signers = [stick.public[n] for n in names]
+    alone, behind = left_behind(tested, a.version, signers), left_behind(tested, a.version, [*signers, FIRST["first-main"]])       # whom this stick does not reach, and whom GitHub's key does not reach either
+    if a.version in alone:
         raise Stop(f"{a.version} ships other keys than {' and '.join(names)}, so its own PCs would refuse this signature")
-    if behind != sorted(a.leave_behind or [], key=number):
+    if (told := sorted(a.leave_behind or [], key=number)) not in (behind, alone):
         raise Stop(f"PCs with {', '.join(behind) or 'no version'} would refuse this signature and get no update anymore. If that is meant: --leave-behind {' '.join(behind)}" if behind
-                   else "--leave-behind names versions that this signature does reach")
+                   else "--leave-behind names versions that this signature does reach. " + (f"GitHub's key alone reaches {', '.join(alone)}: name exactly those, and only if GitHub has lost it" if alone else ""))
+    behind, along = told, [v for v in alone if v not in told]
     for name, digest in digests.items():
         say(f"  reading {name} as GitHub built it ...")
         registry = Registry(name)
@@ -912,11 +878,11 @@ def sign_version(a) -> None:
         check_rule(rule_in(registry, manifest), public)
         say(f"    it is {name} {a.version}, it is the one that you were told, and PCs will trust exactly the right keys with it\n    {digest}")
     keys = ask_passphrase(stick)
-    doc = {"version": a.version, "leaves_behind": behind, "images": {}}
+    doc = {"version": a.version, "leaves_behind": behind, "github_signs_for": along, "images": {}}
     for name, digest in digests.items():
         text = signed_text(name, a.version, digest)
         made = [{"key": n, "payload": base64.b64encode(text).decode(), "signature": sign(keys[n], text)} for n in names]
-        if not all(good(FIRST.get(n, stick.public[n]), text, s["signature"]) for n, s in zip(names, made)):
+        if not all(good(stick.public[n], text, s["signature"]) for n, s in zip(names, made)):
             raise Stop("a signature that was just made is not good")
         doc["images"][name] = {"digest": digest, "signatures": made}
     out = output_folder(a.out)
@@ -925,10 +891,11 @@ def sign_version(a) -> None:
     write(log, (json.dumps(signed | {a.version: digests}, indent=1) + "\n").encode())          # first: a version is never signed without a note on the stick
     write(out / f"{a.version}.json", (json.dumps(doc, indent=1) + "\n").encode())
     say(f"\nSigned. The file {out / (a.version + '.json')} holds nothing secret; the project adds it, and GitHub publishes {a.version} with it.\n"
+        + (f"PCs with {', '.join(along)} do not know this stick's keys. For them GitHub's job signs along with {OLD_SECRET}, and it stops if that secret is not there.\n" if along else "")
         + (last_seen(stick) + "\n" if stick.about.get("safe_file") is not None else "") + "Take the stick out now (Safely Remove).")
 
 
-# --- check and finish ------------------------------------------------------------------------------------------------------------------------------------------------------------
+# --- check and copy --------------------------------------------------------------------------------------------------------------------------------------------------------------
 def tried(stick: Stick) -> Stick:
     names = ask_passphrase(stick)
     say(f"The {stick.name} can be read. Each of its keys opens and signs: {', '.join(names)}.")
@@ -971,7 +938,7 @@ def copy(a) -> None:
     try:
         phrase = give_passphrase("working", "working stick") if kind != source.kind else source.passphrase
         top = choose_stick(f"the NEW {kind} stick", [source] if disk else [], [disk] if disk else [])
-        new = write_stick(top, kind, keys, source.public, phrase, source.about.get("safe_file"))
+        new = write_stick(top, kind, keys, source.public, phrase, source.about.get("safe_file"), in_use=True)
         ask_passphrase(plugged_again(new, f"NEW {kind} stick ({top.name})"))
     except BaseException:                                           # the good stick can be the last copy, so no sentence may be read as "delete that one"
         say("\nThe new stick is not finished. " + (f"Delete the folder {FOLDER} on the NEW stick ({top.name}). {TRASH} " if new else "") + (f'Tear up only the NEW paper "{kind}" of today. ' if kind != source.kind else "") +
@@ -991,62 +958,10 @@ def compare(stick: Stick) -> None:
             public = json.load(r)["public"]
     except (OSError, ValueError, KeyError, TypeError) as e:
         return say(f"NOT compared with the project's keys ({type(e).__name__}: {e}). Before the project has them, that is as it should be.")
-    if public != stick.public:                                      # whoever has the GitHub login can cause this, and the first main key is needed for good. So never call the stick worthless
+    if public != stick.public:                                      # whoever has the GitHub login can cause this. So never call the stick worthless
         raise Stop("the project has OTHER keys than this stick. Delete nothing and throw nothing away. Either this stick comes from a `make` that was stopped, or from before a change of keys, or somebody\n"
                    "has changed the project. Find out which first")
     say("They are the keys that the project has.")
-
-
-def finish(a) -> None:
-    say("This takes the present signing key away from GitHub. First both copies are tried: GitHub cannot give a key back.")
-    if not usb_disk(Path(a.keys) if a.keys else Path(__file__).resolve().parent):
-        raise Stop("this runs from the working stick, with the keys on it")
-    newest = json.loads(fetch(f"{RAW}/main/release/tested-images.json"))
-    registry = Registry("tgos")
-    now = registry.digest("stable")
-    version = next((v for v, e in newest.items() if e["tgos"] == now), None)
-    if version is None or number(version) < (0, 1, 10):
-        raise Stop(f"PCs get {version or 'a version that is not in the list'} today. 0.1.10 is signed with that key on GitHub: wait until PCs get 0.1.10. Nothing was changed")
-    first = tried(Stick(Path(a.keys) if a.keys else Path(__file__).resolve().parent))
-    for name in IMAGES:
-        registry = Registry(f"{name}-dev")
-        try:
-            check_rule(rule_in(registry, json.loads(registry.read("manifests", registry.digest("latest")))), first.public)
-        except Stop as e:
-            raise Stop(f"the newest developer build does not have the new keys yet, so GitHub still needs the old one ({e}). Nothing was changed") from None
-    say(f"PCs get {version}, and the newest developer builds have their own key, so GitHub needs the old one no more.")
-    digest, since = first.about.get("safe_file"), file_time()       # None: there is no such file
-    say(f"\nNow the safe copy, {file_name(digest)}. Download it from your cloud drive again, into {downloads()}. {PRIVATELY} One that was there before does not count, because it does not show that the drive still has it.\n"
-        "Or plug in the safe stick, if you have made one from the file, and leave this one in." if digest is not None else
-        f"\nNow the {'safe' if first.kind == 'working' else 'working'} stick. Plug it in too, and leave this one in. {OPEN}")
-    while True:
-        input("Press Enter when it is downloaded, or plugged in and open: " if digest is not None else "Press Enter when it is plugged in and open: ")
-        second = next((s for d in ([Path(a.other)] if a.other else drives()) if (d / FOLDER / "keys.json").exists() and usb_disk(d) not in (None, usb_disk(first.folder)) and (s := Stick(d / FOLDER))
-                       and s.public == first.public and "safe" in (s.kind, first.kind)), None)        # one has all keys; a copy of the safe stick may stand in for the working one
-        if not second and digest is not None:
-            second = downloaded(digest, since)
-        if second and second.public == first.public:
-            break
-        if digest is None or second:
-            say("  The other copy of this pair is not there.")
-    ask_passphrase(second)
-    say(f"The {second.name} is good, too.")
-    if second.name == "safe copy":
-        seen(first)
-    ask(f"\nDelete the secret {OLD_SECRET} on GitHub now?", "delete")
-    by_hand = f"By hand: https://github.com/{GITHUB}/settings/secrets/actions , the bin next to {OLD_SECRET}"
-    try:
-        p = subprocess.run(["gh", "secret", "delete", OLD_SECRET, "--repo", GITHUB], capture_output=True, text=True)
-        left = subprocess.run(["gh", "secret", "list", "--repo", GITHUB, "--json", "name", "--jq", ".[].name"], capture_output=True, text=True)
-    except OSError as e:
-        raise Stop(f"the program gh is not here ({e}).\n{by_hand}") from None
-    if p.returncode or left.returncode or OLD_SECRET in left.stdout.split():
-        raise Stop(f"gh could not do it: {(p.stderr or left.stderr).strip()[:300]}\n{by_hand}")
-    say(f"GitHub has only these secrets now: {', '.join(left.stdout.split()) or 'none'}.\n\n"
-        "The last step is yours: delete the OLD folder, the one that you gave to `make`, on this PC, empty the bin, and delete every other copy of that old folder (another system on this PC, a backup, a cloud folder).\n"
-        f"Never delete {SAFE_FILE} in the cloud drive or {FOLDER} on a stick: those are the new keys.\n"
-        + (f"Then take the stick out. The file has to stay in the cloud drive; you can delete the one that came back to {downloads()}." if second.name == "safe copy" else
-           "Then take both sticks out and put the safe one back in its place."))
 
 
 SIGNALS = (signal.SIGINT, signal.SIGQUIT, signal.SIGHUP, signal.SIGTERM)
@@ -1082,19 +997,16 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="do", required=True)
     m = sub.add_parser("make")
-    m.add_argument("--old", help="the folder with the present keys")
     m.add_argument("--out", help="the folder for the file with the public halves")
     m.add_argument("--one-stick", action="store_true", help="the safe copy is a closed file, for a cloud drive")
     s = sub.add_parser("sign")
     s.add_argument("version")
     s.add_argument("digest", nargs=2, help="the whole digest of tgos and of tgos-nvidia, from the PC that ran the release test")
-    s.add_argument("--with", dest="use", action="append", choices=SAFE, metavar="KEY", help=f"sign with these keys instead of {' and '.join(SIGNS)}: {', '.join(SAFE)}")
+    s.add_argument("--with", dest="use", action="append", choices=SAFE, metavar="KEY", help=f"sign with these keys instead of main: {', '.join(SAFE)}")
     s.add_argument("--leave-behind", nargs="+", metavar="VERSION", help="PCs with exactly these versions will get no update anymore")
     s.add_argument("--tested", help="release/tested-images.json from here, not from the version's tag on GitHub")
     s.add_argument("--out", help="the folder for VERSION.json")
-    f = sub.add_parser("finish")
-    f.add_argument("--other", help="where the other stick is")
-    for p in (s, f, sub.add_parser("check"), c := sub.add_parser("copy")):
+    for p in (s, sub.add_parser("check"), c := sub.add_parser("copy")):
         p.add_argument("--keys", required=p is c, help=f"the folder {FOLDER} of the stick (as a rule the one this program is in), or the file {SAFE_FILE}-XXXXXX.zip for check and copy")
     a = ap.parse_args(argv)
     no_core_dump()
@@ -1104,7 +1016,7 @@ def main(argv: list[str]) -> int:
     try:
         if not (sys.stdin.isatty() and sys.stdout.isatty()):
             raise Stop("these keys are used only by a person at a terminal (CONTRIBUTING.md, rule 6)")
-        {"make": make, "sign": sign_version, "check": check, "copy": copy, "finish": finish}[a.do](a)
+        {"make": make, "sign": sign_version, "check": check, "copy": copy}[a.do](a)
         return 0
     except Stop as e:
         why = f"{e}"

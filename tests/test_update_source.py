@@ -969,7 +969,7 @@ def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **
 
 
 def dev(tmp_path, **env):
-    return in_container(tmp_path, "dev-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\n", "RUN": "77", "COMMIT": "g0123abc", "KEYS_NOW": '["now"]'} | env))
+    return in_container(tmp_path, "dev-in-container.sh", **({"SIGNING_KEY": "the passphrase\nline 1 of the key\n", "RUN": "77", "COMMIT": "g0123abc", "KEYS_NOW": '["now"]', "KEYS_FIRST": '["now"]'} | env))
 
 
 def sign(tmp_path, **env):
@@ -1106,7 +1106,7 @@ def test_developer_builds_come_only_from_the_dev_branch_and_tested_versions_only
     script = (GITHUB / "scripts/dev-in-container.sh").read_text()
     assert 'local ref="$REGISTRY/$OWNER/$1-dev"' in script and set(re.findall(r'"docker://([^"]+)"', script)) == {"$ref:build-$RUN", "$ref@$digest", "$ref:$COMMIT", "$ref:latest"}
     host = (GITHUB / "scripts/dev.sh").read_text()
-    assert "stable" not in script and '-e KEYS_NOW="$(list shipped-dev)"' in host and not re.search(r"\$\((tested|list (show|keys|before)) ", host)   # it asks no list of tested images
+    assert "stable" not in script and '-e KEYS_NOW="$(list shipped-dev)"' in host and not re.search(r"\$\((tested|list (show|keys|before)) ", host.replace("$(list keys 0.1.10)", ""))   # it asks no list of tested images, but for the public keys of 0.1.10 (D-363)
     build = (GITHUB / "scripts/build.sh").read_text()
     assert 'BUILD_ID=release; [[ "${DEV:-0}" == 1 ]] && BUILD_ID="dev-g${SHA:0:7}"' in build and '--build-id "${BUILD_ID:?}"' in (GITHUB / "scripts/build-in-container.sh").read_text()
     upload = (GITHUB / "scripts/upload.sh").read_text()

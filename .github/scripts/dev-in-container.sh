@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs in the tool container of dev.sh. Environment: registry.sh's, and RUN, COMMIT, KEYS_NOW, and DEV_SIGNING_KEY, SIGNING_KEY or both.
+# Runs in the tool container of dev.sh. Environment: registry.sh's, and RUN, COMMIT, KEYS_NOW, KEYS_FIRST (those of 0.1.10), and DEV_SIGNING_KEY, SIGNING_KEY or both.
 umask 077
 WITH=()
 for name in DEV_SIGNING_KEY SIGNING_KEY; do
@@ -25,6 +25,9 @@ publish() {  # publish NAME: sign what this run has uploaded as NAME-dev:build-R
   skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "docker://$ref@$digest" "docker://$ref:latest" || return 1
   accepts "$KEYS_NOW" "$1-dev:latest" || { echo "$ref:latest is refused by the keys that this source ships: is the secret another key?" >&2; return 1; }
   if accepts "$OTHER" "$1-dev:latest" 2>/keys/err; then echo "$ref:latest is also accepted with a key that did not sign it: the check does not work" >&2; return 1; fi
+  if [[ " ${WITH[*]} " == *" SIGNING_KEY "* && "$KEYS_FIRST" != "$KEYS_NOW" ]] && ! accepts "$KEYS_FIRST" "$1-dev:latest" 2>/keys/err; then     # nobody else would notice before the next version
+    echo "::warning::The secret TGOS_SIGNING_KEY is not the key that PCs with 0.1.6 to 0.1.10 know, so they refuse $1-dev:latest. Did somebody replace it (docs/update-keys.md, \"When something goes wrong\")?"
+  fi
   echo "$ref:latest and $ref:$COMMIT are $digest, signed with ${WITH[*]}, and a PC with this source accepts them"
 }
 publish tgos || exit 1

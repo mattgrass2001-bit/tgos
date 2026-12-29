@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Runs in the tool container of sign.sh. Environment: registry.sh's, and RUN, VER, D_tgos, D_nvidia, PCS (JSON, newest first: [[versions that trust the same keys], keys]), and either
-# signatures in /signatures.json (made by hand, D-360) or, when that file is empty, SIGNING_KEY.
+# Runs in the tool container of sign.sh. Environment: registry.sh's, and RUN, VER, D_tgos, D_nvidia, PCS (JSON, newest first: [[versions that trust the same keys], keys]), and
+# signatures in /signatures.json (made by hand, D-360), or SIGNING_KEY, or both: then the key signs along for the PCs that know no other (D-363).
 umask 077
 HAND=0; [[ ! -s /signatures.json ]] || HAND=1
-if (( ! HAND )); then
+KEY=0; [[ -z "${SIGNING_KEY:-}" ]] || KEY=1
+(( HAND || KEY )) || { echo "no signatures and no key" >&2; exit 1; }
+if (( KEY )); then
   head -n 1 <<<"$SIGNING_KEY" | tr -d '\r\n' >/keys/pass
   tail -n +2 <<<"$SIGNING_KEY" | tr -d '\r' >/keys/private
 fi
@@ -27,12 +29,17 @@ by_hand() {  # by_hand NAME DIGEST: the signatures of /signatures.json next to t
   skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "dir:$dir" "docker://$ref:$list" || return 1
 }
 sign() {  # sign NAME DIGEST
-  local ref="$REGISTRY/$OWNER/$1" how=(--sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass) versions keys left
+  local ref="$REGISTRY/$OWNER/$1" how=() by=() versions keys left
   is_digest "$2" || return 1
   [[ "$(skopeo inspect --authfile "$AUTH" --no-tags --format '{{.Digest}}' "docker://$ref:build-$RUN")" == "$2" ]] || { echo "$ref: the uploaded image is not the tested one" >&2; return 1; }
-  if (( HAND )); then how=(); by_hand "$1" "$2" || return 1; fi          # first the signatures, then the name: under its version the image is never without them
+  if (( KEY )); then how=(--sign-by-sigstore-private-key /keys/private --sign-passphrase-file /keys/pass); by=("with the key in the secret"); fi
+  if (( HAND )); then                                                    # first the signatures, then the name: under its version the image is never without them
+    by_hand "$1" "$2" || return 1
+    if (( KEY )); then skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "${how[@]}" --sign-identity "$ref:$VER" "docker://$ref@$2" "docker://$ref:build-$RUN" || return 1; fi
+    how=(); by=("by hand" "${by[@]}")
+  fi
   skopeo copy --authfile "$AUTH" --preserve-digests --retry-times 3 --quiet "${how[@]}" "docker://$ref@$2" "docker://$ref:$VER" || return 1
-  echo "$ref:$VER is $2, signed $( (( HAND )) && echo "by hand" || echo "with the key in the secret")"
+  echo "$ref:$VER is $2, signed ${by[0]}${by[1]:+ and ${by[1]}}"
   while IFS=$'\t' read -r versions keys left; do
     accepts "$keys" "$1:$VER" || { [[ -n "$left" ]] && echo "::warning::$1:$VER is refused by every PC that runs ${versions// /, }, as its signatures file says on purpose." && continue
        echo "$ref:$VER is refused by every PC that runs ${versions// /, }: none of the keys that such a PC trusts has signed it. Those PCs would never get an update again" >&2; return 1; }
