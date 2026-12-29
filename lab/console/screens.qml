@@ -293,7 +293,108 @@ QtObject {
             pass(60);
             is("while the game is in front", Pc.of("scan").length, before);
         },
+        "the answers of every question stand in the middle, all equally wide": function* () {
+            const long = "The Extremely Long Name of a Game That Goes On and On and Never Ends", seen = [];
+            const look = () => {
+                const keys = parts(m.top, p => p.tall === true).map(on), left = keys[0].x, right = 1920 - keys[keys.length - 1].x - keys[keys.length - 1].width;
+                seen.push(keys.length);
+                is(m.top.title + ": from the left and from the right", Math.abs(left - right) < 1, true);
+                is(m.top.title + ": as wide as each other", new Set(keys.map(k => Math.round(k.width))).size, 1);
+                for (const t of parts(m.top, p => typeof p.contentWidth === "number" && p.text)) { is(m.top.title + ": " + t.text + ", off the middle of its box", Math.abs(middle(t) - (key(t) ? on(key(t)).x + on(key(t)).width / 2 : 960)) < 1, true) }
+                inside(m.top);
+            };
+            for (const name of ["", long]) {
+                m.running = name ? { id: "steam:1", name: name, store: "Steam" } : null;
+                for (const what of ["power", "change", "quit", "keep"]) { if (name || what === "power" || what === "keep") { m.over = what; yield* moments(); look() } }
+                m.asks.desktop();
+                yield* moments();
+                look();
+            }
+            m.over = "";
+            m.running = null;
+            Pc.notices.append({ notificationId: 9, urgency: 4, summary: "The disk is full", body: "Make room. ".repeat(40), desktopEntry: "", hints: {}, actionNames: { length: 0 } });
+            yield* moments();
+            pass(5);
+            yield* moments();
+            is("the notice", at, "home/notice");
+            look();
+            is("how many answers", seen, [4, 2, 2, 4, 2, 1, 2, 2, 1]);
+        },
+        "no name leaves its box, however long it is and however many there are": function* () {
+            const names = ["W".repeat(32), "The Johnson Family Upstairs WiFi", "Home", "A Really Really Long Name Indeed "];
+            Pc.devices = Array.from({ length: 24 }, (_, i) => ({ address: "11:22:33:44:55:" + (10 + i), name: names[i % 4].repeat(3) + i, friendlyName: names[i % 4].repeat(3) + i, paired: true, connected: i < 2, icon: "input-gaming", battery: { percentage: 100 } }));
+            Pc.sounds = Array.from({ length: 14 }, (_, i) => sound.createObject(all, { name: "out" + i, description: names[i % 4].repeat(3) + i }));
+            m.take({ games: Array.from({ length: 30 }, (_, i) => Object.assign({}, games[0], { id: "steam:" + i, name: names[i % 4].repeat(3) + i, store: "Epic Games", last: 1, minutes: 99999, size: 9e11 })), left_out: [] });
+            m.running = { id: "steam:0", name: names[0].repeat(3), store: "Steam" };
+            for (const page of ["home", "library", "game", "starting"]) {
+                m.page = page;
+                if (page === "game") { m.top.game = m.running }
+                if (page === "starting") { m.top.begin(m.running) }
+                yield* moments();
+                inside(m.top, true);
+            }
+            m.over = "menu";
+            yield* moments();
+            inside(m.top);
+            m.asks.say(names[0].repeat(4), "wifi");
+            m.asks.type({ title: names[0].repeat(4), secret: false }, () => { });
+            yield* moments();
+            inside(m.top.parent, true);
+            m.asks.choose(names[0].repeat(8), Array.from({ length: 24 }, (_, i) => ({ text: names[i % 4].repeat(3) + i, marked: i === 12, what: () => { } })));
+            yield* moments();
+            for (let i = 0; i < 26; i++) { inside(m.top); press(i < 13 ? "u" : "d") }
+            m.over = "";
+            m.running = null;
+            m.page = "settings";
+            yield ["the networks", () => !!Pc.networks];
+            for (let i = 0; i < 25; i++) { Pc.networks.append({ Type: 14, DeviceName: "wlan0", DevicePath: "/dev/1", SpecificPath: "/ap/" + i, ItemUniqueName: names[i % 4] + i, Ssid: names[i % 4] + i, Uuid: "", ConnectionPath: "", ConnectionState: i ? 4 : 2, SecurityType: i % 2 ? 7 : 1, Signal: 99 - i }) }
+            for (const [page, least] of [["Wi-Fi", 26], ["Bluetooth", 26], ["Sound", 16]]) {
+                yield* moments();
+                press("r");
+                yield ["the lines of " + page, () => m.top.inside];
+                const list = parts(m.top, p => p.rows && p.card)[0];
+                is(page + ": lines", list.rows.length >= least, true);
+                for (let i = 0; i < list.rows.length + 2; i++) {
+                    inside(m.top);
+                    const place = on(list), line = on(parts(list, p => p !== list && p.here === true)[0]);
+                    is(page + ": the chosen line can be seen", line.y >= place.y && line.y + line.height <= place.y + list.room, true);
+                    is(page + ": the card ends on the screen", place.y + list.room <= 1080, true);
+                    press("d");
+                }
+                press("Bd");
+            }
+        },
+        "the arrow of the mouse goes as soon as a controller or a key is used": function* () {
+            const arrow = parts(m.contentItem, p => typeof p.hide === "function" && p.rest !== undefined)[0], shape = () => parts(arrow, p => p.cursorShape !== undefined && p.acceptedButtons !== undefined)[0].cursorShape;
+            is("when it opens", [arrow.shown, shape()], [false, Qt.BlankCursor]);
+            for (const k of "rAYXSC") {
+                arrow.shown = true;
+                is("while the mouse is used", shape(), Qt.ArrowCursor);
+                press(k);
+                is("after " + k, [arrow.shown, shape()], [false, Qt.BlankCursor]);
+                m.over = "";
+                m.page = "home";
+            }
+        },
     })
+
+    // --- where things are, on the sheet of 1920 by 1080
+    property Component sound: Component { QtObject { property string name; property string description; property int volume: 32768; property bool muted: false } }
+    function parts(from: var, test: var): var { return !from.visible || from.opacity < 0.01 ? [] : [].concat(test(from) ? [from] : [], ...Array.from(from.children, c => parts(c, test))) }
+    function on(p: var): rect { return p.mapToItem(m.top.parent, 0, 0, p.width, p.height) }
+    function key(p: var): var { while (p && p.tall === undefined) { p = p.parent } return p }
+    function middle(t: var): real { return t.mapToItem(m.top.parent, t.horizontalAlignment === Text.AlignHCenter ? t.width / 2 : t.contentWidth / 2, 0).x }
+    function inside(page: var, loose: var): void {       // every word is in its line and in its card, and either all of it can be seen or nothing (LOOSE: covers may go on below the screen)
+        for (const t of parts(page, p => typeof p.contentWidth === "number" && p.text)) {
+            const place = t.mapToItem(m.top.parent, 0, 0, t.contentWidth, t.contentHeight), said = "“" + t.text.slice(0, 40) + "” ";
+            if (place.x < 0 || place.x + place.width > 1920) { say(said + "leaves the screen") }
+            for (let p = t.parent; p; p = p.parent) {
+                const b = on(p);
+                if ((p.tall !== undefined || p.radius !== undefined || p.room !== undefined) && (place.x < b.x || place.x + place.width > b.x + b.width + 0.5)) { say(said + "leaves its box") }
+                if (p.clip && !loose && place.y + place.height > b.y && place.y < b.y + b.height && (place.y < b.y - 0.5 || place.y + place.height > b.y + b.height + 0.5)) { say(said + "is cut through") }
+            }
+        }
+    }
 
     // --- what several of them begin with
     function* moments() { for (let i = 0; i < 6; i++) { yield } }

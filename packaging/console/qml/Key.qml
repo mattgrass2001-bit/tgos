@@ -24,7 +24,7 @@ Item {
     signal clicked
 
     implicitWidth: tall ? 214 : Math.max(name.implicitWidth, second.visible ? second.implicitWidth : 0) + words.start + 48 + more.width
-    implicitHeight: tall ? 128 : head ? 64 : about ? 112 : 76
+    implicitHeight: tall ? 128 : about ? 112 : 76
     z: here ? 1 : 0
     Accessible.ignored: head !== ""
     Accessible.role: toggled >= 0 ? Accessible.Switch : level < 0 ? Accessible.Button : Accessible.Slider

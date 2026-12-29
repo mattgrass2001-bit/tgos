@@ -282,9 +282,9 @@ Window {
         function onGo(x: int, y: int): void { if (window.active) { pointer.hide(); window.go(x, y) } }
         function onPress(down: bool): void { if (window.active) { pointer.hide(); window.press(down) } }
         function onKey(what: string): void {
+            pointer.hide();
             if (what === "center") { window.center() }
             else if (window.active) {
-                pointer.hide();
                 const act = { back: window.back, more: window.more, start: window.begin, drop: () => window.release(false), x: window.cross }[what];       // "{...}[what]?.()" crashes Qt 6.12.1's compiler
                 if (act) { act() }
             }
