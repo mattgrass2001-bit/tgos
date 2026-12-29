@@ -2852,7 +2852,7 @@ class Sofa:
         if here == "settings":
             return self.lines()
         if here == "switch":
-            return sorted(["Hades"] * (self.game == "game") + ["Dolphin"] * self.files, key=lambda name: name != {"game": "Hades", "files": "Dolphin"}.get(self.path[0] if self.path else "")) + ["Home", "Desktop"]
+            return sorted(["Hades"] * (self.game == "game") + ["Files"] * self.files, key=lambda name: name != {"game": "Hades", "files": "Files"}.get(self.path[0] if self.path else "")) + ["Home", "Desktop"]
         return {"home": ["Hades", "Portal", "Celeste"][:1 if "the games" in self.lacks else 3] + ["Library", "Get games", "Settings"], "game": ["Play"], "menu": (["Keep playing", "Home", "Quit"] if self.game else ["Home", "Library", "Desktop"]) + ["Desktop"] * (bool(self.game) and "the way out over a game" not in self.lacks) + ["Power"],
                 "change": ["Keep playing", "Quit game"], "stores": ["Steam", "Lutris"], "sizes": ["1920 × 1080", "1280 × 720"], "keep": ["Go back", "Keep it"], "typing": ["q"], "notice": ["OK"],
                 "hangs": ["Go back", "Force quit"], "desktop": ["Stay", "Desktop"], "no desktop": ["Stay here", "Try again"], "power": ["Sleep", "Turn off", "Restart", "Cancel"], "held": ["Go back", "x anyway" if "KWin's question" in self.lacks else self.going + " anyway"]}[here]
@@ -2873,9 +2873,9 @@ class Sofa:
             self.moves = len([a for a in self.v.asked if a[0] == "input-send-event"])
         if self.over == ["switch"] and word in ("A", "X", "B", "hold"):
             name = self.items()[self.at["switch"]]
-            if word == "A" and name in ("Hades", "Dolphin"):
+            if word == "A" and name in ("Hades", "Files"):
                 self.front, self.over, self.path = "game" if name == "Hades" or "the way to another window" in self.lacks else "files", [], []
-            elif word == "X" and name == "Dolphin":
+            elif word == "X" and name == "Files":
                 self.files = "a program that closes there" in self.lacks
             elif word == "B":
                 self.over = []

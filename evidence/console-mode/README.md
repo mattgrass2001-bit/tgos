@@ -20,7 +20,22 @@ From the containers, at 1280 by 720, with made-up games that have no pictures of
 
 ## The installed system (E-890)
 
-Not run yet.
+An installed TGOS in a VM on one of GitHub's machines, on 2026-12-29 (VIRTUAL): the published developer build `dev-g9a53e15`, and before it an image from the same day without the last small repairs.
+
+| Case | Result |
+|---|---|
+| `the-console-mode-in-the-desktops-place`: there and back three times, a crash, a hang, a desktop that can't start, the lock with a typed password, signing in straight into it, a crash there, the sign-in after that, and to the desktop | [all 24 checks passed](vm/place-2.txt). One of the two was there each time, and the program that was open stayed open. [The run before](vm/place-1.txt) passed 22 of 24: once the desktop had not come within the 8 seconds that the case gave it then, and nobody saw how long it took. The case waits for it now, and prints the time |
+| `the-console-mode-with-a-controller`: the start menu, a game that starts, hangs and quits, a program beside it, notices, stores, all pages of the settings, a Wi-Fi with a wrong and a right password, the lock, signing in straight into it on a 4K screen, restarting and turning off with a program that doesn't close | [70 checks passed, 6 failed](vm/controller.txt) |
+| `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` | not run yet |
+
+The six:
+
+- **Four come from one fault of console mode**, a small one: a screen reader doesn't find what stands in the switcher, because the cards have no height for it ([KI-534](../../docs/known-issues.md)). The pictures of the run show the switcher as it should be, and the controller's presses did what they should.
+  The case reads the screen as a screen reader does, so these four fail until that is repaired. They also looked for "Dolphin", which is called "Files".
+- The case knew no resolution that the VM's screen has. It takes one that is offered now. So a new resolution was not tried there yet.
+- The case took a harmless line of Qt about the desktop portal for an error. It leaves that line out now.
+
+Somebody new who starts in console mode has the Welcome window over it, which wants a mouse ([KI-534](../../docs/known-issues.md)).
 
 ## Quitting a game, and turning the PC off (E-891)
 
@@ -178,7 +193,7 @@ no television has seen it yet (UNIT).
 | The desktop has a file of the person open for writing (`copy`) | it stays until the file is closed, and ends then |
 | Two programs that are only in the tray (`tray`) | both have a card, "In the background". One shows its window. The other has only a menu and no entry in the start menu: "Chat didn't open." |
 
-Meanwhile the lock, passwords and the network belong to parts of the session that go on, which was read in the base's units and not tried on an installed system.
+Meanwhile the lock, passwords and the network belong to parts of the session that go on. The lock and a Wi-Fi password were tried on [the installed system](#the-installed-system-e-890) too.
 
 **A second reading** of the code, with cases of its own in the same container, found one way to end up with neither of the two: right after signing in with the switch on, when the rest of the session needs longer than usual and console mode is closed in the first seconds. Its last step took the unfinished session for one that ends.
 Tried with a session slowed down by hand ([`shell/early.txt`](shell/early.txt)): before the repair no desktop came, with it the desktop is there at once. While that was checked, one more was closed: KDE's picture for the sign-in, when it comes later than console mode, would have lain over it for half a minute. What else was found is rare and is [KI-534](../../docs/known-issues.md).
@@ -195,7 +210,7 @@ The development build of 598eb3a3 was opened on the development PC on 2026-12-29
 | "Stay" and "Desktop" stood at the left under the question, with an empty place beside them | Every question had its answers in a row from the left, as wide as their words | [The answers of every question](pictures/the-way-to-the-desktop.webp) are equally wide and centered, and so is the text |
 | Names of Wi-Fi networks ran off the gray card | A list that is longer than the screen was drawn 14 points past the lower end of its card, and cut there | [A long list](pictures/settings-wifi.webp) ends after a whole line, inside the card, and a thin bar says that there is more. The same list draws Bluetooth, sound and every choice on the right side |
 
-The cases for it are in [`lab/console/screens.qml`](../../lab/console/screens.qml): the place of the answers of every question, names of up to 256 letters and lists of 26 lines on every screen, and the arrow with each button. All three fail on the code before. The lab case `the-console-mode-with-a-controller` looks for the arrow too, on the installed system (E-890, not run yet).
+The cases for it are in [`lab/console/screens.qml`](../../lab/console/screens.qml): the place of the answers of every question, names of up to 256 letters and lists of 26 lines on every screen, and the arrow with each button. All three fail on the code before. The lab case `the-console-mode-with-a-controller` looks for the arrow too, on the installed system (E-890): it wasn't there before the mouse was touched, came with it, and went with the controller.
 
 Not shown: how the arrow behaves when Steam moves it with a controller, which some of Steam's layouts for the desktop do.
 
@@ -237,7 +252,8 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 ## Not shown
 
 - Whether a game hears the buttons that are meant for our menu ([KI-525](../../docs/known-issues.md)), and whether Steam's own menu comes with ours ([KI-526](../../docs/known-issues.md)).
-- The exchange with the desktop on an installed system, with the real sign-in screen, the lock and a graphics card.
+- The exchange with the desktop with a graphics card. On an installed system in a VM it was seen (E-890).
+- A new resolution on an installed system.
 - How smooth it is on a graphics card, at 120 Hz, and at 4K.
 - HDR and variable refresh rate: the switches were tried with a made-up TV.
 - Heroic, Lutris and Epic's launcher with a real game.
