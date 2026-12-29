@@ -99,7 +99,7 @@ The pictures showed one more: Bazzite's notice "Unsupported filesystem" lay over
 **Second run, the same day, with the repairs:** [`drives-that-come-and-go`](vm/drives-that-come-and-go.txt) passed with 28 of 28 checks: icons that come and go, a file dropped on one, "Eject" with and without a program in the way, everything on the stick that was
 taken out in that moment, a blank stick, an encrypted one with a wrong and then the right password, a card in a built-in reader, and a PC that was cut off with a stick in it.
 
-**Third run, the same day:** [`a-drive-is-formatted`](vm/a-drive-is-formatted.txt) passed 18 of 19 checks.
+**Fourth run, the same day:** [`a-drive-is-formatted`](vm/a-drive-is-formatted.txt) passed with 19 of 19 checks.
 
 ![The menu of a 4 GB USB drive in Files on the virtual PC, and the question that "Format…" asks](format-vm.webp)
 
@@ -110,7 +110,7 @@ taken out in that moment, a blank stick, an encrypted one with a wrong and then 
 - A disk with another system is refused, Disks asks about the one partition of a built-in disk, the drive with the key of the updates is named, and another stick in the place of the one that the question was about stays as it is.
 - SELinux stopped nothing, and no program crashed.
 
-The one that failed was the notice of [D-593](../../docs/decisions.md#d-593), which still came: the change asked `lsblk` for `HOTPLUG`, which says 0 for this USB drive. It asks for the drive's `SUBSYSTEMS` now.
+The third run had failed one check of these: the notice of [D-593](../../docs/decisions.md#d-593) still came, because the change asked `lsblk` for `HOTPLUG`, which says 0 for this USB drive. It asks for the drive's `SUBSYSTEMS` now, and in the fourth run no notice came.
 
 ## Not shown
 

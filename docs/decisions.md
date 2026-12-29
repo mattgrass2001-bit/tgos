@@ -405,7 +405,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 | [D-592](#d-592) | “Format…” is in the menu of every drive except those that TGOS runs from | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
-| [D-593](#d-593) | No “Unsupported filesystem” for a USB drive or a card with exFAT | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-593](#d-593) | No “Unsupported filesystem” for a USB drive or a card with exFAT | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
@@ -11061,7 +11061,7 @@ does (2026-12-22)**
 
 **No “Unsupported filesystem” for a USB drive or a card with exFAT (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL.
 - **Context:** Bazzite's service `ntfs-nag` shows "Unsupported filesystem" for each NTFS or exFAT volume that is opened, says that games on it will cause problems, and stays on the screen until somebody presses a button. The first run of "Format…" in a whole
   virtual PC showed it over the drive that TGOS had just formatted ([D-592](#d-592)). Most flash drives and larger cards are sold with exFAT, for files between PCs.
 - **Decision:** the service leaves out exFAT on USB drives and cards, by the `SUBSYSTEMS` that `lsblk` names. NTFS anywhere, and exFAT on a drive that is built in, get the notice as before. The build changes the one line of Bazzite's script
