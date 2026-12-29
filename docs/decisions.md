@@ -406,7 +406,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 
 ## Records
 
@@ -11063,7 +11063,7 @@ does (2026-12-22)**
 
 **A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL for the notice and the press (E-1137), UNIT for how it takes the place of the system's own.
 - **Context:** Plasma shows "USB Device Detected" in the corner as soon as a device is there. About a second later, when the drive can be read, its item in the tray closes that notice and opens its panel. The look had a small card at
   the bar in place of the panel, so that nobody loses the keyboard (D-516). The thing to press on still moved from one corner of the screen to another, and looked different there.
 - **Decision:** the item in the tray shows nothing by itself. It sends a notice with the name that Files has for the drive, in the place of the system's own, and remembers which drive each notice is about. A press on it opens that drive, on the
@@ -11073,4 +11073,4 @@ does (2026-12-22)**
 - **Rejected:** (1) To keep the system's notice and only make it open the drive: it doesn't say which drive it is, and an SD card or a disc has none. (2) An action of the notice, as programs offer one: Plasma takes it away when the notice
   leaves the screen, and in the list a press would do nothing. (3) To open the drive by itself: somebody who plays loses the game's window.
 - **Consequences:** a stick with two partitions has two notices, one for each, a second apart when both have the same name. While notices are held back, by a game or by Do Not Disturb, the drive is in the list and its sign in the bar.
-- **Evidence:** E-1135, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.
+- **Evidence:** E-1135, E-1137, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.
