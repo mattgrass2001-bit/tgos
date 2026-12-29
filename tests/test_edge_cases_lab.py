@@ -2130,6 +2130,7 @@ def test_the_lab_sees_what_a_controller_does_with_the_lock(change, says, tmp_pat
 def test_the_made_up_controller_plays_with_tgoss_own_program(without, first_report, tmp_path, monkeypatch):
     """The two real programs, with stand-ins for the kernel and the clock: the controller's presses count, its trembling does not, and it goes with the button held down. The program from before E-725 takes its first report for a
     movement (KI-413), so the case would see that fault."""
+    UINPUT = 1 << 30                                                                 # no real file gets this number, also late in a long run
     text = (REPO / "image/files/usr/libexec/tgos/tgos-controller-activity").read_text()
     assert without is None or text.count(without) == 1
     exec(compile(text.replace(without, "pass") if without else text, "activity", "exec"), tgos := {"__name__": "activity"})
@@ -2141,7 +2142,7 @@ def test_the_made_up_controller_plays_with_tgoss_own_program(without, first_repo
     plan = [(105, "play"), (160, "rest"), (200, "play"), (220, "gone"), (250, "rest"), (300, "play"), (340, None)]
 
     def ioctl(fd, request, value=0):
-        if fd == 99:                                                                 # /dev/uinput: linux/uinput.h
+        if fd == UINPUT:                                                             # linux/uinput.h
             if request in (0x40045564, 0x40045565, 0x40045567):
                 bits.setdefault(request, set()).add(value)
             elif request == 0x401c5504:
@@ -2173,7 +2174,7 @@ def test_the_made_up_controller_plays_with_tgoss_own_program(without, first_repo
         real["close"](fd)
 
     def write(fd, data):
-        if fd != 99:
+        if fd != UINPUT:
             return real["write"](fd, data)
         for at in range(0, len(data), 24):
             _, _, kind, code, value = struct.unpack_from("<qqHHi", data, at)
@@ -2183,7 +2184,7 @@ def test_the_made_up_controller_plays_with_tgoss_own_program(without, first_repo
         return real["write"](pipe["w"], data)
 
     def close(fd):
-        if fd != 99:
+        if fd != UINPUT:
             return real["close"](fd)
         for name in ("device/name", "device", ""):
             (tmp_path / "class/input/event7" / name).unlink() if name == "device/name" else (tmp_path / "class/input/event7" / name).rmdir()
@@ -2209,7 +2210,7 @@ def test_the_made_up_controller_plays_with_tgoss_own_program(without, first_repo
                               poke=lambda: calls.append(clock[0]) or (True, ""), clock=lambda: clock[0], access=lambda n: True, identity=lambda n: n.stat().st_ino, fd_identity=lambda fd: node.stat().st_ino)
     pad = ec.LAB_PAD.replace('"/sys/class/input', f'"{tmp_path}/class/input').replace('replace("/sys/class/"', f'replace("{tmp_path}/class/"').replace('"/run/', f'"{tmp_path}/run/').replace('"/proc/', f'"{tmp_path}/proc/')
     with monkeypatch.context() as here:
-        for module, name, stand_in in ((os, "open", lambda path, *a: 99 if path == "/dev/uinput" else real["open"](path, *a)), (os, "write", write), (os, "close", close), (tgos["fcntl"], "ioctl", ioctl),
+        for module, name, stand_in in ((os, "open", lambda path, *a: UINPUT if path == "/dev/uinput" else real["open"](path, *a)), (os, "write", write), (os, "close", close), (tgos["fcntl"], "ioctl", ioctl),
                                        (time, "sleep", sleep), (time, "clock_gettime", lambda which: clock[0])):
             here.setattr(module, name, stand_in)
         with pytest.raises(Over):

@@ -215,7 +215,10 @@ def test_the_recipe_puts_the_running_version_first_or_says_what_happened(tmp_pat
         files["BROKEN"] = []
     for name, doc in files.items():
         (tmp_path / name).write_text(json.dumps(doc))
-    words = {name: str(tmp_path / name) for name in ("STATE", "MEANWHILE", "LATE", "BROKEN")} | {"PYTHON": sys.executable, "SCRIPT": str(SCRIPT)}
+    program, notes = SCRIPT.read_text(), 'Path("/var/lib/tgos/failed-updates.json")'
+    assert program.count(notes) == 1
+    (tmp_path / "program").write_text(program.replace(notes, f'Path("{tmp_path}/notes.json")'))               # not into the folder of the machine that runs the tests
+    words = {name: str(tmp_path / name) for name in ("STATE", "MEANWHILE", "LATE", "BROKEN")} | {"PYTHON": sys.executable, "SCRIPT": str(tmp_path / "program")}
     words["UPDATER"] = "activating" if arrives == "an update is still loading" else "inactive"
     words["WORKS"] = '["PkgChange", ":1.42", "/"]' if arrives == "a package is still being added" else "null"
     (tmp_path / "bin").mkdir()
