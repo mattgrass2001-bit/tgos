@@ -452,7 +452,7 @@ def the_chip_answers(v: Pc, opens=lambda v, n: None) -> None:
     v.console_from = v.console_length()
     v.ssh("sudo systemctl reboot", 60)
     opens(v, 1)
-    edge.in_general_mode(v, "the next start", 1)
+    edge.in_general_mode(v, "the next start", 1, typed=opens is opened)
     v.off()
     v.console_from = v.console_length()
     v.start(wait=False)

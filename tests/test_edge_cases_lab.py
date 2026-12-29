@@ -1119,6 +1119,7 @@ class SilentChip:
         assert set(change) <= set(self.FAULTS)
         self.v, self.faults, self.chosen, self.said, self.chip, self.on, self.ends, self.dead, self.ended = v, change, "", "", True, True, False, False, False
         self.menu, self.loaded = "", False                                         # MENU: another one than bootupd's of now. LOADED: an update was written while the chip answered
+        self.typed = False                                                         # a disk's password is typed at each start, a minute after it began
         self.mode, self.noted = "protected", v.now != "before"                      # NOTED: the last Protected Gaming Mode start was recorded, so one that is not is tried again
         (v.dir / "run").mkdir()
         (v.dir / "run/swtpm.pid").write_text("4711")
@@ -1233,7 +1234,7 @@ class SilentChip:
             self.chosen = "tgos-general-0"
             return 0, ""
         if command == "systemd-analyze":
-            return 0, f"Startup finished in 1.591s (kernel) + 11.631s (initrd) + 15.080s (userspace) = {'1min 48.303' if self.has('waits') else '28.303'}s"
+            return 0, "Startup finished in 1.591s (kernel) + {}s (initrd) + 27.080s (userspace) = {}s".format(*("1min 31.631", "2min 0.302") if self.has("waits") else ("54.269", "1min 22.940") if self.typed else ("11.631", "40.302"))
         if command.startswith("ls /sys/class/tpmrm"):
             return 0, "tpmrm0" if self.chip or self.has("has_a_chip") else ""
         if command == "grep ^OSTREE_VERSION= /usr/lib/os-release; sudo tgos mode general":
@@ -1258,7 +1259,7 @@ class SilentChip:
 
 @pytest.mark.parametrize("name", ["a-new-installation-without-an-answer-from-the-chip", "a-new-encrypted-installation-without-an-answer-from-the-chip"])
 @pytest.mark.parametrize("fault, says", [(None, None), ("loops", "the first start: the PC comes to rest at start 8 (2)"), ("keeps_general", "nothing is chosen for the next start anymore"), ("names_boot", "the installer's own boot menu"),
-                                         ("ostree_last", "the installer's own boot menu"), ("goes_back", "the next start is General mode again"), ("slow", "the first start: it takes 24")])
+                                         ("ostree_last", "the installer's own boot menu"), ("goes_back", "the next start is General mode again"), ("slow", "the first start: it takes 24"), ("waits", "the next start: the General start waits for the chip for 10 s only")])
 def test_the_lab_sees_an_installation_that_does_not_cope_with_a_silent_chip(name, fault, says, tmp_path, monkeypatch):
     """The installer runs without an answer of the chip too. An encrypted disk gets its password at each start, once."""
     without_a_vm(tmp_path, monkeypatch)
@@ -1266,7 +1267,7 @@ def test_the_lab_sees_an_installation_that_does_not_cope_with_a_silent_chip(name
     monkeypatch.setattr(ec.time, "time", lambda: now[0])
     monkeypatch.setattr(ec.time, "sleep", lambda s: now.__setitem__(0, now[0] + s))
     v.disks = SilentChip(v, monkeypatch, **({fault: True} if fault else {}))
-    v.disks.noted = False
+    v.disks.noted, v.disks.typed = False, "encrypted" in name
     v.install = lambda what, partitions, extra="", works=True, **env: typed.append((env["tpm"], "sig=TPM2" in extra, "--encrypted" in partitions))
     v.hand = lambda *words: typed.append("".join(words[1::2]))
     for method in set(vars(ec.Edge)) - set(dir(ic.Pc)):                              # what an installation's PC doesn't have
@@ -9137,6 +9138,18 @@ def test_the_lab_sees_a_pc_that_does_not_cope_with_a_silent_chip(name, fault, sa
         v.now = v.next = v.last = "before"
     v.disks = SilentChip(v, monkeypatch, **({fault: True} if fault else {}))
     finds(name, v.disks, fault, says)
+
+
+@pytest.mark.parametrize("took, typed, ok", [
+    ("1.577s (kernel) + 11.794s (initrd) + 28.593s (userspace) = 41.965s", False, True),                 # a new installation, 2026-12-29
+    ("1.603s (kernel) + 54.269s (initrd) + 27.070s (userspace) = 1min 22.943s", True, True),             # the same with an encrypted disk: the password came after a minute, and the check called it a wait for the chip
+    ("1.603s (kernel) + 54.269s (initrd) + 27.070s (userspace) = 1min 22.943s", False, False),
+    ("900ms (kernel) + 1min 31.794s (initrd) + 17.070s (userspace) = 1min 49.764s", True, False),        # 90 s in the initramfs, and only after it
+    ("900ms (kernel) + 54.269s (initrd) + 1min 37.070s (userspace) = 2min 32.239s", True, False),
+    ("", True, False), ("", False, False)])
+def test_a_password_that_is_typed_is_no_wait_for_the_chip(took, typed, ok):
+    said = f"Startup finished in {took} \ngraphical.target reached after 27.069s in userspace." if took else "Bootup is not yet finished"
+    assert ec.waits_ten_seconds(said, typed) == (ok, took or "no times")
 
 
 @pytest.mark.parametrize("change, says", [

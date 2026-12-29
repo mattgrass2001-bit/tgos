@@ -5713,9 +5713,19 @@ def the_starts(v: Edge) -> None:
                       for n, s in enumerate(v.starts(100000)[:4])))
 
 
-def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str = "", most: int = 0, seen: tuple[float, ...] = (), again: bool | None = None) -> bool:
+def waits_ten_seconds(took: str, typed: bool) -> tuple[bool, str]:
+    """Whether a start whose times `systemd-analyze` prints (TOOK) waited 10 seconds for the chip and not systemd's own 90, in the initramfs and after it. TYPED: a disk's password was typed in it, a minute after
+    the start began; that minute is no wait for the chip, so each part of the start is judged by itself then."""
+    said = took.partition("Startup finished in ")[2].partition("\n")[0].strip()
+    parts, _, whole = said.partition(" = ")
+    times = [60 * int(minutes or 0) + float(seconds) / (1000 if unit == "ms" else 1) for minutes, seconds, unit in re.findall(r"(?:(\d+)min )?([\d.]+)(ms|s)\b", parts if typed else whole)]
+    return bool(times) and max(times) < 80 * SLOWER, said or "no times"
+
+
+def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str = "", most: int = 0, seen: tuple[float, ...] = (), again: bool | None = None, typed: bool = False) -> bool:
     """After RESTART, or a start that has just begun: the PC comes to rest in General mode with its start number AT (or a later one up to MOST), stays there for the next start too, says why, and names no chip.
-    SEEN: as in starts_until_it_stays, for an encrypted disk, whose password `opened` (lab/install-cases.py) types a minute after each start began. AGAIN: whether a version whose last start was recorded is among them."""
+    SEEN: as in starts_until_it_stays, for an encrypted disk, whose password `opened` (lab/install-cases.py) types a minute after each start began. AGAIN: whether a version whose last start was recorded is among them.
+    TYPED: the password was typed in this one start."""
     if restart:
         v.console_from = v.console_length()
         v.ssh(restart, 60)
@@ -5733,8 +5743,8 @@ def in_general_mode(v: Edge, what: str, at: int, picture: str = "", restart: str
     env, mode, took = v.out("sudo grub2-editenv - list"), v.out("sudo tgos mode status"), v.out("systemd-analyze")
     v.r.say(v.out("cat /proc/cmdline; systemctl is-active greenboot-success.target; ls -d /sys/firmware/acpi/tables/TPM2 /sys/class/tpmrm/*") + f"\n{took}\n{env}\n{mode}")
     v.r.check(v.out("ls /sys/class/tpmrm 2>/dev/null; true") == "" and v.ssh("test -e /sys/firmware/acpi/tables/TPM2")[0] == 0, f"{what}: the firmware names a chip, and Linux has none")
-    whole = re.search(r"= (?:(\d+)min )?([\d.]+)s", took)
-    v.r.check(whole is not None and 60 * int(whole[1] or 0) + float(whole[2]) < 80 * SLOWER, f"{what}: the General start waits for the chip for 10 s only: {whole and whole[0]}")
+    ok, parts = waits_ten_seconds(took, typed or bool(seen))
+    v.r.check(ok, f"{what}: the General start waits for the chip for 10 s only: {parts}")
     v.r.check("tgos.mode=general" in v.out("cat /proc/cmdline"), f"{what}: it runs in General mode")
     v.r.check("next_entry=tgos-general-0" in env, f"{what}: the next start is General mode again")
     v.r.check("The BIOS says this PC has a security chip (TPM), but it isn't answering" in mode, f"{what}: `tgos mode status` says why")
