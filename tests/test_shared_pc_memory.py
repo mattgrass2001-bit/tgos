@@ -5,6 +5,7 @@ programs before it (E-560). podman, systemd and QEMU are stand-ins here that wri
 """
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -213,6 +214,12 @@ def test_the_command_runs_with_its_words_and_its_exit_code(tmp_path):
     assert ("--system" if os.geteuid() == 0 else "--user") in notes
     p = capped(tmp_path, "bash", "-c", "nice; cat /proc/self/oom_score_adj; echo $max", max="mine")
     assert p.stdout.split() == [str(min(19, os.nice(0) + 10)), "1000", "mine"]
+
+
+def test_a_crash_leaves_no_record_that_the_person_at_the_pc_is_told_about(tmp_path):
+    """The kernel gives a crash to systemd-coredump whatever the limit is, except when it is 1 byte."""
+    p = capped(tmp_path, sys.executable, "-c", "import resource; print(*resource.getrlimit(resource.RLIMIT_CORE))")
+    assert p.stdout.split() == ["1", "1"], p.stderr
 
 
 @pytest.mark.parametrize("env", [{"shown": "max"}, {"shown": 2048}, {"SWAP": "max"}, {"slice_shown": 9000}, {"OWN": "/user.slice/user-1000.slice/session-3.scope"}])
