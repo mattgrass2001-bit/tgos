@@ -30,6 +30,7 @@ ujust global-fsr4 enable-manifest; is "turned on" "$(session)" 1
 ujust global-fsr4 disable; echo "       the file: $(cat "$file" 2>&1)"
 if [ "$1" = base ]; then is "turned off again" "$(session)" "not set"; else is "turned off again" "$(session)" 0; fi
 is "turned off again, Setup Portal shows" "$(portal)" disable
+card 0x8086 0x030000 0x7d67; ujust global-fsr4 disable; card 0x1002 0x030000 0x7550; is "turned off once more while the card was unplugged, and the card is back" "$(session)" "$([ "$1" = base ] && echo "not set" || echo 0)"
 card 0x1002 0x030000 0x744c; fresh; ujust global-fsr4 enable-manifest; ujust global-fsr4 disable; is "RX 7900 XTX, turned on and off again" "$(session)" "not set"
 fresh; card 0x1002 0x030000 0x7550; mkdir -p "${file%/*}"; echo PROTON_FSR4_UPGRADE=0 >"${file%/*}/50-games.conf"; ujust global-fsr4 set-model fp8
 is "off in a file of one's own, then a model chosen with the switch" "$(session)" 0; is "the same, Setup Portal shows" "$(portal)" disable

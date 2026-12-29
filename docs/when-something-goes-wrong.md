@@ -16,8 +16,8 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 | Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
 **Commands** on this page go into Terminal (Konsole up to 0.1.10), which is in the start menu.
-To paste there, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
-password, each character shows as a star.
+To paste there, use the window's **Paste** button (Ctrl+V does not work). When `sudo` asks for your
+password, each character shows as a star. A letter such as ö shows two and needs two presses of Backspace; Ctrl+U clears them all.
 
 **The BIOS settings** are also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
 <https://aka.ms/myrecoverykey> ([where else it can be](install-and-recovery.md#11-windows-recovery-key)): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
@@ -408,7 +408,7 @@ If you no longer know it, set a new one. Your files stay as they are.
 3. Press Ctrl and X together. An encrypted disk asks for its passphrase, or for the PIN if you set one. At "Press Enter for system maintenance (or press
    Control-D to continue):" press **Enter**.
 4. Type `ls /var/home` to see the user names, then `passwd NAME` with yours in place of NAME, and type the new password twice.
-   The keyboard is the one that you chose at the installation.
+   Nothing shows while you type it. The keyboard is the one that you chose at the installation.
 5. Type `reboot`.
 
 Passwords that KDE Wallet saved stay locked with the old password. If your boot menu asks for a password of its own when you press
