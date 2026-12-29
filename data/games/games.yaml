@@ -57,7 +57,13 @@
 # SteamOS and never says it is: no variable, launch option or modified Proton that claims SteamOS or a Steam Deck is set, shipped or
 # recommended (ground rule 1). The title stays pending until its publisher lets other Linux systems in.
 # `offline_play` (optional): what of the title runs without its anti-cheat, in one or two words ("story mode"). `tgos why` then says that only online play is
-# closed, and does not name the anti-cheat as the reason when the game ends (src/tgos/whygame.py). `blocker` has the source.
+# closed, and does not name the anti-cheat as the reason when the game ends (src/tgos/whygame.py); `tgos games` and the page Games put the title into a group of its own.
+# `blocker` has the source: the publisher's words, or a dated report of a run.
+# `notes` (optional): what a player has to know besides the status, such as a closed part of an open title. Each: say (one sentence, shown word for word), by (who says so,
+# with their words), date (of the statement; the day it was read if the page has none), source (http(s)), and store (one of the launchers below, or steam) if it is about the copy from that store only.
+# With on_crash: true, `tgos why` says it too after the game crashed or closed without a reason.
+# `proton` (optional, for a title on Steam that runs through Proton): use (the one of Valve's own Proton versions that Valve chose for the title), by, date (of Valve's test or of the statement), source. Never another
+# maker's Proton: some claim to be SteamOS (D-150).
 # `aliases` (optional): other names that players use ("GTA V", "CS2"), for `tgos games --find`. One name belongs to one title.
 schema: tgos-games/1
 profiles:
@@ -79,7 +85,7 @@ games:
     title: "Fortnite"
     other_names: ["Fortnite"]
     publisher: "Epic Games"
-    anti_cheat: [easy-anti-cheat, battleye]
+    anti_cheat: [easy-anti-cheat]
     launcher_ids: {epic: [Fortnite]}
     profile: eac-linux-v2
     status: fully_verified
@@ -88,7 +94,7 @@ games:
       - evidence/physical/fortnite-2026-12-13-and-14/game-log-events.txt
       - evidence/physical/fortnite-2026-12-13-and-14/journal.txt
       - evidence/physical/fortnite-2026-12-13-and-14/boot-state.txt
-    blocker: "Fully verified on one PC: on 2026-12-14 two whole online Blitz matches were played and won in Easy Anti-Cheat sessions on the development PC (Radeon RX 9070 XT) with TGOS 0.1.7 in Protected Gaming Mode, among 8 matches on 2026-12-13 and 14 with no violation and no kick (PHYSICAL, DEVELOPMENT.md E-122). TGOS's own verdict at match time was not recorded; at each start it said not_met for PM-2 alone, because of the boot splash (KI-01). Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). The anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr, the game's own setup) and ran in Protected Gaming Mode without CAP_SYS_RAWIO through all 8 matches with no error (E-031, E-122). Epic's server-side verdict was not seen beyond Epic letting the PC play."
+    blocker: "Fully verified on one PC: on 2026-12-14 two whole online Blitz matches were played and won in Easy Anti-Cheat sessions on the development PC (Radeon RX 9070 XT) with TGOS 0.1.7 in Protected Gaming Mode, among 8 matches on 2026-12-13 and 14 with no violation and no kick (PHYSICAL, DEVELOPMENT.md E-122). TGOS's own verdict at match time was not recorded; at each start it said not_met for PM-2 alone, because of the boot splash (KI-01). Epic enabled the Linux path on 2026-12-02 (beta): the Windows build runs through Proton from the Epic Games Launcher, protected by EAC Linux v2 (no kernel module; Epic's eBPF logic plus a system service that runs while the game runs). BattlEye, which this list named too until 2026-12-24, is gone from Fortnite since 2024 (AreWeAntiCheatYet, 2024-06-11: 'Removed BattlEye'). Tournaments and Steam Deck / Steam Machine are excluded by Epic. Epic lists Bazzite - TGOS's base - among the distributions it tested; TGOS keeps the Universal Blue-signed Bazzite kernel and its Protected Gaming Mode measures a superset of the kernel parameters Epic's player guide gives for Bazzite. TGOS's own development verifier finds every counted check met on one physical PC with its real TPM (met, DEVELOPMENT.md E-064) and in the lab on a virtual one (met_on_virtual_tpm). On that PC Epic's launcher for Linux finds nothing missing either ('EAC readiness checked: 0 failing', its own local check, 2026-12-11, E-065). The anti-cheat system service installs on TGOS (systemd-sysext over the read-only /usr, the game's own setup) and ran in Protected Gaming Mode without CAP_SYS_RAWIO through all 8 matches with no error (E-031, E-122). Epic's server-side verdict was not seen beyond Epic letting the PC play."
     runs:
       - date: 2026-12-11
         where: "PHYSICAL, TGOS 0.1.7, Protected Gaming Mode"
@@ -107,6 +113,16 @@ games:
         by: "the maintainer, first-hand, no log"
         result: "The report says 'Fortnite runs perfectly on TGOS' and 'You can fully play with no issues'. No TGOS version, mode, machine, match or log was given, and no repeat by anyone else is recorded."
         evidence: evidence/first-hand-reports/fortnite-2026-12-15.md
+    notes:
+      - say: "Epic doesn't let Linux PCs into tournaments."
+        by: "Epic Games: 'Tournaments have special integrity requirements that are not yet supported'"
+        date: 2026-12-02
+        source: "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
+      - say: "Epic is looking into crashes and freezes of Performance Mode on Linux. If you use it, try DirectX 12 as the rendering mode."
+        on_crash: true
+        by: "Epic Games' help page (no date, read on this day): 'We're investigating an issue with Performance Mode on Linux causing Fortnite to crash'"
+        date: 2026-12-24
+        source: "https://www.epicgames.com/help/c-34254770/c-38015632/why-does-fortnite-crash-in-performance-mode-on-linux-a17080181"
     sources:
       - "https://onlineservices.epicgames.com/news/eac-linux-v2-brings-fortnite-to-linux-in-beta"
       - "https://www.easy.ac/support/articles#linux-setup"
@@ -120,7 +136,7 @@ games:
         date: 2026-10-14
         source: "https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2"
         rows: [EAC-2, EAC-3]
-    last_reviewed: 2026-12-15
+    last_reviewed: 2026-12-24
     linux_path: "EAC Linux v2 + Proton via the Epic Games Launcher (beta since 2026-12-02; tournaments excluded; evidence/sources/epic-eac-linux-v2-beta-2026-12-03.md)"
   - id: rust
     title: "Rust"
@@ -181,14 +197,20 @@ games:
     launcher_ids: {epic_namespace: ["611482b8586142cda48a0786eb8a127c"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Linux path: EAC enabled for Proton by the publisher; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). In September 2026 the publisher tried Denuvo Anti-Cheat for two weeks on Steam and wrote 'Compatibility with Steam Deck and Proton has been tested and will continue to be supported'; the trial ended on 2026-09-15. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-09-01) 'Supported'."
+    blocker: "Linux path: EAC enabled for Proton by the publisher; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). In September 2026 the publisher tried Denuvo Anti-Cheat for two weeks on Steam and wrote 'Compatibility with Steam Deck and Proton has been tested and will continue to be supported'; the trial ended on 2026-09-15. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-09-01) 'Supported', with the note 'Epic Games Store is broken on Linux. Steam Recommended.' No newer report about Epic's copy was found."
+    notes:
+      - say: "The copy from the Epic Games Store was last reported as broken on Linux: play the Steam copy."
+        store: epic
+        by: "AreWeAntiCheatYet: 'Epic Games Store is broken on Linux. Steam Recommended.'"
+        date: 2024-09-01
+        source: "https://raw.githubusercontent.com/AreWeAntiCheatYet/AreWeAntiCheatYet/master/games.json"
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=381210&l=english"
       - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1842212951296959"
       - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1843481262704672"
       - "https://www.gamingonlinux.com/anticheat/"
       - "https://areweanticheatyet.com/"
-    last_reviewed: 2026-12-22
+    last_reviewed: 2026-12-24
     steam_appid: 381210
     valve: {steamos: playable, deck: verified}
     linux_path: "Proton + EAC runtime"
@@ -344,23 +366,29 @@ games:
     profile: proton-runtime
     status: platform_requirements_satisfied
     blocker: "Linux path: Psyonix made Easy Anti-Cheat required for online play on PC on 2026-04-28 and wrote 'Steam Deck and Linux are also supported'; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). No platform requirements are published for this path. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2026-04-28) 'Supported'."
+    notes:
+      - say: "GamingOnLinux played the copy from the Epic Games Store online on Linux in April 2026."
+        store: epic
+        by: "GamingOnLinux: 'Testing it using the Heroic Games Launcher, getting into matches after this update has been no problem at all on the latest Fedora KDE 44'"
+        date: 2026-04-28
+        source: "https://www.gamingonlinux.com/2026/04/rocket-league-adds-easy-anti-cheat-with-steam-deck-linux-still-supported/"
     sources:
       - "https://www.rocketleague.com/news/easy-anti-cheat-comes-to-rocket-league-on-pc-today?lang=en"
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=252950&l=english"
       - "https://www.gamingonlinux.com/anticheat/"
       - "https://areweanticheatyet.com/"
-    last_reviewed: 2026-12-22
+    last_reviewed: 2026-12-24
     steam_appid: 252950
     valve: {steamos: playable, deck: verified}
     linux_path: "Proton + EAC runtime"
   - id: arc-raiders
     title: "ARC Raiders"
     publisher: "Embark Studios"
-    anti_cheat: [denuvo-anti-cheat]
+    anti_cheat: [denuvo-anti-cheat, anybrain]
     launcher_ids: {epic: ["20f01ab5e0fa4e798c6d58eeb8d86989"], epic_namespace: [b4bb52a95d0b43d9af543c6ec3c54e04]}
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Linux path: the Windows game through Proton with Denuvo Anti-Cheat, which replaced Easy Anti-Cheat in 2026: in May Embark still named Easy Anti-Cheat, on 2026-06-30 it had 'completed our rollout of Denuvo Anti-Cheat to all players', and the Steam page now discloses Denuvo as kernel-level anti-cheat (the Windows component). Valve rates it Verified on Steam Machine, Playable on Steam Deck and SteamOS (2026-12-21); a copy of its report of 2026-10-01 still had Verified on Steam Deck (E-107). GamingOnLinux's list (read 2026-12-21) says 'Works', with Proton Experimental; the change of anti-cheat stopped the game for many Linux players in June 2026 until Valve updated Proton (GamingOnLinux, 2026-06-18). No statement by Embark about Linux was found."
+    blocker: "Linux path: the Windows game through Proton with Denuvo Anti-Cheat, which replaced Easy Anti-Cheat in 2026: in May Embark still named Easy Anti-Cheat, on 2026-06-30 it had 'completed our rollout of Denuvo Anti-Cheat to all players', and the Steam page now discloses Denuvo as kernel-level anti-cheat (the Windows component). On 2026-09-30 it wrote 'In addition to kernel-level protection from Denuvo and detections from Anybrain'. Valve rates it Verified on Steam Machine, Playable on Steam Deck and SteamOS (2026-12-21); a copy of its report of 2026-10-01 still had Verified on Steam Deck (E-107). GamingOnLinux's list (read 2026-12-21) says 'Works', with Proton Experimental; Valve's own choice since its test of 2026-11-25 is the stable Proton, whose version 11.0-2 has the repair. The change of anti-cheat stopped the game for many Linux players in June 2026 until Valve updated Proton (GamingOnLinux, 2026-06-18). No statement by Embark about Linux was found."
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1808500&l=english"
       - "https://areweanticheatyet.com/"
@@ -370,7 +398,7 @@ games:
       - "https://www.gamingonlinux.com/2026/06/valve-update-proton-hotfix-for-arc-raiders-compatibility-on-linux-steamos/"
       - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1832065502811700"
       - "https://www.gamingonlinux.com/anticheat/"
-    last_reviewed: 2026-12-22
+    last_reviewed: 2026-12-24
     steam_appid: 1808500
     valve: {steamos: playable, deck: playable}
     linux_path: "Proton"
@@ -583,12 +611,34 @@ games:
     launcher_ids: {epic: ["8769e24080ea413b8ebca3f1b8c50951"]}
     profile: proton-runtime
     status: pending_publisher_authorization
-    blocker: "BattlEye was added to GTA Online in 2024 without the Proton configuration, so online play is unavailable on Linux/Steam Deck; Valve rates GTA V Enhanced Unsupported (UnsupportedAntiCheatConfiguration). Story mode is outside this matrix's scope (it is not anti-cheat protected)."
+    blocker: "BattlEye was added to GTA Online in 2024 without the Proton configuration, so online play is unavailable on Linux/Steam Deck; Valve rates GTA V Enhanced Unsupported (UnsupportedAntiCheatConfiguration). The story mode runs without BattlEye. Rockstar, quoted by GamingOnLinux on 2024-09-17: 'Steam Deck does not support BattlEye for GTA Online. You will be able to play GTAV Story Mode but unable to play GTA Online. Note: GTAV and GTA Online are not officially supported on Steam Deck'. GamingOnLinux's list (read 2026-12-24) says 'Single Player Only'. Not run on TGOS."
     sources:
+      - "https://support.rockstargames.com/articles/1nenwhZlVrJY6CTFeSS2Fx/grand-theft-auto-online-battleye-faq"
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=3240220&l=english"
       - "https://www.gamingonlinux.com/2024/09/grand-theft-auto-v-gets-battleye-anti-cheat-breaks-online-play-on-steam-deck-linux"
-    last_reviewed: 2026-12-22
+      - "https://www.gamingonlinux.com/anticheat/"
+    last_reviewed: 2026-12-24
     steam_appid: 3240220
+    offline_play: "story mode"
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
+  - id: gta-v-legacy
+    title: "Grand Theft Auto V Legacy (GTA Online)"
+    aliases: ["GTA V Legacy", "GTA 5 Legacy"]
+    other_names: ["Grand Theft Auto V Legacy", "Grand Theft Auto V"]
+    publisher: "Rockstar Games"
+    anti_cheat: [battleye]
+    launcher_ids: {epic: ["9d2d0eb64d5c44529cece33fe2a46482"]}
+    profile: proton-runtime
+    status: pending_publisher_authorization
+    blocker: "BattlEye was added to GTA Online in September 2024 without the Proton configuration, so online play is closed on Linux; Valve rates GTA V Legacy Unsupported (2026-12-24, token UnsupportedAntiCheatConfiguration). The story mode runs without BattlEye. Rockstar, quoted by GamingOnLinux on 2024-09-17: 'Steam Deck does not support BattlEye for GTA Online. You will be able to play GTAV Story Mode but unable to play GTA Online. Note: GTAV and GTA Online are not officially supported on Steam Deck'. GamingOnLinux's list (read 2026-12-24) says 'Single Player Only' and AreWeAntiCheatYet (entry of 2025-08-05) 'Denied'. Not run on TGOS."
+    sources:
+      - "https://support.rockstargames.com/articles/1nenwhZlVrJY6CTFeSS2Fx/grand-theft-auto-online-battleye-faq"
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=271590&l=english"
+      - "https://www.gamingonlinux.com/2024/09/grand-theft-auto-v-gets-battleye-anti-cheat-breaks-online-play-on-steam-deck-linux"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 271590
     offline_play: "story mode"
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
   - id: unturned
@@ -866,6 +916,12 @@ games:
     profile: native-linux
     status: platform_requirements_satisfied
     blocker: "Linux path: native Linux client with Valve Anti-Cheat (VAC, no platform requirements); Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). Third-party platforms (FACEIT, ESEA) are separate entries. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-01-19) 'Supported'."
+    notes:
+      - say: "Play its Linux version: with Proton, Valve's anti-cheat may ban the account."
+        on_crash: true
+        by: "Bazzite's handbook (no date, read on this day): 'You may get VAC-banned for running CS2 through Proton'"
+        date: 2026-12-24
+        source: "https://docs.bazzite.gg/Gaming/Common_gaming_issues/"
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=730&l=english"
       - "https://store.steampowered.com/app/730/"
@@ -954,11 +1010,13 @@ games:
     anti_cheat: [hyperion]
     profile: null
     status: blocked_proprietary_os_dependency
-    blocker: "The Hyperion (Byfron) client introduced in 2023 refuses to run under Wine, and Roblox staff said Linux players are too few to justify the cheating risk; no Linux client exists. Not on Steam."
+    blocker: "The Hyperion (Byfron) client introduced in 2023 refuses to run under Wine, and Roblox staff said Linux players are too few to justify the cheating risk; no Linux client exists. Not on Steam. An unofficial program, Sober, runs the Android version of Roblox on Linux. Its makers say: 'It's not supported by Roblox and may be discontinued at any time.' Roblox's staff: 'Sober pretends to be an Android device' (2026-11-09), and since 2026-10-27 a game's maker can refuse such devices. TGOS does not recommend it (D-482)."
     sources:
+      - "https://devforum.roblox.com/t/improve-your-game-security-with-the-device-trust-api/4961129"
+      - "https://sober.vinegarhq.org/"
       - "https://devforum.roblox.com/t/the-new-roblox-64-bit-byfron-client-forbids-wine-users-from-using-it-most-likely-unintentional/2305528"
       - "https://gamingonlinux.com/2024/02/we-can-probably-say-a-final-goodbye-to-roblox-on-linux-with-wine-soon"
-    last_reviewed: 2026-12-02
+    last_reviewed: 2026-12-24
   # ------------------------------------------------------------------------------------------- nProtect GameGuard / XIGNCODE3 / others with Proton paths
   - id: helldivers-2
     title: "HELLDIVERS 2"
@@ -1044,19 +1102,26 @@ games:
   - id: the-finals
     title: "THE FINALS"
     publisher: "Embark Studios"
-    anti_cheat: [denuvo-anti-cheat, easy-anti-cheat]
+    anti_cheat: [denuvo-anti-cheat, anybrain]
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Linux path: Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21) although the Steam page discloses Denuvo as kernel-level anti-cheat (the Windows component); EAC per a community tracker. Embark wrote on 2025-07-24 that 'Proton and Steam Deck are important to our development plans' though 'we don't officially support Steam Deck', and on 2025-08-14, when it tried Denuvo, 'Compatibility with SteamDeck and Proton has been tested as well, and we are still committed to serving that part of our community.' On 2026-07-30 it was testing a third anti-cheat, its own Elytra ('in a limited testing phase', 'not yet enforcing'); whether that will run under Proton is not said. GamingOnLinux's list says that updates regularly break the game on Linux for a while. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-11-08) 'Supported'."
+    blocker: "Linux path: Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21) although the Steam page discloses Denuvo as kernel-level anti-cheat (the Windows component); Embark wrote on 2025-11-13 that the rollout of Denuvo and of Anybrain is complete. The Steam page does not disclose Easy Anti-Cheat, which this list named until 2026-12-24: a player reports that the update of 2026-04-23 removed it, while two of Embark's help pages and a player's post of 2026-12-17 still name it (evidence/games-refresh-2026-12-24/README.md). Embark wrote on 2025-07-24 that 'Proton and Steam Deck are important to our development plans' though 'we don't officially support Steam Deck', and on 2025-08-14, when it tried Denuvo, 'Compatibility with SteamDeck and Proton has been tested as well, and we are still committed to serving that part of our community.' On 2026-07-30 it was testing a third anti-cheat, its own Elytra ('in a limited testing phase', 'not yet enforcing'); whether that will run under Proton is not said; on 2026-09-30 it was still 'being tested on a small scale'. GamingOnLinux's list says that updates regularly break the game on Linux for a while. GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-11-08) 'Supported'."
+    proton:
+      use: "Proton Experimental"
+      by: "Valve's setting in Steam's app information (evidence/games-refresh-2026-12-24/steam-app-info.json), with the day of its test; GamingOnLinux's list says 'Currently it needs Proton Experimental'"
+      date: 2025-02-28
+      source: "https://api.steamcmd.net/v1/info/2073850"
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2073850&l=english"
       - "https://store.steampowered.com/app/2073850/"
       - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1806064758605463"
       - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1808061939338156"
+      - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1816307528908827"
       - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1839676055884764"
+      - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/1845383656378189"
       - "https://www.gamingonlinux.com/anticheat/"
       - "https://areweanticheatyet.com/"
-    last_reviewed: 2026-12-22
+    last_reviewed: 2026-12-24
     steam_appid: 2073850
     valve: {steamos: playable, deck: playable}
     linux_path: "Proton"
@@ -1149,13 +1214,21 @@ games:
     launcher_ids: {epic_namespace: [f640a0c1648147fea7e81565b45a3003]}
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page is age-gated and was not read). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-10-05) 'Broken'. AreWeAntiCheatYet's entry is older than the publisher's hotfix 3.1 of 2024-10-08, which 'Fixed launch issue on Linux and Steam Deck'. GamingOnLinux notes that Proton Experimental crashes it and Proton 11.0-2 may be needed."
+    blocker: "Linux path: the Windows game through Proton with Easy Anti-Cheat's Linux module; Valve rates it Playable on Steam Deck, SteamOS and Steam Machine (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page is age-gated and was not read). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2024-10-05) 'Broken'. AreWeAntiCheatYet's entry is older than the publisher's hotfix 3.1 of 2024-10-08, which 'Fixed launch issue on Linux and Steam Deck'. From about 2026-08-28 it did not start with Proton Experimental, which Valve chose for it; since 2026-09-21 it does again (a player's guide in Steam's forum). The same guide reports crashes during missions with Valve's Proton versions and any settings, last checked on 2026-09-29, and wrote on 2026-11-03 that another maker's build has the repair (evidence/games-refresh-2026-12-24/README.md)."
+    notes:
+      - say: "Players report that it crashes during missions on Linux, with any settings."
+        on_crash: true
+        by: "A player's guide in Steam's forum: 'There is also crashing on linux clients, no matter the settings used'"
+        date: 2026-09-29
+        source: "https://steamcommunity.com/app/2183900/discussions/0/589562254618265197/"
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2183900&l=english"
       - "https://steamstore-a.akamaihd.net/news/externalpost/steam_community_announcements/6350729003511905685"
+      - "https://www.gamingonlinux.com/2026/09/warhammer-40-000-space-marine-2-update-is-causing-issues-for-steamos-linux-players/"
+      - "https://steamcommunity.com/app/2183900/discussions/0/589562254618265197/"
       - "https://www.gamingonlinux.com/anticheat/"
       - "https://areweanticheatyet.com/"
-    last_reviewed: 2026-12-22
+    last_reviewed: 2026-12-24
     steam_appid: 2183900
     valve: {steamos: playable, deck: playable}
     linux_path: "Proton + EAC runtime"
@@ -1567,12 +1640,17 @@ games:
     launcher_ids: {epic: ["7305e8f554ba45ca8d90ffccab939f21"], epic_namespace: ["9533b9db84274b15886caa464445a975"], ubisoft: ["922"]}
     profile: proton-runtime
     status: platform_requirements_satisfied
-    blocker: "Linux path: the Windows game through Proton with BattlEye's Proton runtime; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (the Steam page discloses none). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-10-30) 'Supported'. GamingOnLinux notes that it needs Proton Experimental. Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice."
+    blocker: "Linux path: the Windows game through Proton with BattlEye's Proton runtime; Valve rates it Verified on Steam Deck and Steam Machine, Playable on SteamOS (2026-12-21). The anti-cheat's name is from GamingOnLinux's list and AreWeAntiCheatYet (Steam's store data has the notice 'Battle Eye', read 2026-12-24). GamingOnLinux's list (read 2026-12-21) says 'Works' and AreWeAntiCheatYet (entry of 2025-10-30) 'Supported'. Valve chose Proton Experimental for it (GamingOnLinux, 2025-11-05). Ubisoft withdrew another title's Linux path in 2026 (FOR HONOR, docs/requirements-matrix.md UBI-2), so this path can end without notice."
+    proton:
+      use: "Proton Experimental"
+      by: "Valve's setting in Steam's app information (evidence/games-refresh-2026-12-24/steam-app-info.json); GamingOnLinux: 'Valve have it set to Proton Experimental by default'"
+      date: 2025-11-05
+      source: "https://www.gamingonlinux.com/2025/11/the-crew-motorfest-is-steam-deck-verified-with-the-season-8-update-out-now/"
     sources:
       - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2698940&l=english"
       - "https://www.gamingonlinux.com/anticheat/"
       - "https://areweanticheatyet.com/"
-    last_reviewed: 2026-12-22
+    last_reviewed: 2026-12-24
     steam_appid: 2698940
     valve: {steamos: playable, deck: verified}
     linux_path: "Proton + BattlEye runtime"
@@ -2057,6 +2135,265 @@ games:
     last_reviewed: 2026-12-22
     steam_appid: 3059520
     valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: battlefield-1
+    title: "Battlefield 1"
+    aliases: ["BF1"]
+    publisher: "Electronic Arts / DICE"
+    anti_cheat: [javelin]
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "EA's anti-cheat came with the update of 2024-10-22 (GamingOnLinux, 2024-10-23; the Steam page is age-gated and was not read). The whole game stops at its start with 'Wine, Proton, and Steam Deck are not supported by this application' (a player, 2026-10-06). Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-08-30) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1238840&l=english"
+      - "https://store.steampowered.com/app/1238840/"
+      - "https://www.gamingonlinux.com/2024/10/ea-anti-cheat-arrives-for-battlefield-1-breaking-it-on-steam-deck-linux/"
+      - "https://steamcommunity.com/app/1238840/discussions/0/591817300395657033/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 1238840
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: battlefield-v
+    title: "Battlefield V"
+    aliases: ["BFV", "BF5"]
+    other_names: ["Battlefield 5"]
+    publisher: "Electronic Arts / DICE"
+    anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["bf5708c386744107b8a8a24ac707dd0e"]}
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "EA's anti-cheat came in April 2024 (GamingOnLinux, 2024-04-04; the Steam page is age-gated and was not read). The whole game stops at its start with 'Wine, Proton, and Steam Deck are not supported by this application' (a player on Bazzite, 2026-04-28). Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-10-20) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1238810&l=english"
+      - "https://store.steampowered.com/app/1238810/"
+      - "https://www.gamingonlinux.com/2024/04/battlefield-v-now-broken-on-steam-deck-linux-with-ea-anticheat-live/"
+      - "https://steamcommunity.com/app/1238810/discussions/0/809101443875453586/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 1238810
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: fifa-23
+    title: "EA SPORTS FIFA 23"
+    other_names: ["FIFA 23"]
+    publisher: "Electronic Arts"
+    anti_cheat: [javelin]
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The first game with EA's anti-cheat (EA, 2025-04-24: 'Originally launched in September 2022 in FIFA 23'); its Steam page does not disclose it. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-08-25) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1811260&l=english"
+      - "https://store.steampowered.com/app/1811260/"
+      - "https://www.ea.com/en-gb/security/news/anticheat-progress-report"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 1811260
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: ea-sports-fc-24
+    title: "EA SPORTS FC 24"
+    aliases: ["FC 24", "EA FC 24"]
+    publisher: "Electronic Arts"
+    anti_cheat: [javelin]
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-02-15) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2195250&l=english"
+      - "https://store.steampowered.com/app/2195250/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 2195250
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: ea-sports-fc-25
+    title: "EA SPORTS FC 25"
+    aliases: ["FC 25", "EA FC 25"]
+    publisher: "Electronic Arts"
+    anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["b61e8ddd14e94619b7a74cf9d73f86b5"]}
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token SteamOSDoesNotSupport). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-12-27) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2669320&l=english"
+      - "https://store.steampowered.com/app/2669320/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 2669320
+    valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
+  - id: ea-sports-fc-27-lite
+    title: "EA SPORTS FC 27 Lite"
+    aliases: ["FC 27 Lite", "EA FC 27 Lite"]
+    publisher: "Electronic Arts"
+    anti_cheat: [javelin]
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. It is the free demo of EA SPORTS FC 27, with a Steam number of its own. Valve has not rated it (2026-12-24). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). Neither tracker lists it."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=4407750&l=english"
+      - "https://store.steampowered.com/app/4407750/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+    last_reviewed: 2026-12-24
+    steam_appid: 4407750
+    valve: {steamos: unknown, deck: unknown}
+  - id: madden-nfl-24
+    title: "EA SPORTS Madden NFL 24"
+    other_names: ["Madden NFL 24"]
+    publisher: "Electronic Arts"
+    anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["0460f46401ae4bdcadbc931d30028015"]}
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-10-27) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2140330&l=english"
+      - "https://store.steampowered.com/app/2140330/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 2140330
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: madden-nfl-25
+    title: "EA SPORTS Madden NFL 25"
+    other_names: ["Madden NFL 25"]
+    publisher: "Electronic Arts"
+    anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["333cce509c6b413c852e5177f19f8e84"]}
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-09-15) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2582560&l=english"
+      - "https://store.steampowered.com/app/2582560/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 2582560
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: madden-nfl-26
+    title: "EA SPORTS Madden NFL 26"
+    other_names: ["Madden NFL 26"]
+    publisher: "Electronic Arts"
+    anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["321462eacf93417e8f22ff506e62792c"]}
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses 'EA Anti Cheat (EAAC)', Javelin's older name, as kernel-level anti-cheat. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token SteamOSDoesNotSupport). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-10-24) 'Denied' (marked there as speculative, from before the release)."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=3230400&l=english"
+      - "https://store.steampowered.com/app/3230400/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 3230400
+    valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
+  - id: f1-24
+    title: "F1 24"
+    publisher: "Electronic Arts / Codemasters"
+    anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["edffc5fcc62140a7afd239d9e65df463"]}
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-10-01) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=2488620&l=english"
+      - "https://store.steampowered.com/app/2488620/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 2488620
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: ea-sports-wrc
+    title: "EA SPORTS WRC"
+    publisher: "Electronic Arts / Codemasters"
+    anti_cheat: [javelin]
+    launcher_ids: {epic_namespace: ["50b6612049324d0faf8642014139b082"]}
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. EA wrote in May 2024 that the game 'will not run on the native Steam OS for Steam Deck following the release of EA anticheat' (quoted by GamingOnLinux). Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token SteamOSDoesNotSupport). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-10-27) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1849250&l=english"
+      - "https://store.steampowered.com/app/1849250/"
+      - "https://www.gamingonlinux.com/2024/05/ea-sports-wrc-is-adding-ea-anticheat-breaking-another-game-on-steam-deck-linux/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 1849250
+    valve: {steamos: unsupported, deck: unsupported, token: SteamOSDoesNotSupport}
+  - id: pvz-garden-warfare-2
+    title: "Plants vs. Zombies Garden Warfare 2"
+    aliases: ["PvZ GW2"]
+    other_names: ["Plants vs. Zombies Garden Warfare 2: Deluxe Edition"]
+    publisher: "Electronic Arts / PopCap"
+    anti_cheat: [javelin]
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. EA wrote in February 2024 that the game 'will not run on the native Steam OS' with it (quoted by GamingOnLinux). Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheat_Other). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-08-25) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1922560&l=english"
+      - "https://store.steampowered.com/app/1922560/"
+      - "https://www.gamingonlinux.com/2024/02/plants-vs-zombies-garden-warfare-2-adding-ea-anticheat-breaking-it-on-steam-deck-linux/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 1922560
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheat_Other}
+  - id: pvz-battle-for-neighborville
+    title: "Plants vs. Zombies: Battle for Neighborville"
+    aliases: ["PvZ BfN"]
+    publisher: "Electronic Arts / PopCap"
+    anti_cheat: [javelin]
+    profile: null
+    status: blocked_proprietary_os_dependency
+    blocker: "The Steam page discloses EA Javelin Anticheat as kernel-level anti-cheat. Valve rates it Unsupported on Steam Deck, SteamOS and Steam Machine (2026-12-24, token UnsupportedAntiCheatConfiguration). Javelin has no Linux version, and EA's help page says that a game with it is not playable without it. EA's staff on 2026-12-21: 'I think it is unlikely we will see any support there any time soon, if ever'; its job listing says that EA is 'exploring SteamOS' (evidence/games-refresh-2026-12-24/README.md). GamingOnLinux's list (read 2026-12-24) says 'Broken' and AreWeAntiCheatYet (entry of 2024-01-20) 'Denied'."
+    sources:
+      - "https://store.steampowered.com/saleaction/ajaxgetdeckappcompatibilityreport?nAppID=1262240&l=english"
+      - "https://store.steampowered.com/app/1262240/"
+      - "https://help.ea.com/en-ca/help/pc/ea-anticheat"
+      - "https://steamcommunity.com/app/2807960/discussions/0/743820756921689532/"
+      - "https://jobs.ea.com/en_US/careers/JobDetail/Sr-Manager-Anti-Cheat-Engineering/216759"
+      - "https://www.gamingonlinux.com/anticheat/"
+      - "https://areweanticheatyet.com/"
+    last_reviewed: 2026-12-24
+    steam_appid: 1262240
+    valve: {steamos: unsupported, deck: unsupported, token: UnsupportedAntiCheatConfiguration}
   - id: skate
     title: "skate."
     publisher: "Electronic Arts / Full Circle"

@@ -59,8 +59,9 @@ python3 -m compileall -q -j0 --invalidation-mode checked-hash /usr/lib/tgos/src
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type d -print) | while read -r d; do
   [[ -d "/$d" ]] || install -d -m 0755 "/$d"; done
 (cd "$CTX/image/files" && find . -type d -name __pycache__ -prune -o -type f ! -name '*.pyc' -print) | while read -r f; do
-  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite) or game-performance, ours is left out.
-  if [[ ( $f == ./usr/bin/gamemoderun || $f == ./usr/bin/game-performance ) && -e "/${f#./}" ]]; then
+  # A stand-in must never replace the real program: if a later base ships its own gamemoderun (GameMode back in Bazzite) or game-performance, ours is left out. An older one of
+  # TGOS's own is replaced: the lab builds on a finished TGOS image, and tested the old one there (E-965).
+  if [[ ( $f == ./usr/bin/gamemoderun || $f == ./usr/bin/game-performance ) && -e "/${f#./}" ]] && ! grep -q '^# TGOS: ' "/${f#./}"; then
     echo "NOTE: the base ships /${f#./}; TGOS's stand-in is not installed"; continue
   fi
   # greenboot (0.16.4 to 0.16.7) runs a green.d entry only if it is executable or ends in .sh: without 0755 the hook never ran

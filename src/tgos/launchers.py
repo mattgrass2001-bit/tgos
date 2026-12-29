@@ -885,6 +885,7 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
         except OutOfTime:
             left = ", ".join([n for n, _ in steps[i:]] + ["Wine prefixes"])
             problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; not fully read: {left}")
+            lib.others_late = True
             r.settle()
             return
     done = 0
@@ -899,4 +900,5 @@ def read_all(home: Path, steam_roots: list[Path], steam_folders: list[Path], lib
             done += 1
     except OutOfTime:
         problems.append(f"Reading the launchers' lists took longer than {seconds:g} s; {len(r.prefixes) - done} of {len(r.prefixes)} Wine prefixes weren't read")
+        lib.others_late = True
     r.settle()
