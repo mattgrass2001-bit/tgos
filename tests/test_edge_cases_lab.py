@@ -3433,6 +3433,8 @@ class FirstLook(Look):
             return int({"dolphin": "lab-files", "kdialog": "lab-open", "systemsettings": "lab-settings"}[command.split()[-1]] not in self.runs), ""
         elif command == "systemctl --user is-active --quiet lab-updater":
             return int("lab-updater" not in self.runs), ""
+        elif "systemctl --user stop lab-updater; echo" in command:
+            return 0, "15" if "an end when asked" in self.lacks else "0"
         elif "coredumpctl" in command and command.endswith("wc -l"):
             return 0, str(int("a program that stays" in self.lacks))
         elif "--unit=lab-" in command:
@@ -3443,7 +3445,7 @@ class FirstLook(Look):
 
 
 @pytest.mark.parametrize("lacks, said", [
-    ("the bar", "the bar: "), ("lab-files", "Files is open"), ("lab-open", "the window for opening a file is there"), ("lab-settings", "Settings is open"), ("lab-updater", "System Updater is open"), ("lab-console", "the console mode is open"), ("a way out", "Alt+F4 leads out of it"), ("the desktop's end", "in place of the desktop"), ("the desktop after it", "and the desktop is back"),
+    ("the bar", "the bar: "), ("lab-files", "Files is open"), ("lab-open", "the window for opening a file is there"), ("lab-settings", "Settings is open"), ("lab-updater", "System Updater is open"), ("an end when asked", "and it ends when the system asks it to, as at a restart (KI-654): 15 s"), ("lab-console", "the console mode is open"), ("a way out", "Alt+F4 leads out of it"), ("the desktop's end", "in place of the desktop"), ("the desktop after it", "and the desktop is back"),
     ("a lock that opens", "opened 2 times of 3"), ("the lock's page", "opened 0 times of 3"), ("a program that stays", "nothing has crashed: 1"),
 ])
 def test_a_build_that_fails_at_first_sight_does_not_pass(lacks, said, tmp_path, monkeypatch):
@@ -5130,7 +5132,7 @@ class FirstEvening(Look):
                 "grep -h ^launchers=": (0, "launchers=" + "preferred://browser," * ("a place in the bar" not in self.lacks) + "preferred://filemanager,applications:steam.desktop"),
                 "gio mime x-scheme-handler/https": (0, "No default applications" if "links of GTK" in self.lacks else "Default application: zz.tgos.Browser.desktop"), "nmcli -t -f NAME": (0, "Wired connection 1"),
                 "xdg-settings get default-web-browser": (0, "org.mozilla.firefox.desktop\n" + ("zz.tgos.Browser.desktop" if "the browser for links" in self.lacks else "org.mozilla.firefox.desktop")),
-                "Metered": (0, f"u {1 if self.metered else 4}"), "isModuleAutoloaded": (0, "true" if "no question for money" in self.lacks else "false"), "loadedModules": (0, "keyboard mprisservice")}.items():
+                "| grep SYNTHESIZED": (0, "QT_NO_SYNTHESIZED_BOLD=1" * ("bold letters" not in self.lacks)), "Metered": (0, f"u {1 if self.metered else 4}"), "isModuleAutoloaded": (0, "true" if "no question for money" in self.lacks else "false"), "loadedModules": (0, "keyboard mprisservice")}.items():
             if part in command:
                 return answer
         return super().ssh(command)
@@ -5142,7 +5144,7 @@ class FirstEvening(Look):
     ("Firefox by itself", "Firefox has come by itself"), ("the link that waited", "and it opened the link that was waiting"), ("the browser for links", "it is the browser for links and pages"),
     ("a browser that stays away", "a browser that somebody removed doesn't come back"), ("a question first", "a metered connection is asked for first"), ("a way out", "“Not Now” closes the window and ends the program"), ("the page of a hotel", "the page of a Wi-Fi opens without a browser"),
     ("okular", "letter.pdf opens in PDF Viewer (light)"), ("kalk", "Calculator opens (dark)"), ("the Store", "the button opens the Store"), ("PDF Viewer", "a search for “pdf” in the start menu finds PDF Viewer"), ("the download after it", "and once somebody has agreed there, the download begins"),
-    ("a link from another program", "a link from another program opens in it"), ("programs out of sight", "a search for “bold” in the start menu does not show Bold Brew"), ("no question for money", "KDE doesn't ask for a donation"), ("programs that stay", "no program has crashed: koko")])
+    ("a link from another program", "a link from another program opens in it"), ("bold letters", "a program from Flathub gets the rule for bold letters too"), ("programs out of sight", "a search for “bold” in the start menu does not show Bold Brew"), ("no question for money", "KDE doesn't ask for a donation"), ("programs that stay", "no program has crashed: koko")])
 def test_a_new_pc_without_a_part_of_the_everyday_programs_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
