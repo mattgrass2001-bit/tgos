@@ -3184,10 +3184,13 @@ class Speed(Look):
         if command.startswith("cat ") and command.endswith("speed.json"):
             names = [x["step"] for x in json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]][len(self.lacks) if "a step" in self.lacks else 0:]
             return 0, json.dumps({"steps": [{"step": x, "ok": "an answer" not in self.lacks, "first_ms": [30, 400 if "an answer" in self.lacks else 60]} for x in names]})
+        if "uiperf.py alone" in command:
+            assert command.endswith("; true"), "it ends with 1 when it found something, and the case wants to read what"
+            return 0, "Traceback: no display" if "a count" in self.lacks else ("a word of systemd\n" + json.dumps({"behind_the_game": 953 if "a quiet bar" in self.lacks else 15, "ok": "a quiet bar" not in self.lacks}))
         return super().ssh(command)
 
 
-@pytest.mark.parametrize("lacks, said", [("rest", "a desktop that nobody touches hardly works"), ("an answer", "start menu: open: first_ms [30, 400]"), ("a step", "every step was measured")])
+@pytest.mark.parametrize("lacks, said", [("a quiet bar", "a game over the whole screen is left alone"), ("a count", "a game over the whole screen is left alone"), ("rest", "a desktop that nobody touches hardly works"), ("an answer", "start menu: open: first_ms [30, 400]"), ("a step", "every step was measured")])
 def test_a_slow_desktop_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -7981,7 +7984,7 @@ class Crashing(Told):
         elif command.startswith(ec.OF_KWINS_UNIT):
             return 0, "1.0 x\n2.0 x\n3"
         elif "pkill -SEGV -u tgos -x kwrite" in command:
-            self.crash("kwrite", 11, -6, title="Editor crashed" if self.wrong_editor else "Text Editor crashed")
+            self.crash("kwrite", 11, -6, title="Editor crashed" if self.wrong_editor else "Text Editor (KWrite) crashed")
         elif who == "lab-second":
             assert "lab-tool crashes" in text
             self.crash("lab-tool", uid=1001, tells=self.tells_the_other_account)

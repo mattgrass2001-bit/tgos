@@ -1911,6 +1911,21 @@ def test_a_file_keeps_to_the_measures_that_all_screens_share(file):
                 assert fits or choice in words, f"{name}: {value.strip()}"
 
 
+def test_nothing_turns_behind_a_game():
+    """KWin makes a picture for everything that moves, also behind a full-screen window (KI-724): what has no end asks whether its screen is covered."""
+    endless = [f for f in LOOK.rglob("*.qml") if "Animation.Infinite" in f.read_text()]
+    assert {f.name for f in endless} >= {"Busy.qml", "Skeleton.qml", "Endless.qml"}
+    for file in endless:
+        for runs in re.findall(r"running: ([^\n]*)\n\s*loops: Animation\.Infinite", text := file.read_text()):
+            assert re.search(r"!Standing\.covered\((\w+)\.Screen\)", runs) and "Window.visibility !== Window.Hidden" in runs, f"{file.name}: {runs}"
+        assert len(re.findall(r"running: [^\n]*\n\s*loops: Animation\.Infinite", text)) == text.count("Animation.Infinite"), file.name
+    assert any("BusyIndicator { running: !Standing.covered(Screen) }" in new for _, new in taskbar.CHANGES["main.qml"]), "the ring of a program that starts"
+    status = SHARE / "plasma/plasmoids/org.kde.plasma.volume/contents/ui"
+    assert re.search(r"(?m)^    Games \{\}$", (status / "main.qml").read_text()) and "Standing.games = found" in (status / "Games.qml").read_text(), "somebody writes down which screens are covered"
+    for file in [*LOOK.rglob("org/tgos/signin/*.qml"), *LOOK.rglob("org/tgos/look/*.qml")]:
+        assert "org.kde.taskmanager" not in file.read_text(), "the sign-in and the lock use these files too, and have no windows to ask for"
+
+
 def test_the_pictures_of_a_pop_up_have_one_size_of_page():
     """A pop-up that changes from one picture to another keeps the first one's page for the pieces of the second (KDE bug 530200): with two sizes, its edge stands in the wrong place."""
     style = LOOK / "files/usr/share/plasma/desktoptheme/tgos"

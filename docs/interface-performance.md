@@ -40,6 +40,21 @@ sudo python3 bench/uiperf.py cost                                               
 `--frames` is the folder in which KWin was started (for a session of Plasma the home folder). The variable has to be there when the session starts: `~/.config/environment.d/90-measure.conf` with
 `KWIN_LOG_PERFORMANCE_DATA=1`. Take it out again afterward: the log grows with every picture. The cursor in text fields must not blink (`kwriteconfig6 --file kdeglobals --group KDE --key CursorBlinkRate 0`).
 
+## A game is left alone
+
+KWin makes a new picture for whatever moves, also for what lies behind a full-screen window and can't be seen. So nothing of the desktop may turn there.
+
+```
+python3 bench/uiperf.py alone --frames ~            # about a minute, in the person's session; needs no root
+```
+
+A program starts that never shows a window, so its ring turns in the bar for 20 s. A window that draws once then covers the screen, as a game does, and the pictures of the next 30 s are counted. At most 20 are allowed:
+after 20 s the bar gives up on the program and closes the gap, once, in a quarter of a second. It fails too when an effect of KWin is active that could cost a game something. The glass behind the bar doesn't count: KWin
+calls it active for as long as the screen isn't locked, and it doesn't keep a game from the shortest way to the screen (read in KWin 6.8.4).
+
+Measured on 2026-12-29 in a container (Plasma 6.8.4, no graphics card, 60 pictures a second; UNIT): 953 pictures in 30 s before the repair (KI-724), 15 after it. With a mark that turns without an end it was 1799 before
+and 0 after. When the window lies on another screen, or another window is in front of it, the marks go on.
+
 ## The steps
 
 A file in `bench/ui/` holds the steps of one part. Each step has a name and `press`: what is pressed, in these words.

@@ -7698,6 +7698,9 @@ def the_look_answers_at_once(v: Edge):
     v.r.check(len(found["steps"]) == len(json.loads((REPO / "bench/ui/desktop.json").read_text())["steps"]), "every step was measured")
     for step in found["steps"]:
         v.r.check(step["ok"], f"{step['step']}: " + ", ".join(f"{k} {step[k]}" for k in ("first_ms", "gap_ms", "done_ms", "frames", "left_out", "unanswered", "over", "pictures_of_the_worst") if k in step))
+    said = v.answer(f"systemd-run --user -q --collect --wait --pipe python3 -I {SHORT}/uiperf.py alone --frames ~ 2>&1; true", 180).splitlines()
+    left = json.loads(next((x for x in said if x.startswith("{")), "{}"))
+    v.r.check(left.get("ok") is True, f"a game over the whole screen is left alone (KI-724): {left or said}")
     costs = json.loads(idle)["programs"]
     v.r.check(set(costs) == {"plasmashell", "kwin_wayland"} and all(x["work_percent"] < 5 for x in costs.values()), f"a desktop that nobody touches hardly works: {costs}")
     v.verdict()
