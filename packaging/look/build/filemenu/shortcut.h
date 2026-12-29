@@ -37,6 +37,9 @@ bool takesFiles(const QString &folder);
 //! a word on the screen, as with the volume: an answer to a press whose result is behind a window
 void say(const QString &icon, const QString &text);
 
+//! a shortcut on the desktop to an installed program, whose entry in the start menu is ENTRY
+void makeProgramShortcut(const QString &entry, const Done &done);
+
 //! a shortcut on the desktop to a game: PICTURE is the file of its cover or empty, EXEC the line that starts it
 void makeGameShortcut(const QString &name, const QString &exec, const QUrl &address, const QString &picture, const Done &done);
 

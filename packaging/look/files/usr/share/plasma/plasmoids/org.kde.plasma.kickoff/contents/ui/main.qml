@@ -23,6 +23,15 @@ PlasmoidItem {
     readonly property alias rootModel: rootModel
     readonly property alias runnerModel: runnerModel
     readonly property alias processRunner: processRunner
+    // What the menus of a right click cannot do in QML. The start menu comes up without this module too, with KDE's entries alone
+    readonly property QtObject more: {
+        try {
+            return Qt.createQmlObject("import org.tgos.menus\nMenus {}", root);
+        } catch (error) {
+            console.warn("tgos start menu: the menus of a right click have only KDE's entries:", error);
+            return null;
+        }
+    }
 
     // what the bar leaves; asked here, because the menu is on no screen yet when it is made
     readonly property int bar: Plasmoid.formFactor === PlasmaCore.Types.Horizontal && compactRepresentationItem ? compactRepresentationItem.height : 0
@@ -227,19 +236,79 @@ PlasmoidItem {
         }
     }
 
-    Plasmoid.contextualActions: [
+    // The menu of the start button: the places that Windows 10 has there, then the menu itself. A program that is not in the system has no entry
+    Component { id: line; PlasmaCore.Action { isSeparator: true } }
+    Component {
+        id: place
         PlasmaCore.Action {
-            text: Say.it(i18ndc("plasma_applet_org.kde.plasma.kickoff", "@action:inmenu launches kmenuedit", "Edit Applications…"))
-            icon.name: "kmenuedit"
-            onTriggered: processRunner.runMenuEditor()
-        },
-        PlasmaCore.Action {
-            text: root.words.showGames
-            icon.name: "view-visible"
-            visible: Plasmoid.configuration.hiddenGames.length > 0
-            onTriggered: { Plasmoid.configuration.hiddenGames = []; root.take(root.allGames) }
+            required property string program
+            onTriggered: root.more.start(program)
         }
-    ]
+    }
+    PlasmaCore.Action { id: ending; text: root.more?.word("ShutDown") ?? ""; icon.name: "system-shutdown" }
+    Power { visualParent: ending }
+    PlasmaCore.Action {
+        id: editing
+        text: Say.it(i18ndc("plasma_applet_org.kde.plasma.kickoff", "@action:inmenu launches kmenuedit", "Edit Applications…"))
+        icon.name: "kmenuedit"
+        onTriggered: processRunner.runMenuEditor()
+    }
+    PlasmaCore.Action {
+        id: hiddenOnes
+        text: root.words.showGames
+        icon.name: "view-visible"
+        visible: Plasmoid.configuration.hiddenGames.length > 0
+        onTriggered: { Plasmoid.configuration.hiddenGames = []; root.take(root.allGames) }
+    }
+    function group(programs: var): var {
+        const found = programs.map(id => [id, more.program(id)]).filter(x => x[1].name);
+        return found.map(([id, about]) => place.createObject(root, { program: id, text: about.name.replace(/&/g, "&&"), "icon.name": about.icon })).concat(found.length ? line.createObject(root) : []);
+    }
 
-    Component.onCompleted: Plasmoid.activationTogglesExpanded = true
+    // The menu of the bar, wherever it has nothing else. The bar belongs to all that is on it, so another start button may have been here
+    PlasmaCore.Action {
+        id: showDesktop
+        objectName: "tgos-show-desktop"
+        text: root.more?.word("ShowDesktop") ?? ""
+        icon.name: "user-desktop"
+        onTriggered: DBus.SessionBus.asyncCall({
+            service: "org.kde.kglobalaccel", path: "/component/kwin", iface: "org.kde.kglobalaccel.Component", member: "invokeShortcut", arguments: [new DBus.string("Show Desktop")]
+        })
+    }
+    PlasmaCore.Action {
+        id: taskManager
+        text: root.more?.word("TaskManager") ?? ""
+        icon.name: "org.kde.plasma-systemmonitor"
+        visible: Boolean(root.more?.program("org.kde.plasma-systemmonitor").name)
+        onTriggered: root.more.start("org.kde.plasma-systemmonitor")
+    }
+    function fillBar(): void {
+        const bar = Plasmoid.containment;
+        if (Plasmoid.formFactor !== PlasmaCore.Types.Horizontal && Plasmoid.formFactor !== PlasmaCore.Types.Vertical || Array.from(bar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {
+            return;
+        }
+        for (const action of [line.createObject(root), showDesktop, taskManager, line.createObject(root)]) {
+            bar.contextualActions.push(action);
+        }
+        bar.contextualActionsAboutToShow.connect(root.nameSettings);
+    }
+    // KDE gives this entry its name whenever it makes the window of the bar
+    function nameSettings(): void {
+        const settings = Plasmoid.containment.internalAction("configure");
+        if (settings) {
+            settings.text = more.word("TaskbarSettings");
+        }
+    }
+
+    Component.onCompleted: {
+        Plasmoid.activationTogglesExpanded = true;
+        const own = more ? [...group(["io.github.kolunmi.Bazaar", "kcm_powerdevilprofilesconfig", "org.kde.kinfocenter", "kcm_networkmanagement", "org.gnome.DiskUtility", "org.kde.konsole"]),
+                            ...group(["systemsettings", "org.kde.dolphin"]), ending, line.createObject(root)] : [];
+        for (const action of [...own, editing, hiddenOnes]) {
+            Plasmoid.contextualActions.push(action);
+        }
+        if (more) {
+            fillBar();
+        }
+    }
 }

@@ -257,6 +257,14 @@ static void withIcon(const KFileItem &item, const std::function<void(const QStri
     });
 }
 
+//! a link that can be undone
+static void link(const QString &from, const QString &to, QWidget *window, const RoundPtr &round)
+{
+    KIO::CopyJob *job = KIO::linkAs(QUrl::fromLocalFile(from), QUrl::fromLocalFile(to), KIO::HideProgressInfo);
+    KIO::FileUndoManager::self()->recordCopyJob(job);
+    watch(job, window, round);
+}
+
 static void makeShortcut(const QUrl &target, const QString &folder, QWidget *window, const RoundPtr &round)
 {
     KFileItem item(target);
@@ -277,19 +285,15 @@ static void makeShortcut(const QUrl &target, const QString &folder, QWidget *win
         }
         return;
     }
-    const bool link = !path.isEmpty() && info.isSymLink();
+    const bool isLink = !path.isEmpty() && info.isSymLink();
     const QString whole = path.isEmpty() ? target.fileName() : info.fileName();
     const QString suffix = item.isDir() || path.isEmpty() ? QString() : QMimeDatabase().suffixForFileName(whole);
     const QString last = suffix.isEmpty() ? QString() : whole.right(suffix.size() + 1);
     const QString base = whole.isEmpty() ? target.toDisplayString(QUrl::PreferLocalFile) : whole.chopped(last.size());
-    const QString name = link ? base : word(Word::ShortcutName).replace(QLatin1String("%1"), base);
+    const QString name = isLink ? base : word(Word::ShortcutName).replace(QLatin1String("%1"), base);
 
     if (!path.isEmpty() && (item.isDir() || !looksBesideItself(item)) && hasLinks(folder)) {
-        const QString to = freeName(folder, name, last, &round->taken);
-        const QUrl from = QUrl::fromLocalFile(link && info.exists() ? info.symLinkTarget() : path), url = QUrl::fromLocalFile(to);
-        KIO::CopyJob *job = KIO::linkAs(from, url, KIO::HideProgressInfo);
-        KIO::FileUndoManager::self()->recordCopyJob(job);
-        watch(job, window, round);
+        link(isLink && info.exists() ? info.symLinkTarget() : path, freeName(folder, name, last, &round->taken), window, round);
         return;
     }
 
@@ -310,6 +314,24 @@ void makeShortcuts(const QList<QUrl> &targets, const QString &folder, QWidget *w
     const auto round = std::make_shared<Round>(done);
     for (const QUrl &target : targets) {
         makeShortcut(target, folder, window, round);
+    }
+}
+
+void makeProgramShortcut(const QString &entry, const Done &done)
+{
+    const auto round = std::make_shared<Round>(done);
+    const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
+    QFile file(entry);
+    if (!takesFiles(desktop) || !file.open(QIODevice::ReadOnly)) {
+        round->good = false;
+        return;
+    }
+    const QString to = freeName(desktop, QFileInfo(entry).completeBaseName(), QStringLiteral(".desktop"), &round->taken);
+    // a link follows the program's updates. KDE would ask before it starts one to a program that somebody has installed for this account alone: the start menu starts it without a question
+    if (hasLinks(desktop) && KDesktopFile::isAuthorizedDesktopFile(entry)) {
+        link(entry, to, nullptr, round);
+    } else {
+        put(file.read(1024 * 1024), to, true, nullptr, round);
     }
 }
 

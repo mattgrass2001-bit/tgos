@@ -76,22 +76,29 @@ public:
         }
     }
 
+    //! whether somebody installed it, and it can go: a program of the system stays
+    Q_INVOKABLE bool removable(const QString &id) const
+    {
+        const KService::Ptr service = entry(id);
+        return service && service->entryPath().contains(QLatin1String("/flatpak/exports/"));
+    }
+
+    //! false where the start menu's ID names no program
+    Q_INVOKABLE bool programShortcut(const QString &id) const
+    {
+        const KService::Ptr service = entry(id);
+        if (service) {
+            Tgos::makeProgramShortcut(service->entryPath(), made);
+        }
+        return service;
+    }
+
     //! a game of the start menu, as recent-games describes it: its name, what opens it, its picture
     Q_INVOKABLE void gameShortcut(const QVariantMap &game) const
     {
         const QString open = game.value(QStringLiteral("open")).toString(), program = QStringLiteral("app:");
         const QString exec = open.startsWith(program) ? QLatin1String("kstart --application ") + Tgos::quoted(open.mid(program.size())) : QLatin1String("kde-open ") + Tgos::quoted(open);
-        Tgos::makeGameShortcut(game.value(QStringLiteral("name")).toString(), exec, QUrl(open), QUrl(game.value(QStringLiteral("picture")).toString()).toLocalFile(), [](bool good) {
-            if (good) {
-                shortcutMade();
-            }
-        });
-    }
-
-    //! the answer to a press whose result may be behind a window
-    Q_INVOKABLE static void shortcutMade()
-    {
-        Tgos::say(QStringLiteral("user-desktop"), Tgos::word(Tgos::Word::ShortcutMade));
+        Tgos::makeGameShortcut(game.value(QStringLiteral("name")).toString(), exec, QUrl(open), QUrl(game.value(QStringLiteral("picture")).toString()).toLocalFile(), made);
     }
 
     //! an installed program by the name of its entry: what it is called in this language, and its sign. Nothing when it is not there
@@ -115,6 +122,22 @@ public:
         auto job = new KIO::OpenUrlJob(QUrl::fromLocalFile(path), QStringLiteral("inode/directory"));
         job->setUiDelegate(KIO::createDefaultJobUiDelegate(KJobUiDelegate::AutoHandlingEnabled, nullptr));
         job->start();
+    }
+
+private:
+    //! by the start menu's own name for it, "applications:org.kde.dolphin.desktop"
+    static KService::Ptr entry(QString id)
+    {
+        id.remove(QLatin1String("applications:"));
+        return id.endsWith(QLatin1String(".desktop")) ? KService::serviceByStorageId(id) : KService::Ptr();
+    }
+
+    //! the answer to a press whose result may be behind a window
+    static void made(bool good)
+    {
+        if (good) {
+            Tgos::say(QStringLiteral("user-desktop"), Tgos::word(Tgos::Word::ShortcutMade));
+        }
     }
 };
 
