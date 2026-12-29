@@ -12348,7 +12348,6 @@ GROWS = ("awk '/^(MemAvailable|Slab):/ {printf \"%s %d MB; \", $1, $2 / 1024}' /
 # The hardware that the settings of D-550 and D-552 look for, as far as a VM can have it. From each start on, before anybody can sign in, and with the PC's own udev and kernel:
 # - an NVMe disk behind a port of its own, on a PC that says it has a Gigabyte B550 board;
 # - the same disk a second time with the numbers of a Wi-Fi card by Broadcom, and a USB mouse with those of an adapter with MT7612U: only files over the kernel's, so udev loads a driver, and the driver finds no such card;
-# - a Logitech G29 made with /dev/uhid: the kernel has it, but the driver does not take one that hangs on no USB port;
 # - a Radeon RX 9070 XT in the list of PCI devices, for programs that read the list.
 # The real list and the real names come back with `sudo systemctl stop lab-hardware.service`.
 HARDWARE = """[Unit]
@@ -12374,16 +12373,7 @@ udevadm trigger --settle --action=add "$disk"; echo "$was $(cat "$port/power/wak
 over "$disk/vendor" 0x14e4 vendor; over "$disk/class" 0x028000 class; udevadm trigger --settle --action=add "$disk"; umount "$disk/vendor" "$disk/class"
 mouse=$(dirname "$(grep -lx 'QEMU USB Mouse' /sys/bus/usb/devices/*/product | head -n 1)"); mouse=$(readlink -f "$mouse")
 over "$mouse/idVendor" 0e8d idVendor; over "$mouse/idProduct" 7612 idProduct; udevadm trigger --settle --action=add "$mouse"; umount "$mouse/idVendor" "$mouse/idProduct"
-python3 -I - <<'WHEEL'
-import os, struct, subprocess, time
-wheel = os.open("/dev/uhid", os.O_RDWR)
-what = bytes.fromhex("05010904a1010930150026ff00750895018102c0")                     # a joystick with one axis
-os.write(wheel, struct.pack("<I128s64s64sHHIIII4096s", 11, b"lab wheel", b"", b"", len(what), 3, 0x046d, 0xc24f, 0, 0, what))
-time.sleep(2)
-subprocess.run(["udevadm", "settle", "-t", "60"])
-print(*(x for x in os.listdir("/sys/bus/hid/devices") if x.startswith("0003:046D:C24F")), "is there")
-WHEEL
-sleep 1; cd /sys/module; ls -d brcmfmac mt76x2u hid_logitech 2>/dev/null | xargs >/run/lab-drivers; ls -d wl xone_dongle hid_logitech_dd hid_logitech_new 2>/dev/null | xargs echo "also loaded:"
+sleep 1; cd /sys/module; { ls -d brcmfmac mt76x2u; ls -d hid_logitech_new; } 2>/dev/null | xargs >/run/lab-drivers; ls -d wl xone_dongle hid_logitech 2>/dev/null | xargs echo "also loaded:"
 mount --bind /run/lab-pci /sys/bus/pci/devices
 """
 # Types the person's password where sudo asks for it, and says what the terminal showed. sudo takes the stars away again at the end: "backspace, blank, backspace" for each.
@@ -12412,17 +12402,18 @@ print(re.sub(r"\x08 \x08|\r|\n|done", "", said) or "nothing")
 
 @case("D-550 D-551 D-552", 60, before=True)
 def the_settings_that_are_on_by_default(v: Edge):
-    """A PC with a version in which FSR 4, the stars in a terminal, three drivers and a repair of the sleep are off takes the one that turns them on. What the person had chosen stays through the update, and where
-    nothing was chosen the new defaults come. Then the person turns each off, and the next update leaves them off. The hardware is made up (HARDWARE), no game runs, and no real card, wheel or board is tried."""
+    """A PC with a version in which FSR 4, the stars in a terminal, two drivers and a repair of the sleep are off takes the one that turns them on. What the person had chosen stays through the update, and where
+    nothing was chosen the new defaults come. Then the person turns each off, and the next update leaves them off. The hardware is made up (HARDWARE), no game runs, and no real card or board is tried.
+    The driver for older Logitech wheels has to be loaded at every start, by the initramfs and without a rule of TGOS."""
     fsr4 = "tr '\\0' '\\n' </proc/$(pgrep -u tgos -x plasmashell | head -n 1)/environ | sed -n 's/^PROTON_FSR4_UPGRADE=//p'"      # what a program started from the desktop gets
-    chosen, wheels, rules = "~/.config/environment.d/99-proton-fsr4.conf", "/etc/modprobe.d/hid-logitech-dd.conf", "broadcom-wifi mediatek-wifi logitech-wheels disk-wakes-nothing"
+    chosen, rules = "~/.config/environment.d/99-proton-fsr4.conf", "broadcom-wifi mediatek-wifi disk-wakes-nothing"
     own_unit = "/etc/systemd/system/lab-no-wake.service"                                                          # as in the Arch wiki, and not enabled: this VM has no port of that name. The rule asks whether it is there
 
     def as_it_is(what: str, card: str, shows: str, drivers: str, port: str) -> None:
         desktop_is_open(v)
         now = v.answer(fsr4), v.answer("python3 -I /var/tmp/lab-stars.py"), v.answer("cat /run/lab-drivers"), v.answer("cat /run/lab-port")
         v.r.say(v.out("sudo journalctl -b -u lab-hardware.service -o cat --no-pager | grep -v '^Starting\\|^Finished'; true"))
-        v.r.check(now == (card, shows, drivers, f"enabled {port}"), f"{what}: FSR 4 is {now[0] or 'not set'}; sudo shows \"{now[1]}\"; drivers for the three devices: {now[2] or 'none'}; the port of the NVMe disk may wake "
+        v.r.check(now == (card, shows, f"{drivers} hid_logitech_new".strip(), f"enabled {port}"), f"{what}: FSR 4 is {now[0] or 'not set'}; sudo shows \"{now[1]}\"; drivers for the two devices and for wheels: {now[2] or 'none'}; the port of the NVMe disk may wake "
                                                                      f"the PC, before and after udev has seen the disk: {now[3]}")
 
     v.out("sudo systemctl unmask plasmalogin.service; printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf; echo \"$USER:2580\" | sudo chpasswd; "
@@ -12437,17 +12428,17 @@ def the_settings_that_are_on_by_default(v: Edge):
             "-device qemu-xhci,id=labusb -device usb-mouse,bus=labusb.0,port=1")
     as_it_is("the older version", "", "nothing", "", "enabled")
 
-    v.r.say(v.out(f"mkdir -p ~/.config/environment.d; echo 'PROTON_FSR4_UPGRADE=\"4.0.0\"' >{chosen}; ujust configure-broadcom-wl enable; sudo sed -i '/^blacklist hid-logitech-new$/d' {wheels}; "
+    v.r.say(v.out(f"mkdir -p ~/.config/environment.d; echo 'PROTON_FSR4_UPGRADE=\"4.0.0\"' >{chosen}; ujust configure-broadcom-wl enable; "
                   f"printf '[Service]\\nType=oneshot\\nExecStart=/bin/sh -c \"echo GPP0 > /proc/acpi/wakeup\"\\n[Install]\\nWantedBy=multi-user.target\\n' | sudo tee {own_unit}; sync"))
     v.update("older")
     v.restart()
     v.runs("older", "the version that turns them on")
-    as_it_is("after the update: a fixed version of FSR 4, Broadcom's own driver, the other driver for wheels and a unit against the wake were chosen and stay, the rest is new", "4.0.0", "****", "mt76x2u", "enabled")
+    as_it_is("after the update: a fixed version of FSR 4, Broadcom's own driver and a unit against the wake were chosen and stay, the rest is new", "4.0.0", "****", "mt76x2u", "enabled")
 
-    v.r.say(v.out(f"rm {chosen}; ujust configure-broadcom-wl disable; echo 'blacklist hid-logitech-new' | sudo tee -a {wheels}; sudo rm {own_unit}; "
+    v.r.say(v.out(f"rm {chosen}; ujust configure-broadcom-wl disable; sudo rm {own_unit}; "
                   "echo 'blacklist mt76x2u' | sudo tee /etc/modprobe.d/lab-mine.conf; sync"))
     v.restart()
-    as_it_is("nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest", "1", "****", "brcmfmac hid_logitech", "disabled")
+    as_it_is("nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest", "1", "****", "brcmfmac", "disabled")
     v.r.check((said := v.answer("ujust global-fsr4 status portal")) == "enable-manifest", f"Setup Portal gets the answer that FSR 4 is on: {said}")
     v.verdict()
 

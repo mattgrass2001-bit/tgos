@@ -374,9 +374,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
-| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; UNIT | 2026-12-28 |
-| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT | 2026-12-28 |
-| [D-552](#d-552) | Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; UNIT, and PHYSICAL for one choice that stayed | 2026-12-28 |
+| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT, and in use on the development PC (PHYSICAL) | 2026-12-28 |
+| [D-552](#d-552) | Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT; a third driver taken out on 2026-12-29 | 2026-12-28 |
 | [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
 | [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
 | [D-560](#d-560) | "Pair Device…" opens a window of our own in the place of KDE's wizard | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
@@ -10426,29 +10426,31 @@ does (2026-12-22)**
 
 **A terminal shows a star for each character of a password (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; UNIT, and in use on the development PC (PHYSICAL, E-1093).
 - **Context:** `sudo` shows nothing while somebody types, which looks as if the keyboard were dead. The guide had to say so twice. Every window that asks for a password shows dots, and so does the question for an encrypted disk. Bazzite has a switch for it, `ujust password-feedback`.
 - **Decision:** the image has the file that this switch writes, `/etc/sudoers.d/enable-pwfeedback`, with the same text, owner and mode (0644). So "off" takes it away, an update does not bring it back, and a PC that had it on has no changed setting. The build checks sudo's rules with `visudo`.
 - **Rejected:** (1) Mode 0440, as sudo's manual advises: a PC that had it on before would count a difference (K-14), and the file holds no secret. (2) A line in `/etc/sudoers`: Bazzite's switch could not take it back.
 - **Consequences:** somebody who looks over a shoulder sees how long the password is, as at the sign-in. The faults of `sudo` with this setting (CVE-2019-18634 and before) are repaired since 1.8.31; the base has 1.9.17.
+  `visudo -c` without a file name asks for mode 0440 and ends with 1 ("bad permissions"), as it does after Bazzite's switch; `sudo` obeys the file all the same.
 - **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
 
 ### D-552
 
-**Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
+**Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
 
 - **Status:** accepted, for version 0.9; UNIT, and [UNTESTED] with every one of these devices.
-- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Three times that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle), and older Logitech wheels
-  (`hid-logitech` for `hid-logitech-new`, and that one for the G923's driver). Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
+- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Twice that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), and USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle).
+  Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
 - **Decision:**
   1. One rule of udev for each: when such a device is there, `modprobe` loads its driver by name, which a list does not stop. The rules name the devices that no other driver knows.
-  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone. The Logitech rule does nothing when the line against `hid-logitech-new` is gone, that driver is loaded, or a unit or rule
-     of one's own names it. For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
+  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone.
+     For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
   3. On Gigabyte's B550 and A520 boards the port directly above an NVMe disk loses the right to wake the PC. No other port and no other board changes. Where a file of one's own names `/proc/acpi/wakeup`, the rule leaves the port to that file: the unit in the Arch wiki turns the switch around at each start, and after the rule it would let the port wake the PC again.
   4. The build stops when one of the base's lists changes, because a rule is then superfluous or meets another driver.
-- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) `hid-logitech-new` for the wheels: it has more effects, but it comes from outside the kernel, takes the G923 too, and is refused in Protected
-  Gaming Mode while Secure Boot is off (PG-01). (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs that write there undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
-- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)). It also answers the open part of [KI-26](known-issues.md).
+- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) A third rule, for older Logitech wheels.
+  It was part of this decision for one day. The base's lists name both drivers for these wheels, and we took that for "no driver". But the initramfs loads one of them, `hid-logitech-new`, at each start, because the list against it is in `/etc`, and an initramfs that is built for every PC has no list of `/etc`. The log of the development PC showed it on
+  2026-12-29 (E-1093). That driver knows all 28 numbers of the other one, so the rule never did anything, and it is gone. The build stops when the base changes one of the two files behind this. (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs that write there undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
+- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)).
 - **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
 
 ### D-553

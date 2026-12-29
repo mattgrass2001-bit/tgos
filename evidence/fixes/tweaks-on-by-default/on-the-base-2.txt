@@ -1,0 +1,191 @@
+== the base: '45.20261221'
+== base
+  ok   RX 9070 XT, nothing chosen, after a sign-in: not set
+  ok   RX 9070 XT, nothing chosen, Setup Portal shows: disable
+  ok   RX 9060 XT, nothing chosen: not set
+  ok   RX 7900 XTX, nothing chosen: not set
+  ok   RX 7900 XTX, Setup Portal shows: disable
+  ok   GeForce RTX 4090, nothing chosen: not set
+Global FSR 4 is now configured to use the provider supplied by your selected Proton version. Provider availability depends on that version.
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   turned on: 1
+Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/tmp/home/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+       the file: cat: /tmp/home/.config/environment.d/99-proton-fsr4.conf: No such file or directory
+  ok   turned off again: not set
+  ok   turned off again, Setup Portal shows: disable
+Global FSR 4 is now configured to use the provider supplied by your selected Proton version. Provider availability depends on that version.
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/tmp/home/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   RX 7900 XTX, turned on and off again: not set
+Your global FSR 4 model preference is now: fp8
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   off in a file of one's own, then a model chosen with the switch: 0
+  ok   the same, Setup Portal shows: disable
+  ok   a file of one's own chosen before the update: /games/amd/fsr/4.1.2/amdxcffx64.dll
+  ok   the same, as the switch shows it: enable
+  ok   and that file is unchanged
+== base: the password in a terminal
+/etc/sudoers: parsed OK
+  ok   sudo asks, and somebody types 18 characters: nothing shown and it is accepted
+enabled, restart terminal to see changes
+  ok   turned on with Bazzite's switch: ****************** and it is accepted
+disabled pwfeedback. restart your terminal to see changes
+  ok   turned off with it: nothing shown and it is accepted
+  ok   its file: 
+== base: the driver that udev loads for a device
+  ok   Wi-Fi card BCM4350 (Dell XPS 13 of 2015): none
+  ok   Wi-Fi card BCM43602 (MacBook Pro of 2015): none
+  ok   network card BCM5762, for a cable: tg3
+  ok   Wi-Fi card by Intel: iwlwifi
+[1mEnabled[0m Broadcom Wireless, please reboot for changes to take effect
+  ok   BCM4350 after `ujust configure-broadcom-wl enable`: wl
+[1mDisabled[0m Broadcom Wireless, please reboot for changes to take effect
+  ok   BCM4350 after `ujust configure-broadcom-wl disable`: brcmfmac
+  ok   BCM4350 with the line "blacklist brcmfmac" in a file of one's own: none
+  ok   MT7612U with the line "blacklist mt76x2u" in a file of one's own: none
+  ok   USB Wi-Fi adapter with MT7612U: none
+  ok   USB Wi-Fi adapter ASUS USB-AC55: none
+  ok   USB Wi-Fi adapter with MT7610U, which another driver knows: mt76x0u
+  ok   Xbox dongle: xone_dongle
+  the adapters that only mt76x2u knows: 0471:7600 056E:400A 057C:8503 0846:9014 0846:9053 0B05:17EB 0B05:180B 0B05:1833 0E8D:7612 0E8D:7632 2357:0137 2C4E:0103 
+  ok   each of them as above; others: 
+== base: the driver for older Logitech wheels, which the initramfs loads at each start
+  the devices that the kernel's hid_logitech knows: C101 C20A C20E C211 C215 C216 C218 C219 C24F C283 C286 C287 C293 C294 C295 C298 C299 C29A C29B C29C C30A C50C C512 C623 C626 C704 CA03 CA04 
+  ok   those of them that hid_logitech_new does not know: 
+  ok   in the initramfs: the driver, and the list that loads it: modules-load.d/new-lg4ff.conf new-lg4ff/hid-logitech-new.ko.xz 
+  ok   in the initramfs: the list of /etc that would keep it from loading: 
+== base: the port above an NVMe disk
+  ok   B550 AORUS ELITE V2: 
+  ok   A520M K V2: 
+  ok   B650 AORUS ELITE AX: 
+  ok   a board of another maker: 
+  ok   a network card behind the port: 
+  ok   B550 AORUS ELITE V2 with the unit from the Arch wiki, which turns the switch around at each start: 
+  ok   a port that may not wake the PC already: 
+
+== TGOS's files and the lines of image/build/build.sh
+0644 etc/sudoers.d/enable-pwfeedback
+0755 usr/lib/systemd/user-environment-generators/20-tgos-upscaling
+0644 usr/lib/udev/rules.d/72-tgos-broadcom-wifi.rules
+0644 usr/lib/udev/rules.d/72-tgos-mediatek-wifi.rules
+0644 usr/lib/udev/rules.d/72-tgos-disk-wakes-nothing.rules
+fsr4-default: `ujust global-fsr4` writes an "off" down and shows TGOS's default
+the lines of the base on which the rules stand are there
+udev finds nothing wrong with the rules
+-- usr/share/ublue-os/just/99-bazzite-fsr4.just
+347,348c347,354
+<         write_settings '' auto
+<         printf '%s\n' 'Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.'
+---
+>         # Changed by The TGOS Authors on 2026-12-28: where TGOS turns FSR 4 on by itself, "off" is written down, so that it stays off.
+>         if [[ -n $(/usr/lib/systemd/user-environment-generators/20-tgos-upscaling) ]]; then
+>             write_settings 0 auto
+>             printf '%s\n' 'Global FSR 4 is now off, and it stays off after updates. To use it in a single game, set PROTON_FSR4_UPGRADE=1 %command% as its launch option.'
+>         else
+>             write_settings '' auto
+>             printf '%s\n' 'Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.'
+>         fi
+403a410,411
+>         # Changed by The TGOS Authors on 2026-12-28: this switch has written nothing, so what the next sign-in gives: TGOS's default for this PC's graphics card, or a file of the person's own.
+>         [[ -n "$upgrade" ]] || upgrade=$({ /usr/lib/systemd/user-environment-generators/20-tgos-upscaling; /usr/lib/systemd/user-environment-generators/30-systemd-environment-d-generator 2>/dev/null || :; } | sed -n 's/^PROTON_FSR4_UPGRADE=//p' | tail -n 1)
+455c463
+<         action=$(choose 'Install and enable FSR 4.1.2 (AMD driver download)' 'Let Proton manage FSR 4 on a per game basis' 'Choose or change your upscaling model' 'Allow Flatpak game launchers like Heroic or Faugus to use the override' 'Remove global FSR 4 overrides' 'Cancel') || return 0
+---
+>         action=$(choose 'Install and enable FSR 4.1.2 (AMD driver download)' 'Let Proton manage FSR 4 on a per game basis' 'Choose or change your upscaling model' 'Allow Flatpak game launchers like Heroic or Faugus to use the override' 'Turn FSR 4 off' 'Cancel') || return 0
+487c495
+<             'Remove global FSR 4 overrides')
+---
+>             'Turn FSR 4 off')
+-- usr/share/yafti/yafti.yml
+758c758
+<             label: "Remove Global FSR 4 Overrides"
+---
+>             label: "Turn FSR 4 Off"
+
+== tgos
+  ok   RX 9070 XT, nothing chosen, after a sign-in: 1
+  ok   RX 9070 XT, nothing chosen, Setup Portal shows: enable-manifest
+  ok   RX 9060 XT, nothing chosen: 1
+  ok   RX 7900 XTX, nothing chosen: not set
+  ok   RX 7900 XTX, Setup Portal shows: disable
+  ok   GeForce RTX 4090, nothing chosen: not set
+Global FSR 4 is now configured to use the provider supplied by your selected Proton version. Provider availability depends on that version.
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   turned on: 1
+Global FSR 4 is now off, and it stays off after updates. To use it in a single game, set PROTON_FSR4_UPGRADE=1 %command% as its launch option.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/tmp/home/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+       the file: PROTON_FSR4_UPGRADE="0"
+  ok   turned off again: 0
+  ok   turned off again, Setup Portal shows: disable
+Global FSR 4 is now configured to use the provider supplied by your selected Proton version. Provider availability depends on that version.
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+Global FSR 4 provider and model overrides have been removed. You can still configure FSR separately for individual games.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/tmp/home/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   RX 7900 XTX, turned on and off again: not set
+Your global FSR 4 model preference is now: fp8
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+  ok   off in a file of one's own, then a model chosen with the switch: 0
+  ok   the same, Setup Portal shows: disable
+  ok   a file of one's own chosen before the update: /games/amd/fsr/4.1.2/amdxcffx64.dll
+  ok   the same, as the switch shows it: enable
+  ok   and that file is unchanged
+== tgos: the password in a terminal
+/etc/sudoers: parsed OK
+/etc/sudoers.d/enable-pwfeedback: parsed OK
+-rw-r--r-- 1 root root 20 Dec 29 03:31 enable-pwfeedback
+  ok   sudo asks, and somebody types 18 characters: ****************** and it is accepted
+enabled, restart terminal to see changes
+  ok   turned on with Bazzite's switch: ****************** and it is accepted
+  ok   TGOS's file and the one that the switch writes (mode, owner, size, text): 644 root root 20
+Defaults pwfeedback
+disabled pwfeedback. restart your terminal to see changes
+  ok   turned off with it: nothing shown and it is accepted
+  ok   its file: 
+== tgos: the driver that udev loads for a device
+  ok   Wi-Fi card BCM4350 (Dell XPS 13 of 2015): brcmfmac (by a rule of TGOS)
+  ok   Wi-Fi card BCM43602 (MacBook Pro of 2015): brcmfmac (by a rule of TGOS)
+  ok   network card BCM5762, for a cable: tg3
+  ok   Wi-Fi card by Intel: iwlwifi
+[1mEnabled[0m Broadcom Wireless, please reboot for changes to take effect
+  ok   BCM4350 after `ujust configure-broadcom-wl enable`: wl
+[1mDisabled[0m Broadcom Wireless, please reboot for changes to take effect
+  ok   BCM4350 after `ujust configure-broadcom-wl disable`: brcmfmac brcmfmac (by a rule of TGOS)
+  ok   BCM4350 with the line "blacklist brcmfmac" in a file of one's own: none
+  ok   MT7612U with the line "blacklist mt76x2u" in a file of one's own: none
+  ok   USB Wi-Fi adapter with MT7612U: xone_dongle (by a rule of TGOS) mt76x2u (by a rule of TGOS)
+  ok   USB Wi-Fi adapter ASUS USB-AC55: xone_dongle (by a rule of TGOS) mt76x2u (by a rule of TGOS)
+  ok   USB Wi-Fi adapter with MT7610U, which another driver knows: mt76x0u
+  ok   Xbox dongle: xone_dongle
+  the adapters that only mt76x2u knows: 0471:7600 056E:400A 057C:8503 0846:9014 0846:9053 0B05:17EB 0B05:180B 0B05:1833 0E8D:7612 0E8D:7632 2357:0137 2C4E:0103 
+  ok   each of them as above; others: 
+== tgos: the driver for older Logitech wheels, which the initramfs loads at each start
+  the devices that the kernel's hid_logitech knows: C101 C20A C20E C211 C215 C216 C218 C219 C24F C283 C286 C287 C293 C294 C295 C298 C299 C29A C29B C29C C30A C50C C512 C623 C626 C704 CA03 CA04 
+  ok   those of them that hid_logitech_new does not know: 
+== tgos: the port above an NVMe disk
+  ok   B550 AORUS ELITE V2: power/wakeup becomes disabled
+  ok   A520M K V2: power/wakeup becomes disabled
+  ok   B650 AORUS ELITE AX: 
+  ok   a board of another maker: 
+  ok   a network card behind the port: 
+  ok   B550 AORUS ELITE V2 with the unit from the Arch wiki, which turns the switch around at each start: 
+  ok   a port that may not wake the PC already: 

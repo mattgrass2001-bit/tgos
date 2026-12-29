@@ -4766,8 +4766,8 @@ class ByThemselves:
     def ssh(self, command):
         c = self.chosen
         if "ujust configure-broadcom-wl enable" in command:
-            assert "/proc/acpi/wakeup" in command and "/^blacklist hid-logitech-new$/d" in command
-            c.update(card="4.0.0", wl=True, wheel=True, unit=True)
+            assert "/proc/acpi/wakeup" in command
+            c.update(card="4.0.0", wl=True, unit=True)
         if "ujust configure-broadcom-wl disable" in command:
             assert "sudo rm /etc/systemd/system/lab-no-wake.service" in command and "'blacklist mt76x2u' | sudo tee /etc/modprobe.d/" in command
             c.clear()
@@ -4782,8 +4782,8 @@ class ByThemselves:
             return 0, "****" if new and ("stars" not in c or "stars off" in self.lacks) and "the stars" not in self.lacks else "nothing"
         masked = "masked" in now and "a masked rule" not in self.lacks
         if command == "cat /run/lab-drivers":
-            loaded = [x for x, chose in (("brcmfmac", "wl"), ("hid_logitech", "wheel"), ("mt76x2u", "adapter")) if new and not masked and (chose not in now or f"a choice against {x}" in self.lacks)]
-            return 0, " ".join(x for x in loaded if x not in self.lacks)
+            loaded = [x for x, chose in (("brcmfmac", "wl"), ("mt76x2u", "adapter")) if new and not masked and (chose not in now or f"a choice against {x}" in self.lacks)]
+            return 0, " ".join(x for x in (*loaded, "hid_logitech_new") if x not in self.lacks)
         if command == "cat /run/lab-port":
             return 0, "enabled " + ("disabled" if new and not masked and ("unit" not in now or "a repair of one's own" in self.lacks) and "the port" not in self.lacks else "enabled")
         if command == "ujust global-fsr4 status portal":
@@ -4793,7 +4793,7 @@ class ByThemselves:
 
 @pytest.mark.parametrize("lacks, said", [
     ("the card", "nothing is chosen"), ("a version of FSR 4", "after the update"), ("an off", "what was turned off stays off"), ("the stars", "nothing is chosen"), ("stars off", "what was turned off stays off"),
-    ("brcmfmac", "nothing is chosen"), ("hid_logitech", "nothing is chosen"), ("mt76x2u", "after the update"), ("a choice against brcmfmac", "after the update"), ("a choice against hid_logitech", "after the update"),
+    ("brcmfmac", "nothing is chosen"), ("hid_logitech_new", "the older version"), ("mt76x2u", "after the update"), ("a choice against brcmfmac", "after the update"),
     ("a choice against mt76x2u", "nothing is chosen"), ("a masked rule", "what was turned off stays off"), ("the port", "nothing is chosen"), ("a repair of one's own", "after the update"), ("the switch", "Setup Portal gets the answer that FSR 4 is on")])
 def test_a_setting_that_does_not_come_or_a_choice_that_does_not_stay_fails(lacks, said, tmp_path, monkeypatch):
     v = healthy(DEFAULTS, tmp_path, monkeypatch)

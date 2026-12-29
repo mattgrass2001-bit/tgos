@@ -18,10 +18,9 @@ A setting is on by itself when all of this is true ([D-553](decisions.md#d-553))
 | **Stars while you type a password** in a terminal | All. Somebody who had turned them on and off again before version 0.9 gets them once | `ujust password-feedback off` | [D-551](decisions.md#d-551) |
 | **Wi-Fi with newer Broadcom cards** (BCM4350, BCM4356, BCM43602 and the others that the driver `brcmfmac` knows) | PCs with such a card, unless Broadcom's own driver was chosen (`ujust configure-broadcom-wl enable`), or a file in `/etc/modprobe.d` has a line against `brcmfmac` | `sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-broadcom-wifi.rules`, then restart | [D-552](decisions.md#d-552) |
 | **Wi-Fi with USB adapters that have MediaTek's MT7612U** (Alfa AWUS036ACM, ASUS USB-AC55, Netgear A6210 and nine more) | PCs with such an adapter, unless a file in `/etc/modprobe.d` has a line against `mt76x2u` | `sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-mediatek-wifi.rules`, then restart | [D-552](decisions.md#d-552) |
-| **Older Logitech wheels, joysticks and pads** (G29, G27, G25, Driving Force GT, Driving Force Pro, Extreme 3D, Dual Action and 21 more numbers), which had no driver at all, with force feedback on the wheels | PCs with such a device, unless `hid-logitech-new` was chosen, or a file in `/etc/modprobe.d` has a line against `hid-logitech` | `sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-logitech-wheels.rules`, then restart | [D-552](decisions.md#d-552) |
 | **Sleep on Gigabyte B550 and A520 boards**, on some of which the port of the NVMe disk wakes the PC at once | PCs with such a board, unless a unit or script of one's own already writes to `/proc/acpi/wakeup` | `sudo ln -s /dev/null /etc/udev/rules.d/72-tgos-disk-wakes-nothing.rules`, then restart | [D-552](decisions.md#d-552) |
 
-For the three drivers it is the same story: the driver is in the system, and a list of the base kept it from loading, each time for the sake of another device. TGOS loads it for these devices only.
+For the two drivers it is the same story: the driver is in the system, and a list of the base kept it from loading, each time for the sake of another device. TGOS loads it for these devices only.
 
 Changes take effect at the next sign-in, or at the next restart where the table says so.
 
