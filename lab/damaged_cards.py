@@ -154,6 +154,19 @@ def ext4(path: Path, name: str, mib: int = 64, journal: bool = False) -> None:
         debugfs(path, "set_super_value state 2")
 
 
+def pulled_out(path: Path, block: int) -> None:
+    """The card with ext4 as it is after it was pulled out while something was written: BLOCK is whole in the journal, and in its place it reads as zeros."""
+    with tempfile.TemporaryDirectory() as folder, path.open("r+b") as f:
+        f.seek(block * 4096)
+        (whole := Path(folder) / "whole").write_bytes(f.read(4096))
+        (words := Path(folder) / "words").write_text(f"journal_open\njournal_write -b {block} {whole}\njournal_close\n")
+        subprocess.run(["debugfs", "-w", "-f", words, path], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        f.seek(block * 4096)
+        f.write(bytes(4096))
+    if "needs_recovery" not in debugfs(path, "show_super_stats -h"):
+        raise RuntimeError(f"{path}: the journal has nothing to play back")
+
+
 def debugfs(path: Path, what: str) -> str:
     return subprocess.run(["debugfs", "-w", "-R", what, path], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).stdout
 

@@ -355,8 +355,9 @@ class Player:
         self.program.write_text(text.replace('DRIVE_FOLDERS = ("/mnt/", ', f'DRIVE_FOLDERS = ("{self.folder}/", ').replace('A_DRIVE = re.compile(r"', f'A_DRIVE = re.compile(r"{self.folder}/mnt/[^/]+|'))
         return self.folder / place
 
-    def check(self, *libraries, answers=True, numbers=()):
-        (self.folder / "bin/lsblk").write_text(f"#!/bin/sh\ncat {self.folder}/lsblk.json\n" if answers else "#!/bin/sh\nexit 1\n")
+    def check(self, *libraries, first="", numbers=()):
+        """FIRST: what `lsblk` does before it answers."""
+        (self.folder / "bin/lsblk").write_text(f"#!/bin/sh\n{first}\ncat {self.folder}/lsblk.json\n")
         (self.folder / "bin/lsblk").chmod(0o755)
         (self.folder / "lsblk.json").write_text(json.dumps({"blockdevices": self.drives}))
         numbers = dict(enumerate(numbers))
@@ -521,9 +522,8 @@ def test_a_library_that_is_a_drive_itself(player):
 
 def test_without_such_a_drive_todays_advice_stays(player):
     player.mount("empty")
-    for answers in (True, False):
-        said = player.check(GONE, answers=answers)
-        assert TODAY in said and "By itself, TGOS mounts a built-in SSD or hard disk at the start if it has a name and a partition with ext4 or btrfs.\n" in said, said
+    said = player.check(GONE)
+    assert TODAY in said and "By itself, TGOS mounts a built-in SSD or hard disk at the start if it has a name and a partition with ext4 or btrfs.\n" in said, said
 
 
 def test_the_name_of_another_disk_in_an_old_code_page_does_not_hide_the_drives(player):
@@ -590,6 +590,17 @@ def test_the_drive_of_a_hibernated_linux_is_not_to_be_opened_for_another_library
     said = player.check(here, numbers=["111"])
     assert "Another library is in this place now, not the one that Steam's list means. Another Linux on this PC was hibernated" in said and "may still be using /dev/sdb1 (Games, 1.8T)." in said, said
     assert "Don't open the drive in the file manager before that." in said and "Open the other drive" not in said
+
+
+@pytest.mark.parametrize("first", ["sleep 3", "exit 1"])
+def test_nobody_is_sent_to_a_drive_when_nothing_is_known_of_the_drives(player, first):
+    """A PC with a slow disk: the list came after 2 seconds, the warning was gone without a word, and "open that drive in the file manager" stood in its place."""
+    player.mount("a", "SteamLibrary", number="222")
+    player.drive("sda1", label="Games")
+    player.drive("sda2", fstype="swsuspend")
+    for said in (player.check(GONE, first=first), player.check(player.folder / "a/SteamLibrary", numbers=["111"], first=first)):
+        assert "TGOS doesn't know if another Linux on this PC was hibernated and still uses one of them. Run this check again before you open a drive." in said, said
+        assert "in the file manager" not in said and "Two drives may have the same name" not in said and "Auto-Mount" not in said
 
 
 def test_a_hint_does_not_hide_the_hibernated_linux(player):

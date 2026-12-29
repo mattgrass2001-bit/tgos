@@ -1,7 +1,8 @@
 #!/usr/bin/bash
-# Looks for errors on a card with FAT, exFAT or ext4, writes nothing on it, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
+# Looks for errors on a card with FAT, exFAT or ext4, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
 #
-#   tgos-card-check look TYPE DEVICE            TYPE is vfat, exfat, ext4, or journal for only the journal of ext4. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7: like 4, on a card with ext4, whose journal was played back before
+#   tgos-card-check play DEVICE                 has the kernel play back the journal of a card with ext4. Exit code 0: nothing is left in it. 7: it can't be played back, and is still there. 8: the card can't be written to
+#   tgos-card-check look TYPE DEVICE            writes nothing. TYPE is vfat, exfat or ext4. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7: like 4, on a card with ext4, whose journal was played back before
 #   tgos-card-check open CODE NAME              the notice after a look that ended with CODE: the card is mounted read-only
 #   tgos-card-check closed CODE NAME DEVICE     the same, when the card could not be mounted. CODE is its file system, such as "ntfs" or "btrfs", when no look found an error
 #
@@ -17,18 +18,33 @@ export LC_ALL=C
 HARM='[Tt]runcat|share clusters|Deleting (dir|entry)|Setting to EOF|Assuming EOF|large number of bad entries|Duplicate directory entry|unreadable|bytes instead of|Internal error|Bad FAT32 root|No root directory|Root directory has|using second FAT|Expected a valid|Invalid '"'"
 REMARK='^ERROR: .*: empty, but has no Fat chain at 0x[0-9a-f]+\. Fix \(y/N\)\? n$'
 END=': [0-9]+ files, [0-9]+/[0-9]+ clusters$'
+GOES='(Clear|Salvage)\? no|^(Superblock .*journal|[Jj]ournal (superblock|inode|version|is )|External journal|[Ff]ilesystem journal)'
+STAYS='^(Unattached zero-length inode [0-9]+|Feature orphan_present is set but orphan file is clean|Orphan file \(inode [0-9]+\) block [0-9]+ is not clean)\.'
+
+# fsck.ext4 throws away what it can't play back, ends with 0 or 1 and says nothing of it: a journal of the kind fast_commit, and all that comes after a damaged place. The kernel knows both kinds,
+# and leaves a damaged journal where it is.
+play() {
+  local device=$1 how=nosuid,nodev,noexec,errors=remount-ro
+  [[ $(blockdev --getro "$device" 2>/dev/null) != 1 ]] || return 8
+  left "$device" || return 0
+  # Mounted where only this one program sees it, or the desktop would take the card for opened. It is closed when the program ends. A journal of the kind fast_commit is refused with `ro`.
+  unshare --mount mount -t ext4 -o "ro,$how" "$device" /tmp || unshare --mount mount -t ext4 -o "$how" "$device" /tmp
+  ! left "$device" || { echo "The journal of $device can't be played back."; return 7; }
+}
+
+# On a card with the mark of an error and the list above, the kernel plays the journal back and then refuses the card. The word stays there, and the journal has no beginning anymore.
+left() {
+  local says
+  says=$(timeout -k 5 60 dumpe2fs -h "$1" 2>/dev/null)
+  grep '^Filesystem features:.* needs_recovery' <<<"$says" >/dev/null && ! grep -E '^Journal start: +0$' <<<"$says" >/dev/null
+}
 
 look() {
   local kind=$1 device=$2 said ended remarks
-  # The journal of a card with ext4, before it is played back. What is wrong with it is said before the first pass over the card, so the rest isn't waited for.
-  if [[ $kind == journal ]]; then
-    said=$(timeout 60 fsck.ext4 -n "$device" 2>&1 | sed '/^Pass 1/q')
-    ! grep -F 'Clear? no' <<<"$said" >/dev/null || { head -c 4000 <<<"$said"; return 7; }
-    return 0
-  fi
   # A card with a made-up folder keeps fsck busy for hours. Meanwhile no other card is opened: the base has one lock for all.
   # Of a garbled file table fsck.fat says gigabytes. After 4 MB nobody listens any longer, which ends it, and a look that was ended counts as harm.
-  said=$(timeout 300 "fsck.$kind" -n "$device" 2>&1 | head -c 4000000; exit "${PIPESTATUS[0]}"); ended=$?
+  # KILL: with damaged tables of groups fsck.ext4 1.47.4 locks itself up and doesn't hear the first signal. It has written nothing.
+  said=$(timeout -k 5 300 "fsck.$kind" -n "$device" 2>&1 | head -c 4000000; exit "${PIPESTATUS[0]}"); ended=$?
   head -c 4000 <<<"$said"
   # exfatprogs 1.4.5 names an entry that it doesn't know as an error, leaves it out, and ends with 0 all the same: the file or folder is not on the opened card.
   # With 4 it may mean only empty files that some devices write in another way: then every error is such a remark, and it counts as many files.
@@ -38,14 +54,15 @@ look() {
     ((ended == 0)) || { ((remarks > 0)) && grep -qE ": files corrupted $remarks, files fixed 0\$" <<<"$said"; } || return 4
     return 0
   fi
-  ((ended != 0)) || return 0
-  ((ended != 124)) || { echo "The look at $device was ended after five minutes."; return 5; }
-  # Of an entry that is empty, although a file has it, `fsck.ext4 -p` deletes the name without a question and ends with 1, "repaired". A file without a name and without a length is no loss.
-  # Where it would stop by itself (4), it stops after this look as well. With another code than 4 the look has broken off.
+  ((ended != 124 && ended != 137)) || { echo "The look at $device was ended after five minutes."; return 5; }
+  # Of an entry that is empty, although a file has it, `fsck.ext4 -p` deletes the name without a question and ends with 1, "repaired". And a journal whose head is damaged it throws away.
+  # Of such a journal alone the look ends with 0. Where the repair would stop by itself (4), it stops after this look as well. With another code the look has broken off. GOES has what it says of both. STAYS is no loss, with its "Clear" in the same line
+  # or the next: a file without a name and without a length, and the list of files that were deleted while a program had them open, which the kernel leaves as it is on a card that had an error.
   if [[ $kind == ext4 ]]; then
-    [[ $ended == 4 ]] && ! grep -vE '^Unattached zero-length inode [0-9]+\. +Clear\? no$' <<<"$said" | grep -E '(Clear|Salvage)\? no' >/dev/null || return 7
+    [[ $ended == [04] ]] && ! sed -E "/$STAYS/{/Clear\? no\$/d;N;/\nClear\? no\$/d}" <<<"$said" | grep -E "$GOES" >/dev/null || return 7
     return 0
   fi
+  ((ended != 0)) || return 0
   # What it quotes is chosen by the card, and the names of files stand in lines of their own.
   # No `grep -q` behind the pipe: it stops at the first word that it knows, `sed` ends with an error then, and with `pipefail` a card with many errors would count as a sound one.
   # Room that belongs to no file harms none, but for two cases. The two tables differ: the first one has lost the end of a file or of a folder that the second one still has.
@@ -74,7 +91,8 @@ tell() {
   [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
   [[ $how != theirs ]] || body='Nothing on it was changed. Save nothing new on it, and copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
   case $code in
-    5)                                                                               # nothing is known to be wrong with it
+    5)                                                                               # nothing is known to be wrong with it, so there is nothing to do in Disks for a card that opens
+      [[ $how == closed ]] || opens=files
       why="The check took longer than five minutes, so TGOS doesn't know if the card has errors."
       [[ $how != open ]] || body="You can read it, and nothing on it was changed. $why To save something on it, close it in the file manager and open it there again."
       [[ $how != theirs ]] || body="Nothing on it was changed. $why" ;;
@@ -98,7 +116,8 @@ tell() {
 }
 
 case "$#${1-}" in
+  2play) play "$2" ;;
   3look) look "$2" "$3" ;;
   3open | 4closed) tell "$@" ;;
-  *) sed -n '4,6s/^#   //p' "$0" >&2; exit 2 ;;
+  *) sed -n '4,7s/^#   //p' "$0" >&2; exit 2 ;;
 esac

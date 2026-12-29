@@ -52,6 +52,7 @@ MOST_FOLDERS = 20           # as many games as one command names
 GET_FLAGS, LOCKED = 0x80086601, 0x10          # the kernel's FS_IOC_GETFLAGS and FS_IMMUTABLE_FL (linux/fs.h): `chattr +i`
 OTHERS_SECONDS = 5.0        # for a library that is not in its place, on all the other drives together
 NOT_SEEN = "Another drive didn't answer in time, so the library was not looked for on the other drives. Run this check again when that drive answers or is unplugged."
+NOT_KNOWN = "The list of this PC's drives didn't come in time, so TGOS doesn't know if another Linux on this PC was hibernated and still uses one of them. Run this check again before you open a drive."
 LOOK_SECONDS = 5.0          # for the Windows folders of one library: a hard disk with hundreds of games needs longer, and it is not silent for that
 # No library, also where Steam's list names one of them: the system's folders with all that is in them, and folders that are everybody's.
 SYSTEMS_OWN = ("/bin", "/boot", "/dev", "/etc", "/lib", "/lib64", "/ostree", "/proc", "/root", "/run/systemd", "/run/user", "/sbin", "/sys", "/sysroot", "/usr", "/var/cache", "/var/lib", "/var/log",
@@ -208,13 +209,13 @@ def gib(n: int) -> str:
 # --- a folder that is not there --------------------------------------------------------------------------------------------------------------
 
 @functools.cache
-def disks() -> list[dict]:
-    """The PC's disks and partitions as `lsblk` tells them to everybody: from udev's list, without reading a disk. [] when it gives no answer."""
+def disks() -> list[dict] | None:
+    """The PC's disks and partitions as `lsblk` tells them to everybody: from udev's list, without reading a disk. None when it gives no answer in time."""
     try:
         said = subprocess.run(["lsblk", "--json", "--list", "--paths", "--output=NAME,TYPE,FSTYPE,SIZE,HOTPLUG,MOUNTPOINTS,LABEL,PARTLABEL,UUID"], capture_output=True, encoding="utf-8", errors="replace", timeout=1.5).stdout
         return json.loads(said)["blockdevices"]
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-        return []
+        return None
 
 
 def on_the_board(name: str) -> bool:
@@ -292,8 +293,9 @@ def elsewhere(raw: str, mounts: list[Mount], ids: dict[str, str], end: float, in
 
 
 def unmounted() -> list[dict]:
-    mounted = {d["uuid"] for d in disks() if any(d["mountpoints"])}                # of a btrfs over several disks only one is shown as mounted
-    return [d for d in disks() if d["fstype"] in ("ext4", "btrfs", "xfs", "f2fs") and not any(d["mountpoints"]) and not (d["fstype"] == "btrfs" and d["uuid"] in mounted)]
+    known = disks() or []
+    mounted = {d["uuid"] for d in known if any(d["mountpoints"])}                  # of a btrfs over several disks only one is shown as mounted
+    return [d for d in known if d["fstype"] in ("ext4", "btrfs", "xfs", "f2fs") and not any(d["mountpoints"]) and not (d["fstype"] == "btrfs" and d["uuid"] in mounted)]
 
 
 def show_them(drives: list[dict], word: str = ", ") -> str:
@@ -301,7 +303,9 @@ def show_them(drives: list[dict], word: str = ", ") -> str:
 
 
 def another_linux() -> str:
-    """What to say when a hibernated Linux may still use a drive that TGOS did not mount: whoever opens that drive harms its files."""
+    """What to say when a hibernated Linux may still use a drive that TGOS did not mount: whoever opens that drive harms its files. When nobody knows it, no drive is offered to be opened either."""
+    if disks() is None:
+        return NOT_KNOWN
     asleep = [d["name"] for d in disks() if d["fstype"] == "swsuspend"]
     in_use = [d for d in unmounted() if not d["hotplug"] or d["name"].startswith("/dev/mmcblk")]                # lsblk says of every such device that it can be unplugged, also of built-in storage
     if not (asleep and in_use):
@@ -335,7 +339,8 @@ def not_there(raw: str, mounts: list[Mount], ids: dict[str, str], end: float = f
         said.append(f"A library that may be this one is at {quoted(perhaps)}. Look whether your games are in it. If they are, add that path in Steam's Storage settings." if len(perhaps) == 1 else
                     f"Libraries that may be this one are at {quoted(perhaps)}. Look whether your games are in one of them. If they are, add its path in Steam's Storage settings.")
     if sleeper:
-        said.append("If your games are on another drive, open that drive in the file manager and run this again.")
+        if sleeper != NOT_KNOWN:
+            said.append("If your games are on another drive, open that drive in the file manager and run this again.")
         return Finding("problem", " ".join(said))
     said.append("If it is on another drive, open that drive in the file manager and run this again. To have it opened at every login, a USB drive too, switch it on in System Settings, "
                 "under Disks & Cameras > Device Auto-Mount. A line in /etc/fstab with the option nofail mounts it at every start. By itself, TGOS mounts a built-in SSD or hard disk at the start if it has a name and a partition with ext4 or btrfs.")

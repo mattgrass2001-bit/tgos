@@ -23,10 +23,11 @@ pytestmark = pytest.mark.skipif(not all(shutil.which(p) for p in TOOLS), reason=
 
 @pytest.fixture
 def pc(tmp_path):
-    """The program with a systemd-run that writes down what it was asked for, a `timeout` that is over sooner, and a card that is there and not open."""
+    """The program with a systemd-run that writes down what it was asked for, a `timeout` that is over sooner, a card that is there and not open, and a kernel that plays a sound journal back."""
     (tmp_path / "bin").mkdir()
-    for name, does in (("systemd-run", f'printf "%s\\n" "$@" >{tmp_path}/told'), ("timeout", '[[ $1 == 300 || $1 == 60 ]] && exec /usr/bin/timeout 5 "${@:2}"'),
-                       ("blockdev", f'[[ "$*" == "--getsize64 /dev/mmcblk0p1" && ! -e {tmp_path}/gone ]] || {{ echo "cannot open" >&2; exit 1; }}; echo 1000'), ("findmnt", f'[[ "$*" == "-rno TARGET /dev/mmcblk0p1" ]] && cat {tmp_path}/open 2>/dev/null')):
+    for name, does in (("systemd-run", f'printf "%s\\n" "$@" >{tmp_path}/told'), ("timeout", '[[ "$1 $2" == "-k 5" && $3 =~ ^(300|60)$ ]] && exec /usr/bin/timeout -k 1 5 "${@:4}"'),
+                       ("unshare", f'echo "$*" >>{tmp_path}/mounted; [[ "$1 $2 $3 $4 $5" == "--mount mount -t ext4 -o" && ! -e {tmp_path}/refused ]] && [[ "$6" != ro,* || ! -e {tmp_path}/fast ]] && fsck.ext4 -p -E journal_only "$7" >&2'),
+                       ("blockdev", f'[[ $1 != --getro || ! -e {tmp_path}/locked ]] || {{ echo 1; exit; }}; [[ "$*" == "--getsize64 /dev/mmcblk0p1" && ! -e {tmp_path}/gone ]] || {{ echo "cannot open" >&2; exit 1; }}; echo 1000'), ("findmnt", f'[[ "$*" == "-rno TARGET /dev/mmcblk0p1" ]] && cat {tmp_path}/open 2>/dev/null')):
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
         (tmp_path / "bin" / name).chmod(0o755)
 
@@ -171,14 +172,14 @@ def test_fsck_ext4_p_leaves_the_photo_that_y_deletes(tmp_path):
     assert not there()
 
 
-def branch(pc_tools: Path, card: Path) -> tuple[str, str]:
-    """What the lines that the build puts into the base's script do with an SD card with ext4: its two numbers at the end, in a language that is not English."""
+def branch(pc_tools: Path, card: Path) -> tuple[str, str, str]:
+    """What the lines that the build puts into the base's script do with an SD card with ext4: its two numbers at the end and the options so far, in a language that is not English."""
     lines = cw.NO_REPAIR.split('mmcblk* ]]; then\n')[1].replace("/usr/libexec/tgos/", f"{CHECK.parent}/")
-    p = subprocess.run(["bash", "-euo", "pipefail", "-c", f'declare -i ret; ret=0\n{lines}printf "\n%s %s" "$ret" "${{TGOS_FOUND:-}}"'], capture_output=True, text=True, timeout=60,
+    p = subprocess.run(["bash", "-euo", "pipefail", "-c", f'declare -i ret; ret=0; OPTS=rw\n{lines}printf "\n%s %s %s" "$ret" "${{TGOS_FOUND:-}}" "$OPTS"'], capture_output=True, text=True, timeout=60,
                        env={**os.environ, "PATH": f"{pc_tools}:{os.environ['PATH']}", "DEVICE": str(card), "DEVBASE": "mmcblk0p1", "ID_FS_TYPE": "ext4", "LANG": "de_DE.UTF-8"})
     assert p.returncode == 0, p.stdout + p.stderr
-    ret, _, found = p.stdout.splitlines()[-1].partition(" ")
-    return ret, found
+    ret, found, options = p.stdout.splitlines()[-1].split(" ")
+    return ret, found, options
 
 
 @EXT4
@@ -190,7 +191,7 @@ def test_an_ext4_card_keeps_the_names_of_files_whose_entries_read_as_empty(pc, t
     assert len(dc.photos(card)) == 20
     assert subprocess.run(["fsck.ext4", "-p", control], capture_output=True).returncode == 1 and 0 < len(dc.photos(control)) < 20
     assert pc.look("ext4", card).returncode == 7
-    assert branch(tmp_path / "bin", card) == ("4", "7") and len(dc.photos(card)) == 20
+    assert branch(tmp_path / "bin", card) == ("4", "7", "rw,noload") and len(dc.photos(card)) == 20
 
 
 @EXT4
@@ -203,36 +204,93 @@ def test_an_ext4_card_that_no_file_is_harmed_on_is_repaired_as_before(pc, tmp_pa
     for what in does:
         dc.debugfs(card, what)
     assert pc.look("ext4", card).returncode == 0
-    assert branch(tmp_path / "bin", card) == (ends, "") and re.search("Filesystem state: +clean\n", dc.debugfs(card, "show_super_stats -h"))
+    assert branch(tmp_path / "bin", card) == (ends, "", "rw") and re.search("Filesystem state: +clean\n", dc.debugfs(card, "show_super_stats -h"))
 
 
 @EXT4
 @pytest.mark.parametrize("does", [(), ("clri <12>", "set_super_value state 2")], ids=["", "with a lost entry"])
 def test_an_ext4_card_with_a_damaged_journal_keeps_it_and_every_name(pc, tmp_path, does):
-    """`fsck.ext4 -p -E journal_only` threw it away and went on with the whole repair: the names went after all, and the last photos in the journal without a word."""
+    """`fsck.ext4 -p` throws it away, and the last photos in it without a word."""
     card = tmp_path / "ext4"
     dc.ext4(card, "CARD", mib=16, journal=True)
     for what in does:
         dc.debugfs(card, what)
     as_it_was = card.read_bytes()
-    assert pc.look("journal", card).returncode == 7
-    assert branch(tmp_path / "bin", card) == ("4", "7") and card.read_bytes() == as_it_was and len(dc.photos(card)) == 20
+    assert pc("play", card).returncode == 0 and pc.look("ext4", card).returncode == 7
+    assert branch(tmp_path / "bin", card) == ("4", "7", "rw,noload") and card.read_bytes() == as_it_was and len(dc.photos(card)) == 20
+
+
+@pytest.fixture
+def pulled(tmp_path) -> Path:
+    """A card that was pulled out while something was written: the entries of its last photos are whole only in its journal."""
+    card = tmp_path / "ext4"
+    (tmp_path / "photos").mkdir()
+    for number in range(1, 21):
+        (tmp_path / f"photos/P{number}.JPG").write_bytes(bytes([64 + number]) * dc.SIZE)
+    with card.open("wb") as f:
+        f.truncate(16 << 20)
+    subprocess.run(["mkfs.ext4", "-qF", "-b", "4096", "-d", tmp_path / "photos", card], check=True, capture_output=True)
+    last = max(dc.photos(card).values())
+    dc.pulled_out(card, int(re.search(r"located at block ([0-9]+)", dc.debugfs(card, f"imap <{last}>"))[1]))
+    assert len(dc.photos(card)) == 20 and not whole(card)
+    return card
+
+
+def whole(card: Path) -> bool:
+    """All 20 photos of the card have a name and what was in them, and no program finds an error."""
+    return all(dc.debugfs(card, f"cat P{n}.JPG") == chr(64 + n) * dc.SIZE for n in range(1, 21)) and subprocess.run(["fsck.ext4", "-fn", card], capture_output=True).returncode == 0
 
 
 @EXT4
-def test_the_journal_of_a_sound_card_is_no_reason_to_stop(pc, tmp_path):
-    """Nor that of one with other errors: those are for the look after it."""
+def test_an_ext4_card_that_was_pulled_out_opens_as_usual_with_what_is_in_its_journal(pc, tmp_path, pulled):
+    """In a place that only that one program sees, or the desktop would take the card for opened."""
+    assert branch(tmp_path / "bin", pulled) == ("0", "", "rw")
+    assert (tmp_path / "mounted").read_text() == f"--mount mount -t ext4 -o ro,nosuid,nodev,noexec,errors=remount-ro {pulled} /tmp\n"
+    assert whole(pulled)
+
+
+@EXT4
+def test_a_journal_that_the_kernel_plays_back_only_on_a_card_open_for_writing(pc, tmp_path, pulled):
+    """fast_commit. `fsck.ext4` throws a part of it away."""
+    (tmp_path / "fast").touch()
+    assert branch(tmp_path / "bin", pulled) == ("0", "", "rw") and len((tmp_path / "mounted").read_text().splitlines()) == 2 and whole(pulled)
+
+
+@EXT4
+def test_a_journal_that_the_kernel_refuses_is_still_there_afterwards(pc, tmp_path, pulled):
+    (tmp_path / "refused").touch()
+    as_it_was = pulled.read_bytes()
+    assert pc("play", pulled).returncode == 7
+    assert branch(tmp_path / "bin", pulled) == ("4", "7", "rw,noload") and pulled.read_bytes() == as_it_was
+
+
+@EXT4
+def test_a_card_with_its_lock_switch_on_is_not_called_damaged_for_what_is_in_its_journal(pc, tmp_path, pulled):
+    (tmp_path / "locked").touch()
+    assert branch(tmp_path / "bin", pulled) == ("8", "", "rw,noload") and not (tmp_path / "mounted").exists()
+
+
+@EXT4
+def test_a_journal_with_nothing_in_it_is_not_played_back(pc, tmp_path):
+    """On a card with the mark of an error the kernel leaves the word that there is something, but the journal has no beginning."""
     card = tmp_path / "ext4"
-    dc.ext4(card, "CARD", mib=16)
-    assert pc.look("journal", card).returncode == 0
-    dc.debugfs(card, "set_super_value state 1")
-    assert pc.look("journal", card).returncode == 0
+    dc.ext4(card, "CARD", mib=16, journal=True)
+    with card.open("wb") as f:
+        f.truncate(16 << 20)
+    subprocess.run(["mkfs.ext4", "-qF", card], check=True, capture_output=True)
+    assert pc("play", card).returncode == 0
+    dc.debugfs(card, "feature needs_recovery")
+    assert "needs_recovery" in dc.debugfs(card, "show_super_stats -h") and pc("play", card).returncode == 0 and not (tmp_path / "mounted").exists()
 
 
 @pytest.mark.parametrize("said, ended, code", [
     ("Entry 'A' in /DCIM (12) has deleted/unused inode 48.  Clear? no", 4, 7), ("Directory inode 12, block #0, offset 0: directory corrupted\nSalvage? no", 4, 7),
     ("Unattached zero-length inode 48.  Clear? no", 4, 0), ("Unattached zero-length inode 48.  Clear? no\nInode 9 has illegal block(s).  Clear? no", 4, 7),
     ("Entry 'Unattached zero-length inode 48.  Clear? no' in / (2) has deleted/unused inode 48.  Clear? no", 4, 7),
+    ("Feature orphan_present is set but orphan file is clean.  Clear? no", 4, 0), ("Orphan file (inode 12) block 26 is not clean.\nClear? no\n\nFailed to initialize orphan file.\nRecreate? no", 4, 0),
+    ("Orphan file (inode 12) block 26 is not clean.\nClear? no\n\nInode 9 is a zero-length directory.  Clear? no", 4, 7), ("Orphan file (inode 12) block 26 is not clean.\nInode 9 has illegal block(s).  Clear? no", 4, 7),
+    ("Journal superblock is corrupt.\nFix? no", 4, 7), ("Superblock has_journal flag is clear, but a journal is present.\nClear? no\n\nPass 1: Checking inodes, blocks, and sizes", 0, 7), ("CARD: clean, 12/4096 files, 3000/16384 blocks", 0, 0), ("Superblock has an invalid journal (inode 8).\nClear? no", 4, 7), ("Journal inode is not in use, but contains data.  Clear? no", 4, 7),
+    ("Entry 'Journal superblock is corrupt.' in / (2) has an incorrect filetype (was 1, should be 2).\nFix? no", 4, 0),
     ("Free blocks count wrong (5, counted=9).\nFix? no", 4, 0), ("Inode 9, i_size is 4096, should be 20000.  Fix? no", 4, 0), ("", 0, 0),
     ("Error reading block 40 (Input/output error).  Ignore error? no", 8, 7), ("", 139, 7), ("", 127, 7)])
 def test_what_the_look_at_ext4_goes_by(pc, tmp_path, said, ended, code):
@@ -358,16 +416,24 @@ def test_a_look_that_does_not_end_is_ended(pc, tmp_path, kind):
     assert p.returncode == 5 and "ended after five minutes" in p.stdout
 
 
+@pytest.mark.parametrize("how, code, place", [("open", 4, "disks"), ("open", 5, "files"), ("open", 6, "updates"), ("open", 7, "disks"), ("closed", 5, "disks"), ("closed", 6, "updates"), ("closed", 7, "disks"), ("closed", "btrfs", "updates"),
+                                              *[("closed", kind, "disks") for kind in (4, "ntfs", "ext4", "f2fs", "exfat")], ("theirs", 4, "disks"), ("theirs", 5, "files"), ("theirs", 6, "updates")])
+def test_a_press_on_the_notice_opens_what_its_words_name(pc, tmp_path, how, code, place):
+    if how == "theirs":
+        (tmp_path / "open").write_text("/run/media/player/CARD\n")
+    assert f"--hint=string:x-tgos-opens:{place}" in pc.tell("closed" if how == "theirs" else how, code)
+
+
 def stand_in(tmp_path, kind, words, code):
     (tmp_path / f"bin/fsck.{kind}").write_text(f"#!/bin/bash\n[[ \"$1\" == -n && $LC_ALL == C ]] || exit 9\ncat <<X\nfsck.fat 4.2 (2021-01-31)\n{words}\nX\nexit {code}\n")
     (tmp_path / f"bin/fsck.{kind}").chmod(0o755)
     (tmp_path / "card").touch()
 
 
-@pytest.mark.parametrize("args", [(), ("look", "vfat"), ("open", "4"), ("closed", "4", "A"), ("repair", "vfat", "/dev/x"), ("vfat", "/dev/x", "A")])
+@pytest.mark.parametrize("args", [(), ("look", "vfat"), ("open", "4"), ("closed", "4", "A"), ("repair", "vfat", "/dev/x"), ("play",), ("play", "ext4", "/dev/x"), ("vfat", "/dev/x", "A")])
 def test_other_words_do_nothing(pc, args):
     p = pc(*args)
-    assert p.returncode == 2 and not p.stdout and "tgos-card-check look TYPE DEVICE" in p.stderr
+    assert p.returncode == 2 and not p.stdout and "tgos-card-check play DEVICE" in p.stderr and "tgos-card-check look TYPE DEVICE" in p.stderr and "tgos-card-check closed CODE NAME DEVICE" in p.stderr
 
 
 def test_a_fault_that_it_does_not_know_is_refused(tmp_path):

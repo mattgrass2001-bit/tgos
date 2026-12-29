@@ -316,7 +316,7 @@ folder where games are kept. The helper is `image/files/usr/libexec/tgos/tgos-ga
 - It is read-only: it changes no file, starts no program but `lsblk` (only for a folder that is not there), and asks for no password. It prints what is wrong and what to do, and does not do it. The last line says "Nothing was changed."
 - Exit status 0: nothing wrong found (a note is not a problem). 1: at least one problem. 2: the check could not be made (no list of libraries, a table of mounts that cannot be read, a list that is cut).
 - Of a folder that is there it reads only the folder, the mount that contains it (`findmnt -T FOLDER` shows the same) and the free space. For one that is not there it also looks for the library on the other mounted drives.
-- A drive that does not answer (a server that is off, a failing disk) is named after 10 seconds, and the other libraries are still checked (0.9, KI-576). Tried with a mount that never answers (UNIT, E-962).
+- A drive that does not answer (a server that is off, a failing disk) is named after 15 seconds, and the other libraries are still checked (0.9, KI-576). Tried with a mount that never answers (UNIT, E-962).
 - Everything it says about real PCs is **[UNTESTED]**: the tests use made-up lists and tables (UNIT). What it says of a folder that is not there also ran in a small VM ([record](../evidence/fixes/built-in-drives/README.md), VIRTUAL).
 
 ### 7. Games on a Windows drive

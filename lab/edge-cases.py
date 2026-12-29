@@ -3580,7 +3580,7 @@ CARD_AT = "findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL="
 
 @case("12.4 KI-513 KI-514", 30)
 def cards_with_errors_and_cards_of_others(v: Edge):
-    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). So do two with ext4, one on which photos have lost their entries and one with a damaged journal, and all names stay. The card of another computer keeps the rights of its top folder, and an empty one can
+    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). So do two with ext4, one on which photos have lost their entries and one with a damaged journal, and all names stay. The card of another computer was pulled out while something was written, and the only sound copy of its top folder is in the journal: it opens as usual, and that folder keeps its rights. An empty one can
     be written to. A built-in disk with the name "steamgames" is, before anybody has logged in, at the place that Steam's list knows. For a second person the cards stay closed, and open with a click."""
     v.off()
     photos, system, empty, lost, journal = cards = [v.dir / f"edge-{name}.raw" for name in ("photos", "system", "empty", "lost", "journal")]
@@ -3592,7 +3592,8 @@ def cards_with_errors_and_cards_of_others(v: Edge):
         run("mkfs.ext4", "-q", "-F", "-L", "labempty", "-d", top, empty, "64M", check=True)
         for name in ("etc", "usr", "home"):
             (Path(top) / name).mkdir()
-        run("mkfs.ext4", "-q", "-F", "-L", "labsystem", "-d", top, system, "64M", check=True)
+        run("mkfs.ext4", "-q", "-F", "-b", "4096", "-L", "labsystem", "-d", top, system, "64M", check=True)
+    damaged_cards.pulled_out(system, int(damaged_cards.debugfs(system, "bmap / 0")))
     games = disk(v, "games", "1G")
     v.start(" ".join(f"-device sdhci-pci -blockdev driver=raw,node-name=card{n},file.driver=file,file.filename={card} -device sd-card,drive=card{n}" for n, card in enumerate(cards))
             + f" -drive file={games},if=none,id=games,format=qcow2 -device ide-hd,drive=games,bus=ide.2,serial=labgames")
@@ -3623,6 +3624,7 @@ def cards_with_errors_and_cards_of_others(v: Edge):
     v.picture("a-card-with-errors")
     rights = "stat -c '%a %U' /run/media/tgos/"
     v.r.check(" ext4 rw," in (at := there("labsystem")) and v.answer(rights + "labsystem") == "755 root", f"the card of another computer is mounted, and its top folder is as it was: {at or 'no'}, {v.answer(rights + 'labsystem')}")
+    v.r.check((names := v.answer("ls /run/media/tgos/labsystem").split()) == ["etc", "home", "lost+found", "usr"], f"what was in its journal when it was pulled out is there: {' '.join(names) or 'nothing'}")
     v.r.check(" ext4 rw," in (at := there("labempty")) and v.yes("touch /run/media/tgos/labempty/new"), f"an empty card can be written to: {at or 'no'}, {v.answer(rights + 'labempty')}")
 
     v.out("sudo useradd -m lab-second")

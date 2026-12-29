@@ -32,17 +32,17 @@ NO_REPAIR = """        : # TGOS (D-440): no ntfsfix. It empties the journal that
         # TGOS (D-443): a look that writes nothing, in the place of a repair that nobody was asked about
         /usr/libexec/tgos/tgos-card-check look "${ID_FS_TYPE}" "${DEVICE}" || { TGOS_FOUND=$?; ret=4; }
     elif [[ "${ID_FS_TYPE}" == "ext4" && "${DEVBASE}" == mmcblk* ]]; then
-        # TGOS (D-443): play the journal back and repair what costs no file. With -y a file with a damaged entry was deleted. 4: something is left that a person has to decide
-        # -p, too, deletes the name of a file whose entry reads as empty, and says 1, "repaired". So a look comes between the journal and the repair. 8 after the journal: the card can't be written to
-        # A damaged journal comes before everything: the playback would throw it away, with what was saved last, and go on with the whole of -p. The kernel opens such a card only without it (noload)
-        /usr/libexec/tgos/tgos-card-check look journal "${DEVICE}" || { ret=4; OPTS+=",noload"; }
-        (( ret != 0 )) || fsck.ext4 -p -E journal_only "${DEVICE}" || ret=$?
-        if (( ret < 4 )); then
-            ret=0
-            /usr/libexec/tgos/tgos-card-check look ext4 "${DEVICE}" || { TGOS_FOUND=$?; ret=4; }
-            (( ret != 0 )) || fsck.ext4 -p "${DEVICE}" || ret=$?
+        # TGOS (D-443): with -y a file with a damaged entry was deleted. The journal is played back, a look follows that writes nothing, and only when no file would go does -p repair the rest:
+        # it deletes the name of a file whose entry reads as empty, too, and says 1, "repaired". 4: something is left that a person has to decide. 8: the lock switch is on
+        /usr/libexec/tgos/tgos-card-check play "${DEVICE}" || ret=$?
+        (( ret != 0 )) || /usr/libexec/tgos/tgos-card-check look ext4 "${DEVICE}" || ret=$?
+        if (( ret == 0 )); then
+            fsck.ext4 -p "${DEVICE}" || ret=$?
+            (( (ret & 4) == 0 )) || TGOS_FOUND=7
+        elif (( ret != 8 )); then
+            TGOS_FOUND=$ret; ret=4
         fi
-        (( (ret & 4) == 0 )) || TGOS_FOUND="${TGOS_FOUND:-7}"
+        (( ret < 4 )) || OPTS+=",noload" # the kernel opens a card with a journal that it can't play back only without it
 """
 TELLS = [                                                                       # (a line of the base's, what comes in its place)
     ("""        OPTS+=",rw"\n""", """        OPTS+=",rw"
