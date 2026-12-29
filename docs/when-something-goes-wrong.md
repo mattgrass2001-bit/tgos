@@ -570,7 +570,7 @@ Type `3` and press Enter, then press Enter once more for a command line. The key
 3. Wait until it says that you can unplug the drive. Then type `exit`, and the PC restarts.
 
 The copy goes into a new folder on the drive. Steam's games are left out, because Steam can load them again. `tgos-files` is on a stick with version 0.9 or later.
-On an older one type `1` instead of `3`: your files are then in `/mnt/sysimage/home`, and copying them needs some Linux knowledge.
+On an older one type `1` instead of `3`: your files are then in `/mnt/sysimage/home`. Copy them to another disk, not to the stick that you started from. That needs some Linux knowledge.
 
 **Reinstalling erases the disk you choose, with all files on it,** also your files in TGOS: they lie on the same partition as the
 system. With Windows on the same disk, delete only TGOS's two partitions; a wrong click can delete Windows. Read [Install from the
