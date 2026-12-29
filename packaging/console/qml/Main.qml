@@ -21,7 +21,7 @@ Window {
     readonly property var top: ({ menu: menu, switch: switcher, power: power, change: change, quit: change, sure: sure, choice: choice, typing: typing, keep: keep, notice: notice, leaving: leaving }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
 
     visible: true
-    visibility: Window.FullScreen
+    visibility: again === "game" ? Window.Minimized : Window.FullScreen
     width: 1920
     height: 1080
     color: "transparent"                 // `ground` is what hides whatever lies behind
@@ -306,12 +306,20 @@ Window {
     function replace(): void {
         host.ask("alone", {}, answer => {
             shell = !!answer.alone;
-            if (!active && !running && !over) { windows.item?.front() }          // KWin may leave a window that opens by itself behind the one in use
+            if (!active && !over && (again ? again !== "game" || !windows.item?.active() : !running)) { windows.item?.front() }          // KWin may leave a window that opens by itself behind the one in use
             if (answer.busy && !later.running) { toast.say(qsTr("Your desktop is still copying files."), "monitor") }
             if (answer.busy || answer.error) { later.restart() }
         });
     }
     Timer { id: later; interval: 5000; onTriggered: window.replace() }
+    // After a crash the next console mode opens by itself (tgos.console.shell), and what was in front then stays there. So the service knows at any time whether that is a program or one of our pages
+    property string again: Qt.application.arguments.find(a => a.startsWith("again="))?.slice(6) ?? ""         // "game" or "home": the last one has closed by itself
+    property bool hides: again === "game"        // KWin puts every new window in front, unless it is minimized. So ours opens like that and takes its place behind the game, which never loses the buttons
+    Timer { property int times: 0; interval: 100; repeat: true; running: window.hides; onTriggered: { const is = windows.item?.behind() ?? false; if (is || ++times > 30) { window.hides = false; if (!is) { window.hide(); window.showFullScreen() } } } }
+    readonly property bool theirs: clear || visiting || !active && !!foremost && windows.item.shows(foremost)
+    property bool stood: false
+    Timer { interval: 300; running: window.stood !== window.theirs; onTriggered: { window.stood = window.theirs; host.ask("stands", { in: window.theirs ? "game" : "home" }, () => { }) } }
+    Timer { interval: 400; running: window.again !== "" && window.active && window.stage === 3 && home.ready && window.page === "home" && !window.clear && !window.over; onTriggered: { window.again = ""; toast.say(qsTr("Console mode closed by itself and is back."), "rotate-ccw") } }
     function desk(): void {
         if (going === "desktop") { return }
         const done = () => { aside.interval = Math.max(windows.item?.aside() ? 400 : 1, calm || !shell ? 1 : 300); goes.start(); aside.start() };

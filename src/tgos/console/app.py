@@ -16,6 +16,8 @@ import sys
 import threading
 from pathlib import Path
 
+from .shell import REFUSES, UNIT, again, place
+
 APP = "org.tgos.Console"
 SCREENS = Path("/usr/share/tgos/console/Main.qml")
 SHOW_NOTICE = "/usr/libexec/tgos/tgos-show-notice"
@@ -107,7 +109,7 @@ def show(file: Path, arguments: list[str]) -> int:
     call["letters"](CURVES)
     first, _kept_first = string(str(file.with_name("Intro.qml")))
     before = 0
-    if file.with_name("dial.frag.qsb").is_file() and moving(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"), os.environ.get("XDG_CONFIG_DIRS")):
+    if not any(a.startswith("again=") for a in arguments) and file.with_name("dial.frag.qsb").is_file() and moving(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"), os.environ.get("XDG_CONFIG_DIRS")):
         call["engine"](engine, ctypes.byref(first), None)
         call["shown"](ctypes.byref(windows), engine)
         before = windows.length
@@ -157,7 +159,7 @@ def beware(run=subprocess.run, end=os._exit) -> None:
             run([SHOW_NOTICE, "--urgency=critical", "--icon=org.tgos.Console", "Console mode can’t open", "Another program stands in its way. Restart your PC and try again."], timeout=40)
         except (OSError, subprocess.TimeoutExpired):
             pass
-        end(1)
+        end(REFUSES)
 
 
 def only_one(folder: str | None) -> int | None:
@@ -187,13 +189,23 @@ def bring_forward() -> int:
 
 def start(run=subprocess.run) -> int:
     """Through systemd, which brings the desktop back however console mode ends."""
-    from .shell import UNIT
     if run(["systemctl", "--user", "--quiet", "is-active", UNIT]).returncode == 0:
         return bring_forward()
     code = run(["systemctl", "--user", "start", UNIT]).returncode
+    if code and again().exists():
+        return 0                                # it has crashed at its start, and opens once more by itself
     if code:
         run([SHOW_NOTICE, "--icon=org.tgos.Console", "Console mode didn’t open", "Try again. If it stays like this, restart your PC."])
     return code
+
+
+def came_back() -> list[str]:
+    """For the screens: whether this console mode opens after a crash of the last one, and what was in front then (tgos.console.shell). What that one said of itself no longer counts."""
+    place().unlink(missing_ok=True)
+    try:
+        return ["again=" + again().read_text()]
+    except OSError:
+        return []
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -210,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     if not screens.is_file():
         print(f"tgos-console: {screens} is missing", file=sys.stderr)
         return 1
-    return show(screens, arguments)
+    return show(screens, arguments + (came_back() if arguments[:1] == ["--in-its-place"] else []))
 
 
 if __name__ == "__main__":

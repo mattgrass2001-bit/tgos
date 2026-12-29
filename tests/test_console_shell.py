@@ -11,6 +11,7 @@ import pytest
 from tgos.console import app, shell, tray
 
 ENDS = {"SERVICE_RESULT": "success", "EXIT_STATUS": "0"}
+CRASH, HANGS = {"SERVICE_RESULT": "signal", "EXIT_STATUS": "SEGV"}, {"SERVICE_RESULT": "watchdog", "EXIT_STATUS": "KILL"}
 CONSOLE = Path(__file__).resolve().parents[1] / "packaging/console"
 
 
@@ -20,6 +21,7 @@ class Pc:
     def __init__(self, monkeypatch, tmp_path, **states):
         self.units = {shell.UNIT: "active", shell.DESKTOP: "active", shell.SESSION: "active"} | states
         self.desktop, self.stops, self.ran, self.time, self.looks, self.splash = "works", True, [], 0.0, 0, True
+        self.jobs, self.starts = {}, True               # what systemd has still to do, and whether it takes a start
         monkeypatch.setattr(shell, "run", self.run)
         monkeypatch.setattr(shell, "busy", lambda: False)
         monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
@@ -32,6 +34,10 @@ class Pc:
         self.ran.append(argv)
         if argv[0] == "systemctl":
             what, unit = argv[2], argv[-1]
+            if what == "list-jobs":
+                return 0, "\n".join(f"{n} {unit} {kind} waiting" for n, (unit, kind) in enumerate(self.jobs.items()) if unit in argv)
+            if unit == shell.AGAIN:
+                return (0, "") if self.starts else (1, "Transaction is destructive")
             if what == "show":
                 if unit == shell.DESKTOP and self.desktop == "crashes" and self.units[unit] == "active":
                     self.looks += 1
@@ -70,8 +76,10 @@ def test_the_desktop_ends_only_when_console_mode_runs_in_its_unit(pc):
     shell.first().touch()
     shell.failed().parent.mkdir(parents=True)
     shell.failed().touch()
+    shell.again().touch()
     assert shell.take() == {"alone": True} and pc.units[shell.DESKTOP] == "inactive"
     assert not shell.first().exists() and not shell.failed().exists()           # it has opened: a crash of long ago no longer counts
+    assert not shell.again().exists()                                           # and the desktop may start again
 
 
 @pytest.mark.parametrize("there", [True, False])
@@ -86,7 +94,8 @@ def test_a_crash_in_the_moment_in_which_the_desktop_ends(pc, tmp_path):
     fd = shell.turn(1)
     try:
         pc.units[shell.DESKTOP] = "inactive"
-        assert shell.after({"SERVICE_RESULT": "signal"} | dict(os.environ), lambda: pc.time, pc.wait) == 0 and pc.time >= 30           # waits, and not forever
+        shell.leave()
+        assert shell.after(CRASH | dict(os.environ), lambda: pc.time, pc.wait) == 0 and pc.time >= 30           # waits, and not forever
     finally:
         os.close(fd)
     before = pc.time
@@ -140,9 +149,115 @@ def test_a_desktop_that_does_not_come_is_not_there(pc, how):
     assert pc.units[shell.DESKTOP] == "inactive" and pc.time < 10
 
 
-@pytest.mark.parametrize("env, says", [(ENDS, False), ({"SERVICE_RESULT": "signal", "EXIT_STATUS": "SEGV"}, True), ({"SERVICE_RESULT": "watchdog", "EXIT_STATUS": "KILL"}, True)])
+def crashes(pc, env=None):
+    """What becomes of a crash: "again", or "desktop"."""
+    pc.ran.clear()
+    code = shell.after((env or CRASH) | dict(os.environ), lambda: pc.time, pc.wait)
+    started = [argv[-1] for argv in pc.did("start")]
+    assert code == 0 and started in ([shell.AGAIN], [shell.DESKTOP]) and bool(pc.did("systemd-run")) is (started == [shell.DESKTOP])          # the notice comes with the desktop
+    assert shell.again().exists() is (started == [shell.AGAIN])
+    return "again" if started == [shell.AGAIN] else "desktop"
+
+
+@pytest.mark.parametrize("env", [CRASH, HANGS, {"SERVICE_RESULT": "exit-code", "EXIT_STATUS": "1"}, {"SERVICE_RESULT": "timeout", "EXIT_STATUS": "KILL"}])
+def test_after_the_first_crash_in_ten_minutes_console_mode_opens_again(pc, env):
+    pc.units[shell.DESKTOP], pc.time = "inactive", 5000.0
+    assert crashes(pc, env) == "again" and pc.units[shell.DESKTOP] == "inactive"
+    assert shell.failed().exists()                              # if the PC is turned off before the new one has its picture
+    pc.units[shell.UNIT] = "active"
+    assert shell.take() == {"alone": True} and not shell.failed().exists()
+    pc.time += 9.9 * 60
+    assert crashes(pc, env) == "desktop" and pc.units[shell.DESKTOP] == "active" and shell.failed().exists()
+    pc.units[shell.DESKTOP] = "inactive"
+    pc.time += 9.9 * 60                                         # somebody has opened it by hand since: the last crash counts
+    assert crashes(pc, env) == "desktop"
+    pc.units[shell.DESKTOP] = "inactive"
+    pc.time += 10.1 * 60
+    assert crashes(pc, env) == "again"
+
+
+def test_a_desktop_that_takes_long_to_end_does_not_hold_up_the_next_console_mode(pc):
+    fd = shell.turn(1)
+    try:
+        assert crashes(pc) == "again" and pc.time < 3
+    finally:
+        os.close(fd)
+
+
+def test_whoever_opens_and_closes_console_mode_often_meets_no_limit(pc):
+    for _ in range(30):
+        pc.units[shell.DESKTOP] = "inactive"
+        assert shell.after(ENDS | dict(os.environ), lambda: pc.time, pc.wait) == 0 and pc.units[shell.DESKTOP] == "active" and not pc.did(shell.AGAIN)
+        pc.time += 5
+    pc.units[shell.DESKTOP] = "inactive"
+    assert crashes(pc) == "again"
+
+
+@pytest.mark.parametrize("why", ["the session ends", "the session's end is on its way", "somebody has stopped it", "the desktop was chosen", "another program stands in its way", "it can't be written down",
+                                 "nobody can read when the last crash was", "systemd refuses"])
+def test_when_a_crash_does_not_open_console_mode_again(pc, why):
+    pc.units[shell.DESKTOP], env, times = "inactive", CRASH, shell.first().with_name("tgos-console-crashed")
+    if why == "the session ends":
+        pc.units[shell.SESSION] = "inactive"
+        assert shell.after(env | dict(os.environ), lambda: pc.time, pc.wait) == 0 and not pc.did("start") and not shell.again().exists()
+        return
+    if why == "the session's end is on its way":
+        pc.jobs = {shell.SESSION: "stop"}
+    elif why == "somebody has stopped it":
+        pc.jobs = {shell.UNIT: "stop"}
+    elif why == "the desktop was chosen":
+        assert shell.leave() == {"desktop": True}
+        pc.units[shell.DESKTOP] = "inactive"
+    elif why == "another program stands in its way":
+        env = {"SERVICE_RESULT": "exit-code", "EXIT_STATUS": str(shell.REFUSES)}
+    elif why == "it can't be written down":
+        times.mkdir()
+    elif why == "nobody can read when the last crash was":
+        times.write_text("")
+    else:
+        pc.starts = False
+        assert shell.after(env | dict(os.environ), lambda: pc.time, pc.wait) == 0
+        assert pc.did("start", shell.DESKTOP) and not shell.again().exists()
+        return
+    assert crashes(pc, env) == "desktop"
+
+
+def test_a_crash_right_after_signing_in(pc):
+    """The session isn't complete then, and its start is on its way."""
+    pc.units[shell.DESKTOP], pc.units[shell.SESSION], pc.jobs = "inactive", "inactive", {shell.SESSION: "start", shell.UNIT: "start"}
+    assert crashes(pc) == "again"
+    pc.ran.clear()
+    assert shell.after(CRASH | dict(os.environ), lambda: pc.time, pc.wait) == 0 and not pc.did("start")            # OnFailure= of the unit starts the desktop: the unit has taken the file away before
+
+
+def test_what_was_in_front_is_there_again(pc, monkeypatch):
+    from tgos.console import facts
+    pc.units[shell.DESKTOP] = "inactive"
+    shown = []
+    monkeypatch.setattr(app, "show", lambda file, arguments: shown.append(arguments) or 0)
+    monkeypatch.setattr(app, "only_one", lambda folder: 1)
+    monkeypatch.setenv("TGOS_CONSOLE_SCREENS", str(CONSOLE / "qml/Main.qml"))
+    for says, was in (("game", "game"), ("home", "home"), (None, "home")):
+        if says:
+            assert facts.answer("stands", {"in": says}) == {}
+        pc.time += 700
+        assert crashes(pc) == "again"
+        assert app.main(["--in-its-place"]) == 0 and shown.pop() == ["--in-its-place", "again=" + was]
+        assert not shell.place().exists()                       # what the last one said of itself no longer counts
+    shell.again().unlink()
+    assert app.main(["--in-its-place"]) == 0 and shown.pop() == ["--in-its-place"]
+
+
+def test_a_desktop_that_did_not_come_does_not_count_as_chosen(pc):
+    pc.units[shell.DESKTOP], pc.desktop = "inactive", "fails"
+    assert shell.leave() == {"desktop": False} and crashes(pc) == "again"
+
+
+@pytest.mark.parametrize("env, says", [(ENDS, False), (CRASH, True), (HANGS, True)])
 def test_the_desktop_is_there_however_console_mode_ends(pc, env, says, tmp_path):
     pc.units[shell.DESKTOP] = "inactive"
+    if says:
+        assert crashes(pc, env) == "again"
     assert shell.after(env | dict(os.environ), lambda: pc.time, pc.wait) == 0
     assert pc.units[shell.DESKTOP] == "active" and shell.failed().exists() is says
     [notice] = pc.did("systemd-run") or [None]
@@ -169,9 +284,20 @@ def test_somebody_who_goes_to_the_desktop_right_after_signing_in_gets_it(pc, sta
     assert shell.after(dict(os.environ) | {"SERVICE_RESULT": "success", "EXIT_STATUS": status}, lambda: pc.time, pc.wait) == code and not pc.did("start")
 
 
+def test_that_waits_for_a_desktop_that_is_just_ending(pc):
+    """systemd would take the start for one of a desktop that is still there (KI-534)."""
+    pc.units[shell.SESSION] = "inactive"
+    fd = shell.turn(1)
+    try:
+        assert shell.after(ENDS | dict(os.environ), lambda: pc.time, pc.wait) == 1 and pc.time >= 30
+    finally:
+        os.close(fd)
+
+
 def test_with_neither_of_the_two_there_is_a_way_to_sign_out(pc):
     pc.units[shell.DESKTOP], pc.desktop = "inactive", "fails"
-    assert shell.after({"SERVICE_RESULT": "signal"} | dict(os.environ), lambda: pc.time, pc.wait) == 1
+    assert crashes(pc) == "again"
+    assert shell.after(CRASH | dict(os.environ), lambda: pc.time, pc.wait) == 1
     assert pc.did("org.kde.LogoutPrompt", "promptAll") and not pc.did("systemd-run")
 
 
@@ -187,11 +313,13 @@ def unit(name):
 
 
 def test_systemd_brings_the_desktop_back_without_any_code_of_ours():
-    mode, first, desktop = unit("tgos-console-mode.service"), unit("tgos-console-first.service"), unit("first.conf")
-    assert mode["OnFailure"] == first["OnFailure"] == [shell.DESKTOP]
-    assert mode["ExecStopPost"] == ["-/usr/bin/rm -f %t/tgos-console-first", "@LIBEXECDIR@/tgos/tgos-console-shell after"] and first["ExecStopPost"] == ["/usr/bin/rm -f %t/tgos-console-first"]
-    assert first["ConditionPathExists"] == ["%t/tgos-console-first"] and desktop["ConditionPathExists"] == ["!%t/tgos-console-first"] and shell.first({"XDG_RUNTIME_DIR": "/run"}).name == "tgos-console-first"
+    mode, first, again, desktop = unit("tgos-console-mode.service"), unit("tgos-console-first.service"), unit("tgos-console-again.service"), unit("first.conf")
+    assert mode["OnFailure"] == first["OnFailure"] == again["OnFailure"] == [shell.DESKTOP] and mode["Restart"] == ["no"]
+    assert mode["ExecStopPost"] == ["-/usr/bin/rm -f %t/tgos-console-first %t/tgos-console-again", "@LIBEXECDIR@/tgos/tgos-console-shell after"] and first["ExecStopPost"] == ["/usr/bin/rm -f %t/tgos-console-first"]
+    assert first["ConditionPathExists"] == ["%t/tgos-console-first"] and desktop["ConditionPathExists"] == ["!%t/tgos-console-first", "!%t/tgos-console-again"] and shell.first({"XDG_RUNTIME_DIR": "/run"}).name == "tgos-console-first"
     assert first["ExecStart"] == ["/usr/bin/systemctl --user start " + shell.UNIT] and int(first["TimeoutStartSec"][0]) > int(mode["TimeoutStartSec"][0])
+    assert again["ConditionPathExists"] == ["%t/tgos-console-again"] and again["ExecStopPost"] == ["/usr/bin/rm -f %t/tgos-console-again"] and again["ExecStart"] == first["ExecStart"] and again["After"] == [shell.UNIT]
+    assert again["StartLimitIntervalSec"] == ["0"] and int(again["TimeoutStartSec"][0]) > int(mode["TimeoutStartSec"][0]) and shell.again({"XDG_RUNTIME_DIR": "/run"}).name == "tgos-console-again"
     assert mode["Type"] == ["notify"] and int(mode["WatchdogSec"][0]) * 1000 > 3 * app.BEATS and mode["SuccessExitStatus"] == [str(shell.SESSION_ENDS)] and mode["StartLimitIntervalSec"] == ["0"]
     assert re.search(r"bye\(shell \? 3 : 0\)", (CONSOLE / "qml/Main.qml").read_text())
 
@@ -246,13 +374,16 @@ def test_it_tells_systemd_from_the_loop_that_also_takes_the_presses(tmp_path, ca
     assert again(None) == 1 and "systemd doesn't hear us" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("runs, works, asked", [(True, True, "Show"), (False, True, "start"), (False, False, "notice")])
-def test_a_start_goes_through_systemd(monkeypatch, runs, works, asked):
+@pytest.mark.parametrize("runs, works, asked", [(True, True, "Show"), (False, True, "start"), (False, False, "notice"), (False, "at the second time", "start")])
+def test_a_start_goes_through_systemd(monkeypatch, tmp_path, runs, works, asked):
     ran = []
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    if works == "at the second time":                           # it has crashed, and opens again by itself
+        shell.again().touch()
 
     def run(argv, **_):
         ran.append(argv)
-        return subprocess.CompletedProcess(argv, 0 if "is-active" in argv and runs or "start" in argv and works else 1)
+        return subprocess.CompletedProcess(argv, 0 if "is-active" in argv and runs or "start" in argv and works is True else 1)
     monkeypatch.setattr(app, "bring_forward", lambda: ran.append(["Show"]) or 0)
     assert app.start(run) == (0 if works else 1)
     assert asked in ran[-1] or asked == "notice" and ran[-1][0] == app.SHOW_NOTICE

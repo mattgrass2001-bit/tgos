@@ -1143,6 +1143,40 @@ QtObject {
             seen("one less above");
             is("the line", list.at, was);
         },
+        "after a crash console mode is back: at home it says so once": function* () {
+            m.again = "home";
+            yield ["the word", () => toast() === "Console mode closed by itself and is back."];
+            is("once", [m.again, at], ["", "home/-"]);
+        },
+        "after a crash the game stays in front, and home says so when somebody comes there": function* () {
+            open("steam_app_400", 11, "app-steam-app400-7.scope");
+            yield ["the game", () => !m.active && m.covered && m.running?.id === "steam:400"];
+            Pc.did = [];
+            m.again = "game";
+            m.hides = true;
+            m.replace();
+            pass(1);
+            yield* moments();
+            is("in front", [m.active, m.hides, Pc.of("front"), toast()], [false, false, [["steam_app_400"]], ""]);
+            press("C");
+            yield ["its menu", () => m.active && m.over === "menu"];
+            is("over the game", [m.glass, toast()], [true, ""]);
+            m.choose("home");
+            yield ["the word", () => toast() === "Console mode closed by itself and is back."];
+        },
+        "the service knows whether a program is in front, for a crash": function* () {
+            yield* portal();
+            pass(1);
+            is("the game is", asked("stands").pop(), { in: "game" });
+            press("C");
+            yield ["the menu", () => m.over === "menu" && m.active];
+            pass(1);
+            is("also under the menu", asked("stands").length, 1);
+            m.choose("home");
+            yield ["home", () => at === "home/-" && !m.clear];
+            pass(1);
+            is("then home is", asked("stands").pop(), { in: "home" });
+        },
         "both ways into console mode have their switch, and show what Settings on the desktop has made of them": function* () {
             const pc = { start: false, button: true }, ways = what => v => { if (v.on !== undefined) { pc[what] = v.on } return { on: pc[what] } };
             Pc.answers = Object.assign({}, Pc.answers, { start: ways("start"), button: ways("button") });

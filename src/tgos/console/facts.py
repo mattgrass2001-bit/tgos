@@ -561,7 +561,7 @@ def games() -> dict:
 PICTURE = Picture(note=trial(), sign_in=autostart().with_name("org.tgos.Console.picture.desktop"))
 ANSWERS = {
     "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop, "alive": alive,
-    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.give(), "start": start, "button": button, "updates": lambda v: updates(), "security": lambda v: security(),
+    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.leave(), "stands": shell.stands, "start": start, "button": button, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
 

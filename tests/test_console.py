@@ -708,7 +708,7 @@ def test_console_mode_ends_when_somebody_else_answers(monkeypatch, capsys):
     ran = []
     monkeypatch.setattr(app, "stranger", lambda: "process 977 has the name")
     app.beware(lambda argv, **_: ran.append(argv), ran.append)
-    assert ran[0][:2] == [app.SHOW_NOTICE, "--urgency=critical"] and ran[1:] == [1] and "process 977" in capsys.readouterr().err
+    assert ran[0][:2] == [app.SHOW_NOTICE, "--urgency=critical"] and ran[1:] == [app.REFUSES] and "process 977" in capsys.readouterr().err
     monkeypatch.setattr(app, "stranger", lambda: "")
     app.beware(lambda argv, **_: ran.append(argv), ran.append)
     assert len(ran) == 2

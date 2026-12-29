@@ -1,0 +1,561 @@
+# Console mode opens again after a crash (E-1166). A whole session of the base 45.20261221 in a container (UNIT, no graphics card), 2026-12-29
+# Each case: the steps, then what it said, without the warnings of the container's missing fonts. The words are explained at the end of cases.txt.
+# The machine had about four times more to do than it has processors for, so times are longer than on a PC. "home": what was written into the home folder before signing in.
+
+=== r-crash
+--- steps
+prog Kate kate.service; tgos-console; sleep 4; units; who before; cat /run/user/1000/tgos-console-place 2>&1
+kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "--- killed at home"; track 12 .3; who after; units; picture /run/out/1; ls ~/.local/state/tgos /run/user/1000 | grep console
+sleep 1; picture /run/out/2
+--- said
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+before: plasmashell Kate org.tgos.Console* ksplashqml 
+cat: /run/user/1000/tgos-console-place: No such file or directory
+--- killed at home
+   32 ms plasmashell=active 365 mode=deactivating shellname=365 notices=365
+   526 ms plasmashell=active 365 mode=activating shellname=365 notices=365
+   995 ms plasmashell=active 365 mode=activating shellname=365 notices=365
+   1432 ms plasmashell=active 365 mode=activating shellname=365 notices=365
+   1927 ms plasmashell=active 365 mode=activating shellname=365 notices=365
+   2388 ms plasmashell=active 365 mode=active shellname=365 notices=365
+   2854 ms plasmashell=active 365 mode=active shellname=365 notices=365
+   3354 ms plasmashell=active 365 mode=active shellname=365 notices=365
+   3825 ms plasmashell=active 365 mode=active shellname=365 notices=365
+   4291 ms plasmashell=deactivating 365 mode=active shellname=365 notices=365
+   4721 ms plasmashell=deactivating 365 mode=active shellname=365 notices=365
+   5234 ms plasmashell=deactivating 365 mode=active shellname=365 notices=365
+after: Kate org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+tgos-console-crashed
+tgos-console-desktop.lock
+tgos-console.lock
+
+=== r-hang
+--- steps
+prog Kate kate.service; tgos-console; sleep 4; b home 1; units
+P=$(systemctl --user show -P MainPID tgos-console-mode); kill -STOP $P; echo "--- hangs"; for i in $(seq 60); do kill -0 $P 2>/dev/null || break; sleep .5; done; echo "ended after $i halves"; track 8 .4; who after; units; picture /run/out/1
+P=$(systemctl --user show -P MainPID tgos-console-mode); kill -STOP $P; echo "--- hangs again"; for i in $(seq 60); do kill -0 $P 2>/dev/null || break; sleep .5; done; echo "ended after $i halves"; track 12 .4; who after; units; picture /run/out/2; ls ~/.local/state/tgos
+systemctl --user is-active kate
+--- said
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+--- hangs
+ended after 30 halves
+   4 ms plasmashell=active 360 mode=deactivating shellname=360 notices=360
+   525 ms plasmashell=active 360 mode=activating shellname=360 notices=360
+   1061 ms plasmashell=active 360 mode=activating shellname=360 notices=360
+   1619 ms plasmashell=active 360 mode=active shellname=360 notices=360
+   2171 ms plasmashell=active 360 mode=active shellname=360 notices=360
+   2652 ms plasmashell=active 360 mode=active shellname=360 notices=360
+   3118 ms plasmashell=deactivating 360 mode=active shellname=360 notices=360
+   3608 ms plasmashell=deactivating 360 mode=active shellname= notices=
+after: Kate org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+--- hangs again
+ended after 32 halves
+   4 ms plasmashell=activating 1045 mode=deactivating shellname= notices=
+   464 ms plasmashell=active 1045 mode=deactivating shellname=1045 notices=
+   922 ms plasmashell=active 1045 mode=deactivating shellname=1045 notices=
+   1396 ms plasmashell=active 1045 mode=deactivating shellname=1045 notices=
+   1866 ms plasmashell=active 1045 mode=deactivating shellname=1045 notices=
+   2322 ms plasmashell=active 1045 mode=deactivating shellname=1045 notices=
+   2781 ms plasmashell=active 1045 mode=deactivating shellname=1045 notices=
+   3234 ms plasmashell=active 1045 mode=failed shellname=1045 notices=1045
+   3713 ms plasmashell=active 1045 mode=failed shellname=1045 notices=1045
+   4197 ms plasmashell=active 1045 mode=failed shellname=1045 notices=1045
+   4678 ms plasmashell=active 1045 mode=failed shellname=1045 notices=1045
+   5130 ms plasmashell=active 1045 mode=failed shellname=1045 notices=1045
+after: plasmashell Kate* plasmashell 
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+console-failed
+active
+
+=== r-game
+--- steps
+play() { for i in 1 2 3; do b A 5; windows | grep -q steam_app && return; done; echo "no game opened"; }
+place() { echo "   place: $(cat /run/user/1000/tgos-console-place 2>/dev/null)"; }
+prog Kate kate.service; tgos-console; sleep 7; play; who before; place; picture /run/out/1
+kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "--- killed under a game"; for i in 2 3 4; do picture /run/out/$i; done; sleep 3; who after; units; place; picture /run/out/5
+b home 2; picture /run/out/6; b back 1.5; who "B in the menu"; picture /run/out/7; b home 1.5; b cross 1; b r A 4; picture /run/out/8; who "game quit"; units
+play; who "another game"; b home 2; who "its menu"; kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "--- second crash, with the menu over a game"; track 9 .5; who after2; units; picture /run/out/9; ls ~/.local/state/tgos; ls /run/user/1000 | grep console
+--- said
+before: Kate org.tgos.Console steam_app_1145360* 
+   place: game
+--- killed under a game
+after: Kate org.tgos.Console steam_app_1145360* 
+   units: plasma-plasmashell=deactivating tgos-console-mode=active tgos-console=active 
+   place: game
+B in the menu: Kate org.tgos.Console steam_app_1145360* 
+game quit: Kate org.tgos.Console* 
+   units: plasma-plasmashell=failed tgos-console-mode=active tgos-console=active 
+another game: Kate org.tgos.Console steam_app_1145360* 
+its menu: Kate steam_app_1145360 org.tgos.Console* 
+--- second crash, with the menu over a game
+   12 ms plasmashell=failed 0 mode=deactivating shellname= notices=
+   784 ms plasmashell=activating 1196 mode=deactivating shellname= notices=
+   1452 ms plasmashell=active 1196 mode=deactivating shellname=1196 notices=
+   2116 ms plasmashell=active 1196 mode=deactivating shellname=1196 notices=
+   2756 ms plasmashell=active 1196 mode=deactivating shellname=1196 notices=
+   3392 ms plasmashell=active 1196 mode=deactivating shellname=1196 notices=
+   4034 ms plasmashell=active 1196 mode=deactivating shellname=1196 notices=
+   4688 ms plasmashell=active 1196 mode=deactivating shellname=1196 notices=
+   5315 ms plasmashell=active 1196 mode=deactivating shellname=1196 notices=
+after2: plasmashell Kate steam_app_1145360* 
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+console-failed
+tgos-console-crashed
+tgos-console-desktop.lock
+tgos-console.lock
+tgos-console-place
+
+=== r-x-crash
+--- steps
+prog Kate kate.service; tgos-console; sleep 4; units; who before
+kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "--- killed"; track 12 .4; sleep 1; who after; units; picture /run/out/1; ls ~/.local/state/tgos; systemctl --user is-active kate
+sleep 1; tgos-console; echo "again $?"; sleep 4; units; ls ~/.local/state/tgos
+P=$(systemctl --user show -P MainPID tgos-console-mode); kill -STOP $P; echo "--- hangs"; for i in $(seq 60); do kill -0 $P 2>/dev/null || break; sleep .5; done; echo "ended after $i halves"; track 9 .5; who after; units; picture /run/out/2; systemctl --user show -P Result tgos-console-mode
+systemctl --user is-active kate
+--- said
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+before: plasmashell Kate org.tgos.Console org.tgos.Console* ksplashqml 
+--- killed
+   18 ms plasmashell=deactivating 359 mode=active shellname=359 notices=359
+   574 ms plasmashell=deactivating 359 mode=activating shellname=359 notices=359
+   1178 ms plasmashell=deactivating 359 mode=activating shellname=359 notices=359
+   1710 ms plasmashell=deactivating 359 mode=activating shellname=359 notices=359
+   2282 ms plasmashell=deactivating 359 mode=activating shellname=359 notices=359
+   2942 ms plasmashell=inactive 0 mode=active shellname= notices=
+   3742 ms plasmashell=inactive 0 mode=active shellname= notices=
+   4326 ms plasmashell=inactive 0 mode=active shellname= notices=
+   5088 ms plasmashell=inactive 0 mode=active shellname= notices=
+   5805 ms plasmashell=inactive 0 mode=active shellname= notices=
+   6386 ms plasmashell=inactive 0 mode=active shellname= notices=
+   7042 ms plasmashell=inactive 0 mode=active shellname= notices=858
+after: Kate org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+active
+again 0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+--- hangs
+ended after 40 halves
+   7 ms plasmashell=activating 1117 mode=deactivating shellname= notices=
+   624 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+   1291 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+   1916 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+   2670 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+   3283 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+   3947 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+   4590 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+   5279 ms plasmashell=active 1117 mode=deactivating shellname=1117 notices=
+after: plasmashell Kate* 
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+watchdog
+active
+
+=== r-x-race
+--- steps
+for d in 0 .1 .25 .4 .55 .7 .9 1.2; do
+  systemctl --user start --no-block tgos-console-mode; for i in $(seq 200); do [ $(systemctl --user is-active tgos-console-mode) = active ] && break; sleep .02; done; sleep $d
+  kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "killed $d s after its start: $(systemctl --user is-active plasma-plasmashell) at once"; sleep 3.5; units; who after
+done
+--- said
+killed 0 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+after: plasmashell* ksplashqml 
+killed .1 s after its start: deactivating at once
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+after: plasmashell* 
+killed .25 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell 
+killed .4 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell 
+killed .55 s after its start: deactivating at once
+   units: plasma-plasmashell=active tgos-console-mode=deactivating tgos-console=inactive 
+after: plasmashell* 
+killed .7 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell 
+killed .9 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell org.kde.plasmashell 
+killed 1.2 s after its start: active at once
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+after: plasmashell* plasmashell org.kde.plasmashell
+
+=== r-x-leave
+--- steps
+off() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown $1; }
+prog org.kde.kate app-kate@1.service stubborn; tgos-console; sleep 4; units; who start
+b home 1 d d d d A 1; picture /run/out/1; b r r A .3; off logoutAndReboot; sleep 1; who "restart pressed"; sleep 12; who "KWin's notice is there"; picture /run/out/2
+prog org.kde.kate app-kate@2.service; sleep 3; who "another window covers the question"; b home 2; who center; picture /run/out/3
+b back 3; who "B: go back"; units; b home 2; who "center"; picture /run/out/4
+systemctl --user kill -s KILL app-kate@1 app-kate@2; sleep 2; who "Kate has closed"; units
+--- said
+   units: plasma-plasmashell=deactivating tgos-console-mode=active tgos-console=active 
+start: plasmashell org.kde.kate org.tgos.Console org.tgos.Console* ksplashqml 
+restart pressed: org.kde.kate org.tgos.Console* 
+KWin's notice is there: org.kde.kate org.tgos.Console* 
+another window covers the question: org.kde.kate org.tgos.Console org.kde.kate* 
+center: org.kde.kate org.kde.kate org.tgos.Console* 
+B: go back: org.kde.kate org.kde.kate org.tgos.Console* 
+   units: plasma-plasmashell=failed tgos-console-mode=active tgos-console=active 
+center: org.kde.kate org.kde.kate org.tgos.Console* 
+Cannot find 'org.kde.kwin.Scripting.loadScript' in object /Scripting at org.kde.KWin
+Service 'org.kde.KWin' does not exist.
+Kate has closed: 
+   units: plasma-plasmashell=failed tgos-console-mode=inactive tgos-console=inactive
+
+=== r-nodesk2: the desktop can't start, and console mode crashes
+--- home
+mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf "[Service]\nTimeoutStopSec=3\n" > ~/.config/systemd/user/plasma-plasmashell.service.d/quick.conf
+--- steps
+prog Kate kate.service; tgos-console; sleep 4; units
+mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/false\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/broken.conf; systemctl --user daemon-reload
+desk; track 8 .5; who "no desktop"; picture /run/out/1; b A .3; sleep 1; picture /run/out/2; b l .3; units
+echo "--- and now console mode crashes too"
+kill -9 $(systemctl --user show -P MainPID tgos-console-mode); track 10 .6; who "neither"; units; picture /run/out/3
+rm -r ~/.config/systemd/user/plasma-plasmashell.service.d; systemctl --user daemon-reload; tgos-console; sleep 4; units; who "console again"; picture /run/out/4
+--- said
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+   23 ms plasmashell=deactivating 368 mode=active shellname=368 notices=368
+   960 ms plasmashell=deactivating 368 mode=active shellname= notices=
+   1826 ms plasmashell=inactive 0 mode=active shellname= notices=
+   2767 ms plasmashell=inactive 0 mode=active shellname= notices=744
+   3614 ms plasmashell=inactive 0 mode=active shellname= notices=744
+   4579 ms plasmashell=inactive 0 mode=active shellname= notices=744
+   5510 ms plasmashell=inactive 0 mode=active shellname= notices=744
+   6606 ms plasmashell=inactive 0 mode=active shellname= notices=744
+no desktop: Kate org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+--- and now console mode crashes too
+   28 ms plasmashell=inactive 0 mode=active shellname= notices=744
+   1017 ms plasmashell=inactive 0 mode=activating shellname= notices=
+   2170 ms plasmashell=inactive 0 mode=activating shellname= notices=
+   3201 ms plasmashell=inactive 0 mode=activating shellname= notices=
+   4156 ms plasmashell=inactive 0 mode=active shellname= notices=
+   5743 ms plasmashell=inactive 0 mode=active shellname= notices=1020
+   6790 ms plasmashell=inactive 0 mode=active shellname= notices=1020
+   7856 ms plasmashell=inactive 0 mode=active shellname= notices=1020
+   8945 ms plasmashell=inactive 0 mode=active shellname= notices=1020
+   9970 ms plasmashell=inactive 0 mode=active shellname= notices=1020
+neither: Kate org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+console again: Kate org.tgos.Console*
+
+=== r-nodesk3: the same, twice
+--- home
+mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf "[Service]\nTimeoutStopSec=3\n" > ~/.config/systemd/user/plasma-plasmashell.service.d/quick.conf
+--- steps
+prog Kate kate.service; tgos-console; sleep 6; units
+mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/false\n' > ~/.config/systemd/user/plasma-plasmashell.service.d/broken.conf; systemctl --user daemon-reload
+for n in first second; do kill -9 $(systemctl --user show -P MainPID tgos-console-mode); echo "--- $n crash, and the desktop can't start"; sleep 9; units; who "after the $n crash"; done
+sleep 12; units; who "later"; picture /run/out/1
+--- said
+   units: plasma-plasmashell=deactivating tgos-console-mode=active tgos-console=active 
+--- first crash, and the desktop can't start
+   units: plasma-plasmashell=failed tgos-console-mode=active tgos-console=active 
+after the first crash: Kate org.tgos.Console* 
+--- second crash, and the desktop can't start
+   units: plasma-plasmashell=failed tgos-console-mode=failed tgos-console=inactive 
+after the second crash: Kate ksmserver-logout-greeter* 
+   units: plasma-plasmashell=failed tgos-console-mode=failed tgos-console=inactive 
+later: Kate ksmserver-logout-greeter*
+
+=== r-end2: signing out with a program that doesn't close
+--- home
+mkdir -p ~/.config/systemd/user/plasma-plasmashell.service.d; printf "[Service]\nTimeoutStopSec=3\n" > ~/.config/systemd/user/plasma-plasmashell.service.d/quick.conf
+--- steps
+prog Kate kate.service stubborn; tgos-console; sleep 4; units; who before
+out() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout; }
+out; sleep 3; picture /run/out/1; sleep 9; who "after 12 s"; picture /run/out/2; b A 1.5; picture /run/out/3; units; who "gone back"
+sleep 1; echo "--- again, closes anyway"; out; sleep 12.5; picture /run/out/4; b r .3; b A .5
+for i in $(seq 16); do echo "   $i plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) session=$(systemctl --user is-active graphical-session.target) kwin=$(systemctl --user is-active plasma-kwin_wayland) kate=$(systemctl --user is-active kate) startplasma=$(kill -0 $PLASMA 2>/dev/null && echo there)"; sleep .5; done
+--- said
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+before: plasmashell Kate org.tgos.Console org.tgos.Console* ksplashqml 
+after 12 s: plasmashell Kate org.tgos.Console* 
+   units: plasma-plasmashell=failed tgos-console-mode=active tgos-console=active 
+gone back: org.tgos.Console Kate* 
+--- again, closes anyway
+   1 plasmashell=failed mode=inactive session=inactive kwin=deactivating kate=active startplasma=there
+   2 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   3 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   4 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   5 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   6 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   7 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   8 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   9 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   10 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   11 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   12 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   13 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   14 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   15 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+   16 plasmashell=failed mode=inactive session=inactive kwin=inactive kate=inactive startplasma=
+
+=== r-old-end2: the same while the desktop is still ending, with the code before
+--- steps
+prog Kate kate.service stubborn; tgos-console; sleep 4; units; who before
+out() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout; }
+out; sleep 3; picture /run/out/1; sleep 9; who "after 12 s"; picture /run/out/2; b A 1.5; picture /run/out/3; units; who "gone back"
+sleep 1; echo "--- again, closes anyway"; out; sleep 12.5; picture /run/out/4; b r .3; b A .5
+for i in $(seq 16); do echo "   $i plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) session=$(systemctl --user is-active graphical-session.target) kwin=$(systemctl --user is-active plasma-kwin_wayland) kate=$(systemctl --user is-active kate) startplasma=$(kill -0 $PLASMA 2>/dev/null && echo there)"; sleep .5; done
+--- said
+   units: plasma-plasmashell=deactivating tgos-console-mode=active tgos-console=active 
+before: plasmashell Kate org.tgos.Console org.tgos.Console* ksplashqml 
+after 12 s: Kate* 
+   units: plasma-plasmashell=deactivating tgos-console-mode=deactivating tgos-console=inactive 
+gone back: Kate* 
+--- again, closes anyway
+   1 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   2 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   3 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   4 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   5 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   6 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   7 plasmashell=failed mode=deactivating session=active kwin=active kate=active startplasma=there
+   8 plasmashell=inactive mode=deactivating session=active kwin=active kate=active startplasma=there
+   9 plasmashell=activating mode=failed session=active kwin=active kate=active startplasma=there
+   10 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   11 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   12 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   13 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   14 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   15 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   16 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+
+=== r-x-end2: with the new code
+--- steps
+prog Kate kate.service stubborn; tgos-console; sleep 4; units; who before
+out() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown logout; }
+out; sleep 3; picture /run/out/1; sleep 9; who "after 12 s"; picture /run/out/2; b A 1.5; picture /run/out/3; units; who "gone back"
+sleep 1; echo "--- again, closes anyway"; out; sleep 12.5; picture /run/out/4; b r .3; b A .5
+for i in $(seq 16); do echo "   $i plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) session=$(systemctl --user is-active graphical-session.target) kwin=$(systemctl --user is-active plasma-kwin_wayland) kate=$(systemctl --user is-active kate) startplasma=$(kill -0 $PLASMA 2>/dev/null && echo there)"; sleep .5; done
+--- said
+   units: plasma-plasmashell=deactivating tgos-console-mode=active tgos-console=active 
+before: plasmashell Kate org.tgos.Console org.tgos.Console* ksplashqml 
+after 12 s: Kate* 
+   units: plasma-plasmashell=deactivating tgos-console-mode=deactivating tgos-console=inactive 
+gone back: Kate* 
+--- again, closes anyway
+   1 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   2 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   3 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   4 plasmashell=deactivating mode=deactivating session=active kwin=active kate=active startplasma=there
+   5 plasmashell=inactive mode=deactivating session=active kwin=active kate=active startplasma=there
+   6 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   7 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   8 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   9 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   10 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   11 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   12 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   13 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   14 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   15 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+   16 plasmashell=active mode=failed session=active kwin=active kate=active startplasma=there
+
+=== r-x-first: signing in with the switch on
+--- home
+mkdir -p ~/.config/autostart; printf '[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n' > ~/.config/autostart/org.tgos.Console.desktop
+--- steps
+signin; S0=$(date +%s%N); for i in $(seq 30); do echo "   $(( ($(date +%s%N)-S0)/1000000 )) plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) first=$(systemctl --user is-active tgos-console-first) core=$(systemctl --user is-active plasma-core.target) $(ls /run/user/1000/tgos-console-first 2>/dev/null)"; [ $i = 8 ] && picture /run/out/early; sleep .5; done; getenv
+who first; units; picture /run/out/1; ps -eo args | grep -i "ksplash" | grep -v grep; systemctl --user list-units --all --no-legend "app-org.tgos*"
+desk; sleep 4; who desk; units; picture /run/out/2; cat ~/.config/autostart/*
+--- said
+   8 plasmashell=inactive mode=inactive first=inactive core=inactive /run/user/1000/tgos-console-first
+   709 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   1306 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   1887 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   2516 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   3136 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   3777 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   4354 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   6921 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   7558 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   8353 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   9184 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   9801 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   10464 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   11237 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   11991 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   12760 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   13435 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   14177 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   14842 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   15454 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   16133 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   16874 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   17581 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   18287 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   18965 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   19616 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   20333 plasmashell=inactive mode=activating first=activating core=inactive /run/user/1000/tgos-console-first
+   21053 plasmashell=inactive mode=active first=inactive core=active 
+   21869 plasmashell=inactive mode=active first=inactive core=active 
+first: org.tgos.Console org.tgos.Console* ksplashqml 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+/usr/bin/ksplashqml
+desk: org.tgos.Console* 
+   units: plasma-plasmashell=active tgos-console-mode=active tgos-console=active 
+[Desktop Entry]
+Type=Application
+Name=Console mode
+Exec=tgos-console
+TryExec=tgos-console
+Icon=org.tgos.Console
+OnlyShowIn=KDE;
+X-systemd-skip=true
+
+=== r-sign: crashes once right after signing in
+--- home
+mkdir -p ~/.config/autostart; printf '[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n' > ~/.config/autostart/org.tgos.Console.desktop
+mkdir -p ~/.config/systemd/user/tgos-console-mode.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/bash /run/kit/r-dies.sh 1\n' > ~/.config/systemd/user/tgos-console-mode.service.d/dies.conf
+--- r-dies.sh, in place of console mode's program (with 2 in r-sign2)
+# as console mode's program: crashes the first $1 times before it has said that it is there
+N=$(cat /tmp/starts 2>/dev/null || echo 0); echo $((N + 1)) > /tmp/starts; echo "start $N: again=$(cat $XDG_RUNTIME_DIR/tgos-console-again 2>&1 | tail -c 30) $(ls $XDG_RUNTIME_DIR/tgos-console-first 2>/dev/null)" >> /run/out/starts
+[ $N -lt $1 ] && { sleep .3; kill -SEGV $$; }
+exec /usr/bin/tgos-console --in-its-place
+--- steps
+signin; S0=$(date +%s%N); P=0
+for i in $(seq 22); do echo "   $(( ($(date +%s%N)-S0)/1000000 )) plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) first=$(systemctl --user is-active tgos-console-first) again=$(systemctl --user is-active tgos-console-again) core=$(systemctl --user is-active plasma-core.target) session=$(systemctl --user is-active graphical-session.target) $(ls /run/user/1000 | grep "console-[afc]" | tr '\n' ' ')"; sleep .4; done; getenv
+cat /run/out/starts; who then; units; picture /run/out/1; sleep 4; picture /run/out/2; who later; ls ~/.local/state/tgos; systemctl --user --failed --no-legend; ps -eo args | grep -i ksplash | grep -v grep
+--- said
+   6 plasmashell=inactive mode=inactive first=inactive again=inactive core=inactive session=inactive tgos-console-first 
+   1132 plasmashell=inactive mode=activating first=activating again=inactive core=inactive session=inactive tgos-console-first 
+   1763 plasmashell=inactive mode=deactivating first=activating again=inactive core=inactive session=inactive tgos-console-again tgos-console-crashed 
+   2355 plasmashell=inactive mode=activating first=failed again=activating core=inactive session=inactive tgos-console-again tgos-console-crashed 
+   2974 plasmashell=inactive mode=activating first=failed again=activating core=inactive session=inactive tgos-console-again tgos-console-crashed 
+   3696 plasmashell=inactive mode=activating first=failed again=activating core=active session=active tgos-console-again tgos-console-crashed 
+   5137 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   5781 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   6475 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   7195 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   7800 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   8379 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   8932 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   9466 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   10000 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   10532 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   11095 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   11607 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   12120 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   12612 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   13116 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+   13588 plasmashell=inactive mode=active first=failed again=inactive core=active session=active tgos-console-crashed 
+start 0: again=in: No such file or directory /run/user/1000/tgos-console-first
+start 1: again=home 
+then: org.tgos.Console* 
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+later: org.tgos.Console* 
+● app-geoclue\x2ddemo\x2dagent@autostart.service      loaded failed failed Geoclue Demo agent
+● app-input\x2dremapper\x2dautoload@autostart.service loaded failed failed input-remapper-autoload
+● obex.service                                        loaded failed failed Bluetooth OBEX service
+● plasma-gmenudbusmenuproxy.service                   loaded failed failed Proxies GTK DBus menus to a Plasma readable format
+● plasma-kaccess.service                              loaded failed failed KAccess
+● plasma-xembedsniproxy.service                       loaded failed failed Handle legacy xembed system tray icons
+● tgos-console-first.service                          loaded failed failed Start in TGOS console mode
+● uresourced.service                                  loaded failed failed User resource assignment daemon
+● xdg-document-portal.service                         loaded failed failed flatpak document portal service
+
+=== r-old-sign: the same with the code before
+--- r-dies.sh, in place of console mode's program (with 2 in r-sign2)
+# as console mode's program: crashes the first $1 times before it has said that it is there
+N=$(cat /tmp/starts 2>/dev/null || echo 0); echo $((N + 1)) > /tmp/starts; echo "start $N: again=$(cat $XDG_RUNTIME_DIR/tgos-console-again 2>&1 | tail -c 30) $(ls $XDG_RUNTIME_DIR/tgos-console-first 2>/dev/null)" >> /run/out/starts
+[ $N -lt $1 ] && { sleep .3; kill -SEGV $$; }
+exec /usr/bin/tgos-console --in-its-place
+--- steps
+signin; S0=$(date +%s%N); P=0
+for i in $(seq 22); do echo "   $(( ($(date +%s%N)-S0)/1000000 )) plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) first=$(systemctl --user is-active tgos-console-first) again=$(systemctl --user is-active tgos-console-again) core=$(systemctl --user is-active plasma-core.target) session=$(systemctl --user is-active graphical-session.target) $(ls /run/user/1000 | grep "console-[afc]" | tr '\n' ' ')"; sleep .4; done; getenv
+cat /run/out/starts; who then; units; picture /run/out/1; sleep 4; picture /run/out/2; who later; ls ~/.local/state/tgos; systemctl --user --failed --no-legend; ps -eo args | grep -i ksplash | grep -v grep
+--- said
+   20 plasmashell=inactive mode=inactive first=inactive again=inactive core=inactive session=inactive tgos-console-first 
+   619 plasmashell=inactive mode=activating first=activating again=inactive core=inactive session=inactive tgos-console-first 
+   1209 plasmashell=activating mode=failed first=failed again=inactive core=inactive session=inactive 
+   1817 plasmashell=activating mode=failed first=failed again=inactive core=inactive session=inactive 
+   2396 plasmashell=active mode=failed first=failed again=inactive core=active session=inactive 
+   3177 plasmashell=active mode=failed first=failed again=inactive core=active session=inactive 
+   3993 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   4917 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   5529 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   6287 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   6969 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   7623 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   8189 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   8875 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   9400 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   9968 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   10582 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   11336 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   11904 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   12461 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   13173 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+   13842 plasmashell=active mode=failed first=failed again=inactive core=active session=active 
+start 0: again=in: No such file or directory /run/user/1000/tgos-console-first
+then: plasmashell* 
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+later: plasmashell* plasmashell org.kde.plasmashell 
+console-failed
+● app-geoclue\x2ddemo\x2dagent@autostart.service      loaded failed failed Geoclue Demo agent
+● app-input\x2dremapper\x2dautoload@autostart.service loaded failed failed input-remapper-autoload
+● obex.service                                        loaded failed failed Bluetooth OBEX service
+● plasma-gmenudbusmenuproxy.service                   loaded failed failed Proxies GTK DBus menus to a Plasma readable format
+● plasma-kaccess.service                              loaded failed failed KAccess
+● plasma-xembedsniproxy.service                       loaded failed failed Handle legacy xembed system tray icons
+● tgos-console-first.service                          loaded failed failed Start in TGOS console mode
+● tgos-console-mode.service                           loaded failed failed TGOS console mode
+● uresourced.service                                  loaded failed failed User resource assignment daemon
+● xdg-document-portal.service                         loaded failed failed flatpak document portal service
+
+=== r-sign2: crashes twice right after signing in
+--- home
+mkdir -p ~/.config/autostart; printf '[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nIcon=org.tgos.Console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n' > ~/.config/autostart/org.tgos.Console.desktop
+mkdir -p ~/.config/systemd/user/tgos-console-mode.service.d; printf '[Service]\nExecStart=\nExecStart=/usr/bin/bash /run/kit/r-dies.sh 2\n' > ~/.config/systemd/user/tgos-console-mode.service.d/dies.conf
+--- steps
+signin; S0=$(date +%s%N); P=0
+for i in $(seq 22); do echo "   $(( ($(date +%s%N)-S0)/1000000 )) plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) first=$(systemctl --user is-active tgos-console-first) again=$(systemctl --user is-active tgos-console-again) core=$(systemctl --user is-active plasma-core.target) session=$(systemctl --user is-active graphical-session.target) $(ls /run/user/1000 | grep "console-[afc]" | tr '\n' ' ')"; sleep .4; done; getenv
+cat /run/out/starts; who then; units; picture /run/out/1; sleep 4; picture /run/out/2; who later; ls ~/.local/state/tgos; systemctl --user --failed --no-legend; ps -eo args | grep -i ksplash | grep -v grep
+--- said
+   23 plasmashell=inactive mode=inactive first=inactive again=inactive core=inactive session=inactive tgos-console-first 
+   1368 plasmashell=inactive mode=inactive first=inactive again=inactive core=inactive session=inactive tgos-console-first 
+   2485 plasmashell=inactive mode=activating first=activating again=inactive core=inactive session=inactive 
+   3175 plasmashell=inactive mode=activating first=failed again=activating core=inactive session=inactive tgos-console-crashed 
+   3928 plasmashell=activating mode=failed first=failed again=failed core=inactive session=inactive tgos-console-crashed 
+   4532 plasmashell=active mode=failed first=failed again=failed core=inactive session=inactive tgos-console-crashed 
+   5364 plasmashell=active mode=failed first=failed again=failed core=active session=inactive tgos-console-crashed 
+   6245 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   7383 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   8131 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   8920 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   9577 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   10319 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   11081 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   11763 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   12423 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   13155 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   13881 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   14557 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   15150 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   15727 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+   16324 plasmashell=active mode=failed first=failed again=failed core=active session=active tgos-console-crashed 
+start 0: again=in: No such file or directory /run/user/1000/tgos-console-first
+start 1: again=home 
+then: plasmashell ksplashqml* 
+   units: plasma-plasmashell=active tgos-console-mode=failed tgos-console=inactive 
+later: plasmashell* plasmashell org.kde.plasmashell 
+console-failed
+● app-geoclue\x2ddemo\x2dagent@autostart.service      loaded failed failed Geoclue Demo agent
+● app-input\x2dremapper\x2dautoload@autostart.service loaded failed failed input-remapper-autoload
+● obex.service                                        loaded failed failed Bluetooth OBEX service
+● plasma-gmenudbusmenuproxy.service                   loaded failed failed Proxies GTK DBus menus to a Plasma readable format
+● plasma-kaccess.service                              loaded failed failed KAccess
+● plasma-xembedsniproxy.service                       loaded failed failed Handle legacy xembed system tray icons
+● tgos-console-again.service                          loaded failed failed Open TGOS console mode again
+● tgos-console-first.service                          loaded failed failed Start in TGOS console mode
+● tgos-console-mode.service                           loaded failed failed TGOS console mode
+● uresourced.service                                  loaded failed failed User resource assignment daemon
+● xdg-document-portal.service                         loaded failed failed flatpak document portal service
+/usr/bin/plasma_waitforname org.kde.KSplash
