@@ -398,6 +398,15 @@ def protected_set_for_root(root: Path) -> ProtectedSet | None:
     return ProtectedSet(tokens=load_kargs_toml(f), sources=[str(f)])
 
 
+def own_words(root: Path = Path("/")) -> list[str] | None:
+    """The parameters that the version under `root` starts Protected Gaming Mode with; None if it has no such list, or none that can be read."""
+    try:
+        ps = protected_set_for_root(root)
+    except (OSError, ValueError, BootEntriesError):
+        return None
+    return ps.tokens if ps else None
+
+
 def is_tgos_root(root: Path) -> bool:
     """A TGOS deployment ships the protected kernel parameters as /usr/lib/bootc/kargs.d/10-tgos-protected.toml."""
     return (root / KARGS_DIR_REL / KARGS_FILE_NAME).is_file()

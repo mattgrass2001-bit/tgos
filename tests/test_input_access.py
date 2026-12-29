@@ -144,6 +144,7 @@ class Node:
     def __init__(self, subsystem, kernel, env=(), attrs=(), parents=(), syspath=None):
         self.subsystem, self.kernel, self.env, self.attrs, self.parents, self.syspath = subsystem, kernel, {"MAJOR": "13", **dict(env)}, dict(attrs), list(parents), syspath
         self.driver, self.mode, self.ran = "", "0660", []                   # apply_rules sets the last two: the node's mode, and the programs that udev runs after the last rule
+        self.db = {}                                                       # the properties that the event before this one left (IMPORT{db})
 
 
 def usb(vendor, product):
@@ -162,7 +163,7 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
             tokens, i, ok = lines[i], i + 1, True
             parent_keys = [t for t in tokens if t[0] in ("SUBSYSTEMS", "KERNELS", "DRIVERS", "ATTRS")]
             for key, attr, op, nocase, value in tokens:
-                if op not in ("==", "!=") and key not in ("PROGRAM",):
+                if op not in ("==", "!=") and key not in ("PROGRAM",) and (key, attr) != ("IMPORT", "db"):
                     continue
                 if key == "PROGRAM":
                     cmd = value.replace("%S%p", str(node.syspath))
@@ -170,6 +171,9 @@ def apply_rules(rules_dir: Path, node: Node, action="add", programs=None):
                     programs is not None and programs.append(cmd)
                     r = subprocess.run([sys.executable, "-I", str(HELPER), *cmd.split()[1:]], capture_output=True, text=True, timeout=60)
                     hit, result = r.returncode == 0, r.stdout.strip()
+                elif key == "IMPORT" and attr == "db":
+                    if hit := value in node.db:
+                        node.env[value] = node.db[value]
                 elif key in ("SUBSYSTEMS", "KERNELS", "DRIVERS", "ATTRS"):
                     continue                                                                          # (below: all on one parent)
                 else:
@@ -330,7 +334,7 @@ def test_the_rule_is_read_after_the_base_and_before_the_helper(tmp_path):
     for prop in ("ID_INPUT_KEY", "ID_INPUT_KEYBOARD", "ID_INPUT_MOUSE", "ID_INPUT_POINTINGSTICK", "ID_INPUT_TOUCHPAD", "ID_INPUT_TOUCHSCREEN", "ID_INPUT_TABLET",
                  "ID_INPUT_TABLET_PAD"):
         assert f'ENV{{{prop}}}=="1", TAG-="uaccess"' in text
-    assert 'ATTR{idVendor}!="28de"' in text and text.count('ENV{ID_INPUT_JOYSTICK}!="1"') == 8
+    assert 'ATTR{idVendor}!="28de|1050"' in text and text.count('ENV{ID_INPUT_JOYSTICK}!="1"') == 8
 
 
 @linux
@@ -1231,3 +1235,158 @@ def test_ki570_ki571_udev_check_knows_both_files_as_they_stand_and_stops_wider_o
     for wider in (hwdb.replace("p0B22*k*,130,131,*ra0,1,*", "p0B22*"), hwdb.replace("p0B22*", "p*"), hwdb.replace("b0005v045Ep0B22", "b*")):
         assert wider != hwdb
         assert any(CONTROLLERS_HWDB.name in f and "the hardware database changes a property" in f for f in found(rule, wider))
+
+
+# --- 7. security keys and tablets (KI-556, KI-557, D-474) ------------------------------------------------------------------------------------------------------------------
+# The base's 69-yubikey.rules as it is, and what 60-fido-id.rules and 70-uaccess.rules make of it (45.20261221). fido_id gives ID_SECURITY_TOKEN to every hidraw node whose
+# descriptor has a FIDO collection, whoever made the device; a smart-card interface (class 0b) gives the USB node.
+SECURITY_KEYS = {"69-yubikey.rules": 'ACTION!="add|change", GOTO="yubico_end"\nATTRS{idVendor}=="1050", ATTRS{idProduct}=="0010|0110|0111|0114|0116|0401|0403|0405|0407|0410", \\\n'
+                                     '    ENV{ID_SECURITY_TOKEN}="1"\nLABEL="yubico_end"\n',
+                 "60-fido-id.rules": 'SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ENV{ID_USB_INTERFACES}=="*:0b????:*", ENV{ID_SMARTCARD_READER}="1"\n',
+                 "70-uaccess.rules": SYSTEMD_70 + 'ENV{ID_SMARTCARD_READER}=="?*", TAG+="uaccess"\nENV{ID_SECURITY_TOKEN}=="?*", TAG+="uaccess"\n'}
+KEYS_AND_FIDO = BOOT_KEYBOARD + bytes.fromhex("06 D0 F1 09 01 A1 01 09 20 15 00 26 FF 00 75 08 95 40 81 02 09 21 15 00 26 FF 00 75 08 95 40 91 02 C0")
+
+
+def usb_node(vendor, product, interfaces, parents=(("usb", "usb1", {"idVendor": "1d6b", "idProduct": "0002"}),)):
+    return Node("usb", "1-1", {"DEVTYPE": "usb_device", "ID_USB_INTERFACES": interfaces}, {"idVendor": vendor, "idProduct": product}, parents)
+
+
+def last_event(d, make, *events):
+    """The same device through several events: each starts with the device's own properties, and with what the one before left."""
+    left = {}
+    for event in events:
+        node = make()
+        node.db = left
+        result, left = apply_rules(d, node, event), node.env
+    return result
+
+
+@linux
+@pytest.mark.parametrize("product, interfaces", [("0407", ":030101:030000:0b0000:"), ("0403", ":030101:030000:"), ("0010", ":030101:")])
+def test_a_yubikey_keeps_the_nodes_for_challenge_response_and_not_its_event_node(tmp_path, product, interfaces):
+    """KeePassXC and ykchalresp use the USB node, ykman the hidraw node of the interface that also types."""
+    d = rules_root(tmp_path, **SECURITY_KEYS)
+    name = f"0003:1050:{product}.0001"
+    parents = [("usb", "1-1:1.0", {}), usb("1050", product)]
+    for action in ("add", "change"):
+        assert apply_rules(d, usb_node("1050", product, interfaces), action)[2] is True
+        assert apply_rules(d, Node("hidraw", "hidraw0", {}, {}, [("hid", name, {}), *parents], hid_node(tmp_path / action, name, BOOT_KEYBOARD)), action)[2] is True
+        assert apply_rules(d, Node("input", "event5", KEYBOARD, {}, [("hid", name, {}), *parents]), action)[1:] == ({"uaccess"}, False)
+    # The kernel's last event for a new device: the base's line for YubiKeys passes it over. logind asks for the tag that it left when another account comes to the screen, and
+    # without one the USB node stays open to the account before.
+    current, _, given = last_event(d, lambda: usb_node("1050", product, interfaces), "add", "bind")
+    assert "uaccess" in current and given is True
+
+
+@linux
+@pytest.mark.parametrize("node, events", [
+    (lambda: usb_node("1050", "0499", ":030101:030000:"), ("add", "bind")),                                          # Yubico's, and not in the base's list
+    *((lambda i=i: usb_node("1a2b", "3d00", i, [("usb", "1-1", {"idVendor": "1050", "idProduct": "0407"})]), ("add", "bind")) for i in (":030101:", ":030000:")),    # on a hub with a YubiKey's numbers
+    (lambda: usb_node("1a2b", "3c4d", ":030101:"), ("add", "bind")),                                                 # a keyboard that openrgb-udev-rules names
+    (lambda: usb_node("1050", "0403", ":030101:030000:"), ("bind",)),                                                # nothing says that the base gave it: closed until it is plugged in again
+])
+def test_control_the_last_event_gives_no_usb_node_that_the_base_did_not_give(tmp_path, node, events):
+    current, _, given = last_event(rules_root(tmp_path, **SECURITY_KEYS), node, *events)
+    assert current & {"uaccess", "xaccess-debug-appliance"} == set() and given is False
+
+
+@linux
+@pytest.mark.parametrize("product, file, line", [*(("0403", file, 'SUBSYSTEM=="usb", ATTR{idVendor}=="1050", TAG-="uaccess"\n') for file in ("71-close.rules", "72-zz-close.rules")),
+                                                 ("0403", "71-close.rules", 'ACTION=="add|change", SUBSYSTEM=="usb", ATTR{idVendor}=="1050", TAG-="uaccess"\n'),
+                                                 *(("0499", file, 'SUBSYSTEM=="usb", ATTR{idProduct}=="0499", ENV{ID_SECURITY_TOKEN}="1"\n') for file in ("71-token.rules", "99-token.rules"))])
+def test_control_a_rule_of_the_administrators_decides_about_a_yubikey_too(tmp_path, product, file, line):
+    """One that takes the right away, and one that calls another device a security key where 70-uaccess.rules no longer asks."""
+    d = rules_root(tmp_path, **SECURITY_KEYS | {file: line})
+    current, _, given = last_event(d, lambda: usb_node("1050", product, ":030101:030000:"), "add", "bind")
+    assert "uaccess" not in current and given is False
+
+
+@linux
+def test_control_of_a_yubikeys_hid_nodes_only_hidraw_over_usb_stays(tmp_path):
+    d, old = rules_root(tmp_path / "new", **SECURITY_KEYS), rules_root(tmp_path / "old", with_tgos=False, **SECURITY_KEYS)
+    intf = tmp_path / "sys/devices/usb1/1-1/1-1:1.0"
+    hid_device(intf, "0003:1050:0407.0001", BOOT_KEYBOARD)
+    dev = intf / "usbmisc/hiddev0"
+    dev.mkdir(parents=True)
+    (dev / "device").symlink_to("../..")
+    bluetooth = "0005:1050:0407.0002"
+    for node in (Node("usbmisc", "hiddev0", {}, {}, [("usb", "1-1:1.0", {}), usb("1050", "0407")], dev),
+                 Node("hidraw", "hidraw0", {"ID_SECURITY_TOKEN": "1"}, {}, [("hid", bluetooth, {})], hid_node(tmp_path, bluetooth, KEYS_AND_FIDO))):
+        assert apply_rules(old, node)[2] is True and apply_rules(d, node)[2] is False
+
+
+@linux
+@pytest.mark.parametrize("parents", [[("usb", "usb1", {})], [("usb", "1-1", {"idVendor": "1050", "idProduct": "0407"})]])
+def test_control_a_keyboard_that_calls_itself_a_security_key_gets_nothing(tmp_path, parents):
+    """Also with a smart-card reader in it, and on a hub with a YubiKey's numbers."""
+    d, old = rules_root(tmp_path / "new", **SECURITY_KEYS), rules_root(tmp_path / "old", with_tgos=False, **SECURITY_KEYS)
+    name, own = "0003:1A2B:0407.0001", ("usb", "1-1.2", {"idVendor": "1a2b", "idProduct": "0407"})                    # (a YubiKey's product number, and not its maker's)
+    raw = Node("hidraw", "hidraw0", {"ID_SECURITY_TOKEN": "1"}, {}, [("hid", name, {}), ("usb", "1-1.2:1.0", {}), own, *parents], hid_node(tmp_path, name, KEYS_AND_FIDO))
+    for node in (usb_node("1a2b", "0407", ":030101:0b0000:", parents), raw):
+        assert apply_rules(old, node)[2] is True and apply_rules(d, node)[2] is False
+
+
+# The two lines of Bazzite's recipe that name the file, and the lines that OpenTabletDriver 0.6.7's generate-rules.sh writes for a tablet (here the Huion H640P)
+RECIPE = r"""opentabletdriver ACTION="":
+    #!/usr/bin/bash
+    install_opentabletdriver() {
+        mkdir -p /tmp/OpenTabletDriver && \
+        sudo cp /tmp/OpenTabletDriver/etc/udev/rules.d/70-opentabletdriver.rules /etc/udev/rules.d/71-opentabletdriver.rules && \
+        rm -rf /tmp/OpenTabletDriver
+    }
+    uninstall_opentabletdriver() {
+        echo "Uninstalling OpenTabletDriver..."
+        sudo rm /etc/udev/rules.d/71-opentabletdriver.rules && \
+        echo "Removed"
+    }
+    {{ ACTION }}_opentabletdriver
+"""
+TABLET = "".join(f'{which}, ATTRS{{idVendor}}=="256c", ATTRS{{idProduct}}=="006e", TAG+="uaccess", TAG+="udev-acl"\n' for which in ('KERNEL=="hidraw*"', 'SUBSYSTEM=="usb"'))
+needs_just = pytest.mark.skipif(shutil.which("just") is None, reason="just is not installed (pip install rust-just)")
+
+
+def tablet_step(recipe: Path):
+    """The step of build.sh that changes the recipe."""
+    step = re.search(r"^tablets=.*\n(?:.*\n)*?  \{ echo .*\n", (BUILD / "build.sh").read_text(), re.M)[0]
+    return subprocess.run(["bash", "-euo", "pipefail", "-c", re.sub(r"^tablets=.*", f"tablets={shlex.quote(str(recipe))}", step)], capture_output=True, text=True)
+
+
+@linux
+@needs_just
+def test_opentabletdrivers_rules_come_after_the_file_that_takes_the_usb_node(tmp_path):
+    recipe, d = tmp_path / "82-bazzite-apps.just", rules_root(tmp_path)
+    recipe.write_text(RECIPE)
+
+    def run(what):
+        (tmp_path / "release/etc/udev/rules.d").mkdir(parents=True, exist_ok=True)
+        (tmp_path / "release/etc/udev/rules.d/70-opentabletdriver.rules").write_text(TABLET)
+        here = tmp_path / "here.just"
+        here.write_text(recipe.read_text().replace(" /etc/", f" {tmp_path}/root/etc/").replace("/tmp/OpenTabletDriver", f"{tmp_path}/release").replace("sudo ", ""))
+        r = subprocess.run(["just", "--justfile", here, "opentabletdriver", what], capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0, r.stderr
+        return sorted(f.name for f in etc.iterdir())
+    etc = tmp_path / "root/etc/udev/rules.d"
+    etc.mkdir(parents=True)
+    tablet, keyboard = usb_node("256c", "006e", ":030000:030102:"), usb_node("1a2b", "3c4d", ":030101:")
+    assert run("install") == ["71-opentabletdriver.rules"] and apply_rules(d, tablet)[2] is False                     # Bazzite's own recipe
+    r = tablet_step(recipe)
+    assert r.returncode == 0, r.stderr
+    assert run("uninstall") == []                                                                                     # straight from the old file
+    (etc / "71-opentabletdriver.rules").write_text(TABLET)
+    assert run("install") == ["72-zz-opentabletdriver.rules"] and apply_rules(d, tablet)[2] is True                   # the old file goes
+    assert apply_rules(d, keyboard)[2] is False
+    assert run("uninstall") == [] and apply_rules(d, tablet)[2] is False
+    once = recipe.read_text()
+    assert tablet_step(recipe).returncode == 0 and recipe.read_text() == once                                       # (an image that is built on a build of TGOS)
+
+
+@linux
+@needs_just
+@pytest.mark.parametrize("old, new", [("71-", "75-"), ("sudo rm", "sudo unlink"), ("sudo cp", "sudo install -m 644"), ("/70-open", "/70-Open"), ("opentabletdriver ACTION", "tablets ACTION"),
+                                      ('echo "Removed"', "sudo rm -f /etc/udev/rules.d/70-uinput.rules"), ('echo "Removed"', "cd /etc/udev/rules.d && sudo mv 72-zz-opentabletdriver.rules 71-otd.rules"),
+                                      ("{{ ACTION }}", "{{ ACTION")])
+def test_the_build_stops_at_another_recipe_for_opentabletdriver(tmp_path, old, new):
+    assert old in RECIPE
+    (recipe := tmp_path / "82-bazzite-apps.just").write_text(RECIPE.replace(old, new))
+    r = tablet_step(recipe)
+    assert r.returncode == 1 and "KI-557" in r.stderr, r.stderr

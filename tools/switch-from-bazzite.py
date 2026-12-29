@@ -182,7 +182,8 @@ def policy_problem(text: str | None) -> str | None:
 def secure_boot_notes(sb_state: str, key_enrolled: bool | None) -> list[str]:
     if "SecureBoot enabled" not in sb_state:
         return ["Secure Boot is off. TGOS starts, but Protected Gaming Mode does not meet the anti-cheat requirements until it is on "
-                "(guide, section 7.2: enroll the kernel's key first, then turn Secure Boot on)."]
+                "(guide, section 7.2: enroll the kernel's key first, then turn Secure Boot on). Until then it also does not load some drivers, "
+                "such as NVIDIA's and the Xbox wireless adapter's. General mode does."]
     if key_enrolled is False:
         return ["The Universal Blue kernel key is not enrolled, although Secure Boot is on. Run 'ujust enroll-secure-boot-key' and "
                 "confirm it on the blue screen after the restart (password universalblue)."]

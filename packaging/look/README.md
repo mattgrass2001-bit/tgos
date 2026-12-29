@@ -29,6 +29,8 @@ rejected: [D-415 to D-419](../../docs/decisions.md#d-415). What was seen where: 
 | The message for volume, brightness and the like | `files/usr/lib64/qt6/qml/org/kde/plasma/workspace/osd/Osd.qml` | by hand |
 | The store's front page and its picture | `files/usr/share/ublue-os/bazaar/content.yaml`, `files/usr/share/tgos/store` | the list by hand (the selection is Bazzite's work), the picture: `draw/store.py` |
 | Setup Portal, in the place of Bazzite's own Portal | `files/usr/libexec/tgos/setup-portal`, and `files/usr/bin/yafti_gtk.py` that leads to it | by hand |
+| Adding a Bluetooth device, in the place of KDE's wizard | `files/usr/libexec/tgos/add-bluetooth-device`, and `files/usr/bin/bluedevil-wizard` and `org.kde.bluedevilwizard.desktop` that lead to it | by hand |
+| The menus of a right click | `build/filemenu`, `build/menus`, `desktop.py`, and the start menu's files ([below](#the-menus-of-a-right-click)) | by hand, two files from KDE's |
 | Names after what a program does ("Files", "Terminal") | the programs' `.desktop` files | `names.py` |
 | The welcome at the first sign-in, and Steam's start after it | `files/usr/libexec/tgos/welcome`, `files/etc/xdg/plasma-workspace/env/tgos-first-sign-in.sh`, `files/usr/lib/systemd/user/tgos-install-heroic.service` | by hand; its two pictures: `draw/welcome.py` |
 | The menu entry "Graphics Cards" on a PC with more than one | `files/etc/xdg/plasma-workspace/env/tgos-graphics-cards.sh` | by hand; the entry: `install.sh` |
@@ -50,41 +52,15 @@ too. The lab cases `the-look-on-the-desktop` and `the-windows-of-the-look` then 
 
 ## The compiled parts
 
-A frame for windows can only be a compiled program. Each is a folder in `build/`:
+A style for Qt's widgets, a frame for windows, a menu that is put in order and the list of drives in Files can only be compiled programs. Each is a folder in `build/`:
 
 | Part | What it makes | From |
 |---|---|---|
 | `build/frame` | the frame of windows, `org.kde.kdecoration3/org.tgos.frame.so` | `frame.cpp`, by hand |
-
-The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
-
-1. `build/fetch.sh DIR` runs before the image build. It fetches the packages of `build/packages.txt` and the archives of `build/*/sources.txt`, each with a checksum.
-   `lab/image-build.sh` and `lab/github/this-checkout.sh` call it.
-2. `build/run.sh` runs in the first stage of `image/Containerfile`, on the same base as the image. It installs the packages there, runs each part's `build.sh` and checks
-   the results: only the files that the parts' `makes.txt` name, no library or symbol that the base lacks, nothing exported but Qt's two names for a plugin, no name of a
-   build folder. A library in the place of one of the base has the base's name inside and gives programs everything that the base's gives. Equal inputs give equal bytes.
-3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
-
-**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
-what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
-
-**After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
-
-1. Put the new version into the address: `https://kojipkgs.fedoraproject.org/packages/SOURCE/VERSION/RELEASE/x86_64/NAME-VERSION-RELEASE.x86_64.rpm`.
-2. Fetch that file and the signed one, whose address has `data/signed/KEY/` before `x86_64/`. Fedora 45's KEY is `f577861e`.
-3. In the new base, `rpm -Kv SIGNED-FILE` must say `OK` to the signature, and `rpm -qp --nosignature --qf '%{SHA256HEADER}\n'` must say the same for both files.
-4. Put the `sha256sum` of the first file into the line.
-
-To try it without an image build, the unpacked base (`tools/unpack-base.py`) under an overlay is enough: `run.sh` there, then `COMPILED=OUT packaging/look/install.sh ROOT`.
-
-## The compiled parts
-
-A style for Qt's widgets, a frame for windows and the list of drives in Files can only be compiled programs. Each is a folder in `build/`:
-
-| Part | What it makes | From |
-|---|---|---|
-| `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
+| `build/filemenu` | the menus of files, folders and empty space in Files and on the desktop, `kf6/kfileitemaction/org.tgos.filemenu.so` ([below](#the-menus-of-a-right-click)) | by hand |
+| `build/menus` | the QML module `org.tgos.menus` for the menus of the desktop, the start button, the start menu and the bar. Shortcuts and words are those of `build/filemenu` | by hand |
 | `build/places` | the list of places and drives in Files and in the windows for opening and saving, `libKF6KIOFileWidgets.so.6.33.0`, in the place of the base's file | KDE's KIO 6.33.0 (LGPL-2.0-or-later and others) and our `patches/0001-drives.patch` |
+| `build/style` | the widget style `styles/tgos6.so` | KDE's Breeze 6.8.4 (GPL-2.0-or-later and others, `LICENSES/` in its archive) and our `patches/*.patch` |
 
 The base has no C++ compiler and the image build has no network. So the work has three steps ([D-501](../../docs/decisions.md#d-501)):
 
@@ -95,7 +71,7 @@ The base has no C++ compiler and the image build has no network. So the work has
    build folder. A library in the place of one of the base has the base's name inside and gives programs everything that the base's gives. Equal inputs give equal bytes.
 3. `install.sh` copies the results, and `check.py` asks for each of them by name. The stage is thrown away.
 
-**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
+**A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...` or `usr/lib64/qt6/qml/org/tgos/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
 what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
 
 **After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
@@ -116,7 +92,7 @@ ours, every program and the desktop draw with Breeze.
 
 | Part | What it is |
 |---|---|
-| `patches/0001-tgos.patch` | our changes to `kstyle` of Breeze. The measures are in `breezemetrics.h`. What a program gets beside its drawing (the order of the save window, the space around pages with tabs, names in titles) is in `tgosadapt.cpp` |
+| `patches/0001-tgos.patch` | our changes to `kstyle` of Breeze. The measures are in `breezemetrics.h`. What a program gets beside its drawing (the order of the save window, the space around pages with tabs, names in titles, plain words in the window for the password of a Wi-Fi or a VPN) is in `tgosadapt.cpp` |
 | `qml/base.patch` | our changes to QML files that the base has as files: controls, Kirigami, the pages of Settings |
 | `qml/whole/` | changed files that the base has only inside a program: Colors and the first page of Settings, the desktop portal's questions, the question for the administrator's password |
 
@@ -167,6 +143,27 @@ button in every version of the system, also in an older one that somebody goes b
 - Every button changes its look while it is pressed, before anything else happens. A launcher can need ten seconds to show itself, so the screen says at once which
   game is starting.
 - The words come from KDE's translations. `words.js` has the few that KDE does not have, in 21 languages.
+
+## The menus of a right click
+
+They have the entries of Windows 10, in its order, with the same word for the same thing everywhere ([D-580](../../docs/decisions.md#d-580)). What was seen where: [evidence/right-click-menus](../../evidence/right-click-menus/README.md).
+
+| Where | What stands there besides KDE's own entries | Made by |
+|---|---|---|
+| A file, a folder, several of them (Files, desktop) | Open, Open File Location, Open With as one list, Pin to Start, Send To (desktop, zip, Bluetooth, Documents, plugged-in drives), Copy as Path, Create Shortcut | `build/filemenu` |
+| Empty space in a folder | View, Sort By, Group By, Refresh, Paste Shortcut, Undo | `build/filemenu` |
+| Empty desktop | View with "Show Desktop Icons", Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes two files of KDE's by their exact text |
+| Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Shut Down or Sign Out | `main.qml` of the start menu |
+| Bar | Show Desktop, Task Manager, Taskbar Settings | `main.qml` of the start menu |
+| A program in the start menu | Pin to Start, Pin to Taskbar and back, Create Desktop Shortcut, Uninstall (what came from the Store) | `Actions.qml` |
+| A game in the start menu | Create Desktop Shortcut, Open File Location, Don't Show Here, Uninstall (Steam asks first) | `Menu.qml` |
+
+- **An entry that we do not know stays**, between Open and Send To: what a program or KDE Connect adds is not lost. A menu without the entries that every menu of Files and of the desktop has is left as it is.
+- **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter keeps the address in `X-TGOS-Target`.
+  A copy of a starter that KDE would ask about is asked about, too. Ctrl+Z takes a shortcut back.
+- **Without the compiled parts** the desktop and the start menu come up with KDE's entries. The module is loaded with `Qt.createQmlObject`, because an `import` of what is missing takes the whole file with it.
+- **After a new KDE** `check.py` asks for the names by which `build/filemenu` knows KDE's entries (`MENUS`), and `desktop.py` stops the build when a place that it changes reads otherwise.
+- KDE's "Assign Tags" and "Move to New Folder" are off at first. All of it can be chosen in Files' settings, "Context Menu".
 
 ## The status panel
 
@@ -243,11 +240,13 @@ KDE's service receives and keeps the notices, and KDE's program decides when eac
 
 | Where | What |
 |---|---|
-| `/usr/lib64/qt6/qml/org/tgos/notices` | one notice (`Card.qml`), its buttons, its picture, the list, and `Store.qml`, which every bell and clock asks, so that they never say two things |
+| `/usr/lib64/qt6/qml/org/tgos/notices` | one notice (`Card.qml`), its buttons, its picture, the list, `Store.qml`, which every bell and clock asks, so that they never say two things, and `Ways.qml`, the list of what a press opens (D-595) |
 | the package `org.kde.plasma.notifications` | the card on the screen (`Popup.qml`) and the bell |
 | the package `org.kde.plasma.digitalclock` | the time in the bar, the panel, the month |
 
 Both packages have KDE's names and stand before KDE's, and a second name for KDE's program (`X-Plasma-RootPath`) makes Plasma take our files and KDE's compiled types together. `bench/noticeperf.py` measures on a running desktop what a flood of notices costs, and fails above its limits.
+
+A program of TGOS that sends a notice and ends says in the hint `x-tgos-opens` what a press opens: `overview`, `games`, `updates`, `problems`, `disks`, `usb`, `store` or `heroic`. An urgent one that can wait for the end of a game says so with the hint `x-tgos-steps-aside` (D-596).
 
 ## The other pop-ups
 
@@ -261,7 +260,7 @@ The tray, the clipboard and the rest are built like the notices (D-516): KDE's p
 | On-screen keyboard | files in the modules `org.kde.plasma.keyboard.lib` and `QtQuick.VirtualKeyboard.Styles.Breeze` | `install.sh` takes the line `prefer` out of each module's `qmldir` |
 | Sounds | `draw/sounds.py` writes the sound theme `tgos` at the build | a default in `/etc/xdg/kdeglobals`; a theme that somebody chose stays. A sound that it lacks comes from KDE's Ocean |
 
-`check.py` stops the build when one of these programs or modules no longer has the names that our files use. The question for a password (polkit) is still KDE's page: its program loads it from inside itself and never looks on the disk, so only the colors and the style reach it.
+`check.py` stops the build when one of these programs or modules no longer has the names that our files use. The question for a password (polkit) is still KDE's page: its program loads it from inside itself and never looks on the disk, so only the colors and the style reach it. The window for the password of a Wi-Fi or a VPN is KDE's too, and the style changes four of its texts ([D-561](../../docs/decisions.md#d-561)).
 
 ## What Plasma does and does not do (6.8.4)
 

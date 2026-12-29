@@ -1,0 +1,22 @@
+#!/usr/bin/bash
+# FSR 4 for Windows games is on by default on a PC with a graphics card of the Radeon RX 9000 series (D-550).
+#
+# A game that brings FSR 3.1 can draw with FSR 4 instead, which gives a sharper picture. PROTON_FSR4_UPGRADE=1 asks for it. GE-Proton, Proton-EM and Proton-CachyOS read that name.
+# Valve's own Proton does not (docs/tweaks.md says what it does instead). Where it is set, GE-Proton fetches AMD's file amdxcffx64.dll at a game's first start.
+#
+# systemd runs this when a person signs in and takes the lines it prints into the environment of the session. The programs of this folder run in the order of their names, and a later one
+# wins: 30-systemd-environment-d-generator reads environment.d after this one. So what a person chose stays, on or off: Setup Portal and `ujust global-fsr4` keep the choice in
+# ~/.config/environment.d/99-proton-fsr4.conf (image/build/fsr4-default.py makes them write an "off" down as well).
+#
+# Only the RX 9000 series: 0x7550 and 0x7551 are Navi 48, 0x7590 is Navi 44 (pci.ids). The numbers beside them belong to the same two chips. GE-Proton before version 11 needs another
+# setting on the RX 7000 series, and without it the picture has faults there. The PCI numbers are there before the driver is, so an early sign-in finds the card too.
+#
+# The only argument, for the tests: a folder that stands in for /sys/bus/pci/devices.
+for device in "${1:-/sys/bus/pci/devices}"/*; do
+  { read -r vendor <"$device/vendor" && read -r class <"$device/class" && read -r id <"$device/device"; } 2>/dev/null || continue
+  if [[ $vendor == 0x1002 && $class == 0x03* && $id == 0x75[59]? ]]; then
+    echo PROTON_FSR4_UPGRADE=1
+    break
+  fi
+done
+exit 0

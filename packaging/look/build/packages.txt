@@ -28,9 +28,9 @@ ca46655961ae80ceb7ba352d7429a40790c86fc37a37f451e5ba80ce6e66531e  https://kojipk
 51630cb217c8107b0ab6653fe95f53faba68fad0da783bc5af960fb6b45667c8  https://kojipkgs.fedoraproject.org/packages/kf6-ki18n/6.33.0/1.fc45/x86_64/kf6-ki18n-devel-6.33.0-1.fc45.x86_64.rpm
 ee235a79c42e8325c089a8fee400be2570f7a30097e91eb40ce7375fc5761efc  https://kojipkgs.fedoraproject.org/packages/kf6-kiconthemes/6.33.0/2.fc45/x86_64/kf6-kiconthemes-devel-6.33.0-2.fc45.x86_64.rpm
 0938c754b1260836c5d64672976a261ed9c3fb1e4a0369ebbf7a9302347ac98d  https://kojipkgs.fedoraproject.org/packages/kf6-kio/6.33.0/2.fc45/x86_64/kf6-kio-devel-6.33.0-2.fc45.x86_64.rpm
-a4a09d36f45e10d0484c7979044f6264dd1632c783aabff0047944d1d2c6de14  https://kojipkgs.fedoraproject.org/packages/kf6-kitemviews/6.33.0/1.fc45/x86_64/kf6-kitemviews-devel-6.33.0-1.fc45.x86_64.rpm
-40d783823dc2aae6dc0531c85084f52077f6c8fa3ec84b4ffb30fa7950590d88  https://kojipkgs.fedoraproject.org/packages/kf6-kjobwidgets/6.33.0/2.fc45/x86_64/kf6-kjobwidgets-devel-6.33.0-2.fc45.x86_64.rpm
 444b1e8b21a2d9af44e3752443b6a2c81894647df798c805613f6329e221a5ee  https://kojipkgs.fedoraproject.org/packages/kf6-kservice/6.33.0/1.fc45/x86_64/kf6-kservice-devel-6.33.0-1.fc45.x86_64.rpm
 0711d46a37a44a5d0317d1c9b6ae1c3d8721c7abe8467a2fe2c40d32edf91533  https://kojipkgs.fedoraproject.org/packages/kf6-kwidgetsaddons/6.33.0/2.fc45/x86_64/kf6-kwidgetsaddons-devel-6.33.0-2.fc45.x86_64.rpm
+a4a09d36f45e10d0484c7979044f6264dd1632c783aabff0047944d1d2c6de14  https://kojipkgs.fedoraproject.org/packages/kf6-kitemviews/6.33.0/1.fc45/x86_64/kf6-kitemviews-devel-6.33.0-1.fc45.x86_64.rpm
+40d783823dc2aae6dc0531c85084f52077f6c8fa3ec84b4ffb30fa7950590d88  https://kojipkgs.fedoraproject.org/packages/kf6-kjobwidgets/6.33.0/2.fc45/x86_64/kf6-kjobwidgets-devel-6.33.0-2.fc45.x86_64.rpm
 84379bcae5c8d93d4033ea272e5983f6f70597d1dfb92f97af998683623dcf7f  https://kojipkgs.fedoraproject.org/packages/kf6-kwindowsystem/6.33.0/2.fc45/x86_64/kf6-kwindowsystem-devel-6.33.0-2.fc45.x86_64.rpm
 2ba6b9fb9495147bc9c29dc6cb9ca02e2d06f133b74221b265201b5acacfffb1  https://kojipkgs.fedoraproject.org/packages/kf6-solid/6.33.0/1.fc45/x86_64/kf6-solid-devel-6.33.0-1.fc45.x86_64.rpm
