@@ -582,6 +582,7 @@ def installed_again_over_itself(v: Pc):
 
 # A password for the disk, and the keys for it on a German keyboard, by the names of the same places on an American one
 GERMAN = "Gr\u00fc\u00dfe-zy@\u20acx", ["shift-g", "r", "bracket_left", "minus", "e", "slash", "y", "z", "alt_r-q", "alt_r-e", "x"]
+LABORANT = "laborant"                                      # one whose letters are at the same places on both: the installed PC has a German keyboard
 
 
 @case("5.3")
@@ -598,6 +599,58 @@ def a_german_keyboard_and_an_encrypted_disk(v: Pc):
     v.r.say(v.out("cat /proc/cmdline; lsblk -o NAME,FSTYPE,MOUNTPOINTS; cat /etc/vconsole.conf"))
     v.r.check("crypto_LUKS" in v.out("lsblk -no FSTYPE"), "the password, typed on a German keyboard, opened the encrypted disk")
     v.healthy("the encrypted PC")
+
+
+@case("KI-535")
+def a_new_installation_without_an_answer_from_the_chip(v: Pc):
+    """The firmware names a TPM 2.0, and Linux finds none, from the installer on. An installation has one version and no start that the chip recorded: no count of GRUB's ends anything, and its boot menu is the
+    installer's own. The PC has to come to rest in General mode by itself. Then the chip answers."""
+    v.install("with a chip that gives no answer", WHOLE_DISK.format("vda"), **edge.chip_that_does_not_answer(v))
+    v.console_from = v.console_length()
+    v.start(wait=False, **edge.chip_that_does_not_answer(v))
+    if edge.in_general_mode(v, "the first start", 2, "new-no-chip"):
+        the_chip_answers(v)
+
+
+@case("KI-535")
+def a_new_encrypted_installation_without_an_answer_from_the_chip(v: Pc):
+    """The same with an encrypted disk, whose password is asked for at each start. /boot is a partition beside it."""
+    v.install("with an encrypted disk and a chip that gives no answer", WHOLE_DISK.format("vda") + f' --encrypted --passphrase="{LABORANT}"', **edge.chip_that_does_not_answer(v))
+    v.console_from = v.console_length()
+    v.start(wait=False, **edge.chip_that_does_not_answer(v))
+    if edge.in_general_mode(v, "the first start", 2, seen=(opened(v, 1), opened(v, 2))):
+        v.r.check("crypto_LUKS" in v.out("lsblk -no FSTYPE"), "its disk is encrypted")
+        the_chip_answers(v, opened)
+
+
+def opened(v: Pc, n: int) -> float:
+    """The disk's password is typed at start number N since the last look. Returns when that start began."""
+    end = time.time() + 300 * edge.SLOWER
+    while len(v.starts(100000, repeats=True)) < n:
+        if time.time() > end:
+            v.picture(f"no-start-number-{n}")
+            raise Failed(f"start number {n} never began")
+        time.sleep(1)
+    began = time.time()
+    time.sleep(60)
+    v.hand(*[word for k in LABORANT for word in ("key", k)], "key", "ret")
+    return began
+
+
+def the_chip_answers(v: Pc, opens=lambda v, n: None) -> None:
+    """After a first start that ended in General mode. OPENS: types the disk's password at start number N."""
+    left = v.out("grep -hE '^options |^[^#]* /boot ' /boot/loader/entries/*.conf /etc/fstab")
+    v.r.check(left.startswith("options ostree=") and " boot=UUID=" not in left, f"the installer's own boot menu, which as_the_installer_leaves_it (lab/edge-cases.py) copies: {left}")
+    time.sleep(60)                                         # Bazzite's hardware setup may restart the PC
+    v.console_from = v.console_length()
+    v.ssh("sudo systemctl reboot", 60)
+    opens(v, 1)
+    edge.in_general_mode(v, "the next start", 1, typed=opens is opened)
+    v.off()
+    v.console_from = v.console_length()
+    v.start(wait=False)
+    opens(v, 1)
+    edge.protected_again(v, "with a chip that answers", lambda: opens(v, 1))
 
 
 @case("5.12")

@@ -104,10 +104,12 @@ def test_the_files_are_those_module_setup_installs():
     for src, dest in re.findall(r'^\s*inst_simple "\$moddir/([^"]+)" "?([^"\s]+)"?\s*$', text, re.M):
         if "$u" not in dest:                                                  # the loop below
             got[dest.replace("$systemdsystemunitdir", ir.UNITS).lstrip("/")] = src
-    loop = re.search(r'for u in ([a-z -]+); do\s*\n\s*inst_simple "\$moddir/([^"]+)" "\$systemdsystemunitdir/\$u\.service\.d/'
-                     r'([^"]+)"', text)
-    for u in loop.group(1).split():
-        got[f"{ir.UNITS}/{u}.service.d/{loop.group(3)}"] = loop.group(2)
+    loops = re.findall(r'for u in ([a-z0-9 -]+); do\s*\n\s*inst_simple "\$moddir/([^"]+)" "\$systemdsystemunitdir/\$u\.(service|device)\.d/'
+                       r'([^"]+)"', text)
+    assert [kind for _, _, kind, _ in loops] == ["device", "service"]
+    for units, src, kind, name in loops:
+        for u in units.split():
+            got[f"{ir.UNITS}/{u}.{kind}.d/{name}"] = src
     m = re.search(r'command install -D -m (\d+) "\$moddir/([^"]+)" "\$initdir/([^"]+)"', text)
     got[m.group(3)] = m.group(2)
     assert got == {k: v[0] for k, v in ir.FILES.items()}
@@ -574,6 +576,7 @@ def test_the_scripts_run_no_other_program_from_outside_the_shell():
                 continue
             m = re.search(r"<<-?'?([A-Z]+)'?$", s)
             heredoc = m[1] if m else None
+            s = re.sub(r"^[a-z*?|-]+\)\s*", "", s)               # the label of a `case`: what stands after it is looked at
             if not s or s.startswith(("#", "((")) or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", s):
                 continue
             word = re.split(r"[\s;|&()]", s.lstrip("!({ "), maxsplit=1)[0]

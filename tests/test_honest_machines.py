@@ -189,6 +189,8 @@ def test_a_refused_restart_changes_nothing(system, monkeypatch, capsys, before, 
     monkeypatch.setattr(md.os, "geteuid", lambda: 0)
 
     def refuse(argv, **kw):
+        if argv[:2] == ["sync", "-f"]:                              # each written file goes to the disk at once (D-176)
+            return subprocess.CompletedProcess(argv, 0)
         assert argv == ["systemctl", "reboot"]
         raise subprocess.CalledProcessError(1, argv)
     monkeypatch.setattr(md.subprocess, "run", refuse)
