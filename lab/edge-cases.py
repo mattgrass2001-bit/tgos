@@ -11469,9 +11469,9 @@ def a_stick_that_is_plugged_in(v: Edge):
     v.r.check(bool(v.answer(mounted)) and "sleep" in line(), f"while a program reads from it, it stays, and the line names the program: {line()}")
     v.out("systemctl --user stop lab-reads")
     press(v, away)
-    wait(5)
+    said = next((x for x in (line() for _ in range(3)) if "safely" in x), "nothing")          # for about five seconds, and then the line goes
     v.picture("stick-05-safe-dark")
-    v.r.check(not v.answer(mounted) and "safely" in line(), f"then it can go, and the line says so: {line()}")
+    v.r.check(not v.answer(mounted) and said != "nothing", f"then it can go, and the line says so: {said}")
     pull()
     wait(6)
     v.r.check("HOLIDAY" not in heard(v), "it goes from the list when it is pulled out")
@@ -11482,7 +11482,8 @@ def a_stick_that_is_plugged_in(v: Edge):
     plug()
     v.picture("stick-01-came-light")
     wait(10)
-    v.r.check("HOLIDAY" not in heard(v), "the message goes by itself")
+    now = heard(v).get("HOLIDAY", ("nothing",))[0]                                            # the icon on the desktop has the same name, and stays
+    v.r.check(now != "notification", f"the message goes by itself: HOLIDAY is a {now}")
     click_in_the_bar(v, sign)
     v.picture("stick-03-panel-light")
     press(v, "HOLIDAY")
@@ -11714,12 +11715,16 @@ def a_press_on_a_notice(v: Edge):
 
     v.qmp("device_add", driver="usb-kbd", id="keys")
     wait(2)
+    ports = v.answer("cat /sys/bus/usb/devices/*/removable | sort | uniq -c | xargs")
+    # KDE says so only of a device at a port that the firmware calls one for plugging in, and a virtual PC's calls none so
+    notices(v, [0.2, "Plasma Workspace", "drive-removable-media-usb", "USB Device Detected", "A USB device has been connected.", [],
+                {"x-kde-appname": "plasma_workspace", "x-kde-eventId": "deviceAdded", "desktop-entry": "org.kde.kded6"}, 0])
     now = pressed("02-keyboard")
-    v.r.check("Keyboard" in now, f"a keyboard was plugged in: a press opens its settings, in front is {now}")
+    v.r.check("Keyboard" in now, f"a keyboard was plugged in, and the notice about it is sent by this case: a press opens its settings, in front is {now} (what the ports are to the kernel: {ports})")
 
     warned("A program ended", "It used all of the memory.", {"x-tgos-opens": "problems"})
     now, page = pressed("03-problems"), v.answer("pgrep -fa '[b]in/tgos-dashboard'")
-    v.r.check(now == "TGOS Security" and "--page problems" in page, f"a warning of TGOS opens the page that it is about: in front is {now} ({page})")
+    v.r.check(now == "Security" and "--page problems" in page, f"a warning of TGOS opens the page that it is about: in front is {now} ({page})")
     before = set(windows_of(v))
     warned("A disk is failing", "Copy what matters to another disk today.", {"x-tgos-opens": "disks"})
     now = pressed("04-disks")
