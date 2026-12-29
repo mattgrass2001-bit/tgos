@@ -5077,6 +5077,7 @@ class FirstEvening(Look):
     def __init__(self, v, monkeypatch, *lacks):
         super().__init__(v, monkeypatch, *lacks)
         self.online, self.waits, self.metered, self.hotel, self.firefox, self.removed, self.looks, self.window, self.runs, self.files = False, True, False, False, False, False, 0, "", set(), {}
+        self.removed_again = False
 
     def reader(self, name, value):
         if name or self.open not in ("menu", "all apps"):
@@ -5091,7 +5092,9 @@ class FirstEvening(Look):
         self.typed = kept
 
     def small_window(self, press):
-        if self.hotel and ec.Hotel.agreed:
+        if self.hotel and ec.Hotel.agreed and "a slow download" in self.lacks:
+            self.window, self.firefox = "", not self.removed_again
+        elif self.hotel and ec.Hotel.agreed:
             self.window = "Getting Firefox|Cancel" if "the download after it" not in self.lacks else self.window
         elif press == "Get Firefox":
             if self.hotel and "the page of a hotel" not in self.lacks:
@@ -5115,7 +5118,7 @@ class FirstEvening(Look):
                 self.firefox, self.waits = True, "the link that waited" in self.lacks
             return int(not (self.firefox or self.removed and "a browser that stays away" in self.lacks)), ""
         if "flatpak uninstall" in command:
-            self.firefox, self.removed = False, True
+            self.firefox, self.removed, self.removed_again = False, True, self.removed
         self.online = self.online or "disable lab-offline.service" in command
         self.hotel = "99-lab.conf >/dev/null" in command or self.hotel and "rm /etc/NetworkManager" not in command
         self.metered = "metered yes" in command or self.metered and "metered no" not in command
@@ -5148,6 +5151,15 @@ def test_a_new_pc_without_a_part_of_the_everyday_programs_does_not_pass(lacks, s
     assert any(said in line.replace("\n", "") for line in (tmp_path / "case.txt").read_text().replace(":\n", ": ").split("\n") if line.startswith("+++ FAILED"))
 
 
+def test_a_download_that_is_over_at_once_is_a_download(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = FirstEvening(v, monkeypatch, "a slow download")
+    ec.CASES["the-everyday-programs-of-a-new-pc"][0](v)
+    said = (tmp_path / "case.txt").read_text()
+    assert "+++ FAILED" not in said and "the download begins: Firefox is there already" in said and v.disks.removed_again
+
+
 class Writes(Look):
     """An account in Japanese, Korean or Chinese. LACKS: a language whose letters do not come, or what of the account from before is lost. LATE: the letters come after the key for the next input method only."""
 
@@ -5156,15 +5168,15 @@ class Writes(Look):
     def __init__(self, v, monkeypatch, *lacks, late=False):
         super().__init__(v, monkeypatch, *lacks)
         self.late, self.language, self.switched = late, "", False
-
-    def keys(self, names):
-        self.switched = self.switched or names == ("meta_l", "spc")
+        monkeypatch.setattr(ec, "next_language", lambda v, steps: setattr(self, "switched", True))
 
     def ssh(self, command):
         if found := re.search(r"set-locale LANG=(\w\w)_", command):
             self.language, self.switched = found[1], False
         if command == "cat ~/typed.txt":
             return 0, self.WORDS[self.language] if self.language not in self.lacks and (self.switched or not self.late) else "nihonn"
+        if command == "gsettings get org.freedesktop.ibus.general preload-engines":
+            return 0, "['xkb:us::eng', 'libpinyin'" + ", 'hangul'" * ("the later language" not in self.lacks) + "]"
         if command.startswith("cat ~/lab-player"):
             return 0, "" if "the player from before" in self.lacks else "/home/tgos/lab/clip.mp4\nvideo/mp4=org.lab.Player.desktop;"
         if command == "test -e ~/.config/tgos/browser-wanted":
@@ -5173,7 +5185,7 @@ class Writes(Look):
 
 
 @pytest.mark.parametrize("lacks, late, said", [("", True, ""), ("ko", False, "ko_KR.UTF-8: a word in it can be typed: 'nihonn'"), ("ja", True, "ja_JP.UTF-8: a word in it can be typed"),
-                                               ("the player from before", False, "opens its videos with the program that it had"), ("no browser", False, "and nobody brings it a browser")])
+                                               ("the player from before", False, "opens its videos with the program that it had"), ("no browser", False, "and nobody brings it a browser"), ("the later language", False, "a language that the account gets later is in the list too")])
 def test_the_lab_sees_a_language_that_cannot_be_typed(lacks, late, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
@@ -5286,7 +5298,7 @@ class OnTopOfTheImage:
         if command.startswith("rpm -q --qf '%{NAME}"):
             return 0, "\n".join([x for x in re.search(r"\\n' (.*) \| grep", command)[1].split() if x in self.now] + ["end"])
         if command.startswith("rpm -V "):
-            return 0, "S.5....T.    /usr/share/applications/org.kde.koko.desktop\n" + "S.5....T.    /usr/bin/koko\n" * (self.lacks == "files as Fedora made them") + "end"
+            return 0, "S.5....T.    /usr/share/applications/org.kde.koko.desktop\n" + "S.5......    /usr/share/okular/pics/tool-base-okular.png\n" + "S.5....T.    /usr/bin/koko\n" * (self.lacks == "files as Fedora made them") + "end"
         if "ostree admin status" in command:
             return 0, "ab12"
         if command.startswith("rpm-ostree db list ab12 "):
@@ -9527,7 +9539,7 @@ class Told:
     def qmp(self, command, filename="", **_):
         if command != "screendump":
             return
-        there = sum(since + 1 <= self.now() < until for _, since, until in self.mail) if self.draws and (not self.window or self.shows_over_it) else 0
+        there = sum(since + 1 <= self.now() < until for _, since, until in self.mail) if self.draws and not getattr(self, "not_drawn", False) and (not self.window or self.shows_over_it) else 0
         rows = [b"\xc0\x00\xc0" * self.WIDE if self.window else b"\x10\x10\x20" * self.WIDE] * self.HIGH
         for n in range(there):
             end = self.HIGH * 9 // 10 - 5 - n * (self.EACH + 10)

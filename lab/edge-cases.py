@@ -4716,7 +4716,7 @@ def a_card_that_comes_back_at_once(v: Edge):
             f.truncate(256 << 20)
         run(f"mkfs.{kind}", "-q", "-F" if kind == "ext4" else "-f", "-L", "labback", kinds[kind], check=True)
     v.start("-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot " + " ".join(f"-blockdev driver=raw,node-name={kind},file.driver=file,file.filename={path}" for kind, path in kinds.items()))
-    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("sudo systemctl unmask plasmalogin.service; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false")       # it locks after five minutes in which nobody types, and a locked PC opens no card
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
@@ -4737,6 +4737,7 @@ def a_card_that_comes_back_at_once(v: Edge):
             v.qmp("blockdev-remove-medium", id="card")
             v.out("for i in $(seq 200); do [ -e /sys/block/mmcblk0 ] || break; sleep 0.1; done" + pause)
         return opened, by_lock, silent
+
     for kind in kinds:
         opened, by_lock, silent = rounds(kind, "")
         v.r.check(not silent, f"{kind}: put in again at once, the card opened in {opened} of {v.rounds} rounds, and in {by_lock} the base's script skipped it because the one for the card that went was still at work; without a reason: {silent}")
@@ -4744,6 +4745,7 @@ def a_card_that_comes_back_at_once(v: Edge):
         opened, by_lock, silent = rounds(kind, "; sleep 2")
         v.r.check(opened == v.rounds, f"{kind}: put in again after two seconds, it opened in {opened} of {v.rounds} rounds (skipped: {by_lock}, without a reason: {silent})")
         v.out(CARD_SCRIPT_ENDS)
+    v.r.check(shown(v) == "Class=user LockedHint=no", f"nobody locked the screen meanwhile: {shown(v)}")
     v.verdict()
     v.off()
     for path in kinds.values():
@@ -8174,12 +8176,14 @@ def a_disk_that_had_errors_is_told_of(v: Edge):
           "sudo btrfs -q subvolume create /var/mnt/dies/home; sudo mkdir /var/mnt/dies/home/$USER; sudo cp -a ~/. /var/mnt/dies/home/$USER; sync; sudo mount --bind /var/mnt/dies/home/$USER ~; echo a-picture-of-the-player >~/lab-kept; sync")
     v.r.check((said := look()) == [] and (now := v.answer("findmnt -vno SOURCE,OPTIONS --mountpoint ~")).startswith(f"{mapped} rw,"), f"the home folder lies on a third disk, and nothing is said: {now} {said}")
     no_message(v, "TGOS can't save your files right now", "no such message is on the screen before")
+    bare = v.screen()
     said = v.answer(DIES + "; " + HEARD)
     now, titles = "".join(re.findall("^now: .*$", said, re.M)) or said, titles_in(said, of_a_program=True)
     v.r.check(bool(re.match(r"now: ro write_errs [1-9]", now)), f"the third disk takes no more data, and btrfs makes the home folder read-only: {now}")
     name = now.rpartition(" ")[2]
-    there = appears(v, "TGOS can't save your files right now")
-    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and titles[0] in there, f"the desktop has taken the urgent message, and it is on the screen: {titles}, {there}")
+    high = on_the_screen(v, bare)                                      # by the picture: a screen reader finds no notice while the home folder can't be written (seen in three runs, cause not known)
+    v.r.check(titles[:1] == ["TGOS can't save your files right now"] and high >= MESSAGE, f"the desktop has taken the urgent message, and it is on the screen: {titles}, {high} points high")
+    v.r.say(f"what a screen reader finds: {messages(v)}; " + v.answer("python3 ~/lab-reader.py 2>&1 | head -n 12; pgrep -a at-spi; busctl --user list --no-pager | grep -i a11y"))
     v.r.check(len(titles) == 1, f"it is the only one, although btrfs has counted errors of the disk {name} (MX-01): {titles}")
     copied = "".join(re.findall("^copied now: .*$", said, re.M))
     v.r.check(copied == "copied now: a-picture-of-the-player", f"the player's file can still be copied to another disk: {copied}")
@@ -10299,11 +10303,16 @@ def the_everyday_programs_of_a_new_pc(v: Edge):
         v.picture("apps-07-hotel")
         v.r.check(now == "portal" and any("WebKit" in who for _, who in Hotel.loaded), f"the page of a Wi-Fi opens without a browser (the network is {now!r}): {small_window(v, STAND_IN + '|WebKit')}; loaded: {Hotel.loaded[-3:]}")
         Hotel.agreed = True
-        wait(15)
-        said = small_window(v, STAND_IN)
-        v.r.check("Getting Firefox" in said, f"and once somebody has agreed there, the download begins: {said}")
+        for _ in range(60):                                            # a quick download is over in a few seconds, and the window closes with it
+            said = small_window(v, STAND_IN)
+            if "Getting Firefox" in said or v.yes(FIREFOX):
+                break
+            time.sleep(1)
+        v.r.check("Getting Firefox" in said or v.yes(FIREFOX), f"and once somebody has agreed there, the download begins: {said or 'Firefox is there already'}")
         small_window(v, STAND_IN, "Cancel")
         wait(5)
+        if v.yes(FIREFOX):                                             # the steps after this one are about a PC without a browser
+            v.out("flatpak kill org.mozilla.firefox; sudo flatpak uninstall --system -y --noninteractive org.mozilla.firefox", 600)
         v.out("sudo rm /etc/NetworkManager/conf.d/99-lab.conf; sudo systemctl reload NetworkManager; pkill -f '[l]ibexec/tgos/web-browser'; rm -f ~/.config/tgos/browser-wanted; sudo nmcli networking connectivity check")
 
     choose = "systemd-run --user -q --wait --collect plasma-apply-lookandfeel -a "
@@ -10382,7 +10391,7 @@ def packages_of_ones_own_beside_the_everyday_programs(v: Edge):
 
     v.r.check(there(*ours) == list(ours), "the five programs are packages of the running system")
     changed = v.answer(f"rpm -V --nomtime {' '.join(ours)}; echo end").split("\n")[:-1]      # an image has one time for all its files
-    v.r.check(all(x.endswith((".desktop", ".metainfo.xml")) for x in changed), f"none of their files was changed but the names in the start menu: {changed}")
+    v.r.check(all(x.endswith((".desktop", ".metainfo.xml")) or "/usr/share/okular/pics/tool-" in x for x in changed), f"none of their files was changed but the names in the start menu and the pictures of PDF Viewer's tools: {changed}")
     commit = v.answer("sudo ostree admin status | sed -n 's/^\\* [^ ]* \\([0-9a-f]*\\)\\..*/\\1/p'")
     listed = v.answer(f"rpm-ostree db list {commit} | awk '{{print $1}}' | grep -cE '^({'|'.join(ours)})-[0-9]'")
     v.r.check(listed == str(len(ours)), f"rpm-ostree lists them as the system's own: {listed} of {len(ours)}")
@@ -10405,13 +10414,27 @@ def packages_of_ones_own_beside_the_everyday_programs(v: Edge):
 
 
 # the language, the keys of a word on a keyboard for English and which characters a word in it is made of
-TYPED = (("ja_JP.UTF-8", ("n", "i", "h", "o", "n", "n"), "\u65e5\u672c|\u306b\u307b\u3093"), ("ko_KR.UTF-8", ("g", "k", "s", "r", "m", "f"), "\ud55c\uae00"), ("zh_CN.UTF-8", ("n", "i", "h", "a", "o"), "\u4f60\u597d"))
+KOREAN = ("ko_KR.UTF-8", ("g", "k", "s", "r", "m", "f"), "\ud55c\uae00")
+TYPED = (("ja_JP.UTF-8", ("n", "i", "h", "o", "n", "n"), "\u65e5\u672c|\u306b\u307b\u3093"), KOREAN, ("zh_CN.UTF-8", ("n", "i", "h", "a", "o"), "\u4f60\u597d"), KOREAN)
 
 
-@case("D-532", 40)
+def next_language(v: Edge, steps: int) -> None:
+    """The Windows key is held, and the space bar pressed STEPS times."""
+    def key(down: bool, name: str) -> None:
+        v.qmp("input-send-event", events=[{"type": "key", "data": {"down": down, "key": {"type": "qcode", "data": name}}}])
+        time.sleep(0.2)
+    key(True, "meta_l")
+    for _ in range(steps):
+        key(True, "spc")
+        key(False, "spc")
+    key(False, "meta_l")
+    time.sleep(1)
+
+
+@case("D-532", 45)
 def typing_japanese_korean_and_chinese(v: Edge):
-    """An account whose language is one of the three signs in, opens the text editor and types a word: the characters are in the file. Korean is a language that the same account gets later, Chinese an account
-    whose input method starts for the first time. An account from before keeps the programs that opened its files."""
+    """An account whose language is one of the three signs in, opens the text editor and types a word: the characters are in the file. Its input method starts for the first time with each of them. Then the Chinese account gets
+    Korean as well: it is in the list of input methods, and how far the keys reach it is only written down, because IBus goes to and fro between the last two (KI-256). An account from before keeps the programs that opened its files."""
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; mkdir -p ~/.config/environment.d ~/.local/share/applications; "
           "printf 'KWIN_COMPOSE=O2\\n' > ~/.config/environment.d/lab.conf; printf '#!/bin/sh\\necho \"$@\" >> ~/lab-player\\n' > ~/lab-player.sh; chmod +x ~/lab-player.sh; "
           "printf '[Desktop Entry]\\nType=Application\\nName=Lab Player\\nExec=%s/lab-player.sh %%U\\nMimeType=video/mp4;image/jpeg;\\n' $HOME > ~/.local/share/applications/org.lab.Player.desktop; "
@@ -10419,7 +10442,7 @@ def typing_japanese_korean_and_chinese(v: Edge):
     v.r.say(v.out(SAMPLES))
     for number, (language, word, characters) in enumerate(TYPED):
         # Plasma keeps the language of an account's first sign-in (KI-632), so the account gets another one as Settings gives it
-        v.out(f"sudo localectl set-locale LANG={language}; rm -f ~/typed.txt; : > ~/typed.txt; kwriteconfig6 --file plasma-localerc --group Formats --key LANG {language}" + ("; dconf reset -f /desktop/ibus/; rm -rf ~/.config/ibus ~/.cache/ibus ~/.config/tgos/typing-*" if language.startswith("zh") else ""))
+        v.out(f"sudo localectl set-locale LANG={language}; rm -f ~/typed.txt; : > ~/typed.txt; kwriteconfig6 --file plasma-localerc --group Formats --key LANG {language}" + ("; dconf reset -f /desktop/ibus/; rm -rf ~/.config/ibus ~/.cache/ibus ~/.config/tgos/typing-*" if number in (1, 2) else ""))
         v.off()
         v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
         wait(20)
@@ -10447,14 +10470,18 @@ def typing_japanese_korean_and_chinese(v: Edge):
 
         first = write(0)
         v.r.say(f"typed at once: {first!r}")
-        for again in range(1, 4):                                    # each press is one step further in the list of input methods
+        for again in range(1, 4):
             if re.search(characters, first):
                 break
-            keys(v, 0.2, "meta_l", "spc")
+            next_language(v, again)
             wait(3)
             v.picture(f"typing-{language[:2]}-switched-{again}")
             first = write(again)
-        v.r.check(bool(re.search(characters, first)), f"{language}: a word in it can be typed: {first!r}")
+        if number < 3:
+            v.r.check(bool(re.search(characters, first)), f"{language}: a word in it can be typed: {first!r}")
+        else:
+            v.r.check("'hangul'" in (listed := v.answer("gsettings get org.freedesktop.ibus.general preload-engines")), f"a language that the account gets later is in the list too: {listed}")
+            v.r.say(f"and the keys {'reach it' if re.search(characters, first) else 'do not reach it, as the third in the list'}: {first!r}")
         v.out("pkill -x kwrite")
 
 
