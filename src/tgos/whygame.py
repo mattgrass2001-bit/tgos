@@ -116,6 +116,7 @@ OLD_LOADER = "The PC started with an old boot program that has known security ho
 # K-10 for another reason than files that somebody exchanged (D-466, D-467).
 WITHDRAWN = "This version of TGOS was withdrawn"
 LIST_DAMAGED = "The list of TGOS versions that the start files are compared with is damaged"
+LOADER_UNKNOWN = "The boot program isn't on the list of boot programs that it was compared with"
 NO_LIST = "The list of accepted boot programs is missing, so the start couldn't be judged"               # K-1 and MB-2
 FILES_UNKNOWN = "The system's start files aren't on the list of TGOS versions that they were compared with"
 FILES_NOT_REACHED = "The system's start files weren't compared, because this PC started in another way than TGOS's own"
@@ -333,15 +334,18 @@ def words(items: list[str]) -> str:
 
 def failed_name(c: Checks, i: str) -> str:
     from .policy.checks import REMEDIATION
-    from .policy.measured import _R_NO_LIST
+    from .policy.measured import _R_GRUB_UNLISTED, _R_NO_LIST
     fix = str(c.fixes.get(i) or "")
     if i == "K-10":
         for advice, name in (("files_withdrawn", WITHDRAWN), ("files_unreadable", LIST_DAMAGED), ("verifier_files_unreadable", LIST_DAMAGED), ("files_part_unreadable", FILES_UNKNOWN),
                              ("verifier_files_part_unreadable", FILES_UNKNOWN), ("files_not_listed", FILES_UNKNOWN), ("files_not_reached", FILES_NOT_REACHED)):
             if REMEDIATION[advice] in fix:
                 return name
-    if i in ("K-1", "MB-2") and _R_NO_LIST in fix:
-        return NO_LIST
+    if i in ("K-1", "MB-2"):
+        if _R_NO_LIST in fix:
+            return NO_LIST
+        if any(advice in fix for advice in (REMEDIATION["grub_not_listed"], REMEDIATION["shim_not_listed"], _R_GRUB_UNLISTED)):
+            return LOADER_UNKNOWN
     return OLD_LOADER if old_loader(i, fix) else PLAIN[i][1]
 
 

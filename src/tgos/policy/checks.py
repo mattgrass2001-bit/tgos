@@ -293,6 +293,10 @@ REMEDIATION = {
                                       "first. If this stays after that, the PC's own files are the reason:",
     "files_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/boot-files.json) first. "
                         "If its list names the release that the PC runs, the PC's own files are the reason:",
+    "grub_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first. "
+                       "If its list names the GRUB of the release that the PC runs, the PC is the reason:",
+    "shim_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first. "
+                       "If its list names the shim of the release that the PC runs, the PC is the reason:",
     # D-331: IO-1 and K-5 without a record of the start
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
                  "writes this state into the TPM's record. If this stays, report it to TGOS.",
@@ -441,8 +445,8 @@ def _first_token(problem: str) -> str:
     return head if head and " " not in head else ""
 
 
-def _boot_remediation(problem: str) -> str | None:
-    """measured.boot_problem_remediation (review FF3-9) when it exists."""
+def _boot_remediation(problem: str, mode: str) -> str | None:
+    """measured.boot_problem_remediation (review FF3-9) when it exists. A GRUB that a verifier's list does not name can be newer than that list (D-467)."""
     from . import measured
     fn = getattr(measured, "boot_problem_remediation", None)
     if fn is None or not isinstance(problem, str):
@@ -451,6 +455,8 @@ def _boot_remediation(problem: str) -> str | None:
         text = fn(problem)
     except Exception:  # noqa: BLE001 - a remediation lookup must never break the evaluation
         return None
+    if text == measured._R_GRUB_UNLISTED and mode != "local":
+        text = f"{REMEDIATION['grub_not_listed']} {text}"
     return text if isinstance(text, str) and text else None
 
 
@@ -1194,7 +1200,7 @@ def settings_check(mb: MeasuredBoot | None, cmd: kcmd.KernelCmdline | None, wk: 
                      "status).", req, evidence)
     if unread:
         return Check("K-14", title, UNKNOWN, "measured", seen + "no difference in what it could read." + not_read + closing, "", req, evidence)
-    if not (finding.ok or (ctx.mode == "local" and finding.unlisted)):
+    if not (finding.ok or (ctx.mode == "local" and finding.unlisted) or (finding.list_unreadable and not finding.unlisted)):      # named, beside a damaged part
         return Check("K-14", title, UNKNOWN, "measured", seen + "none. But which version that is, is not shown (K-11: "
                      + "; ".join(finding.problems) + "), so its own settings are not known." + closing, "", req, evidence)
     return Check("K-14", title, PASS, "measured", seen + "none. Later changes show at the next protected start. Programs that a person's own "
@@ -1529,7 +1535,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
 
         def remedy_for(kind: str, raw: str) -> str | None:
             if kind in ("boot", "anomaly", "seal"):
-                specific = _boot_remediation(raw)
+                specific = _boot_remediation(raw, ctx.mode)
                 if specific:
                     return specific
             if kind in ("anomaly", "unsealed"):
@@ -1739,7 +1745,7 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
             reasons.append("no boot application measured in PCR 4")
         elif first_shim is None:
             reasons.append(f"unknown first-stage boot application (PCR 4 #{first_app.index}: Authenticode SHA-256 "
-                           f"{first_app.sha256[:16]}..., logged as '{measured.cut(first_app.path or first_app.type_name)}') - not a "
+                           f"{first_app.sha256[:16]}..., {measured.logged(first_app)}) - not a "
                            f"Microsoft-signed shim build in the reference allowlist ({len(wk.shims)} builds"
                            + (f"; {measured.P_NO_LIST}: {measured.list_name(wk.shims.source)}" if not len(wk.shims) else "") + ")"
                            + (f"; it ran before the allowlisted {wk.shims.match(later_shim.sha256).label} shim "
@@ -1795,11 +1801,12 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   + f" No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of "
                     f"{dbxlist.LIST_DATE})."
                   if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
+        lead = REMEDIATION["shim_not_listed"] + " " if ctx.mode != "local" and len(reasons) == 1 and first_app is not None and first_shim is None else ""
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
         k1_remedy = "" if ok else measured._R_NO_LIST if not len(wk.shims) else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(
-            (r for r in (_boot_remediation(p) for p in k1_path.problems + k1_path.consistency + list(mb.anomalies)) if r),
-            "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the "
+            (r for r in (_boot_remediation(p, ctx.mode) for p in k1_path.problems + k1_path.consistency + list(mb.anomalies)) if r),
+            lead + "Boot the distribution-signed kernel through the distribution's Microsoft-signed shim and TGOS's GRUB (the "
             "boot menu entries) with Secure Boot enabled and enforced by the firmware; a kernel or UKI started from a "
             "firmware boot entry is not accepted.")
         add(Check("K-1", "Kernel signed with a well-known key", PASS if ok else FAIL, "measured", detail,

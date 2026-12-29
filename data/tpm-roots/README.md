@@ -63,9 +63,11 @@ back as it was. `list` shows them.
 `revoked.json` (format `tgos-tpm-revocations/1`) lists the certificates that their issuers revoked, read from the makers'
 CRLs. The verifier reads it from the trust set that covers `--trust-physical-dir` and `--physical-intermediates-dir`,
 without a flag, says at start how many entries it has, and refuses a path through a certificate it names (the EK
-certificate, a stored intermediate, one the TPM sends, or a pinned non-strict one); a strict anchor it names is not used.
+certificate, a stored intermediate, one the TPM sends, or a pinned non-strict one); an anchor it names is not used.
 An entry is the certificate's serial number, its issuer's key and, when a stored CA of the CRL's issuer name holds that
-key, that name. A list that exists but cannot be read refuses every EK certificate. The list of 2026-12-22, made again for 0.1.9, comes from
+key, that name. A list that exists but cannot be read, or has a key that is not known, refuses every EK certificate.
+A root that signed itself is withdrawn by removing its file, any other CA only by this list, because a TPM can send that CA's certificate in its own
+chain. That holds for the seven CAs in `physical/` that another stored root signed, too. A word in `index.json` withdraws nothing, and `tgos verifier` says so at its start. The list of 2026-12-22, made again for 0.1.9, comes from
 122 CRLs fetched from the addresses the stored certificates name and the issuing CAs' own CRL addresses (raw files and
 addresses: [evidence/fetched/tpm-crls-2026-12-22/](../../evidence/fetched/tpm-crls-2026-12-22/README.md)): 96 stored,
 182 entries, the same certificates as in the first list of 2026-12-16. Of the stored CAs only Nationz's first certificates of its CAs 001 to 003 are revoked, and their re-issues

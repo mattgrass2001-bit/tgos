@@ -293,7 +293,8 @@ def cmd_verifier(args) -> int:
     for p in args.trust_virtual_intermediate or []:
         store.add_file(Path(p), "virtual", as_intermediate=True)
     for d in args.trust_physical_dir or []:
-        store.add_dir(Path(d), "physical")
+        for item in store.add_dir(Path(d), "physical"):
+            print(f"[verifier] in {d}: {item[:300]}", flush=True)
     for d in args.physical_intermediates_dir or []:
         skipped = store.add_dir(Path(d), "physical", as_intermediate=True)
         if skipped:
@@ -301,6 +302,8 @@ def cmd_verifier(args) -> int:
                   "not verifiable); chains through them fail closed", flush=True)
             for item in skipped:
                 print(f"[verifier]   {item[:200]}", flush=True)
+    for item in store.remarks:
+        print(f"[verifier] {item}", flush=True)
     # FF3-2: hash-pinned non-strict intermediates are used only after their signature over the original TBS bytes
     # verified with a configured anchor (verify_lenient runs again here in case anchors were added after them).
     store.verify_lenient()
@@ -324,6 +327,9 @@ def cmd_verifier(args) -> int:
     for what, lst in (("first boot loaders (shim)", wk.shims), ("GRUB builds", grubs)):          # one that cannot be read ends the start here
         print(f"[verifier] list of {what}: {len(lst)}, read from {lst.source}" + ("" if len(lst) else ", so NO PC passes")
               + (" (read once: a change counts after a restart of the verifier)" if lst is wk.shims else ""), flush=True)
+    if not len(wk.shims):                        # it would never pass a PC, not even once the list is there: a service manager starts it again
+        print("[verifier] stopped: put the list there and start the verifier again", file=sys.stderr, flush=True)
+        return EXIT_ERROR
     for item in grubs.skipped:
         print(f"[verifier]   cannot be read: {item[:300]}", flush=True)
     files = boot_files_for(wk)

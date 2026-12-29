@@ -1252,6 +1252,18 @@ def test_a_start_file_check_that_fails_for_another_reason_is_named_by_it(advice,
     assert W.failed_name(c, "K-10") == simple._finding("K-10", c, {}).title == title
 
 
+@pytest.mark.parametrize("i", ["K-1", "MB-2"])
+def test_a_boot_program_that_a_list_could_not_judge_is_not_called_unsigned(i):
+    """The list is missing, a verifier's is older than the PC's release, or the PC went back to a version that doesn't know its newer GRUB. The simple view uses the same names."""
+    from tgos.dashboard import simple
+    from tgos.policy import measured
+    from tgos.policy.checks import REMEDIATION
+    for fix, name in ((measured._R_NO_LIST, W.NO_LIST), (f"{REMEDIATION['grub_not_listed']} {measured._R_GRUB_UNLISTED}", W.LOADER_UNKNOWN),
+                      (measured._R_GRUB_UNLISTED, W.LOADER_UNKNOWN), (f"{REMEDIATION['shim_not_listed']} Boot TGOS.", W.LOADER_UNKNOWN), (measured._R_PATH, W.PLAIN[i][1])):
+        c = W.Checks(["TPM-1"], [i], [], {i: fix}, "protected")
+        assert W.failed_name(c, i) == simple._finding(i, c, {}).title == name
+
+
 @pytest.mark.parametrize("mok", [{}, {"MokListRT": b"changed"}])
 def test_nobody_is_told_to_delete_a_key_because_the_list_could_not_be_read(mok):
     """Without the keys of Fedora and Universal Blue, TGOS won't start with Secure Boot on."""

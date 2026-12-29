@@ -73,6 +73,8 @@ RESTART = "Restart into Protected Gaming Mode, the normal start of TGOS."
 GUIDE = f"{PROJECT}/blob/main/docs/install-and-recovery.md"
 RESTORE = ("The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. "
            "Then restart.")
+BOOT_PROGRAM_NEWER = ("The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked "
+                      "again later. If it does know your version:")
 RESTORE_IF = ("Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then "
               "restart.")
 IOMMU_BIOS = "Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU."
@@ -131,6 +133,8 @@ SENTENCES = {
     REMEDIATION["files_part_unreadable"]: "The list of TGOS versions that this check compares with is damaged in one place. Install TGOS updates, then restart. If this comes back:",
     REMEDIATION["files_not_listed"]: "The service that checked this PC doesn't know these start files. If your TGOS version is new, it may not know that version yet: have the PC checked again "
                                      "later. If it does know your version:",
+    REMEDIATION["grub_not_listed"]: BOOT_PROGRAM_NEWER,
+    REMEDIATION["shim_not_listed"]: BOOT_PROGRAM_NEWER,
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
     REMEDIATION["old_grub"]: "In Terminal, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
@@ -455,6 +459,9 @@ BY_ADVICE = {
     REMEDIATION["verifier_files_part_unreadable"]: whygame.FILES_UNKNOWN,
     REMEDIATION["files_not_listed"]: whygame.FILES_UNKNOWN,
     REMEDIATION["files_not_reached"]: whygame.FILES_NOT_REACHED,
+    REMEDIATION["grub_not_listed"]: whygame.LOADER_UNKNOWN,
+    REMEDIATION["shim_not_listed"]: whygame.LOADER_UNKNOWN,
+    measured._R_GRUB_UNLISTED: whygame.LOADER_UNKNOWN,
     measured._R_NO_LIST: whygame.NO_LIST,
 }
 

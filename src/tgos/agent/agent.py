@@ -57,6 +57,7 @@ ANSWERED = "The service answered, so the internet connection works. Either it is
 SERVICES = {"INTC": ("i", "https://ekop.intel.com/ekcertservice/"), "AMD": ("a", "https://ftpm.amd.com/pki/aia/")}
 NO_SERVICE = "No EK server address found"         # the tool's word for any other maker, before it asks anybody
 SERVICE_ERROR = "HTTP response code said error"   # curl's word for an answer that is an error (404 for a certificate that is not there, 503, ...)
+NO_FIELD = "Unexpected EK cert response"         # the tool's word for an answer without a certificate in it
 OWN_SEED = ("This TPM says that it made its key itself (tpmGeneratedEPS), and Intel gives no certificate for such a key. Intel's advisory says what to do: "
             "https://www.intel.com/content/www/us/en/security-center/advisory/intel-sa-00086.html (recovery tools: https://github.com/intel/INTEL-SA-00086-Linux-Recovery-Tools)")
 _NONE: dict[bytes, tuple[float, str]] | None = None       # in many_proofs(): a TPM's EK -> when the maker's service gave no certificate for it, and what is said of it
@@ -125,8 +126,18 @@ def read_ek_chain(w: Path) -> list[bytes]:
 
 def _first_der(raw: bytes) -> bytes | None:
     """The NV index is often larger than the certificate (0xFF padding). Take exactly one DER element by its encoded
-    length - never strip bytes, a genuine certificate may end in 0xFF (review agent-2/verifier-8)."""
-    if len(raw) < 4 or raw[0] != 0x30:
+    length - never strip bytes, a genuine certificate may end in 0xFF (review agent-2/verifier-8). Some TPMs hold it inside one
+    OCTET STRING (D-468)."""
+    if raw[:1] == b"\x04":
+        held = _first_element(raw)
+        raw = b"" if held is None else held[1]
+    element = _first_element(raw) if raw[:1] == b"\x30" else None
+    return None if element is None else element[0]
+
+
+def _first_element(raw: bytes) -> tuple[bytes, bytes] | None:
+    """The DER element at the start of `raw`, and its content; None if it is cut off."""
+    if len(raw) < 4:
         return None
     first = raw[1]
     if first < 0x80:
@@ -137,7 +148,7 @@ def _first_der(raw: bytes) -> bytes | None:
             return None
         hdr, length = 2 + n, int.from_bytes(raw[2:2 + n], "big")
     total = hdr + length
-    return raw[:total] if total <= len(raw) else None
+    return (raw[:total], raw[hdr:total]) if total <= len(raw) else None
 
 
 def _sent_certificate(raw: bytes) -> bytes | None:
@@ -264,7 +275,7 @@ def _online_ek_certificate(w: Path) -> bytes | None:
     except AgentError as exc:
         said = str(exc)
         return none(f"TGOS knows no web service of its maker that has it: {_cut(said)}" if NO_SERVICE in said else
-                    f"the maker's service gave none: {_cut(said)}. {ANSWERED if SERVICE_ERROR in said else TRY_AGAIN}")
+                    f"the maker's service gave none: {_cut(said)}. {ANSWERED if any(x in said for x in (SERVICE_ERROR, NO_FIELD)) else TRY_AGAIN}")
     raw = b""
     with contextlib.suppress(OSError):
         raw = (w / "ek-online.crt").read_bytes()

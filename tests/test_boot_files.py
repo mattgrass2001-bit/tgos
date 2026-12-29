@@ -373,6 +373,19 @@ def test_the_published_kernel_with_another_variants_initrd_passes_only_as_that_v
 
 
 # --- a withdrawal that cannot be read (D-466, E-911) ------------------------------------------------------------------
+def test_several_lists_name_each_damaged_part_once(tmp_path):
+    """The running version's list and those of two other installed ones, which often have the same parts."""
+    from tgos.policy.bootfiles import BootFilesList
+
+    def damaged(name, *others):
+        (tmp_path / name).mkdir()
+        return list_with(tmp_path / name, lambda e: (e[4].update(vmlinuz_sha256="no digest"), [e.append(x) for x in others]))
+    a, b, c = damaged("a"), damaged("b"), damaged("c", {"withdrawn": "a flaw (test)"})
+    assert len(a.skipped) == 1 == len(c.unusable) and len(c.skipped) == 2
+    u = BootFilesList.union([a, b, c])
+    assert u.skipped == c.skipped and u.unusable == c.unusable
+
+
 def list_with(tmp_path, change, name="boot-files.json"):
     """The published list after `change(entries)`, read as the program reads it. The start in raw() is 7.3.5's, entries 0 and 1."""
     from tgos.policy.bootfiles import BootFilesList
@@ -829,10 +842,13 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
     from tgos import cli
     from tgos.verifier import service
     copy = shutil.copytree(ROOT / "data", tmp_path / "data", ignore=shutil.ignore_patterns("tpm-roots")) / "reference"
-    monkeypatch.setattr(service, "serve", lambda *a: None)
+    served = []
+    monkeypatch.setattr(service, "serve", lambda *a: served.append(a))
 
-    def start() -> str:
-        assert cli.main(["verifier", "--state", str(tmp_path / "state"), "--wellknown", str(copy.parent / "wellknown-keys")]) == 0
+    def start(exit_code: int = 0) -> str:
+        served.clear()
+        assert cli.main(["verifier", "--state", str(tmp_path / "state"), "--wellknown", str(copy.parent / "wellknown-keys")]) == exit_code
+        assert len(served) == (exit_code == 0)
         return capsys.readouterr().out
 
     whole = start()
@@ -847,9 +863,21 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
     (copy / "boot-files.json").write_text('{"format": "tgos-boot-files/1", "entries": []}')
     assert "that list names no start files, so NO PC passes until there is a whole one" in start()
     assert f"list of GRUB builds: " in whole and f"read from {copy}/grub-allowlist.json" in whole and f"read from {copy}/shim-allowlist.json" in whole
+    shims = (copy / "shim-allowlist.json").read_bytes()
     (copy / "shim-allowlist.json").unlink()
     (copy / "shim-allowlist.json").symlink_to("nothing.json")
-    assert f"list of first boot loaders (shim): 0, read from {copy}/shim-allowlist.json (missing), so NO PC passes" in start()
+    # This list is read once, so a verifier without it would refuse every PC for as long as it runs. It ends, and a service manager tries again.
+    assert f"list of first boot loaders (shim): 0, read from {copy}/shim-allowlist.json (missing), so NO PC passes" in start(2)
+    (copy / "nothing.json").write_bytes(shims)                                                  # the share is there again
+    assert "NO PC passes until there is a whole one" in start() and served
+    (copy / "nothing.json").unlink()
+    copy.rename(tmp_path / "share")
+    copy.symlink_to("nothing")                                                                  # the whole folder
+    assert "list of first boot loaders (shim): 0" in start(2)
+    copy.unlink()
+    (tmp_path / "share").rename(copy)
+    (copy / "shim-allowlist.json").unlink()
+    (copy / "shim-allowlist.json").write_bytes(shims)
     note = f"[verifier] not in {copy}, so this installed version's own count: "
     assert note not in whole
     (copy / "deployments.json").unlink()
@@ -874,6 +902,39 @@ def test_a_verifier_with_an_older_list_says_that_the_list_may_be_older(tmp_path,
     assert "newest release it names is 0.1.8" in k.detail and "or it runs another kernel" in k.detail and k.evidence["cause"] == "not listed"
 
 
+def test_a_verifier_that_does_not_know_a_newer_shim_says_that_its_list_may_be_older(wk_copy, monkeypatch):
+    """The same for shim, which K-1 names alone. Where something else is wrong too, or on the PC itself, the advice is about the PC."""
+    from tgos import whygame
+    from tgos.dashboard import simple
+    from tgos.policy.wellknown import ShimAllowlist
+    log, whole = raw(V018), wk_copy.shims
+    wk_copy.shims = ShimAllowlist([b for b in whole.builds if bytes.fromhex(b.authenticode_sha256) not in log], "an older list")
+    assert 0 < len(wk_copy.shims) < len(whole), "control"
+    c, v = local(log, vec=V018, wk=wk_copy, mode="remote")
+    fix = c["K-1"].remediation
+    assert c["K-1"].status == FAIL and v["state"] == "not_met" and c["MB-2"].status == c["K-10"].status == "pass"
+    assert fix.startswith("A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first."), fix
+    assert "Boot the distribution-signed kernel" in fix
+    said, known = simple.advice(fix)
+    assert known and said.startswith("The service that checked this PC doesn't know this boot program."), said
+    checked = whygame.Checks([], ["K-1"], [], {"K-1": fix}, "")
+    assert whygame.failed_name(checked, "K-1") == simple._finding("K-1", checked, {}).title == whygame.LOADER_UNKNOWN
+    assert local(log, vec=V018, wk=wk_copy)[0]["K-1"].remediation.startswith("Boot the distribution-signed kernel")
+    real = measured.interpret
+
+    def changed(change):
+        def interpret(*a, **kw):
+            mb = real(*a, **kw)
+            change(mb)
+            return mb
+        monkeypatch.setattr(measured, "interpret", interpret)
+        return local(log, vec=V018, wk=wk_copy, mode="remote")[0]["K-1"].remediation
+    assert changed(lambda mb: setattr(mb, "secure_boot", False)).startswith("Boot the distribution-signed kernel")
+    wk_copy.shims = whole                                                # the list knows this PC's shim, and something ran before it
+    before = changed(lambda mb: mb.boot_apps.insert(0, dataclasses.replace(mb.boot_apps[0], sha256="00" * 32)))
+    assert "verifier" not in before.split(".")[0], before
+
+
 def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_files(wk_copy):
     """A newer release can bring a newer GRUB. K-1 names it, and K-10 has compared nothing: no word about an initramfs built on the PC."""
     published = measured.GrubAllowlist.load(measured.DEFAULT_GRUB_ALLOWLIST)._by_digest
@@ -883,7 +944,18 @@ def test_a_verifier_that_does_not_know_a_newer_grub_does_not_speak_of_the_start_
     k = c["K-10"]
     assert k.status == FAIL and k.evidence["cause"] == "no kernel" and v["state"] == "not_met", k.detail
     assert "MB-2 and K-1 say" in k.remediation and "initramfs" not in k.remediation and c["K-1"].status == FAIL
-    assert "A remote verifier needs the build in its" in c["K-1"].remediation
+    from tgos import whygame
+    from tgos.dashboard import simple
+    for i in ("MB-2", "K-1"):
+        assert c[i].remediation.startswith("A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first."), c[i].remediation
+        assert "A remote verifier needs the build in its" in c[i].remediation
+        said, whole = simple.advice(c[i].remediation)
+        assert whole and said.startswith("The service that checked this PC doesn't know this boot program."), said
+        checked = whygame.Checks([], [i], [], {i: c[i].remediation}, "")
+        assert whygame.failed_name(checked, i) == simple._finding(i, checked, {}).title == whygame.LOADER_UNKNOWN
+    c, _v = local(raw(V018), vec=V018, wk=wk_copy)                       # the PC's own list, which its update brings
+    for i in ("MB-2", "K-1"):
+        assert c[i].status == FAIL and c[i].remediation.startswith("The ESP holds a GRUB build"), c[i].remediation
 
 
 @pytest.mark.parametrize("mode", ["remote", "local"])
@@ -898,6 +970,30 @@ def test_a_kernel_that_was_signed_again_is_a_release_that_the_list_may_not_know(
 def test_control_the_pcs_own_list_names_what_is_installed_so_the_file_was_changed(wk_copy):
     k = k10(redigest(raw(), INITRD_EV, OTHER))
     assert "was exchanged or built on this PC" in k.detail and "A verifier whose list is older" not in k.remediation
+    assert "newest release" not in k.detail                                 # its installed version is newer, and stands there as an image build
+
+
+PHRASES = ("P_REVOKED", "P_DBX_MISSING", "P_PRESHIM", "P_MOKMANAGER", "P_GRUB_ROLLBACK", "P_NO_LIST", "P_DIRECT")
+
+
+@pytest.mark.parametrize("phrase", PHRASES)
+@pytest.mark.parametrize("which", ["another program", "GRUB"])
+def test_a_path_in_the_log_does_not_choose_the_advice(wk_copy, phrase, which):
+    """The PC itself writes the path, and TGOS's words can stand in it."""
+    mb = measured.interpret(tcg.parse(raw(V018)), shims=wk_copy.shims)
+    published = measured.GrubAllowlist.load(measured.DEFAULT_GRUB_ALLOWLIST)._by_digest
+    wk_copy.grubs = measured.GrubAllowlist([b for d, b in published.items() if d != mb.boot_apps[1].sha256], "an older list")
+    end = "/other.efi" if which == "another program" else "/grubx64.efi"
+
+    def said(path: str) -> list[str]:
+        mb.boot_apps[1] = dataclasses.replace(mb.boot_apps[1], path=path)
+        c = {c.id: c for c in evaluate(mb, RuntimeState(), wk_copy, EvalContext(mode="local", log_bound=True))}
+        assert all(c[i].status == FAIL and measured.logged(mb.boot_apps[1]) in c[i].detail for i in ("K-1", "MB-2")), c["K-1"].detail
+        return [c[i].remediation for i in ("K-1", "MB-2")]
+    plain = said("/EFI/fedora" + end)
+    assert plain[0].startswith("Boot TGOS through its boot menu" if which == "another program" else "The ESP holds a GRUB build"), plain
+    for odd in (getattr(measured, phrase), f"') {getattr(measured, phrase)} ('", f"') {getattr(measured, phrase)} (logged as '"):
+        assert said(f"/EFI/{odd}{end}") == plain, odd
 
 
 def test_a_withdrawn_version_is_named_as_the_pcs_own_and_the_advice_is_to_update(tmp_path, wk_copy):

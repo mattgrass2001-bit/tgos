@@ -252,13 +252,24 @@ class WellKnownKeys:
             shim_allowlist = own_list(reference, "shim-allowlist.json") or DEFAULT_SHIM_ALLOWLIST          # a link to nothing lists nothing
         else:
             reference = Path(shim_allowlist).parent
-        index = strict_json_loads((directory / "index.json").read_text(encoding="utf-8"))
+        source = directory / "index.json"
+        text = source.read_bytes()
+        try:
+            index = strict_json_loads(text.decode("utf-8"))
+        except ValueError as exc:
+            raise ValueError(f"{source}: {exc}") from None
+        if not isinstance(index, dict) or not isinstance(index.get("keys"), list) or not all(
+                isinstance(e, dict) and all(isinstance(e.get(k), str) for k in ("id", "name", "file", "spki_sha256")) for e in index["keys"]):
+            raise ValueError(f"{source}: it is no object with a list 'keys' whose entries have id, name, file and spki_sha256")
         if odd := withdrawal_keys(index) + refusal_keys(index):
-            raise ValueError(f"{directory / 'index.json'}: nothing in this list reads the key {odd[0]!r:.60}. A key that is no longer accepted is taken out of it")
+            raise ValueError(f"{source}: nothing in this list reads the key {odd[0]!r:.60}. A key that is no longer accepted is taken out of it")
         keys = []
         for entry in index["keys"]:
             pem = (directory / entry["file"]).read_bytes()
-            cert = x509.load_pem_x509_certificate(pem)
+            try:
+                cert = x509.load_pem_x509_certificate(pem)
+            except ValueError as exc:
+                raise ValueError(f"{directory / entry['file']}: {exc}") from None
             fp = spki_sha256(cert)
             if fp != entry["spki_sha256"]:
                 raise ValueError(f"{entry['file']}: SPKI fingerprint {fp} does not match pinned {entry['spki_sha256']}")

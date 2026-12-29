@@ -201,14 +201,14 @@ def test_a_verifier_that_is_away_is_told_from_one_that_refuses(answer, kind):
 
 def test_a_request_is_given_up_early_enough_to_try_again(monkeypatch):
     """As long as one answer may take, `tgos session` can ask a verifier that hangs three times."""
-    made = []
+    made, remembers = [], []
 
     class Prepared:
         stale = False
 
         def __init__(self, *how):
             made.append(how)
-            assert agent._NONE == {}, "a maker that has no certificate is not asked at each question (agent.many_proofs)"
+            remembers.append(agent._NONE)
 
         def attest(self, binding):
             return {"result": {}}
@@ -220,7 +220,7 @@ def test_a_request_is_given_up_early_enough_to_try_again(monkeypatch):
     monkeypatch.setattr(signal, "signal", lambda *how: None)
     assert cli.main(["session", "--verifier", "http://127.0.0.1:1", "--verifier-key", base64.b64encode(bytes(32)).decode()]) == 0
     [(_, _, _, patience)] = made
-    assert agent._NONE is None
+    assert remembers == [{}] and agent._NONE is None, "a maker that has no certificate is not asked at each question (agent.many_proofs)"
     within = inspect.signature(session.PlayerSessions).parameters["answer_within"].default
     assert 3 * patience <= within
 

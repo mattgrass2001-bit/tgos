@@ -385,6 +385,30 @@ def test_the_tool_stops_on_a_key_that_a_loader_list_does_not_have(tmp_path, name
         assert any("nothing reads the key" in p for p in verify(path)) and len(load(path)) == builds
 
 
+def test_the_tool_stops_on_a_refusals_fields_outside_a_refusal(tmp_path):
+    """The names are known, so nothing else would say that the build goes on passing after its day."""
+    published = {k: v for k, v in RAW.items()}
+    rv, path = _refvalues(), tmp_path / "g.json"
+    assert rv.verify_grub_allowlist(write_list(path, doc())) == []
+    for moved in (("from",), ("from", "stable_since"), ("from", "stable_since", "release")):
+        for where in ("entry", "lacks_fixes"):
+            d = doc()
+            e = entry(GRUB_83, d)
+            e.pop("refusal", None)
+            (e if where == "entry" else e["lacks_fixes"][0]).update({k: published[k] for k in moved})
+            problems = rv.verify_grub_allowlist(write_list(path, d))
+            assert any(GRUB_83 in p and "'from' belongs in 'refusal'" in p for p in problems), (moved, where, problems)
+            assert any("'stable_since' belongs" in p for p in problems) == ("stable_since" in moved)
+    for where in ("the list", "a file"):
+        d = doc()
+        (d if where == "the list" else entry(GRUB_83, d)["files"][0]).update({"from": published["from"], "stable_since": published["stable_since"]})
+        said = [p for p in rv.verify_grub_allowlist(write_list(path, d)) if "belongs in 'refusal'" in p]
+        assert len(said) == 2 and all(p.startswith("the list: " if where == "the list" else f"{GRUB_83}: ") for p in said), said
+    d = doc()
+    entry(GRUB_83, d)["lacks_fixes"] = 5
+    assert any("lacks_fixes is not a list" in p for p in rv.verify_grub_allowlist(write_list(path, d))), "said, and no traceback"
+
+
 def test_no_key_of_the_well_known_keys_loses_a_withdrawal(tmp_path):
     folder = shutil.copytree(ROOT / "data/wellknown-keys", tmp_path / "wellknown-keys")
     index = json.loads((folder / "index.json").read_text())
