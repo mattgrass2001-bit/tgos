@@ -356,6 +356,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
 
 ## Records
 
@@ -9991,3 +9994,42 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-580
+
+**A shortcut is a link where a link does the job, and a starter where it does not (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Windows has one kind of shortcut, the `.lnk` file. Linux has links of the file system and `.desktop` files, and KDE's menus offer both under "Create New", as a form to fill in.
+- **Decision:** "Create Shortcut" makes a link for a folder and for a document: every program follows it, and its icon is the file's. It makes a starter (`.desktop`) for a program, for a file that looks for others beside itself, and on a drive
+  that cannot hold links (FAT, exFAT, NTFS, a network drive of Windows). A program of the start menu gets a link to its own entry, a game a starter with the address that its launcher has registered. The name is "NAME - Shortcut", as in Windows; on the
+  desktop, made from the start menu, it is the program's name.
+- **What it does not weaken:** KDE asks before it runs a starter that nobody has allowed. A starter that TGOS makes is allowed because a press made it, and it starts only what was pressed on; a copy of somebody else's starter is asked about as before.
+- **Rejected:** (1) Links only: a program that looks for its files beside itself does not start through one, and FAT and exFAT have none. (2) Starters only: other programs open the starter's text in the place of the file. (3) KDE's form: it asks for a path that the press already named.
+- **Consequences:** a link opens nothing once its target is gone. A starter moved to another PC names a path that is not there.
+- **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
+
+### D-581
+
+**The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** KDE's menus had other words for the same things in different places, and entries that people from Windows look for ("Send To", "Copy as Path", "Create Shortcut", "Pin to Start") were missing or two levels down.
+- **Decision:** the order and the words are those of Windows 10, in the look of TGOS. What other programs add keeps its place between "Open" and "Send To". KDE's "Assign Tags" and "Move to New Folder" are off at first and can be turned on in Files' settings.
+- **Left out, because it has no counterpart or would do nothing:** "Run as administrator" (a program of the system asks for the password by itself, and a downloaded one gets no such rights by a click), "Restore previous versions" (there is no history of files),
+  "Give access to" and "Include in library", "Scan with Defender", "Cast to Device", the sizes of tiles. "Print", "Edit" and "Rotate" are in the programs that "Open" starts.
+- **Consequences:** the menus are longer than KDE's by two or three entries.
+- **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md).
+
+### D-582
+
+**The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** KDE builds these menus in compiled code. A program can add entries to a file's menu through `KFileItemAction`, but not say where they stand, and the empty desktop's menu takes none.
+- **Decision:** `build/filemenu` is such an add-on. It adds its entries and then puts the finished menu in order, just before it opens. It knows KDE's entries by their internal names, and leaves a menu alone that does not have the ones it expects. `build/menus` gives the
+  same to the QML of the desktop and the start menu. `desktop.py` changes two files of the desktop by their exact text.
+- **What happens with a new KDE:** `check.py` asks KDE's files for each name, and `desktop.py` for each text. The build stops when one is missing. When a compiled part does not load, KDE's own menus are there.
+- **Rejected:** (1) Files and the desktop as our own build of KDE's source: two large programs to rebuild with each repair of KDE's. (2) Entries added at the end only: "Create Shortcut" below "Properties", and KDE's order around it.
+- **Consequences:** two more compiled parts that follow the base ([D-501](#d-501)).
+- **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
