@@ -89,7 +89,7 @@ where the bar would be; and the switcher goes to the home screen first, in place
 `NetworkManager-wait-online` took 6.2 s of it, 1.9 s more than before. The first ten minutes had 186 warnings or worse, 80 of them errors, against 214 and 82.
 
 The console mode was opened twice in that time: once by its entry in the start menu, and **once by holding the center button of a real controller for five seconds**. It stood there after 1.4 s and 0.9 s, the desktop was back after 1.2 s and 0.9 s, and neither way wrote an error. The line about notifications for sandboxed programs
-did not come again. The service that waits for the button used 45 ms of processor time and 10.5 MB in ten minutes. Until 20:29 UTC it was opened three more times with the button, for up to six minutes: 0.9 s each time, back after 0.9 to 1.0 s, without an error, and at most 319 MB of memory. The log does not say at which size the console mode draws, so whether its text is sharp there is for a person to say.
+did not come again. The service that waits for the button used 45 ms of processor time and 10.5 MB in ten minutes. Until 20:29 UTC it was opened three more times with the button, for up to six minutes: 0.9 s each time, back after 0.9 to 1.0 s, without an error, and at most 319 MB of memory. The log does not say at which size the console mode draws. Reported, not recorded: its letters still looked enlarged there, and [the reason was found and repaired](../console-mode/README.md) after this build (E-1168).
 
 One other service, which runs in a Flatpak sandbox, failed at its first try, and systemd started it again in the same second ([KI-757](../../docs/known-issues.md)).
 

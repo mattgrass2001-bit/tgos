@@ -1519,7 +1519,7 @@ QtObject {
         "what the buttons do stands at one place, whatever is open, and nothing lies under it": function* () {
             m.take({ games: Array.from({ length: 40 }, (_, i) => Object.assign({}, games[0], { id: "steam:" + (1000 + i), name: "Game number " + i })).concat(games), left_out: [] });
             yield* moments();
-            const strip = parts(m.contentItem, p => p.now !== undefined && p.list !== undefined)[0], line = strip.children[0];
+            const strip = parts(m.contentItem, p => p.now !== undefined && p.list !== undefined)[0], line = [...strip.children].find(p => p.spacing > 0);
             const seen = function* (what, buttons) {
                 yield [what, () => JSON.stringify(strip.shown.map(h => h.button)) === JSON.stringify(buttons) && line.opacity === 1];
                 yield* moments();

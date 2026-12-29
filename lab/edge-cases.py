@@ -13658,12 +13658,12 @@ def are_on(seen: list[list[str]], *names: str) -> list[bool]:
 
 @case("12.10 D-605 D-606", 30)
 def the_center_button_opens_the_console_mode(v: Edge):
-    """Holding the center button of a controller for five seconds on the desktop, and the page Console Mode in Settings. Three seconds do nothing. Five open console mode, once: on the desktop, with a game in front, and with a
+    """Holding the center button of a controller for three seconds on the desktop, and the page Console Mode in Settings. Two seconds do nothing. Three open console mode, once: on the desktop, with a game in front, and with a
     controller that is plugged in later. A locked PC and a switch that is off do nothing, and no controller is open then. The page is worked with the keyboard, and shows the same as console mode's own settings. A made-up
     controller and a made-up game take part: this says nothing about Steam, which has the same button, or about a controller that switches itself off."""
     couch, _ = signed_in_with_games(v)
     v.r.check((n := v.answer(ITS_CONTROLLERS)) == "1", f"on the desktop it has the controller open: {n}")
-    the_button_does_nothing(v, couch, 0, "on the desktop", 3)
+    the_button_does_nothing(v, couch, 0, "on the desktop", 2)
     the_button_opens_it(v, couch, 1, "on the desktop", 12)
     v.picture("button-01-from-the-desktop")
     v.r.check(couch.at() == "Hades", f"letting it go does nothing in console mode: {couch.at()!r}")
@@ -13675,7 +13675,7 @@ def the_center_button_opens_the_console_mode(v: Edge):
     v.answer("systemd-run --user -q --collect --unit=app-steam-app400-9 python3 $HOME/lab-console/game.py steam_app_400")
     wait(10)
     v.r.check(the_games_life(v)[1], "a game is in front, over the whole screen")
-    the_button_does_nothing(v, couch, 1, "in a game", 3)
+    the_button_does_nothing(v, couch, 1, "in a game", 2)
     v.r.check(the_games_life(v)[1], "and the game is still in front")
     the_button_opens_it(v, couch, 2, "in a game")
     v.picture("button-02-from-a-game")
