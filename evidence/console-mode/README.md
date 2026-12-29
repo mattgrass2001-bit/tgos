@@ -1,8 +1,8 @@
-# Console mode: what was seen where (E-890 to E-894, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-454](../../docs/decisions.md#d-450). For version 0.9.
 
-**Nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** [The seventeen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for that.
+**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the seventeen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
 
 ## How it was tried
 
@@ -10,11 +10,12 @@ What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [pack
 |---|---|---|
 | Unit tests: `tests/test_console.py`, `tests/test_pad.py`, `tests/test_library.py` | The console's other half with a stand-in for the session bus, the TV, systemd and `/dev/input`; the readers of the launchers' files on made-up ones; the installation; the build's own check | UNIT |
 | A container with the pinned base (45.20261221) | The base's real KWin 6.8.4 and Plasma on a virtual screen, console mode installed as the image build does it, a stand-in for Steam ([`lab/console/launcher.sh`](../../lab/console/launcher.sh)) and one for its games. Another one with the base's Qt 6.12.1 and made-up networks, sound outputs and a TV, for every settings page | UNIT: nothing started |
+| `tests/test_console_screens.py` ([`lab/console/screens.py`](../../lab/console/screens.py)), in every run of the unit tests, and in every built image with its own Qt | The screens themselves in Qt without a screen, on a PC that is made up: somebody presses buttons, windows, networks and devices come and go, and each case says what has to come of it | UNIT |
 | The lab cases `the-console-mode-with-a-controller`, `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` (`lab/edge-cases.py`) | An installed TGOS in a VM on one of GitHub's machines, with a controller that the kernel makes up, the system's own services, a made-up Wi-Fi router, sound card and TV | VIRTUAL |
 
 ## What it looks like
 
-From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [typing with the controller](pictures/typing.webp).
+From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp).
 
 ## The installed system (E-890)
 
@@ -61,6 +62,20 @@ The base's real KWin and Plasma, this time also with its Xwayland, on 2026-12-29
 | Steam's first start shows a message in a small window (`kdia`) | a game called "KDialog" | Steam is starting, and the message is in front |
 
 Not tried here: the real Steam, Heroic and Lutris, and a real game with its own launcher.
+
+## The first use on a real PC (E-899)
+
+The development build of 598eb3a3 was opened on the development PC on 2026-12-29 and used with an Xbox Wireless Controller over Bluetooth (PHYSICAL; what follows was reported, not recorded). Three things were wrong on the screen. Each was then seen in a container with the same code, and is repaired (UNIT):
+
+| What was wrong | Why | Now |
+|---|---|---|
+| The arrow of the mouse stayed on the screen while the controller was used | Nothing in console mode ever hid it | It is not there until the mouse moves. It goes with the next press of the controller or of a key, and after three seconds at rest. A table that shakes does not bring it. [`kwin/pointer.txt`](kwin/pointer.txt) has each step in the base's KWin, with the code before and after |
+| "Stay" and "Desktop" stood at the left under the question, with an empty place beside them | Every question had its answers in a row from the left, as wide as their words | [The answers of every question](pictures/the-way-to-the-desktop.webp) are equally wide and centered, and so is the text |
+| Names of Wi-Fi networks ran off the gray card | A list that is longer than the screen was drawn 14 points past the lower end of its card, and cut there | [A long list](pictures/settings-wifi.webp) ends after a whole line, inside the card, and a thin bar says that there is more. The same list draws Bluetooth, sound and every choice on the right side |
+
+The cases for it are in [`lab/console/screens.qml`](../../lab/console/screens.qml): the place of the answers of every question, names of up to 256 letters and lists of 26 lines on every screen, and the arrow with each button. All three fail on the code before. The lab case `the-console-mode-with-a-controller` looks for the arrow too, on the installed system (E-890, not run yet).
+
+Not shown: how the arrow behaves when Steam moves it with a controller, which some of Steam's layouts for the desktop do.
 
 ## Presses at random (E-892)
 

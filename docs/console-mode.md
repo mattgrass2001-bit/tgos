@@ -76,6 +76,8 @@ can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a
 | Y / Triangle | more about the chosen game; while typing: space | the game's |
 | Center button | our menu | our menu. Steam uses this button too: [step 4](#what-only-a-real-pc-can-answer) |
 
+**A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key.
+
 ## What was tried
 
 The [record](../evidence/console-mode/README.md) has each run with its output. In short:
@@ -86,6 +88,8 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Quitting and turning off with the base's real KWin and Plasma, other programs open | UNIT, in a container, E-891 | as described here |
 | Thousands of presses at random, in every screen | UNIT in a container, VIRTUAL on the installed system, E-892 | six runs of 3,500 presses found one fault, which is repaired; three more with the repair found nothing. The installed system: not run yet |
 | Speed: the answer to each press and the longest stop in a movement | UNIT in a container, VIRTUAL on the installed system, E-893 | without a graphics card a press shows after 60 ms or less, and the longest stop in a movement is 58 ms (medians of five starts, the limit is 100 ms for both). The installed system: not run yet |
+| The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, PHYSICAL; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in every built image | 20 cases |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer

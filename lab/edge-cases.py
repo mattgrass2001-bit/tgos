@@ -11604,7 +11604,7 @@ def the_sound_devices_go(v: Edge):
 
 
 # --- the console mode ------------------------------------------------------------------------------------------------------------------------
-ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
+ITS_FILES = "reader.py", "arrow.py", "controller.py", "game.py", "game.qml", "launcher.sh", "monkey.qml"          # lab/console/
 A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
 STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
 THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
@@ -11728,12 +11728,24 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
     log_in(v)
 
 
+WHERE_THE_ARROW_IS = "timeout 90 python3 ~/lab-console/arrow.py"
+
+
+def the_mouse_moves(v: Edge) -> str:
+    """Where its arrow is then. It goes by itself after three seconds, and a slow PC may take longer for the pictures."""
+    for n in range(6):
+        pointer(v, 700 + 40 * n, 300)
+        if (said := v.answer(WHERE_THE_ARROW_IS)) != "none":
+            break
+    return said
+
+
 @case("12.10 D-450", 60)
 def the_console_mode_with_a_controller(v: Edge):
     """The console mode on the installed system, from the start menu to the way back to the desktop: a made-up controller, made-up Steam games that a stand-in for Steam opens, the menu over a running game, every page of the
     settings with the system's own services behind it, a Wi-Fi network with a wrong and a right password, a resolution that nobody confirms, the lock screen, and opening after signing in. KWin draws with the processor here,
     so this says nothing about speed. No real controller, TV, launcher or game takes part."""
-    couch, hardware = signed_in_with_games(v)
+    couch, hardware = signed_in_with_games(v, "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1")
     router = v.answer(f"echo {base64.b64encode(A_ROUTER.encode()).decode()} | base64 -d | sudo bash -s {PASSWORD} 2>&1 | tail -30")
     has_wifi = router.endswith("active\nactive")
     v.r.check(has_wifi, "a made-up router is in the air" + ("" if has_wifi else f":\n{router}"))
@@ -11753,7 +11765,12 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(any([x[1] for x in seen if x[0] == kind and x[1] in wanted] == wanted for kind in {x[0] for x in seen}), f"the home screen has the games of this PC, the last one played first: {seen}")      # the name of the chosen one is there twice, also as the title
     v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
 
+    v.r.check((said := v.answer(WHERE_THE_ARROW_IS)) == "none", f"the mouse was not touched since it opened, and its arrow is not on the screen: {said}")
+    said = the_mouse_moves(v)
+    v.r.check(re.fullmatch(r"\d+ \d+", said) is not None, f"the mouse moves, and its arrow is there: {said}")
     couch.press("r r")
+    said = v.answer(WHERE_THE_ARROW_IS)
+    v.r.check(said == "none", f"the controller is used, and the arrow is gone: {said}")
     v.r.check(couch.at() == "Celeste", f"right, right: the controller of the PC moves it to the third: {couch.at()!r}")
     couch.press("Y", 2)
     v.picture("console-03-game-page")

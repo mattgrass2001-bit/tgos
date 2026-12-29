@@ -28,7 +28,7 @@ Item {
     Rectangle { anchors.fill: parent; color: "#b804060a" }
     Rectangle {
         anchors.centerIn: parent
-        width: list.count < 3 ? 880 : list.count * 266 + 84
+        width: list.count < 3 ? 960 : list.count * 266 + 84
         height: words.height + 100
         radius: Look.big
         color: Look.panel
@@ -58,7 +58,7 @@ Item {
                         required property var modelData
                         required property int index
                         tall: true
-                        width: list.count < 3 ? 382 : 250; height: 170
+                        width: list.count < 3 ? 422 : 250; height: 170
                         text: modelData.text
                         icon: modelData.icon
                         here: question.index === index
