@@ -5175,7 +5175,7 @@ class XPrograms:
     SAYS = {"xdpyinfo": "vendor release number:    12401015\nnumber of extensions:    2\n    Composite\n    GLX\n    MIT-SHM\n    Present\n    RANDR\n    RENDER\n    SYNC\n    XFIXES\n    XInputExtension\n    XTEST\n    XWAYLAND",
             "xrandr --query": "Virtual-1 connected primary 800x600+0+0\n   800x600  59.81*+"}
     DRAWS = {"glxgears -fullscreen": (480000, "9 frames in 5.0 seconds = 1.8 FPS\nended 124"), "glxgears;": (90000, "812 frames in 5.0 seconds = 162.4 FPS\nended 124"),
-             "--wsi xcb --present_mode 0": (250000, "Selected GPU 0: llvmpipe\nended 0"), "--wsi xcb --c": (250000, "Selected GPU 0: llvmpipe\nended 0")}
+             "--wsi xcb --present_mode 0": (250000, "Selected GPU 0: llvmpipe\nended 124"), "--wsi xcb;": (250000, "Selected GPU 0: llvmpipe\nended 124")}
 
     def __init__(self, v, *lacks):
         self.lacks, self.window, self.typed, self.steam, self.lab, self.draws, self.welcomed = lacks, False, None, False, v.lab, (0, ""), False
@@ -5211,7 +5211,7 @@ class XPrograms:
             if "--unit=lab-draws" in command:
                 for word, (points, words) in self.DRAWS.items():
                     if word in said:
-                        points = 90000 if word in self.lacks and "small" in self.lacks else 0 if "hidden" in self.lacks else points
+                        points = 90000 if word in self.lacks and "small" in self.lacks else 0 if "hidden" in self.lacks or " --c " in said else points          # a counted number of frames is over before anybody looks
                         self.draws = points, "ended 139" if word in self.lacks and "small" not in self.lacks else words
                         return 0, ""
             for word, answer in self.SAYS.items():
@@ -5249,7 +5249,7 @@ def test_x11_programs_on_a_healthy_desktop(tmp_path, monkeypatch):
 @pytest.mark.parametrize("lacks, words", [
     ("the version", "it calls itself 12401015"), ("the repairs", "the repairs of the last advisory"), ("the program", "byte for byte"), ("xdpyinfo", "not Composite, GLX"), ("a window", "opens a window"),
     ("the keyboard", "takes what the keyboard types: ''"), ("glxgears;", "OpenGL in a window"), ("glxgears -fullscreen", "OpenGL over the whole screen"), ("glxgears -fullscreen small", "OpenGL over the whole screen: 90000 points"),
-    ("--wsi xcb --c", "Vulkan in a window"), ("--wsi xcb --present_mode 0", "without waiting"), ("hidden", "OpenGL in a window: 0 points"), ("hidden", "Vulkan in a window: 0 points"), ("steam", "Steam asks for an account"),
+    ("--wsi xcb;", "Vulkan in a window"), ("--wsi xcb --present_mode 0", "without waiting"), ("hidden", "OpenGL in a window: 0 points"), ("hidden", "Vulkan in a window: 0 points"), ("steam", "Steam asks for an account"),
     ("xwayland", "the process that it was"), ("one process", "the process that it was"), ("Xwayland crashed", "SIGABRT"), ("KWin crashed", "SIGSEGV"), ("Xwayland gave up", "Fatal server error")])
 def test_what_goes_wrong_with_x11_programs_is_seen(lacks, words, tmp_path, monkeypatch):
     wrong = x11_case(tmp_path, monkeypatch, *([lacks.removesuffix(" small"), "small"] if lacks.endswith(" small") else [lacks]))

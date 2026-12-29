@@ -1,0 +1,48 @@
+x11-programs-and-steam-on-the-desktop: cases KI-735. VIRTUAL. 2026-12-29 05:54:30Z, seed 1798523632, c88a34d2ebb0dddcd8879b440e758d0e0afca313, as installed
+the PC runs sha256:4e4521db75c83773493ae7c10d5ffc272f71d036f68220dd2dee10719868c3af: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g6a26392 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the X server that runs is 24.1.15, of terra-xorg-x11-server-Xwayland 24.1.15-1.fc45: it calls itself 12401015
++++ ok: and its program is the package's, byte for byte
++++ ok: which has the repairs of the last advisory
++++ ok: and has what programs ask for
+its process: 1976; DRI3, which needs a graphics card: not offered
+WARNING: running xrandr against an Xwayland server. See the xrandr man page for details.
+Screen 0: minimum 16 x 16, current 1280 x 800, maximum 32767 x 32767
+Virtual-1 connected primary 1280x800+0+0 (normal left inverted right x axis y axis) 325mm x 203mm
+   1280x800      74.93*+
+   1024x768      74.90  
+   800x600       74.91  
+   640x480       74.77  
+   320x240       73.82  
+   1152x720      74.72  
+   960x600       74.84  
+   928x580       74.58  
+   800x500       74.87  
+   768x480       74.71  
+   720x480       74.51  
+   640x400       74.23  
+   320x200       73.70  
+   1280x720      74.78  
+   1024x576      74.80  
+   864x486       74.45  
+   720x400       74.23  
+   640x350       74.53
++++ ok: a program that knows X11 only opens a window
+picture: x11-programs-1-a-window.png
++++ ok: which takes what the keyboard types: 'harbor'
+picture: x11-programs-2-opengl-in-a-window.png
++++ ok: OpenGL in a window: 164558 points of the screen are new, its window has 90000; 9313 frames in 5.0 seconds = 1862.514 FPS / 9871 frames in 5.0 seconds = 1973.691 FPS / 9743 frames in 5.0 seconds = 1948.557 FPS / ended 124
+picture: x11-programs-3-opengl-over-the-whole-screen.png
++++ ok: OpenGL over the whole screen: 1024000 points of the screen are new, its window has 1024000; 2902 frames in 5.0 seconds = 580.292 FPS / 2428 frames in 5.0 seconds = 485.573 FPS / 2676 frames in 5.0 seconds = 535.167 FPS / ended 124
+picture: x11-programs-4-vulkan-in-a-window.png
++++ FAILED: Vulkan in a window: 0 points of the screen are new, its window has 250000; MESA: error: vdrm_device_connect failed / radv/amdgpu: failed to initialize device. / Selected GPU 0: llvmpipe (LLVM 23.1.6, 256 bits), type: Cpu, apiVersion: 4211051 (1.4.363), driverVersion: 109064194 (26.3.2)  / ended 0
+picture: x11-programs-5-vulkan-without-waiting-for-the-screen.png
++++ ok: Vulkan without waiting for the screen: 353839 points of the screen are new, its window has 250000; MESA: error: vdrm_device_connect failed / radv/amdgpu: failed to initialize device. / Selected GPU 0: llvmpipe (LLVM 23.1.6, 256 bits), type: Cpu, apiVersion: 4211051 (1.4.363), driverVersion: 109064194 (26.3.2)  / ended 0
++++ ok: Steam asks for an account: windows ['Chromium clipboard', 'KWin', 'Qt Selection Owner for gmenudbusmenuproxy', 'Qt Selection Owner for kaccess', 'Qt Selection Owner for xembedsniproxy', 'Sign in to Steam', 'Steam', 'Steamwebhelper', 'steam', 'steamwebhelper', 'xsettingsd'], 8 processes of its browser
++++ ok: and it still runs a minute later
+picture: x11-programs-6-steam.png
++++ ok: Xwayland is the process that it was at the start: 1976
++++ ok: and nothing of it has crashed since the start
+--- what KWin and Xwayland wrote:
+
+RESULT: FAIL (14 checks passed, 1 failed)

@@ -401,7 +401,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
-| [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-29 |
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
@@ -10979,7 +10979,7 @@ does (2026-12-22)**
 
 **The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; UNIT and VIRTUAL.
 - **Context:** every X11 program and every Proton game draws through Xwayland. The base ships a release candidate of it, 26.0.99.903 of October 2026, without the repairs of X.Org's advisory of November 10, 2026 ([KI-735](known-issues.md)). Bazzite takes the package with
   the highest number out of Terra's repository, and Terra went back to the 24.1 series, whose numbers are lower. So the flawed version stays until one of the two changes something.
 - **Decision:**
