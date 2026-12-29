@@ -38,7 +38,7 @@ BLUE_CHECKS = ("The blue screen", "It's the key setup screen, and it shows up on
                                   "blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
                                   "characters of your password by their numbers: type each one and press Enter. When it asks \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
                                   "Enter once more for Reboot. The keys are those of a US keyboard.")
-TERMINAL_HELP = ("The commands", "Run them in Terminal, which is in the start menu. If `sudo` asks for your "
+TERMINAL_HELP = ("The commands", "Run them in Terminal, which is in the start menu. If sudo asks for your "
                                 "password, each character shows as a star. "
                                 "If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.")
 REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.")

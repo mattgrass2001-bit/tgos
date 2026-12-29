@@ -3,7 +3,7 @@
 Which settings of the base and of TGOS are off on a new PC, which of them TGOS now turns on, and how we checked that a choice stays a choice. For players: [Settings that are on by themselves, and settings that stay off](../../../docs/tweaks.md).
 Decisions: [D-550](../../../docs/decisions.md#d-550) (FSR 4), [D-551](../../../docs/decisions.md#d-551) (stars for a password), [D-552](../../../docs/decisions.md#d-552) (two drivers, one board), [D-553](../../../docs/decisions.md#d-553) (the rule).
 
-**Level: UNIT.** The base's own programs ran on made-up hardware in the unpacked base. What a real PC showed is [below](#on-a-real-pc-e-1093). **No Broadcom card, MediaTek adapter or Gigabyte board was tried**, and no game ran.
+**Level: UNIT**, and VIRTUAL for [a whole PC](#on-a-whole-pc-e-1093). The base's own programs ran on made-up hardware in the unpacked base. What a real PC showed is [below](#on-a-real-pc-e-1093). **No Broadcom card, MediaTek adapter or Gigabyte board was tried**, and no game ran.
 
 ## What was read (E-1090)
 
@@ -44,6 +44,14 @@ sudo evidence/fixes/tweaks-on-by-default/on-the-base.sh /some/folder
 ## On a whole PC (E-1093)
 
 The case `the-settings-that-are-on-by-default` of `lab/edge-cases.py`: a PC with an older version, on which some things were chosen, takes this one, and then another. The PC's own udev and kernel meet hardware that is made up as far as a VM can have it.
+
+It ran once, on 2026-12-29, from 0.1.10 to the state of `dev` with all of these settings and then to the next version ([output](whole-pc.txt), VIRTUAL). 17 checks passed, one failed:
+
+- **The new version:** a fixed version of FSR 4, Broadcom's own driver and a unit against the wake had been chosen under 0.1.10 and stayed. The stars and the driver for MediaTek's adapter were new.
+- **Nothing chosen but a line against `mt76x2u`:** FSR 4 was on, `brcmfmac` was loaded, `mt76x2u` was not. This check failed all the same, for two reasons. It expected `hid_logitech`, but `hid_logitech_new` was there ([why](#a-rule-that-did-nothing)). And it expected that the port of the NVMe disk may no longer wake the PC, but the VM had no mainboard in its firmware's list, so the rule for Gigabyte's boards had nothing to act on.
+- **Everything turned off, then the next update:** all of it stayed off.
+
+The case has a board now, which the kernel reads in a small VM, and expects the right driver for wheels. It has not run again since.
 
 ## On a real PC (E-1093)
 
@@ -104,4 +112,4 @@ Each changed file was put back to its old state alone (or taken away, where it i
 
 - That a game draws with FSR 4 on an RX 9000 card, and what it costs there.
 - Either of the drivers with a real device: a connection over Wi-Fi, and an adapter beside an Xbox dongle. For Broadcom see [KI-702](../../../docs/known-issues.md): these cards can refuse a sleep.
-- That a Gigabyte board stays asleep.
+- That a Gigabyte board stays asleep, and that its rule acts on a whole PC.

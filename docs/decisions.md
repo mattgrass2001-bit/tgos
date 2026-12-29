@@ -374,9 +374,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
-| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; UNIT, and PHYSICAL for one choice that stayed | 2026-12-28 |
-| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT, and in use on the development PC (PHYSICAL) | 2026-12-28 |
-| [D-552](#d-552) | Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT; a third driver taken out on 2026-12-29 | 2026-12-28 |
+| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; VIRTUAL, and PHYSICAL for one choice that stayed | 2026-12-28 |
+| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; VIRTUAL, and in use on the development PC (PHYSICAL) | 2026-12-28 |
+| [D-552](#d-552) | Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; VIRTUAL for the drivers, UNIT for the port; a third driver taken out on 2026-12-29 | 2026-12-28 |
 | [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
 | [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
 | [D-560](#d-560) | "Pair Device…" opens a window of our own in the place of KDE's wizard | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
@@ -10410,7 +10410,7 @@ does (2026-12-22)**
 
 **FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT, and PHYSICAL for a fixed version that somebody had chosen, which stayed through the update (E-1093).
+- **Status:** accepted, for version 0.9; VIRTUAL with a made-up card, and PHYSICAL for a fixed version that somebody had chosen, which stayed through the update (E-1093). No game was tried.
 - **Context:** Bazzite has a switch for FSR 4 in Windows games (`ujust global-fsr4`, in Setup Portal "Configure FSR 4 Upscaling"). It is off, and nothing tells the owner of a card that it is there. It writes `PROTON_FSR4_UPGRADE` into a file of the account. "Off" deleted that file, so nobody could tell "off" from "never chosen".
 - **Decision:**
   1. A generator of systemd (`20-tgos-upscaling`) sets `PROTON_FSR4_UPGRADE=1` at each sign-in when the PC has a Radeon RX 9000 card. It comes before the account's own files, so whatever somebody wrote there counts.
@@ -10426,7 +10426,7 @@ does (2026-12-22)**
 
 **A terminal shows a star for each character of a password (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT, and in use on the development PC (PHYSICAL, E-1093).
+- **Status:** accepted, for version 0.9; VIRTUAL, and in use on the development PC (PHYSICAL, E-1093).
 - **Context:** `sudo` shows nothing while somebody types, which looks as if the keyboard were dead. The guide had to say so twice. Every window that asks for a password shows dots, and so does the question for an encrypted disk. Bazzite has a switch for it, `ujust password-feedback`.
 - **Decision:** the image has the file that this switch writes, `/etc/sudoers.d/enable-pwfeedback`, with the same text, owner and mode (0644). So "off" takes it away, an update does not bring it back, and a PC that had it on has no changed setting. The build checks sudo's rules with `visudo`.
 - **Rejected:** (1) Mode 0440, as sudo's manual advises: a PC that had it on before would count a difference (K-14), and the file holds no secret. (2) A line in `/etc/sudoers`: Bazzite's switch could not take it back.
@@ -10439,7 +10439,7 @@ does (2026-12-22)**
 
 **Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT, and [UNTESTED] with every one of these devices.
+- **Status:** accepted, for version 0.9; VIRTUAL for the two drivers with made-up devices (E-1093), UNIT for the port, and [UNTESTED] with every one of these devices.
 - **Context:** lists of the base keep drivers from loading, each for the sake of another device. Twice that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), and USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle).
   Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
 - **Decision:**
