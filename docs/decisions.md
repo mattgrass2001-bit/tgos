@@ -328,8 +328,21 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; VIRTUAL (software emulation, not the finished ISO) | 2026-12-24 |
 | [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
 | [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-24 |
+| [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
+| [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
+| [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-28 |
+| [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT and VIRTUAL | 2026-12-24 |
+| [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
+| [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
+| [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-468](#d-468) | The PC keeps the certificate that the TPM maker's service gave, and asks again after 30 days | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-469](#d-469) | A processor that never had UMIP gets a warning in CPU-1, not a failure; TGOS baseline 1 keeps its definition | accepted, for version 0.9, changes what CPU-1 says under [D-215](#d-215); UNIT | 2026-12-24 |
 | [D-480](#d-480) | A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts; the first is the Xbox Elite Series 2 over Bluetooth | accepted, beside [D-077](#d-077); UNIT | 2026-12-24 |
 | [D-481](#d-481) | Pedals and handbrakes without buttons count as game controllers by what they have, not by a list of models | accepted; UNIT | 2026-12-24 |
+| [D-482](#d-482) | Sober, the unofficial way to play Roblox on Linux, stands in the list's record with its makers' and Roblox's words, and is not named to players | accepted | 2026-12-24 |
+| [D-483](#d-483) | What a player has to know about one game besides its status stands in dated fields of the list; an open part of a closed game makes a group of its own; only Valve's own choice of a Proton version is passed on | accepted; UNIT | 2026-12-24 |
+| [D-484](#d-484) | The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it | accepted; UNIT | 2026-12-29 |
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
@@ -337,6 +350,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-514](#d-514) | An account without a password gets a button at the sign-in and at the lock, and a field beside it only when it opens a wallet | accepted | 2026-12-25 |
 | [D-470](#d-470) | A protected start passes over a line for debugfs in `/etc/fstab` and does not stop at it | accepted, for version 0.9, adds to [D-348](#d-348); VIRTUAL | 2026-12-24 |
 | [D-471](#d-471) | A keyboard or mouse that a rule takes away from the plain driver at a locked PC gets it back, up to five times; two programs of the base leave it alone there | accepted, for version 0.9, adds to [D-273](#d-273); VIRTUAL | 2026-12-24 |
+| [D-475](#d-475) | A PC at work doesn't go to sleep by itself: a small program looks what the PC does and asks Plasma to wait. The setting for the sleep stays | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-476](#d-476) | systemd-oomd may end a person's apps, and no part of the desktop | accepted, for version 0.9, adds to [D-280](#d-280); VIRTUAL | 2026-12-24 |
+| [D-472](#d-472) | PM-1 warns when a protected start lacks a kernel parameter of its own version, or has it with a value that the kernel ignores; the drivers of an earlier `module_blacklist=` are refused by `modprobe` | accepted, for version 0.9, adds to [D-060](#d-060) and [D-243](#d-243); UNIT, the drivers and the values VIRTUAL | 2026-12-24 |
+| [D-473](#d-473) | `tgos status` and the dashboard say when one of TGOS's two guards without a check may be off (`tgos-kernel-guards`, `tgos-devices-while-locked`); not counted, never while one is only late, and never as a proof that one is on | accepted, for version 0.9, adds to [D-264](#d-264) and [D-371](#d-371); UNIT, a masked guard VIRTUAL | 2026-12-24 |
+| [D-474](#d-474) | A YubiKey keeps the USB node and the hidraw nodes that the base gives, by Yubico's vendor number; its event node stays closed, and its nodes go to the account at the screen | accepted, for version 0.9, a further exception to [D-075](#d-075), beside [D-077](#d-077) and [D-480](#d-480); VIRTUAL with made-up keys | 2026-12-24 |
 | [D-525](#d-525) | The picture of the start and the question for a disk's password have TGOS's look already in 0.9, although both are in the measured start | accepted for the developer builds of 0.9; what [D-420](#d-420) leaves for later (the names in the start) stays as it is; VIRTUAL | 2026-12-24 |
 | [D-500](#d-500) | KDE's programs draw with a Qt style of our own, made from Breeze, and Breeze stays beside it | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
 | [D-501](#d-501) | What has to be compiled is compiled in a throwaway first stage of the image build, from packages pinned by checksum | accepted, for the look ([D-415](#d-415)); VIRTUAL | 2026-12-24 |
@@ -360,6 +378,18 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-552](#d-552) | Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
+| [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
+| [D-560](#d-560) | "Pair Device…" opens a window of our own in the place of KDE's wizard | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
+| [D-561](#d-561) | KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
+| [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
 
 ## Records
 
@@ -465,6 +495,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   (Corrected on 2026-12-08: "never intermediates" ended with round 4, E-042. A non-strict intermediate is now used if `index.json`
   pins its hash and its signature verifies with a trust anchor; that holds for all seven in the package. Certificates from the TPM
   are still never read leniently.)
+- Since 2026-12-24 the EK certificate itself may have one of three known defects ([D-465](#d-465)).
 - TPM-stored EK chains (TCG indices 0x01C00100+) are accepted as *untrusted path material* (`ek_chain`, ≤16 certs).
 
 ### D-006
@@ -1740,8 +1771,9 @@ Open decisions that only the maintainer can take are not recorded here until the
   boot entry. A PC with local rpm-ostree changes (a package from `rpm-ostree install`, an initramfs that
   `ujust setup-luks-tpm-unlock` rebuilt) cannot use bootc, and the daily update (`uupd` 1.5.9) runs `rpm-ostree upgrade`
   there, which copies the parameters of the next start as they are. A version that adds, changes or drops a protected
-  parameter then starts without that change, and the verdict fails until the user runs `ujust tgos-restore-parameters` and
-  restarts (KI-08). The first real PC is on this path (E-069).
+  parameter then starts without that change, and is not fully protected until `ujust tgos-restore-parameters` and a restart
+  (KI-08). *Corrected on 2026-12-24:* this said that the verdict fails until then. It fails only where a counted check asks
+  for the parameter ([D-472](#d-472)). The first real PC is on this path (E-069).
 - **Decision:** `/usr/libexec/tgos/tgos-update-kargs`, run by drop-ins of `uupd.service` and `uupd-manual.service`
   (`30-tgos-update-kargs.conf`, read after D-036's `20-tgos-failed-updates.conf`), each with its own note. Before the update
   it notes which deployment starts next and which kargs.d its parameters follow: its own if it is the running version, the
@@ -1765,8 +1797,9 @@ Open decisions that only the maintainer can take are not recorded here until the
   version. (5) `bootc upgrade` on these PCs: bootc refuses a deployment with local rpm-ostree changes. (6) `rpm-ostree kargs
   --append` and `--delete`: they fail when the word is already there or already gone; the `-if-` forms can be repeated.
 - **Consequences:** only the two updaters are covered. An update typed by hand (`sudo rpm-ostree upgrade`) and an update
-  cut short by a shutdown keep the parameters that rpm-ostree copied; `tgos status` names a missing one after the restart, as
-  before. Small differences from bootc: rpm-ostree compares whole words on the boot entry, so a parameter that the user wrote
+  cut short by a shutdown keep the parameters that rpm-ostree copied. From version 0.9 on `tgos status` names every missing
+  one after the restart (PM-1, [D-472](#d-472)). *Corrected on 2026-12-24:* this said that it did so already; it named only
+  those that a check asks for. Small differences from bootc: rpm-ostree compares whole words on the boot entry, so a parameter that the user wrote
   with `-` where the kargs.d has `_` is not taken for the same; of a doubled word one copy goes, not all; an image without
   kargs.d keeps the parameters as they are, while bootc adds the old kargs.d's words again; when the running version is not
   the next start, nothing is changed, while bootc still uses the running version's kargs.d. The drop-ins give each stop
@@ -1941,7 +1974,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   range (trackpads, analog triggers and sensors of some drivers) are measured like any axis. The first report of an axis that
   stood at 0 when the device was opened only says where it rests (since E-725, [KI-413](known-issues.md)). On activity it calls
   `org.freedesktop.ScreenSaver.SimulateUserActivity` on the session bus with `/usr/bin/busctl`, at most once every 5 s, and
-  once more at the end of those 5 s if there was activity in between. In Plasma 6.8 KWin serves that interface, and the call
+  once more at the end of those 5 s if there was activity in between (since 0.9: if a button or the d-pad was pressed, or if a stick, trigger or pedal is somewhere else by then). In Plasma 6.8 KWin serves that interface, and the call
   restarts every idle detector of the session through `input()->simulateUserActivity()`, the call KWin's plugin makes
   (THEORETICAL, KWin's and kscreenlocker's source, branch Plasma/6.8; PHYSICAL for KWin's idle notifications on the
   development PC). A node is known by device number and inode, so a keyboard unplugged and a controller plugged in on the
@@ -1954,6 +1987,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   `MemoryMax=96M` (all in effect in a systemd 262 user manager on the development PC: seccomp mode 2, no new privileges).
 - **Since 0.9 (E-960):** it also reads a controller with letter keys that has a gamepad's buttons and stick, without getting its keys ([D-480](#d-480)), and leaves the devices of three more drivers closed: `tmff2`, `hid-t150` (Thrustmaster's
   wheels) and `hid-hori-control-systems` (HORI's truck wheel), which act on the wheel when it is opened ([KI-572](known-issues.md)). With these wheels only Steam, the launcher or the game keeps the screen on.
+- **Since 0.9 (E-966):** it no longer reads every report of a controller. After a call it sleeps for the 5 s, and in between the kernel sends it nothing of the sticks ([D-484](#d-484)).
 - **Rejected alternatives and why:**
   1. Turning KWin's plugin on in `/etc/xdg/kwinrc` (`[Plugins] gamecontrollerEnabled=true`): it brings back the 6.7.0
      complaint (sticks move the pointer, Start opens the menu when no game holds the controller), the hotplug race KWin named,
@@ -2161,7 +2195,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **Keyboards and mice lose the tag `uaccess` before systemd gives it; a hidraw node by its report descriptor**
 
-- **Status:** accepted. UNIT.
+- **Status:** accepted. UNIT. Since 2026-12-24 with two further exceptions: YubiKeys ([D-474](#d-474)) and single models of controllers ([D-480](#d-480)).
 - **Decided:** 2026-12-15 (E-154, KI-83).
 - **Context:** `openrgb-udev-rules` tags every node below about 120 keyboards and many mice with `uaccess` (`SUBSYSTEMS=="usb|hidraw"` matches the USB
   device as a parent), and Solaar's rule every hidraw node of a Logitech device. systemd's `73-seat-late.rules` then gives the person at the screen
@@ -2201,7 +2235,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   device that OpenRGB names. Nothing of the desktop needs the ACL: KWin and gamescope open these devices through logind (gamescope's `wlserver.cpp`
   creates a wlroots session and its libinput backend; wlroots' side was not read), and Steam reads the DualSense's touchpad through the controller's
   hidraw node, which declares no keys and stays (read in SDL, not run). A program that reads a tablet or touchpad node itself loses it where a base rule
-  gave it; which ones the base has (OpenTabletDriver is not in it) was not checked.
+  gave it; which ones the base has (OpenTabletDriver is not in it) was not checked. (Added on 2026-12-24: Bazzite's recipe installs OpenTabletDriver, and this decision broke it for many tablets until 0.9: [KI-557](known-issues.md).)
 - **Consequences:** a program of the person at the screen can no longer read, grab or type into a keyboard's, mouse's or other pointer's event node,
   or read keys from its hidraw, hiddev or USB node where the descriptor or the boot interface shows keys. Lighting and settings that a device takes on
   an interface that also declares keys stop working in OpenRGB and Solaar: Logitech's G mice, wired and through a Lightspeed receiver, and a Logitech
@@ -2245,7 +2279,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 
 **A Valve controller keeps a hidraw node that also declares lizard mode's keyboard; no other exception by maker**
 
-- **Status:** accepted. UNIT; the devices' side read in the sources, not run.
+- **Status:** accepted. UNIT; the devices' side read in the sources, not run. *Later:* YubiKeys are an exception by Yubico's vendor number too ([D-474](#d-474)).
 - **Decided:** 2026-12-15 (E-154, the independent review's RI-1; [KI-109](known-issues.md)).
 - **Context:** [D-075](#d-075) takes every hidraw node whose report descriptor declares keys. Valve's controllers in "lizard mode" (without Steam)
   make keys and a pointer from their buttons and pads, and their descriptors declare a keyboard for that. By cable, the 2015 Steam Controller, its
@@ -6422,7 +6456,7 @@ names it (2026-12-22).**
      (`measured`, `tpm`, `measured+attester-reported`). The exceptions are named: TPM-1 may warn, which is a virtual TPM,
      and then the state is `met_on_virtual_tpm`, never `met`; SB-2 may warn about a device's option ROM or SPDM
      authentication, which verified a device and not the boot chain; K-6 may warn about words that cannot weaken the
-     start; PM-2's pass is the attester's word in every remote result, as in the verdict. SB-1 must have read the
+     start (*later:* and about a later `module_blacklist=` that takes the place of TGOS's own, [D-243](#d-243), [D-472](#d-472)); PM-2's pass is the attester's word in every remote result, as in the verdict. SB-1 must have read the
      platform key for its test-key check (PKfail, [D-117](#d-117)).
   3. Baseline 1 also has four reports: MB-3, K-7 and CPU-1 must not be `fail`, and VIRT-1 must not warn or fail on the
      attester's word (the attester says it runs under a hypervisor). Only the attester can report these, so they never
@@ -7040,7 +7074,8 @@ does (2026-12-22)**
   4. Both names in one word on every PC. `hid_sensor_hub` drives the sensors that turn the screen of handhelds and convertibles.
   5. Count it in the verdict now. The word is missing on every PC with 0.1.8 to 0.1.10.
 - **Consequences:** `ryzenadj` works in General Mode only, after `sudo modprobe ryzen_smu`. The next signed driver of this kind goes on the same word. Whoever adds a `module_blacklist=` of their own behind it lets the driver in again, on their
-  own PC, and K-6 says so. A Framework laptop with an Intel processor restarts once more after the update.
+  own PC, and K-6 says so. *Later ([D-472](#d-472), E-922):* K-6 then gives a command that adds one word with all names. A word that stands in front of TGOS's, from before the update for example, has no effect in the kernel; the initramfs has `modprobe` refuse its
+  drivers. A start of 0.9 or later without TGOS's word gets a warning of PM-1. A Framework laptop with an Intel processor restarts once more after the update.
 - **Evidence:** E-385, [record](../evidence/fixes/raw-hardware/README.md), `tests/test_closed_modules.py`, `tests/test_update_kargs.py`, `tests/test_framework_keyboard.py`, the VM case `a-driver-that-hands-out-the-processor`.
 
 ### D-244
@@ -7141,7 +7176,7 @@ does (2026-12-22)**
      answer "no such protocol"; and, in a user namespace of its own, sockets for packets by hand (`AF_PACKET`, `AF_XDP`) and changes of traffic control.
   2. In Protected Gaming Mode also the firewall's rules (nftables) in a user namespace. In General Mode they stay open, because containers without root with a network of their own use them.
   3. Each part has its own way back: an empty file, `/etc/tgos/programs-may-use-NAME`, and a restart of the service. So whoever needs one opens one.
-  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The same when the kernel was started without BPF by the option `lsm=`: the kernel would take the guards then and never ask them. The build stops at a kernel that lacks what the guards need.
+  4. When a guard cannot be put in, the others are, the unit stands as failed with the reason, and the PC starts as usual. The same when the kernel was started without BPF by the option `lsm=`: the kernel would take the guards then and never ask them. The build stops at a kernel without BPF's part for this. *Later (E-926, [KI-558](known-issues.md)):* it also stops at a kernel that a single guard does not fit: a hook that is gone or has another number of arguments, or a member of a structure with another name (`image/build/kernel-check.py`). Before that, such a kernel could go through the build.
 - **Rejected alternatives and why:**
   1. `kernel.perf_event_paranoid=3` or higher. Bazzite's kernel does not know the value (4 changed nothing in the small VM): it is a patch of Debian's and Android's.
   2. `net.mptcp.enabled=0`. It holds for one network, and a program that makes a network of its own has it on again (seen in the small VM).
@@ -7153,7 +7188,7 @@ does (2026-12-22)**
   8. The questions about traffic control closed too. Programs without root ask such things to show the network, and the changes are where the flaws are.
 - **Consequences:** profilers (`perf`, `rr`, Tracy's samples) need `sudo` or the file, and inside a container without root only the file helps; Go programs that listen take plain TCP, and `curl --mptcp` fails; DHCP clients, `tcpdump` and `tc` do not work inside containers that have a user namespace of their own, also those that root starts that way (`systemd-nspawn -U`, Incus), and in Protected Gaming Mode podman's own networks (`podman network create`, and so most projects of podman-compose) and Docker without root do not either (podman's seen in a VM). Containers with podman's usual network, Flatpak, Steam and Bluetooth go on. The guards are not measured, and no check of a verifier looks at them. Root can
   take them out.
-- **Evidence:** E-542, [record](../evidence/fixes/kernel-guards/README.md), `tests/test_kernel_guards.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
+- **Evidence:** E-542, E-926, [record](../evidence/fixes/kernel-guards/README.md), [the build's check](../evidence/fixes/names-in-the-base/README.md), `tests/test_kernel_guards.py`, `tests/test_kernel_check.py`, `lab/small-kernel-vm.py`, the VM cases `kernel-parts-that-no-game-needs` and `androids-driver-and-programs`.
 
 ### D-340
 
@@ -7668,7 +7703,7 @@ does (2026-12-22)**
   1. Everything is let in after more failures, or after a longer time. Whoever makes the program fail can wait.
   2. Only HID devices are let in when it fails. That is the program's own work, piece by piece; a second program for it could fail for the same reason.
   3. `tgos-devices-release.service` waits for the unlocking. It would be a second unit that has to be stopped when the first one starts again, and the first one would still be given up.
-- **Price:** while every start fails, what waits comes up to half a minute after an unlocking. When the screen is locked again after that, or was open when the program failed, nothing is held back until a start gets as far as closing the switches, and what was plugged in until then counts as known (UNIT). A program that always fails is started about twice a minute, and `systemctl` shows it as "activating", never as "failed"; the journal has a line for each. When an administrator stops or masks the unit of a locked PC in the pause between two starts, systemd does not run `release`, and what waits goes on waiting, also after the
+- **Price:** while every start fails, what waits comes up to half a minute after an unlocking. When the screen is locked again after that, or was open when the program failed, nothing is held back until a start gets as far as closing the switches, and what was plugged in until then counts as known (UNIT). A program that always fails is started about twice a minute, and `systemctl` shows it as "activating", never as "failed"; the journal has a line for each, and since [D-473](#d-473) `tgos status` and the dashboard say that it is not running. When an administrator stops or masks the unit of a locked PC in the pause between two starts, systemd does not run `release`, and what waits goes on waiting, also after the
   unlocking, until the PC restarts (seen for a stop, UNIT). `sudo /usr/libexec/tgos/tgos-devices-while-locked release` with the screen open lets it in.
 - **Evidence:** E-724, E-608, [record](../evidence/fixes/locked-pc-moments/README.md), `tests/test_devices_while_locked.py`, the end of the VM case `a-usb-device-waits-until-the-pc-is-unlocked`.
 
@@ -8053,7 +8088,7 @@ does (2026-12-22)**
   2. They also refuse to be taken out, and refuse a program beside them that could change their answer. (A fourth refuses debugfs: [D-348](#d-348).) They hold until the PC is off. There is no setting that opens them: General Mode is the way out.
   3. The initramfs tries the guard and measures the answer: the start's word is `tgos-posture:v3`, with the field `guard=on` or `guard=off` at its end. `off` fails **PM-2**, which counts, wherever the word is trusted ([D-219](#d-219)'s rule). `on` alone never makes a pass of anything.
   4. If the guard cannot be put in, the start goes on, and the word says so. A PC that does not start is worse than one that says honestly what it lacks.
-  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build. The loader is a small program in C, because the initramfs has no Python.
+  5. The instructions are made in the build from the kernel's own description of its types (`image/build/memory-guard.py`), with the assembler that `tgos-kernel-guards` has. A kernel whose types do not fit stops the build, and since E-926 one whose `System.map` does not have Yama's list `ptracer_relations` exactly once (`image/build/kernel-check.py`, [KI-558](known-issues.md)). The loader is a small program in C, because the initramfs has no Python.
 - **Rejected alternatives and why:**
   1. `ptrace_scope` 2 or 3. They break Wine (E-029), and root ignores 2.
   2. Protecting only the game. Nothing in Linux says which process is the game: Steam starts a chain of programs, and a cheat would run beside a game that was not recognized. Holding for every process has no such hole, and it costs a debugger its `sudo`.
@@ -9570,6 +9605,128 @@ does (2026-12-22)**
 - **Consequences:** a swap partition that a player made for TGOS and did not write into `/etc/fstab` is not used anymore. TGOS has its swap in the PC's memory. A hibernated Linux on TGOS's disk keeps the mark in its swap, by which TGOS knows that its drives have to be left alone.
 - **Evidence:** E-874, [record](../evidence/fixes/another-linux-on-the-disk/README.md), `tests/test_nothing_by_partition_type.py`, the VM case `another-linux-on-the-disk-of-tgos`.
 
+### D-465
+
+**An EK certificate with one of three known encoding defects is read from a corrected copy (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT; one genuine certificate each of an Intel PTT and an AMD fTPM, both published on the web, reach their maker's stored root with it. No Nuvoton chip was tried.
+- **Context:** the library that reads certificates takes strict DER only, and the verifier refused what it did not take. Some makers' certificates are not strict DER, so a PC with such a chip was `not_met` at every verifier, whatever its owner did
+  ([KI-540](known-issues.md), [KI-541](known-issues.md), [KI-547](known-issues.md)). Three defects are known:
+  1. The parts of a name stand in another order than DER asks for. 13 of the 17 stored Nuvoton roots are written so. A root's name stands again, as the issuer, in every certificate that it signs, so those have the defect too. The roots themselves were no problem: the verifier reads their name and key only.
+     Others met it too: a server's Nuvoton TPM, in [Keylime's issue 944](https://github.com/keylime/keylime/issues/944).
+  2. An extension carries "critical: no" in writing, which DER leaves out. Intel's certificates for the platforms before its On-Die CA have it.
+  3. The two times of the validity have no seconds. AMD's certificates from its issuer `TPMINTRM` have it.
+- **Decision:**
+  1. When the library refuses an EK certificate, `ekcert.py` writes a copy of it in which these three defects are corrected, and nothing else. A missing second counts as `00`. The library reads the copy, as strictly as any other certificate; if something else is wrong too, the certificate is refused, and the result names both reasons.
+  2. The copy only says what the certificate holds. The signature must verify over the original bytes, with the key of a stored or verified issuer. Every other rule of [INV-08](security-invariants.md#inv-08) holds as before, the revocation list too.
+  3. Two names are the same when they hold the same characters under the same attributes in the same parts. The order inside a SET does not count, because a SET has none (X.501), and neither does the text type (RFC 5280, 7.1: a `UTF8String` in one certificate and a `PrintableString` in the next). A name only finds the key that has to
+     verify the signature, and which signatures count does not depend on the text type: below a CA the library itself checks them, with the CA under the name that the certificate writes. This holds for every certificate on the path, strict or not, also for a stored CA that `index.json` pins, and for the list of revocations. Eight of the stored issuing CAs write their root's name in another type than the root.
+  4. The result says that the certificate is not strict DER and which defect it had, as a warning.
+  5. Certificates that a TPM sends for its chain are still read strictly, and so are the stored intermediates that `index.json` does not pin.
+- **Why nothing gets easier for a false certificate:** the copy has no signature of its own, and a changed byte in the original breaks the maker's. `tests/test_ek_not_strict_der.py` changes every byte of such a certificate in turn: none is accepted.
+- **Rejected:** (1) A second, tolerant reader for all certificates: it would accept defects that nobody has seen, and two readers can read one certificate in two ways. (2) To ask the makers for new certificates: they are in the chips. (3) To repair more than these three: a defect is added when a genuine certificate shows it.
+- **Not read, on purpose:** certificates of TPM 1.2 chips (signed with SHA-1, or for a key of the old kind). Nuvoton's roots for TPM 2.0 sign with ECDSA and SHA-256, so its TPM 2.0 chips lose nothing by this. A certificate that is not strict DER and signed with RSASSA-PSS is refused as well; none was seen.
+- **Limit:** `tools/tpm_roots.py add-crl` refuses a revocation list whose issuer's name is not in DER's order. None of Nuvoton is stored.
+- **Evidence:** E-910, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-466
+
+**A withdrawal that cannot be read refuses (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT.
+- **Context:** TGOS withdraws a released kernel by writing the reason into its entries in `data/reference/boot-files.json` ([D-106](#d-106)). An entry that could not be read was left out of the list with a note that no result and no program showed ([KI-545](known-issues.md)).
+- **Decision:**
+  1. An entry that has anything under `withdrawn`, or a key that looks like it or like a misspelling of it anywhere inside, and cannot be read refuses the kernel that it names. Where no kernel can be told, the whole list refuses every kernel until it is repaired. So does such a key outside the entries, and a list that is there and
+     cannot be read: only a file that does not exist is no list. A key like `revoked` counts as `withdrawn` does.
+  2. A withdrawal counts for a kernel when either of its two digests is one of that kernel's, in either place, or when it names the kernel's version: a kernel file has one of each, and a version is one kernel, so what does not fit is a mistake. `tools/bootfiles.py verify` stops on two Authenticode digests for one file or one kernel
+     version, and on a key that the list does not have; `tools/deployments.py verify` and `tools/refvalues.py verify` and `verify-grub` on such a key too.
+  3. K-10 then says that the list is what is wrong, and that its keeper has to repair it, not the player. `tgos verifier` says it when it starts.
+  4. A list in which one object has a key twice is not read at all, because of two values one would win without a word. The same holds for the lists of deployments, of kernel modules and of kernel repairs (`deployments.json`, `kernel-modules.json`, `kernel-fixes.json`).
+     So it is for `shim-allowlist.json` and a verifier's own `grub-allowlist.json`. Where the list of kernel repairs of one installed version cannot be read, K-15 (shown, not counted) says of which version it is and does not pass on the word of another version's. The tools that write these lists read them in the same way, so none of them writes such a list again with one of the two values gone.
+  5. K-11 is unknown while a list has a part that cannot be read, whether or not another part names the deployment, as K-12 has been since 0.1.9. Neither counts in the verdict. K-14, which only needs to know which version runs, goes on when another part names it.
+  6. An entry that cannot be read and says nothing about a withdrawal is left out, as before: its kernel is then not listed, which refuses it anyway.
+  7. A list in a verifier's own folder of lists is never replaced by the one from the package, whatever state it or any other list there is in. That holds for each list that judges a start: `boot-files.json`, `deployments.json`, `kernel-modules.json`, `grub-allowlist.json`, `kernel-fixes.json` and `shim-allowlist.json`. `tgos verifier` prints
+     where it reads the ones that the verdict needs, and which ones the folder does not have. A list that was there when the verifier started stays the one that counts: when the file or the folder goes away, it is missing, and nothing passes until it is back. A list that the folder never had
+     comes from the installed version again after such an outage. Where a list of shim or GRUB builds is missing or empty, K-1 and MB-2 say that this is the reason and that it says nothing about the PC.
+     The lists are read again when their file changes. Only `shim-allowlist.json` is read once, with the keys, so a change there counts after a restart of the verifier; `tgos verifier` says so when it starts. When its `grub-allowlist.json` is damaged while it runs, no PC gets a result: the PC reads that this list needs repair and
+     that this says nothing about the PC, and the verifier names the file on its own output. A PC never reads where a verifier keeps its own lists, which can hold an account name: it reads the file's name. A folder that is a link to nothing
+     has none of its lists. A list that is put there later counts, and is remembered, from the first question that finds it. When the verifier starts and has no list of shim builds, it ends with exit code 2: it would refuse every PC for as long as it runs, and a service manager that starts it again finds the list once it is there. And on a PC, the lists of its other installed versions do not stand in for the running version's own when that is missing (`boot-files.json`, `deployments.json`, `kernel-modules.json`).
+  8. The same holds for the day from which on a build is refused ([D-331](#d-331), [D-332](#d-332)): under a misspelled key, twice in an entry, or outside the entries it would never come. In `boot-files.json` such an entry cannot be read. A verifier does not start with such a `grub-allowlist.json`. In the one of another
+     installed version, SB-5 names the mistake, and what can be read still counts: the builds, the missing fixes and the day of each refusal that is whole, also when a field stands twice in it. A list with an entry that fails the checks or has a key twice accepts no build, and its days count too. What stands outside its entries may be about any build, so SB-5 names it for each. We first put such a list aside as a whole, and a second review found that a build that
+     it refuses passed K-1 then. Where several installed versions name a day for the same start or the same build, the earliest counts.
+     `shim-allowlist.json` and `grub-allowlist.json` know no withdrawal: a build that is no longer accepted is taken out, or gets a day. A key that looks like one was read past, and the build stayed accepted. Now a verifier does not start with such a list, and the list of another installed version does not
+     name the build that such a key stands beside.
+  9. The list of revoked TPM certificates ([D-119](#d-119)) follows the same rules: with a key twice it cannot be read, which refuses every EK certificate, and it counts whatever state the index beside it is in. Each such list that covers the folder counts: beside the folder as it is named, beside each name that a link leads to, also a link to one certificate, and in the folders below, whose certificates are read too. It counts for every stored certificate, in whichever order lists and certificates are read.
+     A key that this list does not have makes it unreadable, wherever it stands. A key that looks like a withdrawal in the `index.json` beside it withdraws nothing, and `tgos verifier` says so. A root that signed itself is withdrawn by removing its file, any other CA only by the list, because a TPM can send that CA's certificate itself.
+     An entry counts when it has the certificate's serial number and its issuer's key verifies the signature. Where the signature cannot be checked, because the library does not know its algorithm or a system's settings refuse it (SHA-1), the serial number and the issuer's name decide alone; an entry without a name does not count then.
+     A verifier does not start with a list of well-known keys (`data/wellknown-keys/index.json`) that has a withdrawal or a refusal in it: a key that is no longer accepted is taken out.
+- **Why a misspelled key counts and an unknown one does not:** a PC that went back to an older version also reads the lists of the newer one, which may have keys that the older does not know. An unknown key alone must not refuse it. A key counts as a misspelling when it, or one of its words, has four fifths in common with `withdrawn`, `revoked` or `refusal` (Python's `difflib`), so a new key must not look like one either: `reusable` does.
+- **What follows for the list:** its format name never changes in this file, and no new key gets a name with `withdr`, `revok`, `revoc` or `refus` in it, or an older version refuses its start; in `grub-allowlist.json`, `shim-allowlist.json` and the list of well-known keys neither, or a verifier does not start with it ([building](build-and-test.md#changing-the-base)). A new format needs a new file name.
+- **Consequence:** a mistake in the list stops every PC at that verifier, and it is seen at once. The image build and `tools/bootfiles.py verify` stop on such a list, so it does not reach a release.
+- **Evidence:** E-911, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-467
+
+**A file that a verifier's list does not name is not called exchanged (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT.
+- **Context:** a verifier compares a start with the list it was installed with. A PC with a newer release than that list knows was told that its initrd "was exchanged or built on this PC", and advised to undo a change that it did not have ([KI-546](known-issues.md)).
+- **Decision:**
+  1. K-10 still fails: what is not listed is not proven. But a verifier's result names both explanations, a list that does not know the PC's release (a newer one, or a developer build) or a changed file, and says that the list cannot tell which. It names the newest release in the list, and the advice begins with updating the verifier.
+  2. On the PC itself the list is the PC's own and names each installed version, so there the text says that the initrd was exchanged or built on the PC. A verifier's list may also know the kernel and not its file, because a new signature changes only the file. And where the way of the start is not
+     accepted, for example because a newer release brought a GRUB that the verifier does not know, no file was compared: K-10 then says that, and points to MB-2 and K-1. While a part of the list cannot be read, neither text accuses anybody: that part may be the one for this start, and the advice begins with it. Where the
+     damaged list is a verifier's, the advice says that its keeper has to replace it, because the player cannot.
+  3. A kernel that was withdrawn gets its own advice, to install the update, and not the one about changed start files. The dashboard and `tgos why` name the check after its reason: withdrawn, a damaged list, or files that the list does not name.
+     The advice of MB-2 and K-1 begins there with the verifier's list of GRUB builds, as K-10's does with its list. It said first that the PC had gone back to an older version. K-1 does the same with the list of shim builds, when a first program that the list does not name is all that is wrong.
+     The dashboard and `tgos why` call the check after that too, also on a PC that went back to an older version and kept its newer GRUB: the boot program isn't on the list. They said that the kernel wasn't checked with a well-known key, which was not so.
+  4. The signed check carries `newest_release`, `cause` and `unreadable` in its evidence, so that a game server can tell its own old list from a changed PC. `tgos verifier` prints the newest release when it starts.
+- **Rejected:** to pass or to skip K-10 for a release that is newer than the list. The PC's own word would be the only sign that it is newer.
+- **Evidence:** E-912, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-468
+
+**The PC keeps the certificate that the TPM maker's service gave (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT, with the real agent, a TPM in software, and `tpm2_getekcertificate` 5.6 and the image's 5.8 against a web server in place of the maker's; no maker's service was asked.
+- **Context:** the TPMs in AMD's processors, and some of Intel's, do not hold their certificate; the agent gets it from the maker's web service. It asked at every single proof. While the service was down or blocked, a PC that had proved itself an hour before could not do it again ([KI-543](known-issues.md)). And
+  what Intel's service sends was dropped without a word, because the tool writes an empty line in front of it ([KI-542](known-issues.md)).
+- **Decision:**
+  1. The agent keeps the certificate as `ek-certificate.der` in `/var/lib/tgos/aks` (only root can read it) and uses it for 30 days before it asks again. If the service then gives nothing, the kept one goes on being used, and the service is asked again after another 30 days.
+  2. The kept one counts only while it is a certificate for the key of the TPM that is there now. With another TPM, or after a damaged file, the service is asked at once. When a verifier refuses the certificate, the service is asked again at the next proof, because the maker may have a better one by then.
+     `tgos session` does so at the game's next question. A maker is asked at most once an hour in this way. When another certificate for this TPM has been kept meanwhile, that one is used, and nobody is asked.
+     A maker that has no certificate for the TPM is asked again at each proof, so that trying again helps as soon as it can. Only `tgos session`, where a question may come every few minutes and each answer can take half a minute, waits ten minutes.
+  3. The agent does not judge the certificate; that is the verifier's work. It reads the forms in which the tool writes it. When a verifier refuses a PC that has none, the error on the PC says why there is none: the service could not be reached and the PC should try again; the service answered and has none; or TGOS
+     knows no service of that maker, where trying again would not help.
+     Some TPMs hold their certificate inside an OCTET STRING; Keylime reads that form ("some hardware TPMs", without naming one), and so does the agent. Up to 0.1.10 it said that such a TPM holds none.
+  4. For the makers whose service `tpm2_getekcertificate` knows, Intel and AMD, the agent names the address and tells the tool not to read the TPM. Version 5.8, the one in the image, otherwise reads the certificates in the TPM first. After one for another key it writes bytes of its memory in front of the service's answer, which is then
+     no certificate ([KI-542](known-issues.md)). Called like this, the tool leaves out Intel's advice (INTEL-SA-00086), and the agent gives it when an
+     Intel TPM says that it made its key itself and the service answers without a certificate for it.
+- **Why this weakens nothing:** the certificate is no secret and proves nothing alone. The verifier checks its signature, its chain and the revocation list at each proof, and the TPM must show each time that it holds the key.
+- **Side effect:** the maker's service hears from the PC about once a month, and at most once an hour while a verifier refuses its certificate, no longer at each proof. Only while it has no certificate for the TPM is it asked at each proof, as before ([threat model](threat-model.md#47-privacy-a6)). With `ONLINE_EK_CERT=no` the agent asks nobody; a copy from before goes on being used, because it needs no contact; deleting the file ends that.
+- **Rejected:** (1) To keep it at the verifier: each verifier would need its own first contact, and the PC would still ask. (2) To keep it for good: a maker that issues a new certificate would never be heard. (3) To store it in the TPM: Windows uses the same TPM, and TGOS writes nothing into it.
+- **Evidence:** E-913, [record](../evidence/fixes/honest-pcs/README.md).
+
+### D-469
+
+**A processor that never had UMIP gets a warning in CPU-1, not a failure (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. UNIT.
+- **Context:** CPU-1 failed when SMEP, SMAP or UMIP was missing, and [TGOS baseline 1](#d-215) refuses a failed CPU-1. AMD's processors before Zen 2 (Ryzen 1000 and 2000) and Intel's desktop processors up to the 10th generation have no UMIP. Their owners could do nothing, and a game server that uses the rules of
+  `session.strict_rules()` turned them away ([KI-544](known-issues.md)). The question had to be settled before 0.9, because a published baseline does not change.
+- **Decision:**
+  1. SMEP and SMAP stay required: CPU-1 fails when one of them is missing. They keep the kernel from running or reading a program's memory, and every Ryzen and every Intel Core processor since 2015 has them. A processor with none of the three fails as well; before, the check was left out there, and the
+     baseline could be met ([KI-549](known-issues.md)).
+  2. A missing UMIP alone is a warning that names it. UMIP hides the addresses of a few of the kernel's tables from programs; it closes no hole by itself.
+  3. The definition of baseline 1 stays as published: it refuses CPU-1 only as `fail`. What changes is what the check calls a failure, which D-215 allows with a record. This is the record.
+  4. The signed check lists what is missing in its evidence (`"missing": ["umip"]`), so a server that wants UMIP can still insist on it with a rule of its own.
+  5. With `clearcpuid=` on the start line, wherever the kernel reads it there, any missing one of the three is a failure. That option takes features away from a processor that has them, and it stands on the measured line, where K-6 fails too.
+- **A processor that should have UMIP and does not report it** stays a warning when no start option explains it. We looked at each way that leads there. A start option is on the measured line and fails (5). A kernel built without it is not a published one, and K-10 refuses it. A hypervisor that hides it makes the PC a virtual
+  one, which VIRT-1 and TPM-1 judge. What is left is the PC's own word: the model would come from the same report as the missing flag, so whoever changes the one can change the other, and a failure there would stop nobody who lies. It would need a list of models at every verifier, and each mistake in that list
+  would turn honest PCs away again.
+- **What publishers ask for:** none of those whose requirements we could read (Epic, Riot, FACEIT, Activision, EA) asks for UMIP. Two games name processors without it as their minimum: Call of Duty (Ryzen 5 1400, Core i5-6600) and Battlefield 6 (Ryzen 5 2600, Core i5-8400).
+- **Rejected:** (1) A baseline 2 without UMIP: servers that keep the standard rules would go on refusing these PCs. (2) To drop UMIP from the check: the result would no longer say what is missing. (3) A failure for models known to have it: see above.
+- **Evidence:** E-914, [record](../evidence/fixes/honest-pcs/README.md).
+
 ### D-480
 
 **A game controller that also declares a keyboard keeps its nodes only if the image names its model and it has a gamepad's own parts (2026-12-24)**
@@ -9599,6 +9756,58 @@ does (2026-12-22)**
 - **Consequences:** the player's programs can read such a device, as every controller. The service of [D-057](#d-057) counts a pressed pedal as activity.
 - **Evidence:** E-960, [record](../evidence/fixes/controllers-with-keys/README.md), `tests/test_input_access.py` (`test_ki571_`).
 
+### D-482
+
+**Sober, the unofficial way to play Roblox on Linux, stands in the list's record and is not named to players (2026-12-24).**
+
+- **Status:** accepted.
+- **Context:** Roblox has no Linux version, and its anti-cheat refuses Wine, so TGOS says "Play it on Windows". The program Sober runs the Android version of Roblox on Linux, and Bazzite's app store lists it.
+  Its makers write that Roblox does not support it and that it may end at any time. Roblox's staff wrote that it "pretends to be an Android device" (2026-11-09), that they do not mean to break it, and since
+  2026-10-27 a game's maker can shut such devices out ([sources](../evidence/games-refresh-2026-12-24/README.md#5-roblox-and-sober)).
+- **Decision:** the entry's `blocker` says what Sober is, in the words of both sides. `tgos games`, the dashboard and the README do not name it, and TGOS neither installs nor recommends it. The app store stays as
+  the base has it.
+- **Rejected:** (1) To recommend it: a program that says it is another kind of device is what rule 1 of [CONTRIBUTING.md](../CONTRIBUTING.md) rules out, as the settings that claim SteamOS in [D-150](#d-150). (2) To
+  leave it out everywhere: then the record says less than what is known, and the next review starts again.
+- **Consequences:** a player who uses Sober sees "Needs Windows" for Roblox. Roblox tests its own version for Chrome since 2026-12-02 and does not name Linux; if it does one day, the entry changes.
+
+### D-483
+
+**What a player has to know about one game besides its status stands in dated fields of the list (2026-12-24).**
+
+- **Status:** accepted. UNIT.
+- **Context:** the page Games and `tgos games` said one thing per status. Known facts about single games stood only in the long text of the record ([KI-575](known-issues.md)): GTA V's story mode runs without
+  the anti-cheat, Epic keeps Linux out of Fortnite's tournaments, one store's copy is broken, Valve chose a Proton version.
+- **Decision:**
+  1. A closed game with `offline_play` gets the headline "Online play needs Windows" and a group of its own, between the open and the closed games. The field needs the publisher's word or a dated report of a run.
+  2. `notes` holds sentences that are shown word for word, each with who says so, the date and the source, and with a store if it is about that store's copy only. One with `on_crash` also stands in the
+     report of `tgos why` after that game crashed or closed without a reason (E-964).
+  3. `proton` names the version that Valve itself chose for the game. The sentence says when it helps: "If the game doesn't start, pick that version".
+  4. A copy from another store than Steam gets the sentence "That's known about the Steam version of the game" if what is known is Valve's rating.
+  5. `bench/gen_game_matrix.py` checks the fields and prints them in the matrix.
+- **Rejected:** (1) Free text in the program for single games: it has no source and no date. (2) Versions that players recommend, and versions to avoid: the notes of trackers have no date. Both that were
+  looked at were out of date ([record](../evidence/games-refresh-2026-12-24/README.md#4-proton-versions)). Builds by others than Valve stay out ([D-150](#d-150)). (3) A status of its own for "partly open": the status is about the anti-cheat's Linux path, and that is closed.
+- **Consequences:** each field ages and is looked at in the next refresh of the list.
+- **Evidence:** E-963, `tests/test_games_library.py` (`test_what_is_known_about_single_games_is_said`), `bench/tests/test_bench.py` (`test_what_a_player_is_told_besides_the_status_names_its_source`).
+
+### D-484
+
+**The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it (2026-12-29).**
+
+- **Status:** accepted. UNIT; the kernel's part was read in Linux's `drivers/input/evdev.c`.
+- **Context:** some controllers send a report every millisecond while a stick moves, or while it only trembles. The service of [D-057](#d-057) waited for the next one of each controller, so it woke up to 1000 times a second beside every game played with a
+  controller, and beside a controller that lies there ([KI-579](known-issues.md)). That was 1 % of a processor core at 250 reports a second, 3.6 % at 1000 and 4.1 % with two such controllers (measured in [edge case GL-57](../evidence/edge-case-rounds/round-11-games-and-devices.md)). It needs to know one thing every 5 s.
+- **Decision:**
+  1. After it has told the desktop that somebody is there, it waits for the end of the 5 s and for no controller.
+  2. After each look at a controller it asks the kernel to send nothing of that one's sticks, triggers and pedals to its own open file (`EVIOCSMASK`; the game gets everything as before): until the end of the 5 s, or for a short pause when nothing
+     counted. The pause is 16 thousandths of a second for a stick that lay still, and doubles up to a quarter of a second while the reports go on. Then it asks once where they are (`EVIOCGABS`) and listens again. The kernel wakes nobody for a report in which nothing is left.
+  3. Buttons and the d-pad are never left out. A press at any other time still counts at once, and a press during the 5 s is told at their end, as before. The kernel holds
+     at least 64 events for each program and, when they are full, only the newest one: a very fast series of presses, or a button that the controller repeats, can lose that call at the end of the 5 s. The next press counts.
+- **Rejected:** (1) To look at every controller once in 5 s and at nothing in between: the kernel's memory for one file holds some hundredths of a second of such a stick, so a short press would be lost. (2) To leave the sticks out for good and ask where they are now
+  and then: a controller that lies still would wake the PC for nothing, where it now wakes nobody. (3) Longer than 5 s between two calls: the screen could go dark sooner after the last press. (4) A program in C: the cost was the number of times it
+  woke, not the language.
+- **Consequences:** a stick that is pushed and let go within a quarter of a second may not count, but only on a controller whose sticks tremble all the time. A stick that is pushed and let go during the 5 s does not count again at their end, and neither does what a controller did that was unplugged by then. The next press or movement does.
+- **Evidence:** E-966, `tests/test_controller_activity.py`, [record](../evidence/fixes/controller-activity/README.md#how-often-it-wakes-2026-12-29).
+
 ### D-445
 
 **Removing TGOS is a written order of steps, Windows first; the boot files stay as they are (2026-12-24)**
@@ -9620,10 +9829,80 @@ does (2026-12-22)**
 - **Context:** a disk opened by the security chip (`ujust setup-luks-tpm-unlock`) is bound to Secure Boot's state and keys. After a BIOS or `fwupdmgr` update or a removed key the start asks for the passphrase, which a person with a PIN may not
   have typed for a year. The advice named BitLocker's key only (IN-02).
 - **Decision:** the sentence that names BitLocker's key names the passphrase too: in the policy engine's notes and in the dashboard's simple view. It is said whether or not this PC's disk is encrypted ("With BitLocker or an encrypted disk").
-- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a note
-  at 800 characters, and the longest one already had 749.
-- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The TPM's and one board's warning were shortened to stay below 800 characters.
+- **Rejected:** (1) Say it only when TGOS finds a disk that the chip opens: a wrong "no" costs the files, and the advice is also read on another device before the firmware is changed. (2) A second sentence in the engine's note: the dashboard cuts a long
+  note (then at 800 characters), and the longest one already had 749.
+- **Consequences:** every advice about the firmware is one sentence longer in the dashboard. The note about AMD's fTPM (896 characters) and, by a few words, some notes about Intel's Management Engine and ASRock Rack boards are longer than the 800 characters at
+  which the dashboard cut a note, so the limit is now 1000.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
+
+### D-450
+
+**Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out (2026-12-24)**
+
+- **Status:** accepted, for version 0.9; UNIT and VIRTUAL.
+- **Context:** people who play at a television want an interface for a controller, with the look of the desktop. What TGOS protects hangs on the desktop's session: the lock, devices that wait while the PC is locked ([D-273](#d-273)), password windows, the memory limits ([D-280](#d-280)), and the only compositor in
+  which matches with Easy Anti-Cheat for Linux v2 are on record.
+- **Decision:**
+  1. A full-screen window in Qt Quick, shown by a small Python program through five public functions of Qt. KWin stays the compositor and Plasma runs on behind it. No kernel parameter, no root service, no session of its own.
+  2. It is off until somebody opens it from the start menu, or switches on that it opens after signing in: an entry in the person's own autostart list. Signing in without a password is another switch, KDE's own.
+  3. All of it is in `packaging/console` and `src/tgos/console`. A build without the folder has no console mode, and `check.py` stops the build when a new base lacks a part that it needs.
+- **Rejected:** (1) A gamescope session, as SteamOS has it: none of the above runs there, and by default gamescope puts a Vulkan layer into every game. (2) Steam's Big Picture, recolored: closed, and its license allows no changes. (3) Plasma Bigscreen: it lists programs, not games. (4) Universe: it starts Steam's games without
+  Steam's own way and freezes a game when somebody goes home, both wrong next to an anti-cheat.
+- **Consequences:** the lock screen, the sign-in and windows of other programs still need a keyboard or a mouse ([the list](console-mode.md#what-still-needs-a-keyboard)). When the desktop crashes, so does console mode.
+- **Evidence:** E-890, E-891, [record](../evidence/console-mode/README.md), `tests/test_console.py`.
+
+### D-451
+
+**The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only (2026-12-24)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Context:** in Protected Gaming Mode a program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that starts games could read all of them. And a console that takes every new window for the game closes a browser with it: the first version did.
+- **Decision:**
+  1. The person's systemd opens the launcher's entry of the start menu with the address of the game. Console mode is no parent of a game or a launcher, and nothing of it goes into a game: no library, no Vulkan layer, no made-up device.
+  2. A window belongs to a game of Steam by its number, in the window's name or in the systemd unit that Steam makes for it, and to a game of another launcher by that launcher's unit. A browser, a password window or a chat that opens meanwhile is in neither and is left alone.
+  3. "Quit game" asks the game's windows to close, as Alt+F4 does. When it still runs after ten seconds, "Force quit" ends the programs behind those windows, and says that what was not saved is lost. Nothing is ended by itself.
+  4. One game at a time. It is never frozen when somebody goes home.
+- **Rejected:** (1) To open the bare address: the desktop portal then becomes the launcher's parent, and with two launchers it asks with a window for a mouse. (2) To look for the game's program by its name or its files: that would mean looking into games. (3) To count a game as ended when its launcher says so: each one says it in another way, or not at all.
+- **Consequences:** when nobody can say to which unit a program belongs, the first new window counts as the game's. A game that needs a question answered in its launcher waits there, and the menu has a way to that window.
+- **Evidence:** E-890, E-891, [record](../evidence/console-mode/README.md), `tests/test_console.py`, the check "nothing of the console mode is in it" of the lab case.
+
+### D-452
+
+**A service of the person reads the controllers, and hears only the center button while a game is in front (2026-12-24)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL, with a made-up controller.
+- **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
+- **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
+  the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
+- **Rejected:** (1) SDL inside the screens: the image is built without a compiler, and a hang there would stop the picture. (2) To hold the controller for ourselves while the menu lies over a game, so that the game hears nothing: it needs an answer from a real PC first ([KI-525](known-issues.md)).
+- **Consequences:** Linux gives every program every button. So a game may hear the buttons that are meant for our menu, and Steam hears the center button too ([KI-525](known-issues.md), [KI-526](known-issues.md)).
+- **Evidence:** E-890, `tests/test_pad.py`.
+
+### D-453
+
+**What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it (2026-12-28)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL.
+- **Context:** somebody on the couch has no mouse and no keyboard. A black picture after a new resolution, Bluetooth that goes off with the only controller, or a question of KDE's behind the console leave them with nothing that answers.
+- **Decision:**
+  1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails.
+  2. Turning off Bluetooth, forgetting a network and going to the desktop ask first, with the answer that changes nothing chosen.
+  3. When the PC turns off, KWin asks every window to close and says in a notice for a mouse which ones did not. The console's window stays while another one is open and asks on the television: go back, or turn off anyway. Both are KWin's own two answers. It closes as the last one.
+- **Rejected:** (1) To end the programs that don't close at once: what they ask may be about unsaved work. (2) KDE's own logout question: it needs a mouse.
+- **Consequences:** KWin's own notice names console mode among the programs that did not close; our question does not. After two minutes without an answer KWin goes on by itself, and the question says so. `check.py` stops the build when a new KWin no longer has this notice.
+- **Evidence:** E-890, E-891, `tests/test_console.py`.
+
+### D-454
+
+**Console mode has limits for speed that fail, measured in two ways (2026-12-24)**
+
+- **Status:** accepted, with [D-450](#d-450); UNIT and VIRTUAL. No graphics card has drawn it yet.
+- **Context:** the first concept hitched when somebody changed the tabs of the library, and a hitch on a television is seen by a whole room.
+- **Decision:** `bench/consoleperf.py` goes through every screen with a library of 300 games and reads from Qt when each picture was done: 50 ms to the first one and no stop longer than two refreshes on a graphics card, 100 ms each without one, and nothing may be drawn while nobody presses anything. `bench/uiperf.py` measures a shorter way
+  through the installed system as it does for the desktop ([how](interface-performance.md)). Movements are springs that can turn around at any moment. The library is drawn once, unseen, before it is opened for the first time.
+- **Rejected:** (1) To look at it by eye. (2) Blurred glass over a running game: it costs the game its pictures, and words on it are hard to read.
+- **Consequences:** a change that breaks a limit fails its test. How smooth it is on a television is still open ([the steps](console-mode.md#what-only-a-real-pc-can-answer)).
+- **Evidence:** E-893, [record](../evidence/console-mode/README.md).
 
 ### D-510
 
@@ -9726,7 +10005,7 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9 (E-921). VIRTUAL; **[UNTESTED]** with a real Razer device.
 - **Context:** while the PC is locked, the kernel gives new HID devices the plain driver alone ([D-273](#d-273)). openrazer's program in the base takes Razer's devices away from it and gives them to its own driver, which the kernel refuses then. The device stayed without a driver: a dead keyboard at the lock screen (KI-551).
 - **Decision:**
-  1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, up to five times for each device and each locking (the count is lost when the program itself starts again), and says so in the journal. A device that had no driver before the locking stays without one.
+  1. `tgos-devices-while-locked` binds a HID device without a driver to `hid-generic` again while the switch is on, up to five times for each device and each locking (the count is lost when the program itself starts again), and says so in the journal. A device that had no driver before the locking stays without one, also when it leaves and comes back in the same lock, as long as no new keyboard has come before that. What gets the plain driver this way is asked for its own one at the unlocking.
   2. The build changes openrazer's `razer_mount` and the rule for Logitech's wheel G923, so that both leave a new device alone while the switch is on. The second one ran without end at a locked PC. The build stops when a base has other words there, because somebody has to read then what it does with a new keyboard.
 - **Rejected alternatives and why:**
   1. *Let openrazer's drivers in at a locked PC.* Then a device that says it is one of 267 models chooses a driver that few people have read. That is what D-273 closed.
@@ -9735,6 +10014,141 @@ does (2026-12-22)**
   4. *Give the driver back as often as it is taken.* Then such a rule and the program could go on forever. *Only once*, as the first version did, was too little: a second program that takes the keyboard away leaves a PC that nobody can unlock.
 - **Consequences:** no new driver can be reached at a locked PC. After the unlocking the device comes anew, and its own driver has it. This narrows item 6 of D-273: while the switch is on, a HID device that somebody switches off *after* the locking gets the plain driver back too. The program cannot tell that from what openrazer does. Whoever wants a keyboard off for good switches it off while the PC is unlocked, or switches the whole USB device off (its own file `authorized`), which this program never writes.
 - **Evidence:** E-921, [record](../evidence/fixes/razer-while-locked/README.md), `tests/test_devices_while_locked.py`, `tests/test_start_without_warnings.py`.
+
+### D-475
+
+**A PC at work doesn't go to sleep by itself (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-950). VIRTUAL: a whole TGOS with KDE in a virtual PC; no real PC has slept or stayed awake with it yet.
+- **Context:** Plasma puts a PC on AC power to sleep after 15 minutes without a key, a mouse or a controller ([KI-560](known-issues.md)). It doesn't look at what the PC does, only at a list of programs that ask it to wait. Browsers, video players, Heroic, Lutris and many games ask.
+  Steam's downloads and other games don't. So a download of an hour stops after a quarter of it, and a player who waits in a login queue comes back to a PC that sleeps and a place in the queue that is lost.
+- **Decision:** the user unit `tgos-stay-awake.service` runs [`tgos-stay-awake`](../image/files/usr/libexec/tgos/tgos-stay-awake) in the desktop session.
+  1. *What counts as work.* A game that Steam started is open, or in the last ten minutes the PC moved 30 MB in the network, read and wrote 600 MB on its disks (without the swap, which lies in the memory), or used 300 seconds of a processor core. A PC that is only switched on, with a
+     chat and some pages open, stays below that. The ten minutes are there for a download that pauses. At least five of them must have a part of the work, or a large mail or a short job every quarter of an hour would keep the PC awake for good. To stay awake, three quarters of each bound in two of the
+     minutes are enough, so that work near a bound doesn't change Plasma's list again and again. That holds for half an hour after the whole bound was reached last: before, a steady load of 0.4 of a core in the background
+     kept a PC awake for good once somebody had used it (a third review). What a game did in its last minute is no work either.
+  2. *What it does.* It asks Plasma to hold off the sleep (`org.freedesktop.PowerManagement.Inhibit`), as a video player does. The status panel shows that on its page Power Mode (Battery on a laptop), under the name TGOS, and the person can say no there for good. It makes one entry and keeps it, because each change makes Plasma count its times anew.
+  3. *What stays.* Plasma's 15 minutes, counted anew when the program lets go: a minute after the end of a game, and four to ten after the end of other work, whose last minutes still count. "Sleep" in the menu, the power button and the lid. The screen locks and goes dark after its own times.
+  4. *On battery it holds nothing.* A laptop that somebody forgets has to save its battery. The program asks UPower, as Plasma does itself for its choice between the two times.
+  5. *What is left behind.* If the program ends, Plasma drops the entry by itself. It waits for Plasma's answer as long as that takes: with a limit of five seconds an answer that came late, as in a shortage of memory, left an entry whose number nobody knew, and the PC would not have slept until
+     the next login. One case stays: the program is ended while Plasma's program hasn't read its call yet. Such an entry is there until Plasma's program starts anew.
+- **Rejected alternatives and why:**
+  1. *No sleep by itself on AC power* (two lines in `/etc/xdg/powerdevilrc`). The simplest way. But then a PC that does nothing runs all night, every night, and most people never look at that setting. The 15 minutes are right for a PC with nothing to do.
+  2. *A longer time.* An hour helps the login queue and not the download of 150 GB.
+  3. *A lock of systemd's for the sleep* (`systemd-inhibit --what=sleep`). It refuses "Sleep" in the menu and the lid too. The one for idle times (`--what=idle`) is not read by Plasma for the sleep.
+  4. *Plasma's own command* (`kde-inhibit --power`). It shows "Running Script" as the reason, runs a second program for as long as it holds, and doesn't notice a restart of Plasma's program.
+  5. *Only Steam's games and downloads, from Steam's logs.* It would leave out every other launcher, a browser's download, a copy between two disks and a video that is being encoded.
+  6. *To press a key for the person* (`SimulateUserActivity`, as for controllers, [D-057](#d-057)). The screen would never lock while a download runs.
+- **Consequences:** a game that is left open keeps the PC awake for good, and so does a program that keeps half of a processor core busy in the background day and night, or for five minutes and more out of every 20. A copy slower than about 1 MB/s doesn't count as work, nor do music from a player that doesn't ask Plasma by itself and a long job of the graphics card alone. The bounds are reasoned and not measured on PCs. To switch it off for one person: `systemctl --user mask --now tgos-stay-awake.service`.
+- **Evidence:** E-950, [record](../evidence/fixes/stay-awake/README.md), `tests/test_stay_awake.py`, the VM case `a-pc-at-work-stays-awake`.
+
+### D-476
+
+**systemd-oomd may end a person's apps, and no part of the desktop (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-951, E-952). VIRTUAL, with stand-ins for the game and the app that fills the memory. It counts from the day on which Fedora's SELinux policy lets `systemd-oomd` end somebody at all ([KI-567](known-issues.md)).
+- **Context:** `systemd-oomd` ends one program when all of a slice stood still for more than 80 % of 20 seconds for lack of memory. Fedora's default lets it do that in every slice of a person's session. It chooses the control group whose memory the kernel scans most, and never looks at the
+  scores of [D-280](#d-280) ([KI-561](known-issues.md)). In a virtual PC with the base's kernel and systemd, another app filled the memory beside a game: KDE's window manager ended first in three of three rounds, and with it the whole session would end. SELinux was off in that virtual PC. Where it is on, as on every PC, the base's policy refuses `systemd-oomd` the end of anybody:
+  it chose an app again and again, and nothing ended. A repair of that policy can come with any new base, and nobody would notice it before the first session that is lost.
+- **Decision:** `systemd-oomd` watches a person's apps (`app.slice`), and nothing else of the session: `ManagedOOMMemoryPressure=auto` for `-.slice`, `session.slice` and `background.slice` of a person's systemd (`50-tgos-memory.conf` in their drop-in folders). In the same shortage the app that fills
+  the memory ended after 45 to 49 seconds, and the desktop and the game went on.
+- **Rejected alternatives and why:**
+  1. *The game, Steam and the window manager last, TGOS's own programs never* (`ManagedOOMPreference=avoid` and `omit`). That was the first version of this decision. A second review ran it: when the game itself fills the memory, everything else of the person ends before it, again and again, because the
+     desktop's programs start again by themselves. The game was still there after 425 seconds and 13 ends of others.
+  2. *`omit` for the desktop's programs.* It does the same as the decision with one mark for each of some twenty programs, and a new one in the next Plasma would have none.
+  3. *To switch `systemd-oomd` off for the session.* It is the last help against a standstill that the kernel doesn't end, and [D-280](#d-280)'s limit works only while a Steam game runs.
+  4. *An SELinux module with the two rules that are missing* (`write` on the control groups' files and `dac_override`). It would make the last help work today. But it is a change of the base's policy for every PC, which [D-090](#d-090) and [D-015](#d-015) refuse; it belongs into Fedora's policy, where it is reported.
+- **Consequences:** until that policy is repaired nothing changes on a PC. Then a program of the desktop that fills the memory by itself is left to the kernel, which ends the largest one when nothing is left. A game that fills the memory by itself ends, as before. KDE shows its notice for apps that it started, not for Steam and its games (`OOMPolicy=continue`).
+- **Evidence:** E-951, E-952, [record](../evidence/fixes/oomd-only-apps/README.md), `tests/test_game_memory.py`, the VM case `a-long-shortage-ends-an-app-and-not-the-desktop`.
+
+### D-472
+
+**PM-1 warns when a protected start lacks a kernel parameter of its own version; the drivers of an earlier `module_blacklist=` are refused by `modprobe` (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-922). UNIT; which values the kernel takes, VIRTUAL, in a small VM with the base's kernel; the part about the drivers, VIRTUAL, on a whole virtual PC too (E-927). It adds to [D-060](#d-060) and [D-243](#d-243).
+- **Context:** four of the 19 parameters in `data/protected-kargs.conf` could be missing and no counted check, and mostly no text, said so ([KI-552](known-issues.md)). PM-1 looked only at the mark `tgos.mode=protected`. The versions up to 0.1.10 never had all of today's parameters, so a comparison
+  with today's list would accuse them wrongly. And the kernel keeps only the last `module_blacklist=` of its line: since D-243 an update puts TGOS's word behind one that a person added, and the driver that they blocked loads again ([KI-553](known-issues.md)).
+- **Decision:**
+  1. **PM-1 warns** when the mark is there and a parameter of that version is missing. It names each one, says that the start is not fully protected, and gives `ujust tgos-restore-parameters`.
+  2. **Each version is asked for its own parameters only.** On the PC they are those in the running version's `/usr/lib/bootc/kargs.d`. A verifier takes the release whose kernel and initrd K-10 found in the TPM's record, and `cmdline.SINCE`, which says with which release a parameter came. Of several releases with the same files the
+     oldest counts. What is compared is the measured command line. Nothing that the PC says about itself is used. If the version is not known, PM-1 says that and does not warn.
+  3. **It is shown and not counted.** The verdict changes only where a check of its own asks for the parameter, as before. Baseline 1 has asked for PM-1 since [D-215](#d-215), so it is not met by such a start.
+  4. **A parameter is there when the kernel takes it.** PM-1 takes each value apart as Linux 7.3.9 does it for that parameter: `efi=`, `module_blacklist=`, `lsm=`, `intel_iommu=` and `amd_iommu=` at a comma, `ima_policy=` at `|` or a space, every other value not at all. A yes or no counts in every spelling that the kernel or systemd takes (`iommu.strict=y`, a bare `module.sig_enforce`), and a sysctl under both of its names, with `.` or with `/`. So `efi=debug,disable_early_pci_dma` is there, and
+     `proc_mem.force_override=ptrace,x`, `efi=disable_early_pci_dma|x`, `ima_policy=critical_data,x` and `module_blacklist=ryzen_smu|x`, which do nothing, are missing. `proc_mem.force_override=never` is stricter than TGOS's `ptrace` and is not called missing. Of `ptrace_scope`, `kptr_restrict`, `dmesg_restrict` and `perf_event_paranoid` the last number on the line counts, because the kernel writes each `sysctl.` word in turn: with
+     `sysctl.kernel.yama.ptrace_scope=0` behind TGOS's `=1` PM-1 names that word and gives the command that removes it (the recipe only adds what is not there). K-6 said nothing about these (the review of all parts together). `ptrace_scope` counts only where the last `lsm=` names `yama`, because without Yama the kernel has no such setting. A later word that takes back another kind is for K-2, K-5, K-6, IO-1 and IO-2.
+  5. **The initramfs keeps a person's blocked drivers blocked.** On a protected start, before udev, `tgos-keep-blacklist` writes the names that only the earlier `module_blacklist=` words have to `/run/modprobe.d`, with `blacklist` (no device brings the driver) and `install NAME /usr/bin/false` (nor does its name or a driver that needs it).
+     TGOS's own word stays as it is, and no boot entry is changed. TGOS's initramfs brings `/usr/bin/false`, which the base's does not have.
+  6. **K-6 asks for something only where something is to be done.** If that file of this start names every one of these drivers and none of them is loaded, K-6 says that TGOS keeps them blocked and that nothing needs to be done. A driver that is part of the kernel itself (`usb_storage`, for example) is named as such, because neither `modprobe` nor the kernel's own list stops it. Without that sign, for TGOS's own `ryzen_smu` behind which another word stands (it is refused because of root, whom
+     `modprobe` does not stop), and at a verifier, which never goes by what the PC says about it, K-6 gives one command: `sudo rpm-ostree kargs --append=module_blacklist=ryzen_smu,NAMES`. It adds a last word with every name and takes nothing away. The kernel then refuses all of them, for root too, in the initramfs and in both modes.
+- **Rejected alternatives and why:**
+  1. Count a missing parameter in the verdict. The verdict stands for Epic's published requirements, and none of them asks for these four.
+  2. Compare every start with today's list. Each start of 0.1.8 to 0.1.10 would lack something that its version never had.
+  3. Let the PC send its list of parameters to the verifier. Root on the PC writes it.
+  4. Put a person's names into TGOS's own word, with a comma, by a program. General mode, the restore recipe, bootc's comparison of two versions and the checks know that word by its exact text. The command of item 6 adds a second word instead and leaves TGOS's alone.
+  5. Change the boot entry in `tgos-update-kargs`. During the update to 0.9 the program of the older version runs, and where bootc makes the entry there is nothing left for that program to do.
+  6. Change the boot entry at the first start. The driver would have loaded already, and the PC would need one more restart.
+  7. Only a text. A person whose PC freezes with that driver may never get to read it.
+  8. Advise `modprobe.blacklist=NAME`, as the first version of this change did. An independent review found that it is weaker than doing nothing: it only keeps a device from bringing the driver, and in the VM `modprobe NAME` and a driver that needs it loaded it again.
+  9. Advise a file in `/etc/modprobe.d`. TGOS's initramfs is part of the image and does not have the PC's `/etc`, so a graphics driver, for example, would load there. K-14 would report the file as a changed setting, and root's `insmod` gets past it.
+- **Consequences:** a new parameter in `data/protected-kargs.conf` needs a line in `cmdline.SINCE`, one with a list for a value also one in `cmdline.LISTS`, one that means yes or no one in `YES_OR_NO`, and a sysctl that can be lowered again one in `LOWERED_AGAIN`; a test fails without the first. `--require-pass PM-1` refuses a start that lacks a parameter, has it with a value that does nothing, or lowers one of those four sysctls again. It does not refuse one on which a later `module_blacklist=` takes
+  `ryzen_smu` away, and neither does baseline 1, which lets K-6 warn: `--require-pass K-6` does. The refusal by `modprobe` is weaker than the kernel's: root can still load the driver with `insmod`. The unit is not there on a PC that builds its own initramfs; K-10 does not pass there anyway, and K-6 gives the command. After that command the kernel refuses `ryzen_smu` in General mode too, so `ryzenadj` has no driver
+  there until the word is removed.
+- **Evidence:** E-922, [record](../evidence/fixes/missing-words/README.md), `tests/test_missing_words.py`, `tests/test_keep_blacklist.py`, `tests/test_dashboard_simple.py`, `tests/test_pin_initrd_scripts.py`, `tests/test_initramfs_contents.py`.
+
+### D-473
+
+**TGOS says when one of its own guards may be off, and never that one is on (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-924). UNIT, with the base's own systemd 262.2; a masked guard VIRTUAL, on a whole virtual PC (E-927). It adds to [D-264](#d-264) and [D-371](#d-371).
+- **Context:** two protections are services that no check reads: `tgos-kernel-guards` closes parts of the kernel to programs without root, and `tgos-devices-while-locked` holds new devices back at the locked PC. When one was masked, failed or hung, only the journal said so ([KI-555](known-issues.md)). PM-2 watches the two services that the verdict rests on, and K-14 counts a masked unit among the changed settings without saying what is off.
+- **Decision:**
+  1. **`tgos status` asks systemd for both services** (`src/tgos/status/guards.py`), with the function and the limit of 10 seconds that PM-2 uses. It is shown like the notes about the TPM and the board: a line in `tgos status`, a note under "Good to know" in the simple view, a card in the Advanced view. No check, verdict or exit code depends on it, and nothing of it goes to a verifier.
+  2. **It speaks only when one may be off:** masked; failed at least once, also while systemd waits for the next try or tries again; or not running although systemd has started the system and no start of the service waits in its queue. A service that was masked while it runs is on until the restart, so nothing is said until then.
+  3. **A service that is only late is not named:** while its start waits in systemd's queue or runs for the first time, and while systemd is still starting the system. A program that hangs is named all the same: systemd gives it up after 30 seconds (the guards of the kernel) or 45 seconds (the other one, the base's default), and from then on it has failed.
+  4. **It never says that a guard is on.** That systemd calls a service active shows that the program ended well or runs, not that the kernel refuses anything. So there is no line then, and the words are "may" in every text.
+  5. **What to do** is one step. A mask is taken back, unless it was on purpose: with `systemctl unmask`, or, where `systemd.mask=` on the kernel's command line set it, by removing that start option, because `systemctl unmask` does nothing there. Otherwise a restart, and a report if it comes back. `tgos-devices-while-locked` starts with the desktop, and the text says so, because on a PC that starts without one a restart changes nothing.
+  6. **Where the services do not exist or systemd gives no answer** (another Linux, an older TGOS, a container), nothing is said; the JSON holds the reason.
+- **Rejected alternatives and why:**
+  1. A check that counts, or a third and fourth unit in PM-2. No requirement of an anti-cheat rests on the two, and the help page names the mask as the way for a PC at whose screen nobody logs in.
+  2. A notice at the login. Whoever masked a service on purpose would be told at every start.
+  3. To name the parts that somebody opened in `/etc/tgos`. They are the administrator's choice, and K-14 names the files.
+  4. To try on the PC whether a program is refused, and to say "on" then. That would be a proof of more, and it needs a trial call for each guard. The lab makes these calls.
+  5. A fixed time after the start of the PC, one minute in the first version. The time at the prompt for a disk's passphrase counts in it, and an independent review found that a PC without a fault then got the warning.
+- **Consequences:** a PC with one of the two masked on purpose keeps the note; the help page says so. A PC that starts without the desktop has the note about the second service, with the reason. The check at the start of the PC belongs to the start itself: it names what is masked or has failed by then. A service that hangs then, or that systemd left out of the start, is named at the next check. While another service hangs and keeps the start from ending, a service that waits for its turn or was left out is not named.
+- **Evidence:** E-924, [record](../evidence/fixes/guards-off/README.md), `tests/test_status_guards.py`.
+
+### D-474
+
+**A YubiKey keeps the USB node and the hidraw nodes that the base gives, by Yubico's vendor number (2026-12-24)**
+
+- **Status:** accepted, for the version after 0.1.10. VIRTUAL with made-up keys; **[UNTESTED]** with a real one.
+- **Decided:** 2026-12-24 (E-925, [KI-556](known-issues.md)).
+- **Context:** [D-075](#d-075) takes the device nodes of keyboards away from the programs of the person at the screen, so that none can read keystrokes or type through them. A YubiKey's interface for one-time codes is a keyboard: it types the codes. Challenge-response, with which KeePassXC opens a database, goes
+  through the same interface: `ykchalresp` and its library use the USB node (`libusb`), `ykman` the hidraw node. The base gives both on purpose (`69-yubikey.rules` marks ten of Yubico's product numbers with `ID_SECURITY_TOKEN`, and systemd's `70-uaccess.rules` gives what has that property). TGOS took both.
+- **What the two nodes give to a hostile program of the same person:**
+  1. *It reads what the key itself types:* one-time codes, and a password stored in a slot. We tried both ways in a VM. At the hidraw node it reads along while the desktop gets the keys too. At the USB node it takes the interface from the kernel's driver and gets a code alone, which is then still unused.
+  2. *It asks the key for answers.* A slot for challenge-response that is set to work without a touch answers any program. That is what the programs above need, and no right on a node can tell them apart.
+  3. *It changes the slots,* where no access code protects them. A changed slot can hold a text of the program's choice, which the key types at the next touch. On keys with a smart-card interface `ykman` writes the slots through `pcscd` too, which the base opens to the person at the screen, so there this is not new
+     (read in `ykman`'s source and the polkit file, not run). The first model of 2008 can be told to type without a touch (`ALLOW_HIDTRIG` in `ykman`'s source, "Yubikey 1 only"), and its USB number is the second model's too. Typing is no new ability for such a program: `/dev/uinput` is open to it for Steam Input.
+  4. *It can keep the key open.* A right on a node counts when a program opens it. A program that has had the USB node open since before another account came to the screen still takes a code that the key types for that account (seen in the VM). Unplugging the key ends it.
+  5. *Nothing of any other keyboard.* The nodes carry only what this one device sends.
+- **Decision:** `72-tgos-input-access.rules` does not take the USB node of a device whose own vendor number is Yubico's (`1050`), nor a hidraw node whose own HID device has that number on USB (`0003:1050:*`). A node still needs the right from a rule of the base. The event node is taken as every keyboard's, and so are, where
+  they declare keys, its hiddev nodes and a hidraw node that does not come over USB.
+  One line gives a tag. The kernel's last event for a new device is `bind`. `69-yubikey.rules` passes it over, so the USB node of a key without a smart-card interface has no tag after it, while the person keeps the right. logind asks for the tag when another account comes to the screen: it passed the node over, and the account before kept it.
+  An independent review found this in the first version. TGOS's file writes `TGOS_YUBIKEY` into the device's own record where the node still has the tag, and the line for `bind` puts the tag back where that stands. (It first asked for the base's `ID_SECURITY_TOKEN`; then it opened a key again that a file of the administrator's had closed, as a second review found. Such a file that is read after TGOS's, `72-zz-close.rules` for example, has to hold for `bind` too, so without a condition on `ACTION`.) So logind closes the node for the account that has left and opens it for the one at the screen. To a device of
+  Yubico's that the base does not know the line gives nothing. Where the record is missing it gives nothing either, and the key has to be plugged in again.
+- **Rejected alternatives and why:**
+  1. *Ask only for the property `ID_SECURITY_TOKEN`, not for the maker.* systemd's `fido_id` gives it to every hidraw node whose own description names FIDO, whoever made the device. A keyboard with such a description would be readable (a planted fault in the tests).
+  2. *Open only the USB node.* KeePassXC and `ykchalresp` would work, `ykman otp` would not. It would protect little: whoever has the USB node can read the codes there.
+  3. *Leave it closed, and write down a rule for those who need it.* The key's owner sees "Access denied" from a program that works on Bazzite, and may be locked out of a password database by an update. What the closed nodes protect is the key's own output, not what the person types.
+  4. *A switch, as for the mainboard's bus ([D-237](#d-237)).* There a wrong write can break the PC, and most PCs with the bus have no use for it. Here only a PC with such a key has the node at all.
+  5. *The base's ten product numbers once more in TGOS's file.* A second list to keep. The base's rule already decides which of Yubico's devices get the right, and the line for `bind` asks what came of it.
+  6. *The vendor number of any device above the node (`ATTRS`).* It would open a keyboard on a hub with that number.
+  7. *At `bind`, the tag for every device of Yubico's with a keyboard interface.* It is shorter by one question, and would open devices that the base's list does not name.
+  8. *Leave the last event as the base has it.* Then a program that an account left running takes the codes that the key types for the next account, as on Bazzite (seen in the VM).
+- **Consequences:** whoever stores a password in a YubiKey should know that programs can read it when the key types it, as on Bazzite. A slot that asks for a touch, and an access code, limit points 2 and 3. On a shared PC, take the key out when somebody else takes over (point 4). A device that claims Yubico's number keeps
+  what a rule of the base gives it, as a YubiKey does; a program cannot make up such a device (`/dev/uhid` is root's), a keyboard with changed firmware can. Security keys of other makers get their FIDO nodes from the base as before. If their interface that types is needed too, the way is a rule of one's own ([linux-annoyances.md](linux-annoyances.md)).
+- **Evidence:** E-925, [record](../evidence/fixes/yubikey-and-tablet-nodes/README.md), `tests/test_input_access.py` (part 7).
 
 ### D-525
 
@@ -10093,3 +10507,167 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-550
+
+**FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off (2026-12-28)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Bazzite has a switch for FSR 4 in Windows games (`ujust global-fsr4`, in Setup Portal "Configure FSR 4 Upscaling"). It is off, and nothing tells the owner of a card that it is there. It writes `PROTON_FSR4_UPGRADE` into a file of the account. "Off" deleted that file, so nobody could tell "off" from "never chosen".
+- **Decision:**
+  1. A generator of systemd (`20-tgos-upscaling`) sets `PROTON_FSR4_UPGRADE=1` at each sign-in when the PC has a Radeon RX 9000 card. It comes before the account's own files, so whatever somebody wrote there counts.
+  2. Where the default counts, `ujust global-fsr4 disable` writes `0` in the place of deleting the file. On every other PC it goes on deleting it, because `0` would also take away what Proton-CachyOS does by itself there. The recipe's status names what the next sign-in gives, also where this switch has written nothing.
+     `image/build/fsr4-default.py` changes these places of the recipe and stops the build when they are different.
+  3. Other cards stay as they are. For RX 7000 the same makers ask for a second, separate decision or do it by themselves, and FSR 4 costs those cards more.
+- **Rejected:** (1) A file in `/usr/lib/environment.d`: it would set the variable on every PC. (2) `FSR4_UPGRADE=1` for Valve's Proton: on RX 9000 it makes a game show FSR 4.1.1 and draw with FSR 3 ([KI-700](known-issues.md)). (3) A file in each account: it can't be told from the person's own, and a new version could not change it. (4) To measure first
+  ([D-054](#d-054)): it is a function of the card, a better picture and not a gain in speed. It costs some speed, and how much was not measured here. AMD's driver for Windows has the same switch, which [AMD tells people to turn on](https://gpuopen.com/news/amd-fsr4-over-85-games/).
+- **Consequences:** with Valve's Proton nothing changes, because no setting there gives these cards FSR 4 today. With GE-Proton and Proton-EM a game with FSR 3.1 fetches 66 MB once. The file goes into the Windows folder that Proton keeps for the game (`system32`), where AMD's driver has it on Windows; no file of the game changes. One game is reported to stutter heavily with it ([KI-701](known-issues.md)). Somebody who turned it on and off again before this version left no trace, and gets it once.
+- **Evidence:** E-1091, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_fsr4_default.py`.
+
+### D-551
+
+**A terminal shows a star for each character of a password (2026-12-28)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** `sudo` shows nothing while somebody types, which looks as if the keyboard were dead. The guide had to say so twice. Every window that asks for a password shows dots, and so does the question for an encrypted disk. Bazzite has a switch for it, `ujust password-feedback`.
+- **Decision:** the image has the file that this switch writes, `/etc/sudoers.d/enable-pwfeedback`, with the same text, owner and mode (0644). So "off" takes it away, an update does not bring it back, and a PC that had it on has no changed setting. The build checks sudo's rules with `visudo`.
+- **Rejected:** (1) Mode 0440, as sudo's manual advises: a PC that had it on before would count a difference (K-14), and the file holds no secret. (2) A line in `/etc/sudoers`: Bazzite's switch could not take it back.
+- **Consequences:** somebody who looks over a shoulder sees how long the password is, as at the sign-in. The faults of `sudo` with this setting (CVE-2019-18634 and before) are repaired since 1.8.31; the base has 1.9.17.
+- **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
+
+### D-552
+
+**Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
+
+- **Status:** accepted, for version 0.9; UNIT, and [UNTESTED] with every one of these devices.
+- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Three times that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle), and older Logitech wheels
+  (`hid-logitech` for `hid-logitech-new`, and that one for the G923's driver). Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
+- **Decision:**
+  1. One rule of udev for each: when such a device is there, `modprobe` loads its driver by name, which a list does not stop. The rules name the devices that no other driver knows.
+  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone. The Logitech rule does nothing when the line against `hid-logitech-new` is gone, that driver is loaded, or a unit or rule
+     of one's own names it. For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
+  3. On Gigabyte's B550 and A520 boards the port directly above an NVMe disk loses the right to wake the PC. No other port and no other board changes. Where a file of one's own names `/proc/acpi/wakeup`, the rule leaves the port to that file: the unit in the Arch wiki turns the switch around at each start, and after the rule it would let the port wake the PC again.
+  4. The build stops when one of the base's lists changes, because a rule is then superfluous or meets another driver.
+- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) `hid-logitech-new` for the wheels: it has more effects, but it comes from outside the kernel, takes the G923 too, and is refused in Protected
+  Gaming Mode while Secure Boot is off (PG-01). (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs that write there undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
+- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)). It also answers the open part of [KI-26](known-issues.md).
+- **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
+
+### D-553
+
+**When a setting is on by itself (2026-12-28)**
+
+- **Status:** accepted; the rule for [the list of settings](tweaks.md).
+- **Context:** Bazzite and TGOS bring about 190 settings, and a useful one that is off helps only who knows of it. [D-050](#d-050), [D-054](#d-054) and [D-147](#d-147) each say something about defaults, for one case.
+- **Decision:** a setting is on by itself when all of this is true:
+  1. It gives something that works now: a function that is missing without it, or a fault that goes away. A gain in speed, smoothness or delay is measured first ([D-054](#d-054)).
+  2. The PC can tell whether it is right here, by the hardware that is in it. Every other PC stays as it is.
+  3. Nobody loses something they would miss, no way into the PC opens, and no program of another maker is loaded without a question.
+  4. What a person chose stays, on or off, through every update. Where "off" left no trace, that is repaired first.
+- **Rejected:** (1) Everything on that helps most people: a flicker or a missing microphone on the other PCs looks like a fault of the system, and nobody would look for a switch. (2) A question at the first sign-in for each: a list of 190.
+- **Consequences:** Num Lock from the start failed the third point (some keyboards type digits with letter keys, and then no password can be typed at the sign-in), and `low_latency_layer` waits for a version that cannot hang a Radeon card, and then for a measurement. A new switch of the base is read against these four points when the base changes.
+- **Evidence:** E-1090, [every entry](../evidence/fixes/tweaks-on-by-default/settings.md).
+
+### D-555
+
+**Every text is written for adults who use computers (2026-12-28)**
+
+- **Status:** accepted; UNIT. It replaces the rule of 2026-12-23 that the README is written like the introduction of a Mac or of Windows. It adds to [D-390](#d-390).
+- **Context:** the README began by saying what an operating system is, and compared an anti-cheat with a guard. Other pages and some of the system's own texts explained what a terminal is, how to type a command, or soothed a reader who needed a fact. A player with a gaming PC knows these things, and the explanations read as talking down. On 2026-12-28 we decided that no text does that.
+- **Decision:**
+  1. No text explains computing basics: an operating system, a program, a terminal, a password, a USB stick.
+  2. No text soothes, praises or compares where a plain fact says it: no "simply", no "don't worry", no "You're set", no guard or lock as a picture.
+  3. What differs from Windows is said. A term of TGOS, Linux or platform security is explained in a few words where the reader has to decide something with it.
+  4. Every warning about data loss and every real limit stays ([D-390](#d-390), rule 2). Words stay short and everyday, and casual is fine.
+  5. The README stays readable for someone who has not used Linux.
+- **Rejected:** (1) To keep the README as it was and change only the other pages: the README was the clearest case. (2) A technical front page: the README keeps its short sentences and everyday words. (3) A check that judges tone by itself: it cannot tell an explanation that a reader needs from one that talks down. A short list of phrases catches the clearest ones.
+- **Consequences:** `tests/test_player_texts.py` fails on the clearest phrases; the rest needs a reader. The release pages of 0.1.8 to 0.1.10 on GitHub keep their old words until somebody with the right to edit them pastes the new ones.
+- **Evidence:** E-1095, `tests/test_player_texts.py`, a second review of every part.
+
+### D-560
+
+**"Pair Device…" opens a window of our own in the place of KDE's wizard (2026-12-28)**
+
+- **Status:** accepted, with D-415; UNIT.
+- **Context:** the status panel and Settings lead to `bluedevil-wizard`: a page of text, a plain list and "Next", in English of another kind than the rest. It is a compiled program with its pages inside, so no file of ours can stand in their place, and the style changes only their colors.
+- **Decision:** a small GTK window, `add-bluetooth-device`, like the ones for the browser and for installers. It shows what is near, controllers, headsets and keyboards first, and one press on a device pairs, trusts and connects it. It answers BlueZ's questions (a code to compare, to type there or here) only for the device
+  that was pressed in it, and it stops the search and takes back a half-finished pairing when it closes. A program of ours stands before KDE's command in the image, and an entry of the same name before KDE's.
+- **Rejected:** (1) To add devices in the status panel itself: a panel closes when somebody reaches for the headset's button. (2) GNOME's or Blueman's window: a third shape. (3) Our own answer to every question of BlueZ: KDE's service does that for devices that ask by themselves, and it stays.
+- **Consequences:** BlueZ's interface is stable and documented; `check.py` asks each base that the panel and Settings still open the wizard by these two names. The texts are in English ([D-494](#d-494)). Without `packaging/look` KDE's wizard is back.
+- **Evidence:** `tests/test_look_bluetooth.py`, E-1101, [record](../evidence/look-on-a-test-pc/README.md#adding-a-bluetooth-device-e-1101-unit).
+
+### D-561
+
+**KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English (2026-12-28)**
+
+- **Status:** accepted, with D-415; UNIT.
+- **Context:** the window comes from a plug-in of `kded6` and said "Provide the secrets for the VPN connection". KDE's translations can't change an English text, and the plug-in has its texts inside.
+- **Decision:** the style, which is loaded in that program anyway, changes four texts of this one window right before it is drawn, when they are word for word KDE's English ones. An entry `org.kde.kded6.desktop` of ours, in the place of KDE's, gives the bar a picture for it.
+- **Rejected:** (1) An agent of our own for NetworkManager's passwords: whatever sits there sees every one of them, and it would have to know each kind of VPN. (2) A changed copy of the plug-in: it has to follow every version of KDE. (3) To leave it: the words are the first that somebody reads after a mistyped password.
+- **Consequences:** the style never reads or touches the field with the password. In other languages KDE's translations stay. `check.py` stops the build when KDE's texts change, since the old words would be back without anybody noticing.
+- **Evidence:** `tests/test_look_programs.py`, E-1102, [record](../evidence/look-on-a-test-pc/README.md#the-password-of-a-wi-fi-or-a-vpn-e-1102-unit).
+
+### D-580
+
+**A shortcut is a link where a link does the job, and a starter where it does not (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Windows has one kind of shortcut, the `.lnk` file. Linux has links of the file system and `.desktop` files, and KDE's menus offer both under "Create New", as a form to fill in.
+- **Decision:** "Create Shortcut" makes a link for a folder and for a document: every program follows it, and its icon is the file's. It makes a starter (`.desktop`) for a program, for a file that looks for others beside itself, and on a drive
+  that cannot hold links (FAT, exFAT, NTFS, a network drive of Windows). A program of the start menu gets a link to its own entry, a game a starter with the address that its launcher has registered. The name is "NAME - Shortcut", as in Windows; on the
+  desktop, made from the start menu, it is the program's name.
+- **What it does not weaken:** KDE asks before it runs a starter that nobody has allowed. A starter that TGOS makes is allowed because a press made it, and it starts only what was pressed on; a copy of somebody else's starter is asked about as before.
+- **Rejected:** (1) Links only: a program that looks for its files beside itself does not start through one, and FAT and exFAT have none. (2) Starters only: other programs open the starter's text in the place of the file. (3) KDE's form: it asks for a path that the press already named.
+- **Consequences:** a link opens nothing once its target is gone. A starter moved to another PC names a path that is not there.
+- **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
+
+### D-581
+
+**The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** KDE's menus had other words for the same things in different places, and entries that people from Windows look for ("Send To", "Copy as Path", "Create Shortcut", "Pin to Start") were missing or two levels down.
+- **Decision:** the order and the words are those of Windows 10, in the look of TGOS. What other programs add keeps its place between "Open" and "Send To". KDE's "Assign Tags" and "Move to New Folder" are off at first and can be turned on in Files' settings.
+- **Left out, because it has no counterpart or would do nothing:** "Run as administrator" (a program of the system asks for the password by itself, and a downloaded one gets no such rights by a click), "Restore previous versions" (there is no history of files),
+  "Give access to" and "Include in library", "Scan with Defender", "Cast to Device", the sizes of tiles. "Print", "Edit" and "Rotate" are in the programs that "Open" starts.
+- **Consequences:** the menus are longer than KDE's by two or three entries.
+- **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md).
+
+### D-582
+
+**The menus are put in order by an add-on for KDE's menus and a small module, and by two changes of the desktop's own files (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** KDE builds these menus in compiled code. A program can add entries to a file's menu through `KFileItemAction`, but not say where they stand, and the empty desktop's menu takes none.
+- **Decision:** `build/filemenu` is such an add-on. It adds its entries and then puts the finished menu in order, just before it opens. It knows KDE's entries by their internal names, and leaves a menu alone that does not have the ones it expects. `build/menus` gives the
+  same to the QML of the desktop and the start menu. `desktop.py` changes two files of the desktop by their exact text.
+- **What happens with a new KDE:** `check.py` asks KDE's files for each name, and `desktop.py` for each text. The build stops when one is missing. When a compiled part does not load, KDE's own menus are there.
+- **Rejected:** (1) Files and the desktop as our own build of KDE's source: two large programs to rebuild with each repair of KDE's. (2) Entries added at the end only: "Create Shortcut" below "Properties", and KDE's order around it.
+- **Consequences:** two more compiled parts that follow the base ([D-501](#d-501)).
+- **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
+
+### D-595
+
+**A press on a notice opens what it is about, from a list of ours, and never changes anything (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** almost none of the notices of KDE and of the base say what a press should do, so nothing happened. What a program offers is gone as soon as the program ends, and the helpers that
+  send TGOS's warnings end at once. Plasma's way out, to raise the program's window, compares two spellings of its name and never finds one.
+- **Decision:** the notice's own action comes first. Then a file or folder that it names: a picture or video opens, any other file is shown in its folder. Then `Ways.qml` has a list of the parts of KDE and
+  of the base with the page of Settings, of About This PC or of TGOS Security that fits, and the hint `x-tgos-opens` with which TGOS's warnings name a place of that list. At the end comes the program that sent it, at the
+  window that was used last. "USB Device Detected" asks what was plugged in. A press is no answer: a notice with buttons stays, and the three buttons that a press does use only open a page.
+- **Rejected:** (1) A command in the hint: any program could then start one with somebody's click. (2) To keep each helper running for as long as its notice is there. (3) To open every file that came: a download can be a program.
+- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base (`packaging/look/check.py`, `nowhere`).
+- **Evidence:** E-1133, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
+
+### D-596
+
+**An urgent notice that can wait goes behind a game after 15 seconds (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** an urgent notice stays until somebody closes it, above a program that fills the screen as well. There it covers the game and costs frames, because the graphics card has to put two pictures together.
+- **Decision:** a sender marks a notice that can wait with the hint `x-tgos-steps-aside`: the one about two disks with the same TGOS and the one about something that types. It is seen above everything for 15 seconds. When a program fills
+  the screen then or later, it takes the place of an ordinary notice, behind that program, and is in sight again as soon as the program ends or somebody leaves it.
+- **Rejected:** (1) The same for every urgent notice: a failing disk and files that cannot be saved get worse with each minute. (2) To take the notice away and send it again later: it would be lost with its sender. (3) Only to change the window's kind:
+  KWin 6.8.4 gives a window its place when it comes and not when its kind changes, so it leaves for 0.4 seconds and comes back.
+- **Evidence:** E-1134, [record](../evidence/notice-clicks/README.md#two-urgent-notices-and-a-game-e-1134), `tests/test_notice_clicks.py`.

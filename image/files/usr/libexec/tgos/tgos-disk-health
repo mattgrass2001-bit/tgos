@@ -73,6 +73,7 @@ COUNTERS = {"Reallocated_Sector_Ct": "It has replaced {} damaged spot{}", "Curre
 PARTLY = "Some of its health data couldn't be read"
 TEMPERATURES = (190, 194)            # the ids of these attributes
 SHOW = Path(__file__).with_name("tgos-show-notice")
+OPENS = "--hint=string:x-tgos-opens:"                        # what a press on the notice opens, by a name of org/tgos/notices/Ways.qml
 DISK = re.compile(r"sd[a-z]+$")
 # What btrfs counts for each of its disks (fs/btrfs/sysfs.c, error_stats), put together as a person needs it; the first that has grown is told.
 COUNTS = {"read": ("read_errs",), "write": ("write_errs", "flush_errs"), "damaged": ("corruption_errs", "generation_errs")}
@@ -377,7 +378,7 @@ def notify(path: Path = RESULT, run=subprocess.run) -> int:
     lost = 0
     for urgency, title, body in messages(doc, boot_id()):
         # An urgent one stays until it is closed. The other one comes at every login, so it leaves after a minute and stays in the desktop's list.
-        if run([str(SHOW), f"--urgency={urgency}", "--expire-time=60000", "--icon=drive-harddisk", title, body]).returncode:
+        if run([str(SHOW), f"--urgency={urgency}", "--expire-time=60000", "--icon=drive-harddisk", f"{OPENS}disks", title, body]).returncode:
             print(f"{NAME}: not shown: {title}: {body}", file=sys.stderr)
             lost = 1
     return lost
@@ -484,7 +485,7 @@ def tell_read_only(home: Path, session: Path, run=subprocess.run) -> bool:
     if not stopped_writing(home):
         return False
     mark = session / "read-only-told"
-    if not mark.exists() and not run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", "TGOS can't save your files right now",
+    if not mark.exists() and not run([str(SHOW), "--urgency=critical", "--icon=drive-harddisk", f"{OPENS}updates", "TGOS can't save your files right now",
                                       "What you do now isn't saved. First copy your important files to another disk. Then, or if your folders don't open, restart the PC. If it doesn't start, a USB stick "
                                       "with the TGOS installer is the way to your files. The help page on the Updates page of TGOS Security says more."]).returncode:
         session.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -533,7 +534,7 @@ def errors(sys_root: Path = Path("/sys"), env=os.environ, home: Path | None = No
             print(f"{NAME}: {title}: {counts}", file=sys.stderr)
             # It stays until it is closed, because the next login does not repeat it. A second file system or a second disk with the same words adds nothing.
             if words not in shown:
-                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", title, body], lambda: its_disk(disks))
+                shown[words] = not show([str(SHOW), "--urgency=normal", "--expire-time=0", "--icon=drive-harddisk", f"{OPENS}disks", title, body], lambda: its_disk(disks))
             taken = shown[words]
             note |= {f"{k}_told": int(now()) for k in grown if taken}
             lost |= not taken

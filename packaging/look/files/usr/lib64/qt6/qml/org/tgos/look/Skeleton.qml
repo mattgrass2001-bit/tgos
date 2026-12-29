@@ -9,7 +9,7 @@ Rectangle {
     opacity: 0.08
 
     SequentialAnimation on opacity {
-        running: shape.visible && Kirigami.Units.longDuration > 1
+        running: shape.visible && shape.Window.visibility !== Window.Hidden && !Standing.covered(shape.Screen) && Kirigami.Units.longDuration > 1
         loops: Animation.Infinite
         NumberAnimation { to: 0.15; duration: 700; easing.type: Easing.InOutSine }
         NumberAnimation { to: 0.08; duration: 700; easing.type: Easing.InOutSine }

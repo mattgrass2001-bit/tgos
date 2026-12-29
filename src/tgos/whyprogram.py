@@ -547,13 +547,13 @@ def explain(all_: list[Crashed], a: Around, leaving: bool = False, last_time: bo
         return ("graphics", cut(who, f" crashed: the graphics card {graphics.did(g)}"), f"{started}Just before that, the card {graphics.did(g)}, and {graphics.how(g)}. {likely} {do}",
                 [*([] if g.fine else [graphics.RESTART.split(". ", 1)[1]]), graphics.AGAIN, graphics.AFTER_AN_UPDATE])
     if a.disk_full:
-        return ("disk", cut(who, " crashed: the disk is full"), f"{started}There's no room left on the disk. {likely} Make some room, for example by uninstalling a game you don't play. Then start {them} again.", [])
+        return ("disk", cut(who, " crashed: the disk is full"), f"{started}There's no room left on the disk. {likely} Free some space, then start {them} again.", [])
     if a.memory:
         whom = f'"{a.memory_of}"' if a.memory_of else "another program"
         return ("memory", cut(who, " crashed: the PC's memory was full"), f"{started}Just before that, the system had to close {whom} because the PC's memory (RAM) was full. {likely} {CLOSE_SOME.replace('play', f'start {them}')}",
                 ["To see which programs use the most memory, open System Monitor from the app menu."])
     if a.woke:
-        return ("wake", cut(who, " crashed right after the PC woke up"), f"{started}Some programs can't go on after the PC has slept. {likely} Just start {them} again.", todo)
+        return ("wake", cut(who, " crashed right after the PC woke up"), f"{started}Some programs can't go on after the PC has slept. {likely} Start {them} again.", todo)
     if not one:
         return ("together", cut(who, " crashed"), fitting(lambda programs: f"{programs} crashed within seconds of each other, at {at}. That can have one common cause, such as the desktop or the graphics driver. "
                 "Start them again. If it keeps happening, restart the PC.", all_, 4, len(bar)), [graphics.AFTER_AN_UPDATE])
@@ -609,7 +609,7 @@ def _of_the_desktop(lead: Crashed, with_it: str, a: Around, at: str) -> tuple[st
                 f"{restart or (KEEP_RUNNING if lead.back else STAYS_AWAY)}", todo)
     if lead.desktop == "Xwayland":
         return ("desktop", "A part of the desktop crashed: Steam and games may have closed", f"The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. {why}"
-                f"{with_it or 'Programs that use it close with it. '}{restart or 'Just start them again.'}", todo)
+                f"{with_it or 'Programs that use it close with it. '}{restart or 'Start them again.'}", todo)
     return ("desktop", f"The desktop crashed{back}", f"The program that draws all windows (KWin) crashed at {at}{again}. {why}{with_it or 'Programs that were open may have closed with it. '}"
             f"{restart or 'Start them again, and check that your last changes were saved.'}", todo)
 

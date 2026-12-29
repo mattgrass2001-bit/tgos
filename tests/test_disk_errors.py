@@ -376,7 +376,7 @@ def test_a_home_that_went_read_only_is_told_at_once_and_once(tmp_path, monkeypat
     assert dh.tell_read_only(tmp_path, tmp_path / "run", run) is True                          # the desktop did not take it: it comes again
     code[0] = 0
     assert dh.tell_read_only(tmp_path, tmp_path / "run", run) is dh.tell_read_only(tmp_path, tmp_path / "run", run) is True
-    assert len(ran) == 2 and ran[1][:-2] == [str(dh.SHOW), "--urgency=critical", "--icon=drive-harddisk"]              # no time limit: it stays until it is closed
+    assert len(ran) == 2 and ran[1][:-2] == [str(dh.SHOW), "--urgency=critical", "--icon=drive-harddisk", "--hint=string:x-tgos-opens:updates"]              # no time limit: it stays until it is closed
     title, body = ran[1][-2:]
     assert title == "TGOS can't save your files right now" and len(title) <= 95 and len(body) <= 280
 

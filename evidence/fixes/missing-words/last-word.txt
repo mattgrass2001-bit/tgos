@@ -1,0 +1,4 @@
+before: rw module_blacklist=nouveau quiet module_blacklist=ryzen_smu tgos.mode=protected 
+after:  rw module_blacklist=nouveau quiet module_blacklist=ryzen_smu tgos.mode=protected module_blacklist=ryzen_smu,nouveau
+before: rw module_blacklist=ryzen_smu,nouveau quiet module_blacklist=ryzen_smu tgos.mode=protected 
+after:  rw module_blacklist=ryzen_smu,nouveau quiet module_blacklist=ryzen_smu tgos.mode=protected module_blacklist=ryzen_smu,nouveau

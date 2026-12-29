@@ -1,0 +1,22 @@
+systemd.import_credentials=   systemd says    PM-1, which wants no  
+'0'                           no              there                 
+'no'                          no              there                 
+'n'                           no              there                 
+'false'                       no              there                 
+'f'                           no              there                 
+'off'                         no              there                 
+'OFF'                         no              there                 
+'No'                          no              there                 
+'1'                           yes             missing               
+'yes'                         yes             missing               
+'y'                           yes             missing               
+'true'                        yes             missing               
+'t'                           yes             missing               
+'on'                          yes             missing               
+'ON'                          yes             missing               
+'nope'                        refused (-22)   missing               
+''                            refused (-22)   missing               
+'2'                           refused (-22)   missing               
+'00'                          refused (-22)   missing               
+'NO '                         refused (-22)   missing               
+systemd and PM-1 agree.

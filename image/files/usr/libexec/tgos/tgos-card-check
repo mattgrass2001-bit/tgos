@@ -60,7 +60,7 @@ look() {
 }
 
 tell() {
-  local how=$1 code=$2 name title body why
+  local how=$1 code=$2 name title body why opens=disks                                # what a press on the notice opens, by a name of org/tgos/notices/Ways.qml
   if [[ $how == closed ]]; then
     (($(blockdev --getsize64 "$4" 2>/dev/null || echo 0) > 0)) || return 0          # pulled out meanwhile: it may have no error at all
     ! findmnt -rno TARGET "$4" >/dev/null || how=theirs                              # the person was faster and has opened it in the file manager
@@ -79,19 +79,22 @@ tell() {
       [[ $how != open ]] || body="You can read it, and nothing on it was changed. $why To save something on it, close it in the file manager and open it there again."
       [[ $how != theirs ]] || body="Nothing on it was changed. $why" ;;
     6)
+      opens=updates
       why='a repair can empty the other files for good. The help page on the Updates page of TGOS Security says how to get them back.'
       body="Nothing on it was changed. Copy the files that still open to another drive. Save nothing new on the card, and don't press \"Try to Fix\": $why"
       [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't press \"Try to Fix\": ${why/the other files/its files}" ;;
     ntfs)
       body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.' ;;
-    btrfs) body="If files on it matter to you, don't repair it and save nothing on it. The help page on the Updates page of TGOS Security says how to get them back." ;;
+    btrfs)
+      opens=updates
+      body="If files on it matter to you, don't repair it and save nothing on it. The help page on the Updates page of TGOS Security says how to get them back." ;;
     [a-z]*) body='The app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.' ;;
   esac
   # The journal of a card with ext4 was played back before the look, so something was written.
   [[ $code != [57] ]] || { body=${body/nothing on it was changed/no file on it was deleted}; body=${body/Nothing on it was changed/No file on it was deleted}; }
   [[ $code != [a-z]* ]] || title="The card${name:+ $name} can't be opened"
   systemd-run --quiet --collect --no-block --uid=1000 --setenv=XDG_RUNTIME_DIR=/run/user/1000 --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
-    "${0%/*}/tgos-show-notice" --urgency=normal --expire-time=60000 --icon=media-flash-sd-mmc "$title" "$body"
+    "${0%/*}/tgos-show-notice" --urgency=normal --expire-time=60000 --icon=media-flash-sd-mmc --hint=string:x-tgos-opens:$opens "$title" "$body"
 }
 
 case "$#${1-}" in

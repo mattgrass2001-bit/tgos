@@ -496,6 +496,61 @@ def test_the_image_has_both():
     assert "; type loginctl pgrep gdbus lsblk findmnt blockdev fsck.vfat fsck.exfat od timeout iconv >/dev/null\n" in build and "bash -n /usr/libexec/tgos/tgos-card-check" in build and "bash -n /usr/libexec/tgos/tgos-screen-open" in build
 
 
+# what the base's logind says it has (262.2, --bus-introspect), without the lines that nobody asks for; and KDE's library (6.8.4), whose text is Qt's, with two bytes for each letter
+LOGIND = '''  <property name="ActiveSession" type="(so)" access="read">
+  <property name="User" type="(uo)" access="read">
+  <property name="Class" type="s" access="read">
+  <property name="State" type="s" access="read">
+  <property name="LockedHint" type="b" access="read">
+  <method name="SetLockedHint">
+'''
+KDE = b"\x7fELF\0KSldApp\0" + "../libexec/kscreenlocker_greet\0/usr/libexec/kscreenlocker_greet\0SetLockedHint\0".encode("utf-16-le")
+
+
+def names_step(tmp_path, logind=LOGIND, kde=KDE, greeter="kscreenlocker_greet"):
+    """The build's look at the names that tgos-screen-open depends on, on files of our own."""
+    step = re.search(r"^logind=\$\(.*?^\[\[ -x /usr/libexec/kscreenlocker_greet [^\n]*$", (REPO / "image/build/build.sh").read_text(), re.M | re.S)[0]
+    for folder in ("usr/lib/systemd", "usr/lib64", "usr/libexec"):
+        (tmp_path / folder).mkdir(parents=True)
+    (tmp_path / "usr/lib64/libKScreenLocker.so.6.8.4").write_bytes(kde)
+    (tmp_path / "usr/lib64/libKScreenLocker.so.6").symlink_to("libKScreenLocker.so.6.8.4")
+    (tmp_path / "said").write_text(logind)
+    for program, text in ((tmp_path / "usr/lib/systemd/systemd-logind", f"[[ $* == --bus-introspect=/org/freedesktop/login1/@(seat|session) ]] && cat {tmp_path}/said"), (tmp_path / "usr/libexec" / greeter, "")):
+        program.write_text(f"#!/bin/bash\n{text}\n")
+        program.chmod(0o755)
+    for old, new, times in (("/usr/lib/systemd/", f"{tmp_path}/usr/lib/systemd/", 1), ("/usr/lib64/", f"{tmp_path}/usr/lib64/", 1), ("-x /usr/libexec/", f"-x {tmp_path}/usr/libexec/", 1)):
+        assert step.count(old) == times
+        step = step.replace(old, new)
+    return subprocess.run(["bash", "-euo", "pipefail", "-c", step], capture_output=True, text=True, timeout=30)
+
+
+def test_the_build_goes_on_with_the_names_of_the_base(tmp_path):
+    done = names_step(tmp_path)
+    assert (done.returncode, done.stderr) == (0, "")
+
+
+@pytest.mark.parametrize("change, says", [
+    ({"logind": LOGIND.replace('"LockedHint"', '"Locked"')}, 'no property name="LockedHint"'),                    # the word is still there, as the end of SetLockedHint
+    ({"logind": LOGIND.replace('"SetLockedHint"', '"SetLocked"')}, 'no method name="SetLockedHint"'),
+    ({"logind": LOGIND.replace('"Class"', '"Kind"')}, 'no property name="Class"'),
+    ({"logind": ""}, 'no property name="ActiveSession"'),
+    ({"kde": KDE.replace("SetLockedHint".encode("utf-16-le"), "SetLocked".encode("utf-16-le"))}, "no longer has SetLockedHint"),
+    ({"kde": KDE.replace("_greet".encode("utf-16-le"), b"")}, "no longer has /usr/libexec/kscreenlocker_greet"),
+    ({"kde": b""}, "no longer has SetLockedHint"),
+    ({"greeter": "kscreenlocker"}, "is no longer /usr/libexec/kscreenlocker_greet")],
+    ids=["LockedHint", "SetLockedHint", "Class", "nothing from logind", "KDE sends no hint", "KDE starts another program", "nothing from KDE", "the program is gone"])
+def test_the_build_stops_when_a_name_that_tells_a_locked_pc_is_gone(tmp_path, change, says):
+    done = names_step(tmp_path, **change)
+    assert done.returncode == 1 and says in done.stderr and done.stderr.endswith("read tgos-screen-open again (KI-559)\n"), done
+
+
+def test_the_build_looks_for_every_name_that_the_program_asks_for():
+    asks, build = OPEN.read_text(), (REPO / "image/build/build.sh").read_text()
+    names = set(re.findall(r" -p (\w+)", asks))
+    assert names == {"ActiveSession", "Class", "State", "LockedHint", "User"} and all(f"'property name=\"{name}\"'" in build for name in names)
+    assert f" -x {'kscreenlocker_greet'[:15]} " in asks
+
+
 def test_no_file_of_tgos_names_the_scripts():
     """card-wait.py runs after TGOS's files are in place, and would stop at one."""
     files = REPO / "image/files"

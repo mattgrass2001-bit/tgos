@@ -6,7 +6,6 @@ import org.kde.coreaddons as KCoreAddons
 import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.components as Addons
 import org.kde.plasma.extras as PlasmaExtras
-import org.kde.plasma.private.sessions as Sessions
 import org.kde.plasma.plasmoid
 import org.tgos.look
 
@@ -565,7 +564,6 @@ FocusScope {
     // ---- the foot ----------------------------------------------------------------------------------------------------------------------------------
 
     KCoreAddons.KUser { id: person }
-    Sessions.SessionManagement { id: session }
 
     Item {
         id: foot
@@ -612,18 +610,11 @@ FocusScope {
         }
     }
 
-    PlasmaExtras.Menu {
+    Power {
         id: choices
         visualParent: power
         placement: PlasmaExtras.Menu.TopPosedRightAlignedPopup
-        PlasmaExtras.MenuItem { text: i18nd("libkicker", "Lock"); icon: "system-lock-screen"; visible: session.canLock; onClicked: { menu.close(); session.lock() } }
-        PlasmaExtras.MenuItem { text: i18nd("libkicker", "Log Out"); icon: "system-log-out"; visible: session.canLogout; onClicked: { menu.close(); session.requestLogout() } }
-        PlasmaExtras.MenuItem { text: i18nd("libkicker", "Switch User"); icon: "system-switch-user"; visible: session.canSwitchUser; onClicked: { menu.close(); session.switchUser() } }
-        PlasmaExtras.MenuItem { separator: true }
-        PlasmaExtras.MenuItem { text: i18ndc("libkicker", "Suspend to RAM", "Sleep"); icon: "system-suspend"; visible: session.canSuspend; onClicked: { menu.close(); session.suspend() } }
-        PlasmaExtras.MenuItem { text: i18nd("libkicker", "Hibernate"); icon: "system-suspend-hibernate"; visible: session.canHibernate; onClicked: { menu.close(); session.hibernate() } }
-        PlasmaExtras.MenuItem { text: i18nd("libkicker", "Restart"); icon: "system-reboot"; visible: session.canReboot; onClicked: { menu.close(); session.requestReboot() } }
-        PlasmaExtras.MenuItem { text: i18nd("libkicker", "Shut Down"); icon: "system-shutdown"; visible: session.canShutdown; onClicked: { menu.close(); session.requestShutdown() } }
+        onChosen: menu.close()
     }
 
     PlasmaExtras.Menu {
@@ -635,7 +626,22 @@ FocusScope {
             open(x, y);
         }
         placement: PlasmaExtras.Menu.BottomPosedLeftAlignedPopup
+        readonly property var steam: /^steam:\/\/rungameid\/(\d{1,10})$/.exec(game?.open ?? "")          // a longer number is a program that somebody added to Steam
+        PlasmaExtras.MenuItem { text: menu.start.more?.word("DesktopShortcut") ?? ""; icon: "user-desktop"; visible: menu.start.more !== null; onClicked: menu.start.more.gameShortcut(aside.game) }
+        PlasmaExtras.MenuItem {
+            text: menu.start.more?.word("OpenLocation") ?? ""
+            icon: "document-open-folder"
+            visible: menu.start.more !== null && Boolean(aside.game?.folder)
+            onClicked: { menu.close(); menu.start.more.openFolder(aside.game.folder) }
+        }
         PlasmaExtras.MenuItem { text: menu.words.hideGame; icon: "view-hidden"; onClicked: { menu.start.hideGame(aside.game); menu.zone = ""; menu.withGames = menu.start.games.length > 0 } }
+        PlasmaExtras.MenuItem { separator: true; visible: menu.start.more !== null && aside.steam !== null }
+        PlasmaExtras.MenuItem {
+            text: menu.start.more?.word("Uninstall") ?? ""
+            icon: "edit-delete"
+            visible: menu.start.more !== null && aside.steam !== null
+            onClicked: { menu.close(); Qt.openUrlExternally("steam://uninstall/" + aside.steam[1]) }          // Steam asks before it does it
+        }
     }
 
     Actions { id: actions; menu: menu; onPinned: pins.grown = true }

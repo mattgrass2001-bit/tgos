@@ -1,0 +1,3 @@
+systemd_oomd_t, its own capabilities:      allowed { kill }
+systemd_oomd_t, a file of a control group: allowed { ioctl read getattr lock open }
+systemd_oomd_t, a program of a person:     allowed { sigchld sigkill signull }

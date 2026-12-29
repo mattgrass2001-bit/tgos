@@ -1,0 +1,17 @@
+[Unit]
+# KI-553, D-472: the kernel keeps only the last module_blacklist= of its line, which is TGOS's own.
+Description=TGOS: keep the drivers blocked that an earlier module_blacklist= names
+DefaultDependencies=no
+ConditionPathExists=/etc/initrd-release
+# In General mode TGOS's word is not on the line, and the kernel itself keeps the one that somebody added.
+ConditionKernelCommandLine=tgos.mode=protected
+After=systemd-journald.socket
+# Before everything that loads a driver for a device or by a list.
+Before=sysinit.target systemd-udevd.service systemd-udev-trigger.service systemd-modules-load.service dracut-cmdline.service
+Before=initrd-switch-root.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/tgos-keep-blacklist
