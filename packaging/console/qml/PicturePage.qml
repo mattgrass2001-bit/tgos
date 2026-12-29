@@ -26,7 +26,7 @@ Page {
     function sizes(): void {
         const best = {};
         for (const m of screen.modes) { if (m.height >= 720 && (!best[size(m)] || Math.abs(m.hz - mode.hz) < Math.abs(best[size(m)].hz - mode.hz))) { best[size(m)] = m } }
-        host.choose(qsTr("Resolution"), Object.values(best).sort((a, b) => b.width * b.height - a.width * a.height).map(m => ({ text: size(m), marked: size(m) === size(mode), what: () => { if (size(m) !== size(mode)) { change({ mode: m.id }) } } })));
+        host.choose(qsTr("Resolution"), Object.values(best).sort((a, b) => b.width - a.width || b.height - a.height).map(m => ({ text: size(m), marked: size(m) === size(mode), what: () => { if (size(m) !== size(mode)) { change({ mode: m.id }) } } })));
     }
     function speeds(): void {
         const best = {};

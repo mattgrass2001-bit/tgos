@@ -10795,6 +10795,7 @@ ITS_FILES = "reader.py", "controller.py", "game.py", "game.qml", "launcher.sh", 
 A_STEAM_GAME = '"AppState"\n{\n "appid" "%d"\n "name" "%s"\n "StateFlags" "4"\n "LastPlayed" "%d"\n "SizeOnDisk" "5000000000"\n}\n'
 STEAMS_FOLDER = '"libraryfolders"\n{\n "0"\n {\n  "path" "~/.local/share/Steam"\n }\n}\n'
 THE_GAMES = (1145360, "Hades"), (400, "Portal"), (504230, "Celeste")                     # the last one played first
+# Not as a unit of systemd: started like that, wpa_supplicant ended at once (E-890).
 A_ROUTER = """
 modprobe mac80211_hwsim radios=2
 sleep 3
@@ -10805,10 +10806,11 @@ iw phy "$phy" set netns name router
 printf 'network={\n ssid="Lab Wi-Fi"\n mode=2\n frequency=2412\n key_mgmt=WPA-PSK\n psk="%s"\n}\n' "$1" >/run/router.conf
 ip netns exec router ip addr add 10.77.0.1/24 dev wlan1
 ip netns exec router ip link set wlan1 up
-systemd-run -q --unit=lab-router ip netns exec router wpa_supplicant -i wlan1 -c /run/router.conf
-systemd-run -q --unit=lab-router-addresses ip netns exec router dnsmasq -k --interface=wlan1 --bind-interfaces --port=0 --dhcp-range=10.77.0.10,10.77.0.50,1h --dhcp-leasefile=/run/router.leases --conf-file=/dev/null
+ip netns exec router wpa_supplicant -B -D nl80211 -i wlan1 -c /run/router.conf -P /run/router.pid -f /run/router.log
+ip netns exec router dnsmasq --interface=wlan1 --bind-interfaces --port=0 --dhcp-range=10.77.0.10,10.77.0.50,1h --dhcp-leasefile=/run/router.leases --conf-file=/dev/null --pid-file=/run/router-addresses.pid
 sleep 3
-iw dev; systemctl is-active lab-router lab-router-addresses
+iw dev; tail -n 8 /run/router.log
+for x in router router-addresses; do kill -0 "$(cat /run/$x.pid)" && echo active; done
 """
 THE_CONSOLE = "pgrep -f '[/]tgos-console$' | head -1"
 THE_LAB_GAME = "pgrep -f '[g]ame.py steam_app_' || true"
@@ -10934,8 +10936,8 @@ def the_console_mode_with_a_controller(v: Edge):
     v.picture("console-02-home")
     me = v.answer(THE_CONSOLE)
     v.r.check(bool(me), "the start menu opens the console mode")
-    names = couch.names()
-    v.r.check([x for x in names if x in dict(map(reversed, THE_GAMES))] == [name for _, name in THE_GAMES], f"the home screen has the games of this PC, the last one played first: {names}")
+    seen, wanted = couch.sees(), [name for _, name in THE_GAMES]
+    v.r.check(any([x[1] for x in seen if x[0] == kind and x[1] in wanted] == wanted for kind in {x[0] for x in seen}), f"the home screen has the games of this PC, the last one played first: {seen}")      # the name of the chosen one is there twice, also as the title
     v.r.check(couch.at() == "Hades", f"the controller is on the first game: {couch.at()!r}")
 
     couch.press("r r")
@@ -11058,6 +11060,7 @@ def the_console_mode_with_a_controller(v: Edge):
 def random_presses_in_the_console_mode(v: Edge):
     """Thousands of presses at random in the console mode of an installed PC, with the system's own services behind every page. It must never be in a state that nobody should get into, say an error, crash or get slower, and
     B must lead home from wherever it ends. It changes the resolution, forgets networks and opens launchers as it goes; only the ways that switch the PC off are taken away."""
+    v.answer("kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; for x in DimDisplayWhenIdle TurnOffDisplayWhenIdle; do kwriteconfig6 --file powerdevilrc --group AC --group Display --key $x false; done")      # nobody touches a device here, and behind the lock the console mode hears nothing
     signed_in_with_games(v)
     for seed in (1, 2, 3):
         v.answer(f"systemd-run --user -q --wait --collect --unit=lab-monkey-{seed} -p RuntimeMaxSec={round(420 * SLOWER)} -E TGOS_CONSOLE_SCREENS=$HOME/lab-console/monkey.qml tgos-console seed={seed} steps=4000 || true", 600)
@@ -11151,18 +11154,21 @@ def the_settings_of_the_console_mode(v: Edge, couch: Couch, has_wifi: bool) -> N
     couch.to("TV and picture", "d")
     wait(2)
     size = v.answer(now)
+    has = v.answer("kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -oE '[0-9]+x[0-9]+@' | sort -u").split()
+    small_one = next((x for x in ("1280x720", "1600x900", "1440x900", "1680x1050", "1280x1024") if x + "@" in has), "none")          # the made-up screen of a VM does not have every size
     for kept in (False, True):
         couch.press("r", 1.5)
-        if not (couch.choose("Resolution", "u", 2) and couch.choose("1280 × 720", "d", 5)):
+        if not (couch.choose("Resolution", "u", 2) and couch.choose(small_one.replace("x", " × "), "d", 5)):
+            couch.press("B B", 2)
             break
         v.picture(f"console-15-can-you-see-this-{'kept' if kept else 'left alone'}".replace(" ", "-"))
         small = v.answer(now)
-        v.r.check(small.startswith("1280x720"), f"the picture is 1280 by 720: {small}")
+        v.r.check(small.startswith(small_one), f"the picture is {small_one}: {small}")
         if kept:
             couch.choose("Keep it", "r", 3)
         wait(18)
         after = v.answer(now)
-        v.r.check(after.startswith("1280x720") if kept else after == size, f"{'it was confirmed and stays' if kept else 'nobody answered, and the old one is back'}: {after}")
+        v.r.check(after.startswith(small_one) if kept else after == size, f"{'it was confirmed and stays' if kept else 'nobody answered, and the old one is back'}: {after}")
         couch.press("B", 1)
     v.answer(f"kscreen-doctor output.1.mode.{size.rstrip('*').split('@')[0]}@60 >/dev/null 2>&1 || true")
     wait(4)

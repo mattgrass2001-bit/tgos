@@ -2707,7 +2707,7 @@ class Sofa:
     def screen_reader(self):
         i, items = self.at.get(self.key_of(), 0), self.items()
         lines = [f"button|{x}|{'here' if n == i and not self.front else ''}|{'on' if self.opens and x.startswith('Open console') else ''}" for n, x in enumerate(items)]
-        return "\n".join(["frame|TGOS||", *[f"alert|{self.told}||"] * (self.over == ["notice"]), *lines])
+        return "\n".join(["frame|TGOS||", *["heading|Hades||"] * (self.key_of() == "home"), *[f"alert|{self.told}||"] * (self.over == ["notice"]), *lines])
 
     def ssh(self, command):
         if m := re.search(r"notify-send -u critical -a Lab '([^']*)'|tgos-show-notice --urgency=normal '([^']*)'", command):
@@ -2739,8 +2739,10 @@ class Sofa:
         if m := re.search(r"-u lab-monkey-(\d)", command):
             bad = {"a state": "1 qml: BAD 77 no such page", "an error": "2 file:///usr/share/tgos/console/Main.qml:9: TypeError: x"}
             return 0, "\n".join([f"      1 qml: END 4000 presses, B 2 times, {'settings menu' if 'the way home' in self.lacks else 'home -'} {{}}"][:"the end" not in self.lacks] + ["      " + line for what, line in bad.items() if what in self.lacks])
-        if "lab-router" in command or "| base64 -d | sudo bash -s" in command:
+        if "| base64 -d | sudo bash -s" in command:
             return 0, "phy#0\nactive\nactive"
+        if "grep -oE '[0-9]+x[0-9]+@'" in command:
+            return 0, "1280x720@\n1920x1080@"
         if "lab game drawn" in command:
             self.drawn += "a frozen game" not in self.lacks
             return 0, f"lab game drawn {60 * self.drawn} {'front' if self.front == 'game' else 'behind'}"
