@@ -18,22 +18,31 @@ What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [pack
 
 From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [the switcher](pictures/the-switcher.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp), [the notices in the menu](pictures/notices-in-the-menu.webp), [programs in the background](pictures/programs-in-the-background.webp), [a desktop that doesn't start](pictures/the-desktop-did-not-open.webp).
 
-## The installed system (E-890)
+## The installed system (E-890, E-1139)
 
 An installed TGOS in a VM on one of GitHub's machines, on 2026-12-29 (VIRTUAL): the published developer build `dev-g9a53e15`, and before it an image from the same day without the last small repairs.
 
 | Case | Result |
 |---|---|
 | `the-console-mode-in-the-desktops-place`: there and back three times, a crash, a hang, a desktop that can't start, the lock with a typed password, signing in straight into it, a crash there, the sign-in after that, and to the desktop | [all 24 checks passed](vm/place-2.txt). One of the two was there each time, and the program that was open stayed open. [The run before](vm/place-1.txt) passed 22 of 24: once the desktop had not come within the 8 seconds that the case gave it then, and nobody saw how long it took. The case waits for it now, and prints the time |
-| `the-console-mode-with-a-controller`: the start menu, a game that starts, hangs and quits, a program beside it, notices, stores, all pages of the settings, a Wi-Fi with a wrong and a right password, the lock, signing in straight into it on a 4K screen, restarting and turning off with a program that doesn't close | [70 checks passed, 6 failed](vm/controller.txt) |
-| `random-presses-in-the-console-mode`, `the-console-mode-answers-at-once` | not run yet |
+| `the-console-mode-with-a-controller`: the start menu, a game that starts, hangs and quits, a program beside it, notices, stores, all pages of the settings, a Wi-Fi with a wrong and a right password, the lock, signing in straight into it on a 4K screen, restarting and turning off with a program that doesn't close | [70 checks passed, 6 failed](vm/controller.txt); with the case repaired [71 passed, 5 failed](vm/controller-2.txt) (E-1139) |
+| `random-presses-in-the-console-mode`: three orders of 4,000 presses, with games and a program that open and close (E-1139) | [11 checks passed, 1 failed](vm/presses.txt). B led home each time, and nothing crashed or got stuck. In the second order the log has one error |
+| `the-console-mode-answers-at-once`: nine steps, each fifteen times (E-1139) | [15 checks passed, 1 failed](vm/speed.txt). Closing the menu took 100.3 ms at worst until the first picture, and the limit is 100 ms. Its median is 67 ms, and the eight other steps are within the limits |
 
-The six:
+The six of the first run with a controller:
 
 - **Four come from one fault of console mode**, a small one: a screen reader doesn't find what stands in the switcher, because the cards have no height for it ([KI-534](../../docs/known-issues.md)). The pictures of the run show the switcher as it should be, and the controller's presses did what they should.
   The case reads the screen as a screen reader does, so these four fail until that is repaired. They also looked for "Dolphin", which is called "Files".
-- The case knew no resolution that the VM's screen has. It takes one that is offered now. So a new resolution was not tried there yet.
+- The case knew no resolution that the VM's screen has. It takes one that is offered now. In the second run it still knew none, because it asked for the list outside of the session, where there is no screen. Repaired after that run, so a new resolution was not tried there yet.
 - The case took a harmless line of Qt about the desktop portal for an error. It leaves that line out now.
+
+Two faults were found by these runs, and both are repaired after `dev-g9a53e15`, seen in a container (UNIT) and not on an installed system yet:
+
+- The cards in the switcher have a height now, so a screen reader finds them.
+- When a network went out of reach in the very moment in which the Wi-Fi page was left, console mode looked through a list that was already gone, and Qt wrote the error into the log. Nothing else came of it.
+  It doesn't look anymore once the page is gone. A new case in `lab/console/screens.qml` brings about the same words with the old file.
+
+Closing the menu is not changed. One run on a shared machine that draws without a graphics card doesn't tell whether 100.3 ms comes from console mode or from the machine.
 
 Somebody new who starts in console mode has the Welcome window over it, which wants a mouse ([KI-534](../../docs/known-issues.md)).
 
@@ -193,7 +202,7 @@ no television has seen it yet (UNIT).
 | The desktop has a file of the person open for writing (`copy`) | it stays until the file is closed, and ends then |
 | Two programs that are only in the tray (`tray`) | both have a card, "In the background". One shows its window. The other has only a menu and no entry in the start menu: "Chat didn't open." |
 
-Meanwhile the lock, passwords and the network belong to parts of the session that go on. The lock and a Wi-Fi password were tried on [the installed system](#the-installed-system-e-890) too.
+Meanwhile the lock, passwords and the network belong to parts of the session that go on. The lock and a Wi-Fi password were tried on [the installed system](#the-installed-system-e-890-e-1139) too.
 
 **A second reading** of the code, with cases of its own in the same container, found one way to end up with neither of the two: right after signing in with the switch on, when the rest of the session needs longer than usual and console mode is closed in the first seconds. Its last step took the unfinished session for one that ends.
 Tried with a session slowed down by hand ([`shell/early.txt`](shell/early.txt)): before the repair no desktop came, with it the desktop is there at once. While that was checked, one more was closed: KDE's picture for the sign-in, when it comes later than console mode, would have lain over it for half a minute. What else was found is rare and is [KI-534](../../docs/known-issues.md).
@@ -218,7 +227,7 @@ Not shown: how the arrow behaves when Steam moves it with a controller, which so
 
 [`lab/console/monkey.qml`](../../lab/console/monkey.qml) presses everything in an order that a number decides, faster than a person can, while games open, close and fail at random, and notices come in between. After each press it looks whether the screens are in a state that nobody should get into. At the end B has to lead home.
 
-Every run is 3,500 presses, drawn by the processor in a container with the base's Qt, made-up networks, sound and TV, and a stand-in for the list of windows (UNIT, 2026-12-28). The installed system gets the same presses with the real list of windows (E-890).
+Every run is 3,500 presses, drawn by the processor in a container with the base's Qt, made-up networks, sound and TV, and a stand-in for the list of windows (UNIT, 2026-12-28). On the installed system it was the real list of windows, and 4,000 presses in each run ([E-1139](#the-installed-system-e-890-e-1139)).
 
 | Orders | Code | Result |
 |---|---|---|

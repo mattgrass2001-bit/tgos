@@ -13,6 +13,7 @@ Item {
     property bool pressed: false
     property bool calm: false
     readonly property real grown: focus_.value
+    height: plate.height                // without one a screen reader takes it for hidden
     signal clicked
 
     Accessible.role: Accessible.Button

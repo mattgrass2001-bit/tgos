@@ -3062,6 +3062,8 @@ class Sofa:
         if "nmcli -t -f NAME,DEVICE" in command:
             return 0, self.wifi
         if "kscreen-doctor -o" in command:
+            if "systemd-run --user" not in command:                            # it finds the screen only among the session's own programs
+                return 0, ""
             if self.over and self.over[-1] == "keep":                          # it is asked at once, and again when the time is over
                 self.late = not self.late
                 if not self.late:
