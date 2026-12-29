@@ -1,0 +1,30 @@
+a-press-on-a-notice: cases D-595. VIRTUAL. 2026-12-29 08:54:26Z, seed 1798534172, 3e17ca1527eee6a5e2eb58d5a27d2a3066d705b4, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: a stick whose only partition is one to start from has its notice, and nothing on it was opened by itself
+picture: press-01-stick.png
+picture: press-01-stick-opened.png
++++ ok: a press on it opens its folder: /run/media/tgos/HOLIDAY, in front is HOLIDAY — Files
+picture: press-02-keyboard.png
+picture: press-02-keyboard-opened.png
++++ ok: a keyboard was plugged in, and the notice about it is sent by this case: a press opens its settings, in front is Keyboard — Settings (what the ports are to the kernel: 6 unknown)
+picture: press-03-problems.png
+picture: press-03-problems-opened.png
++++ ok: a warning of TGOS opens the page that it is about: in front is Security (4251 /usr/bin/python3 -I /usr/bin/tgos-dashboard --page problems)
+picture: press-04-disks.png
+picture: press-04-disks-opened.png
++++ ok: one about a disk opens Disks: in front is Disks
+picture: press-05-question.png
+picture: press-05-question-opened.png
++++ ok: a press on a question brings its program to the front and answers nothing: in front is HOLIDAY — Files, the program heard nothing
+picture: press-06-game.png
++++ ok: an urgent notice comes above a game that fills the screen: 115 lines
+picture: press-06-game-later.png
++++ ok: after a while the game has the screen for itself again: 0 lines of it are covered
++++ ok: when the game ends the notice is there: 118 lines
+picture: press-07-after-the-game.png
+picture: press-07-after-the-game-opened.png
++++ ok: and a press opens Disks: in front is Disks
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: PASS (13 checks passed, 0 failed)
