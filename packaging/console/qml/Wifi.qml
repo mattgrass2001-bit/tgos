@@ -12,7 +12,11 @@ Item {
     property alias handler: handler
     property var all: []                 // the networks in reach, as they are once KDE's list has settled. While it is sorted anew, its lines change one word after the other, and for a moment say what isn't so
 
+    property bool over: false            // the page is gone. What was put off until later can still come then
+    Component.onDestruction: over = true
+
     function take(): void {
+        if (over) { return }
         const found = [];
         for (let i = 0; i < list.count; i++) { const n = list.itemAt(i); if (n && n.index >= 0) { found.push(n.now) } }
         const sockets = found.filter(n => n.cable).map(n => n.place).filter((p, i, places) => places.indexOf(p) === i).sort();

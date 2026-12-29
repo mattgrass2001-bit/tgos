@@ -694,6 +694,8 @@ QtObject {
             is("in front", Pc.of("front").pop(), ["steam_app_400"]);
             press("H");
             yield ["what is open", () => m.over === "switch" && m.active];
+            yield* moments();
+            is("what a screen reader takes for hidden", parts(m.top, p => typeof p.here === "boolean" && !(p.width > 0 && p.height > 0)).map(p => p.name), []);
             press("rr");
             is("two to the right", [m.top.card.name, m.top.card.below], ["discord", "Needs a mouse"]);
             press("A");
@@ -1113,6 +1115,18 @@ QtObject {
             yield* moments();
             seen("one less above");
             is("the line", list.at, was);
+        },
+        "a network that goes away while its page closes says nothing": function* () {
+            for (const leave of [() => { m.page = "home" }, () => press("d")]) {
+                Pc.networks = null;
+                m.page = "settings";
+                yield ["the networks", () => !!Pc.networks];
+                for (let i = 0; i < 3; i++) { Pc.networks.append({ Type: 14, DeviceName: "wlan0", DevicePath: "/dev/1", SpecificPath: "/ap/" + i, ItemUniqueName: "Net " + i, Ssid: "Net " + i, Uuid: "", ConnectionPath: "", ConnectionState: 4, SecurityType: 7, Signal: 80 }) }
+                yield* moments();
+                Pc.networks.remove(0);
+                leave();
+                yield* moments();
+            }
         },
         "the arrow of the mouse goes as soon as a controller or a key is used": function* () {
             const arrow = parts(m.contentItem, p => typeof p.hide === "function" && p.rest !== undefined)[0], shape = () => parts(arrow, p => p.cursorShape !== undefined && p.acceptedButtons !== undefined)[0].cursorShape;
