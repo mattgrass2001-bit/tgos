@@ -1,0 +1,120 @@
+=== The line of 0.1.10, with a player's own word
+kernel 7.3.9-ogc1.1.fc45.x86_64 with systemd 262 (262.2-1.fc45)
+the line's words: module_blacklist=e1000e,udp_tunnel
+the kernel's own list: e1000e,udp_tunnel
+tgos-keep-blacklist.service: inactive
+udevadm settle: exit 0
+after udev: e1000e is not loaded
+[   14.766813] Module e1000e is blacklisted
+modprobe -b, as the kernel's own requests by alias: exit 1 (modprobe: ERROR: could not insert 'e1000e': Operation not permitted) -> not loaded
+[   14.862479] Module e1000e is blacklisted
+modprobe e1000e: exit 1 (modprobe: ERROR: could not insert 'e1000e': Operation not permitted) -> not loaded
+[   14.959241] Module udp_tunnel is blacklisted
+modprobe wireguard, which needs udp_tunnel: exit 1 (modprobe: ERROR: could not insert 'wireguard': Operation not permitted) -> wireguard not loaded, udp_tunnel not loaded
+[   15.090701] Module e1000e is blacklisted
+insmod e1000e.ko: exit 1 (insmod: ERROR: could not insert module /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/net/ethernet/intel/e1000e/e1000e.ko: Operation not permitted) -> not loaded
+THE END
+[   15.606707] sysrq: Power Off
+[   15.612710] reboot: Power down
+
+=== TGOS's word behind it
+kernel 7.3.9-ogc1.1.fc45.x86_64 with systemd 262 (262.2-1.fc45)
+the line's words: module_blacklist=e1000e,udp_tunnel module_blacklist=ryzen_smu
+the kernel's own list: ryzen_smu
+tgos-keep-blacklist.service: inactive
+udevadm settle: exit 0
+after udev: e1000e is loaded
+modprobe -b, as the kernel's own requests by alias: exit 0 -> loaded
+modprobe e1000e: exit 0 -> loaded
+modprobe wireguard, which needs udp_tunnel: exit 0 -> wireguard loaded, udp_tunnel loaded
+insmod e1000e.ko: exit 1 (insmod: ERROR: could not insert module /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/net/ethernet/intel/e1000e/e1000e.ko: File exists) -> loaded
+THE END
+[   19.343069] sysrq: Power Off
+[   19.367301] reboot: Power down
+
+=== TGOS's word behind it, and the unit tgos-keep-blacklist
+kernel 7.3.9-ogc1.1.fc45.x86_64 with systemd 262 (262.2-1.fc45)
+the line's words: module_blacklist=e1000e,udp_tunnel module_blacklist=ryzen_smu
+the kernel's own list: ryzen_smu
+tgos-keep-blacklist.service: active, it ended before udev began
+its file: blacklist e1000e / install e1000e /usr/bin/false / blacklist udp_tunnel / install udp_tunnel /usr/bin/false
+udevadm settle: exit 0
+after udev: e1000e is not loaded
+modprobe -b, as the kernel's own requests by alias: exit 0 -> not loaded
+modprobe e1000e: exit 1 (modprobe: ERROR: libkmod/libkmod-module.c:796 command_do() Error running install command '/usr/bin/false' for module e1000e: retcode 1
+modprobe: ERROR: could not insert 'e1000e': Invalid argument) -> not loaded
+modprobe wireguard, which needs udp_tunnel: exit 1 (modprobe: ERROR: libkmod/libkmod-module.c:796 command_do() Error running install command '/usr/bin/false' for module udp_tunnel: retcode 1
+modprobe: ERROR: could not insert 'wireguard': Invalid argument) -> wireguard not loaded, udp_tunnel not loaded
+insmod e1000e.ko: exit 0 -> loaded
+THE END
+[   16.543759] sysrq: Power Off
+[   16.556990] reboot: Power down
+
+=== TGOS's word alone, and the unit
+kernel 7.3.9-ogc1.1.fc45.x86_64 with systemd 262 (262.2-1.fc45)
+the line's words: module_blacklist=ryzen_smu
+the kernel's own list: ryzen_smu
+tgos-keep-blacklist.service: active, it ended before udev began
+udevadm settle: exit 0
+after udev: e1000e is loaded
+modprobe -b, as the kernel's own requests by alias: exit 0 -> loaded
+modprobe e1000e: exit 0 -> loaded
+modprobe wireguard, which needs udp_tunnel: exit 0 -> wireguard loaded, udp_tunnel loaded
+insmod e1000e.ko: exit 1 (insmod: ERROR: could not insert module /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/net/ethernet/intel/e1000e/e1000e.ko: File exists) -> loaded
+THE END
+[   16.521014] sysrq: Power Off
+[   16.535278] reboot: Power down
+
+=== After K-6's command, without the unit
+kernel 7.3.9-ogc1.1.fc45.x86_64 with systemd 262 (262.2-1.fc45)
+the line's words: module_blacklist=e1000e,udp_tunnel module_blacklist=ryzen_smu module_blacklist=ryzen_smu,e1000e,udp_tunnel
+the kernel's own list: ryzen_smu,e1000e,udp_tunnel
+tgos-keep-blacklist.service: inactive
+udevadm settle: exit 0
+after udev: e1000e is not loaded
+[   15.814461] Module e1000e is blacklisted
+modprobe -b, as the kernel's own requests by alias: exit 1 (modprobe: ERROR: could not insert 'e1000e': Operation not permitted) -> not loaded
+[   15.929691] Module e1000e is blacklisted
+modprobe e1000e: exit 1 (modprobe: ERROR: could not insert 'e1000e': Operation not permitted) -> not loaded
+[   16.033425] Module udp_tunnel is blacklisted
+modprobe wireguard, which needs udp_tunnel: exit 1 (modprobe: ERROR: could not insert 'wireguard': Operation not permitted) -> wireguard not loaded, udp_tunnel not loaded
+[   16.155078] Module e1000e is blacklisted
+insmod e1000e.ko: exit 1 (insmod: ERROR: could not insert module /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/net/ethernet/intel/e1000e/e1000e.ko: Operation not permitted) -> not loaded
+THE END
+[   16.675661] sysrq: Power Off
+[   16.683006] reboot: Power down
+
+=== After K-6's command, General Mode
+kernel 7.3.9-ogc1.1.fc45.x86_64 with systemd 262 (262.2-1.fc45)
+the line's words: module_blacklist=e1000e,udp_tunnel module_blacklist=ryzen_smu,e1000e,udp_tunnel
+the kernel's own list: ryzen_smu,e1000e,udp_tunnel
+tgos-keep-blacklist.service: inactive
+udevadm settle: exit 0
+after udev: e1000e is not loaded
+[   15.175632] Module e1000e is blacklisted
+modprobe -b, as the kernel's own requests by alias: exit 1 (modprobe: ERROR: could not insert 'e1000e': Operation not permitted) -> not loaded
+[   15.270952] Module e1000e is blacklisted
+modprobe e1000e: exit 1 (modprobe: ERROR: could not insert 'e1000e': Operation not permitted) -> not loaded
+[   15.357194] Module udp_tunnel is blacklisted
+modprobe wireguard, which needs udp_tunnel: exit 1 (modprobe: ERROR: could not insert 'wireguard': Operation not permitted) -> wireguard not loaded, udp_tunnel not loaded
+[   15.460267] Module e1000e is blacklisted
+insmod e1000e.ko: exit 1 (insmod: ERROR: could not insert module /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/net/ethernet/intel/e1000e/e1000e.ko: Operation not permitted) -> not loaded
+THE END
+[   15.977116] sysrq: Power Off
+[   15.982819] reboot: Power down
+
+=== Not taken: the names in modprobe.blacklist=
+kernel 7.3.9-ogc1.1.fc45.x86_64 with systemd 262 (262.2-1.fc45)
+the line's words: modprobe.blacklist=e1000e,udp_tunnel module_blacklist=ryzen_smu
+the kernel's own list: ryzen_smu
+tgos-keep-blacklist.service: active, it ended before udev began
+udevadm settle: exit 0
+after udev: e1000e is not loaded
+modprobe -b, as the kernel's own requests by alias: exit 0 -> not loaded
+modprobe e1000e: exit 0 -> loaded
+modprobe wireguard, which needs udp_tunnel: exit 0 -> wireguard loaded, udp_tunnel loaded
+insmod e1000e.ko: exit 1 (insmod: ERROR: could not insert module /usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/net/ethernet/intel/e1000e/e1000e.ko: File exists) -> loaded
+THE END
+[   16.328647] sysrq: Power Off
+[   16.339183] reboot: Power down
+

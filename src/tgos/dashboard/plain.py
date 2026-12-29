@@ -87,6 +87,21 @@ TO_DO = {
 }
 
 
+# The kernel parameters of Protected Gaming Mode that no counted check asks for, by what they do (KI-552). Any other one that is missing is named as it is.
+SETTINGS = {
+    "efi=disable_early_pci_dma": "the memory protection in the first moments of a start",
+    "proc_mem.force_override=ptrace": "the lock on the memory of running programs",
+    "module_blacklist=ryzen_smu": "the block on a driver that can change the processor's settings",
+    "ima_policy=critical_data": "the full record of loaded drivers",
+}
+
+
+def settings(words: list[str], taken_back: dict[str, list[str]] | None = None) -> str:
+    """Protection settings that a start lacks, for a person: what each does, the word itself, and which words take it back."""
+    back = {w: f" ({', '.join(later)} {'takes' if len(later) == 1 else 'take'} it back)" for w, later in (taken_back or {}).items()}
+    return "; ".join((f"{SETTINGS[w]} ({w})" if w in SETTINGS else w) + back.get(w, "") for w in words)
+
+
 MONTHS = "January February March April May June July August September October November December".split()
 
 

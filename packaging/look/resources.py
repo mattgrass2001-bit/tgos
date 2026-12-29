@@ -12,6 +12,15 @@ except ImportError:
 DIRECTORY, ZLIB, ZSTD = 2, 1, 4
 
 
+def replaced(who: str, name: str, text: str, changes: list[tuple[str, str]]) -> str:
+    """KDE's file NAME with CHANGES: each finds its old lines, or the build stops."""
+    for old, new in changes:
+        if old not in text:
+            raise SystemExit(f"{who}: KDE's {name} no longer has these lines, so look at what is new there:\n{old}")
+        text = text.replace(old, new)
+    return text
+
+
 def resources(program: Path, wanted: str) -> dict[str, bytes]:
     """Every file of the resource in PROGRAM that has a file named WANTED: {its path: what is in it}. Qt keeps three tables without a sign of where they start: the tree (22 bytes for
     each entry), the names, and the files. The name of WANTED tells where the names start, and where every name of a tree can be read and every file has its length, the place is right."""

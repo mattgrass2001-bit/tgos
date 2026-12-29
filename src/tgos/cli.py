@@ -117,7 +117,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 def cmd_status(args) -> int:
     from .policy.checks import eac_v2_verdict, evaluate
     from .policy.wellknown import WellKnownKeys
-    from .status import accounts, boardinfo, collectors, sbcerts, tpminfo, tpmrefcode
+    from .status import accounts, boardinfo, collectors, guards, sbcerts, tpminfo, tpmrefcode
 
     if hasattr(os, "geteuid") and os.geteuid() != 0:
         # Without root the event log and EFI variables are unreadable; reporting that as platform failures would be
@@ -132,6 +132,7 @@ def cmd_status(args) -> int:
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
     tpm = tpminfo.with_reference_code(tpm, board.bios_date, tpmrefcode.me_version(), tpminfo.read_cpu())       # the same (D-367)
     certs = sbcerts.read_linux(rt.virtualization)     # the same (D-080)
+    ours = guards.read_linux()     # the same (D-473)
     attestation, att_problem = _load_last_attestation()
     att_check = None
     if attestation:
@@ -142,7 +143,7 @@ def cmd_status(args) -> int:
         print(json.dumps({"checks": [c.to_dict() for c in checks], "verdict": verdict,
                           "last_attestation": attestation, "last_attestation_check": att_check,
                           "last_attestation_problem": att_problem or None, "tpm": tpm.to_dict(),
-                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict()}, indent=2))
+                          "board": board.to_dict(), "secure_boot_certs": certs.to_dict(), "guards": ours.to_dict()}, indent=2))
     else:
         _print_checks([c.to_dict() for c in checks], verdict,
                       f"TGOS platform status (local measurements; kernel {rt.kernel_release}, virt={rt.virtualization})")
@@ -151,6 +152,8 @@ def cmd_status(args) -> int:
         print("\n" + "\n".join(sbcerts.text_lines(certs)))
         if who := accounts.without_password():        # the same (KI-07), and not in the JSON: people put that into a report
             print("\nAccounts: {}. {} {}".format(accounts.ADVICE[who][0], accounts.MEANS, accounts.ADVICE[who][1]))
+        if lines := guards.text_lines(ours):
+            print("\n" + "\n".join(lines))
         if attestation:
             r = _for_terminal(attestation["result"])
             by = r["verifier"] if isinstance(r.get("verifier"), dict) else {}
