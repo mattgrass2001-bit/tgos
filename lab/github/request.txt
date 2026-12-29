@@ -11,10 +11,6 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
-from-0110-tweaks from-0.1.10 the-settings-that-are-on-by-default
-restarts-3 on-dev-g9a53e15 updates an-ordinary-restart-right-after-the-first-update --rounds 10
-restarts-4 on-dev-g9a53e15 updates an-ordinary-restart-right-after-the-first-update --rounds 10
-restarts-5 on-dev-g9a53e15 updates an-ordinary-restart-right-after-the-first-update --rounds 10
-verity-again on-dev-g9a53e15 updates an-update-while-the-files-get-fs-verity
-single on-dev-g9a53e15 a-single-version-that-fails-its-check
-trigger on-dev-g9a53e15 updates a-version-that-was-left-comes-again-at-the-shutdown --rounds 20
+full-disk-login-1 on-dev-g9a53e15 the-login-screen-on-a-full-disk --rounds 30
+full-disk-login-2 on-dev-g9a53e15 the-login-screen-on-a-full-disk --rounds 30
+full-disk-login-old on-0.1.10 the-login-screen-on-a-full-disk --rounds 40
