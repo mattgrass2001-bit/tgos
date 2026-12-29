@@ -81,6 +81,7 @@ QtObject {
     readonly property NumberAnimation coming: NumberAnimation { target: place; property: "shown"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
     readonly property Timer settled: Timer { interval: 1; onTriggered: place.still = true }
     readonly property Timer awake: Timer { interval: 500; onTriggered: card.ready = true }
+    onYChanged: if (still && there) { card.ready = false; awake.restart() }        // it moves to where another one was pressed: the second press of a slow double click isn't meant for it
     onThereChanged: {
         still = false;
         card.ready = false;
@@ -106,7 +107,7 @@ QtObject {
     function opened(): void {
         const all = Kde.Globals.popupNotificationsModel;
         if (card.goesOn) {
-            if (putAway || !job && stays > 0 && !model.transient) { leave() }        // a question that is in no list would end with it
+            if (putAway || !job && !model.transient && (stays > 0 || card.lasts && inList)) { leave() }        // a question that is in no list would end with it
         } else if (model.resident) {
             model.expired = true;
         } else {
@@ -183,7 +184,7 @@ QtObject {
                     onEntered: drag => { if ((place.model.hasDefaultAction || place.behind !== undefined) && !Kde.DragHelper.dragActive) { holding.restart() } else { drag.accepted = false } }
                     onExited: holding.stop()
                     onDropped: holding.stop()
-                    Timer { id: holding; interval: 250; onTriggered: if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() } }
+                    Timer { id: holding; interval: 250; onTriggered: if (card.unsent) { place.raise() } else if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() } }
                 }
             }
         }

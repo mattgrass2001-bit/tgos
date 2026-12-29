@@ -187,11 +187,14 @@ def nowhere(root: Path) -> list[str]:
     names of the parts that send the notices, and for a program that shows a window now, or takes a picture instead of showing one."""
     text = re.sub(r"(?m)^\s*//.*$", "", (root / MODULES / "org/tgos/notices/Ways.qml").read_text())
     gone, programs, kinds = [], root / "usr/share/applications", root / "usr/share/knotifications6"
+    shut = root / "etc/xdg/kdeglobals", root / "usr/share/kde-settings/kde-profile/default/xdg/kdeglobals"       # the group "KDE Control Module Restrictions"
     for way, name in sorted(set(re.findall(r'"(settings|about|program) ([\w.-]+)"', text))):
         if way == "program" and name != "com.heroicgameslauncher.hgl" and not (programs / f"{name}.desktop").is_file():
             gone.append(f"the program {name}, which a press on a notice opens")
         if way != "program" and not list(root.glob(f"usr/lib64/qt6/plugins/plasma/kcms/{'kinfocenter' if way == 'about' else 'systemsettings*'}/{name}.so")):
             gone.append(f"the page {name}, which a press on a notice opens")
+        if way == "settings" and any(re.search(rf"(?m)^{name}\s*(\[\$i\])?\s*=\s*false", file.read_text()) for file in shut if file.is_file()):
+            gone.append(f"the page {name}, which the base hides and a press on a notice opens")
     for part, kind in sorted(set(re.findall(r'"([\w.-]+?)(?:/([\w-]+))?": "', text[text.index("places: ("):text.index("plugged: (")]))):
         if part in ("x-tgos-opens", "uupd", "Announcements", "TGOS"):           # they send no name of a part
             continue

@@ -10129,7 +10129,7 @@ bus.signal_subscribe(NAME, NAME, None, PATH, None, 0, lambda *a: said(a[4], *a[5
 loop, left = GLib.MainLoop(), json.loads(sys.argv[2])
 def send():
     after, program, sign, title, words, buttons, hints, stays = left.pop(0)
-    hints = {k: GLib.Variant({str: "s", int: "y", list: "as"}[type(x)], x) for k, x in hints.items()}
+    hints = {k: GLib.Variant({str: "s", int: "y", bool: "b", list: "as"}[type(x)], x) for k, x in hints.items()}
     said("sent", title, bus.call_sync(NAME, PATH, NAME, "Notify", GLib.Variant("(susssasa{sv}i)", (program, 0, sign, title, words, buttons, hints, stays)), None, 0, 9000, None).unpack()[0])
     if left:
         GLib.timeout_add(int(left[0][0] * 1000), send)
@@ -10642,10 +10642,13 @@ def the_small_windows_of_the_bar(v: Edge):
     the_desktop_is_well(v, "tgos|systemtray|clipboard|mediacontroller|emoji")
 
 
+ITS_TITLE = 1730, 45          # a notice in the corner of a screen of 1920 by 1080, away from its buttons
+
+
 @case("D-516", 20)
 def a_stick_that_is_plugged_in(v: Edge):
-    """A stick is plugged in while somebody works: a small message above the bar, which leaves the keyboard where it was. It is opened, made safe to pull out while a program still reads from it and after that, and pulled out. Then
-    it is pulled out without a word. In dark and in light."""
+    """A stick is plugged in while somebody works: one notice in the corner where all notices come (D-597), which leaves the keyboard where it was, and no panel. A press on it opens the stick. It is
+    made safe to pull out while a program still reads from it and after that, and pulled out. Then it is pulled out without a word. In dark and in light."""
     stick = v.dir / "run/stick.raw"
     with stick.open("wb") as f:
         f.truncate(256 << 20)
@@ -10670,10 +10673,11 @@ def a_stick_that_is_plugged_in(v: Edge):
     plug()
     v.picture("stick-01-came-dark")
     now = heard(v)
-    v.r.check("HOLIDAY" in now, "a stick that is plugged in says so above the bar: " + "; ".join(f"{k} ({x[1]})" for k, x in now.items() if x[0] in ("button", "push button")))
+    v.r.check(now.get("HOLIDAY", ("nothing",))[0] == "notification", f"a stick that is plugged in has a notice and opens no panel: HOLIDAY is a {now.get('HOLIDAY', ('nothing',))[0]}")
+    v.r.check("USB Device Detected" not in now, "and it is the only one: the system's own has made room for it")
     v.r.check(windows_of(v)["lab-work"]["active"], "and the keyboard stays where somebody writes")
     v.r.check(not v.answer(mounted), "nothing on it was opened by itself")
-    press(v, "HOLIDAY")
+    v.click(*ITS_TITLE)
     wait(8)
     v.picture("stick-02-opened-dark")
     there = v.answer(mounted)
@@ -10716,6 +10720,79 @@ def a_stick_that_is_plugged_in(v: Edge):
     v.r.check(not v.answer(mounted) and "HOLIDAY" not in heard(v), f"pulled out without a word: nothing of it is left: {v.answer(mounted) or 'no folder'}")
     v.picture("stick-06-pulled-out-light")
     the_desktop_is_well(v, "tgos|devicenotifier|systemtray")
+
+
+@case("D-595", 20)
+def a_press_on_a_notice(v: Edge):
+    """The mouse presses on the notices themselves and on none of their buttons, and each opens what it is about: a stick that holds nothing but a start partition, a keyboard, two warnings of TGOS whose program has ended, and a
+    question of Files, which gets no answer from it. An urgent one that can wait for the end of a game leaves the game alone after a while, and is back when the game ends (D-596)."""
+    stick = v.dir / "run/stick.raw"
+    with stick.open("wb") as f:
+        f.truncate(256 << 20)
+    run("sgdisk", "-n", "1:2048:0", "-t", "1:ef00", stick, check=True)
+    run("mkfs.vfat", "-F", "32", "-n", "HOLIDAY", "--offset", "2048", stick, str(254 << 10), check=True)
+    run("mcopy", "-i", f"{stick}@@1M", REPO / "LICENSE", "::LICENSE.txt", check=True)
+    a_desktop_to_look_at(v, more=f"-global qemu-xhci.p2=8 -global qemu-xhci.p3=8 -blockdev driver=raw,node-name=stick,file.driver=file,file.filename={stick}")      # with four ports the fourth device brings a hub
+    mounted, disks = "findmnt -nro TARGET -S LABEL=HOLIDAY", "pgrep -x gnome-disks"
+
+    def in_front() -> str:
+        return next((name for name, w in windows_of(v).items() if w["active"]), "nothing")
+
+    def pressed(picture: str) -> str:
+        """Which window is in front after a press."""
+        v.picture(f"press-{picture}")
+        v.click(*ITS_TITLE)
+        wait(8)
+        v.picture(f"press-{picture}-opened")
+        return in_front()
+
+    def warned(title: str, words: str, hints: dict) -> None:
+        """From a program that has ended before somebody presses, as TGOS's own do."""
+        notices(v, [0.2, "TGOS", "drive-harddisk", title, words, [], {"desktop-entry": "org.tgos.Warnings", **hints}, 0])
+        v.out("systemctl --user stop lab-sender")
+
+    v.qmp("device_add", driver="usb-storage", id="stick", drive="stick")
+    wait(6)
+    v.r.check("HOLIDAY" in heard(v) and not v.answer(mounted), "a stick whose only partition is one to start from has its notice, and nothing on it was opened by itself")
+    now = pressed("01-stick")
+    v.r.check(v.answer(mounted).endswith("/HOLIDAY") and "HOLIDAY" in now, f"a press on it opens its folder: {v.answer(mounted) or 'not mounted'}, in front is {now}")
+
+    v.qmp("device_add", driver="usb-kbd", id="keys")
+    wait(2)
+    now = pressed("02-keyboard")
+    v.r.check("Keyboard" in now, f"a keyboard was plugged in: a press opens its settings, in front is {now}")
+
+    warned("A program ended", "It used all of the memory.", {"x-tgos-opens": "problems"})
+    now, page = pressed("03-problems"), v.answer("pgrep -fa '[b]in/tgos-dashboard'")
+    v.r.check(now == "TGOS Security" and "--page problems" in page, f"a warning of TGOS opens the page that it is about: in front is {now} ({page})")
+    before = set(windows_of(v))
+    warned("A disk is failing", "Copy what matters to another disk today.", {"x-tgos-opens": "disks"})
+    now = pressed("04-disks")
+    v.r.check(now not in before and bool(v.answer(disks)), f"one about a disk opens Disks: in front is {now}")
+
+    v.out("rm -f ~/lab-said")
+    notices(v, [0.2, "Files", "org.kde.dolphin", "Replace LICENSE.txt?", "There is one with this name already.", ["replace", "Replace", "keep", "Keep Both"], {"desktop-entry": "org.kde.dolphin"}, 0])
+    now, said = pressed("05-question"), heard_back(v, "ActionInvoked")
+    v.r.check("HOLIDAY" in now and not said, f"a press on a question brings its program to the front and answers nothing: in front is {now}, the program heard {said or 'nothing'}")
+
+    v.out("systemctl --user stop lab-sender; pkill -x dolphin; pkill -x systemsettings; pkill -x gnome-disks; pkill -f '[b]in/tgos-dashboard'")
+    press(v, "Close")                                   # the question, which nobody has answered
+    wait(6)
+    clean = v.screen()
+    a_window(v, "lab-game", full=True)
+    before = v.screen()
+    warned("Two disks hold the same TGOS", "Disconnect one of them.", {"x-tgos-opens": "disks", "x-tgos-steps-aside": True, "urgency": 2})
+    v.picture("press-06-game")
+    v.r.check(v.message(before) > 60, f"an urgent notice comes above a game that fills the screen: {v.message(before)} lines")
+    wait(18)
+    v.picture("press-06-game-later")
+    v.r.check(v.message(before) == 0, f"after a while the game has the screen for itself again: {v.message(before)} lines of it are covered")
+    v.out("systemctl --user stop lab-game")
+    wait(5)
+    v.r.check(v.message(clean) > 60, f"when the game ends the notice is there: {v.message(clean)} lines")
+    now = pressed("07-after-the-game")
+    v.r.check(bool(v.answer(disks)), f"and a press opens Disks: in front is {now}")
+    the_desktop_is_well(v, "tgos|notification|devicenotifier")
 
 
 @case("D-516", 15)

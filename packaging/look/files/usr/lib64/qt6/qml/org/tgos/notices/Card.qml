@@ -50,8 +50,12 @@ FocusScope {
         return list;
     }
 
+    // The words of a warning of TGOS name the disk or the device, and the program that opens doesn't: they stay to be read again. A page of TGOS Security says it all itself
+    readonly property bool lasts: note.hints?.["x-tgos-opens"] !== undefined && note.timeout === 0 && !way.startsWith("page ")
     // It isn't over when somebody has looked at the place that it is about: it still asks something, and to close it would be an answer, or it still copies
-    readonly property bool goesOn: answers.length > 0 || note.hasReplyAction === true || job && !ended
+    readonly property bool goesOn: answers.length > 0 || note.hasReplyAction === true || job && !ended || lasts
+    // Plasma closes a notice with its action, but not one that came through the portal, as those of many Flatpak programs do. It has numbers of its own for them
+    readonly property bool portal: Number(note.notificationId) >= 0x80000000
 
     implicitHeight: body.implicitHeight
     Accessible.role: Accessible.Notification
@@ -65,12 +69,15 @@ FocusScope {
         return text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&(lt|gt|quot|apos|#39|nbsp|amp);/g, (_, sign) => signs[sign]);
     }
     function close(): void { closed(); model.close(at) }
-    function open(): void { if (ready && openable) { opened() } }
-    function act(name: string): void { model.invokeAction(at, name, after) }
+    function open(): void { if (unsent) { wantsKeyboard() } else if (ready && openable) { opened() } }      // a press beside the field throws no reply away
+    function act(name: string): void { model.invokeAction(at, name, after); answered() }
+    function answered(): void { if (portal && !note.resident) { model.close(at) } }
     // whoever shows the card calls it. True: the notice is left as it is. Its program has heard of the press and takes it away, or nothing could be opened
     function go(): bool {
         if (way === "default") {
             model.invokeDefaultAction(at, after);
+            if (portal) { Ways.expect(note.desktopEntry) }
+            answered();
         } else if (way.startsWith("press ")) {
             act(way.slice(6));
         } else {
@@ -79,7 +86,7 @@ FocusScope {
         return true;
     }
     function show(url: var): void {
-        Qt.openUrlExternally(url);
+        if (/^file:/.test(url)) { Ways.view(String(url)) } else { Qt.openUrlExternally(url) }
         leaves();
     }
     function age(): string {

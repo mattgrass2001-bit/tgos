@@ -63,14 +63,38 @@ def test_the_settings_of_a_person_stay_and_the_pcs_own_disks_are_not_shown():
 
 
 def test_a_stick_that_is_plugged_in_does_not_take_the_keyboard_from_a_game():
-    """The window manager gives a panel the keyboard when it opens. So the panel never opens by itself: a card without the keyboard comes, and not for what was there at the sign-in."""
+    """The window manager gives a panel the keyboard when it opens. So the panel never opens by itself: a notice comes, and not for what was there at the sign-in. The panel opens after a press on
+    that notice, when the drive needs a repair or can't be opened."""
+    came = text(DEVICES, "Came.qml")
     for file in DEVICES.rglob("*.qml"):
-        assert not re.search(r"\bexpanded = (?!false)", without_words(file.read_text())), file.name
-    window = next(blocks(text(DEVICES, "Came.qml"), r"PlasmaCore\.Dialog"))
-    assert "type: PlasmaCore.Dialog.Notification\n" in window and "flags: Qt.WindowDoesNotAcceptFocus\n" in window
-    assert not re.search(r"forceActiveFocus|requestActivate|\bfocus: true", text(DEVICES, "Came.qml"))
-    comes = re.search(r"onLastUdiChanged: if \((.*)\) \{", text(DEVICES, "main.qml"))[1]
-    assert "chosen.popupOnNewDevice" in comes and "!starting.running" in comes and "lastDeviceAdded" in comes
+        opens = [line.strip() for line in without_words(file.read_text()).splitlines() if re.search(r"\bexpanded = (?!false)", line)]
+        assert opens == (["came.owner.expanded = true;", "owner.expanded = true;"] if file.name == "Came.qml" else []), file.name
+    assert re.search(r"if \(came\.pressed === udi && !well\) \{[^}]*came\.owner\.expanded = true;", came)
+    assert re.search(r"(?s)function open\(udi: string\): bool \{(?:(?!\n    \}).)*pressed = udi;\s*if \(one\.damaged \|\| one\.ejects && !one\.mounted\) \{\s*owner\.expanded = true;", came)
+    comes = re.search(r"onLastUdiChanged: if \((.*?)\) \{ came\.add\(lastUdi\) \}", text(DEVICES, "main.qml"))[1]
+    assert comes == "lastDeviceAdded && !starting.running"
+
+
+def test_a_drive_has_one_notice_where_all_notices_are():
+    """It had a small window of its own at the bar, which came as the system's notice in the corner went: the thing to press on moved from one corner of the screen to another."""
+    came = text(DEVICES, "Came.qml")
+    assert not re.search(r"Dialog|Window|PopupPlacement", without_words("".join(f.read_text() for f in DEVICES.rglob("*.qml") if f.name != "Drives.qml")).replace("Window.activeFocusItem", ""))
+    assert came.count('member: "Notify"') == 1 and "owner.chosen.popupOnNewDevice && !owner.expanded" in came
+    # the old one goes before the new one comes: that takes its place in the corner
+    assert came.index("dismissUsbDeviceAddedNotification()") < came.index("Timer soon") < came.index('member: "Notify"')
+    assert '"x-kde-appname": "plasma_workspace", "x-kde-eventId": "deviceAdded"' in came, "Plasma leaves a notice without a sender out of its list"
+    assert "onHereChanged: Qt.callLater(came.tidy)" in came and "onObjectRemoved: Qt.callLater(came.tidy)" in came and 'member: "CloseNotification"' in came, "it goes when the drive is pulled out"
+    assert came.count("asyncCall(") == 2 and re.search(r"tidy\(\);\s*\}, \(\) => \{\}\);", came), "with one function instead of two, Plasma never says the number of the notice"
+    assert "...numbers" not in came and "fromEntries" not in came, "Qt's JavaScript has neither: the whole part of the tray was missing"
+
+
+def test_a_drive_has_one_name_everywhere():
+    """KDE's list called a stick without a name "28.9 GiB Removable Media" while Files said "32 GB USB" (D-590)."""
+    drive, rows = text(DEVICES, "Drive.qml"), text(DEVICES, "Rows.qml")
+    assert drive.count("deviceDescription") == 1 and 'called: String(known.properties.HintName ?? "") || device.deviceDescription\n' in drive and "deviceDescription: drive.called," in rows
+    known = next(blocks(drive, r"DBus\.Properties"))
+    assert all(x in known for x in ("busType: DBus.BusType.System\n", 'service: "org.freedesktop.UDisks2"\n', 'iface: "org.freedesktop.UDisks2.Block"\n', 'startsWith("/org/freedesktop/UDisks2/")'))
+    assert "one.called" in text(DEVICES, "Came.qml")
 
 
 def test_the_names_of_others_are_no_markup_and_the_systems_words_are_whole():
@@ -146,7 +170,7 @@ def test_a_player_is_only_asked_for_what_it_can_do_and_may_leave_at_any_time():
 def test_every_sign_is_drawn_here(icons):    # noqa: F811
     """One that is missing comes from Breeze, in another hand."""
     drawn = {p.stem.removesuffix("-symbolic") for p in (icons / "TGOS").rglob("*.svg")}
-    asked = {n.removesuffix("-symbolic") for f in QMLS for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}
+    asked = {n.removesuffix("-symbolic") for f in QMLS for n in re.findall(r'"(?!x-)([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}
     assert len(asked) > 15 and asked - drawn == set()
 
 
