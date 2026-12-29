@@ -30,7 +30,9 @@ TWICE = {
     "us": "the keyboard's layout, by its whole name: English (US); nobody needs it while it installs",
 }
 # What a text brings along and ours leaves out: Fedora's number, and the part of the world before a city
-DROPPED = re.compile(r"45|(?:Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Europe|Indian|Pacific)(?=/)")
+DROPPED = re.compile(r"^45$|^\w+/")
+# The page about the disk says this below its name, so the look doesn't say it again one line further down (look.py, TOLD)
+TOLD, SAID = "nothing is written to it until you press install tgos.", "nothing is written to your disks until you press install tgos."
 # A page has the name that it has on the main page
 NAMES = {"ROOT ACCOUNT": "System account", "TIME & DATE": "Time and date", "INSTALLATION DESTINATION": "Disk", "NETWORK & HOST NAME": "Network"}
 
@@ -58,7 +60,9 @@ def main(argv: list[str]) -> int:
             if same(NAMES.get(text, text)) in there or text in TWICE:
                 continue
             new, put_in = next(((parts, found.groups()) for old, parts in ours.items() if (found := re.fullmatch(old, text.strip(), re.S))), (None, ()))
-            new = new and new + [same(DROPPED.sub("", p).strip("/")) for p in put_in]
+            new = new and new + [same(DROPPED.sub("", p)) for p in put_in]
+            if new and SAID in there:
+                new = [part.removesuffix(TOLD) for part in new]
             if new is None or not all(part in there for part in new):
                 lost += 1
                 print(f"{step}: {text!r}" + (f", and not our words for it either: {new}" if new else ""))

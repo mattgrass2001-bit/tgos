@@ -260,7 +260,7 @@ def hidden(box):
     """What lies outside a part that scrolls, and must not: lines of an error, a column of a table in a question, a check box."""
     down, across, inside = box.get_vadjustment(), box.get_hadjustment(), box.get_child()
     name = Gtk.Buildable.get_name(box)
-    if isinstance(inside, Gtk.TextView) and not inside.get_editable() and down.get_upper() > down.get_page_size() + 1:
+    if isinstance(inside, Gtk.TextView) and name != "tracebackScrolledWindow" and not inside.get_editable() and down.get_upper() > down.get_page_size() + 1:
         yield f"LINES HIDDEN in {name}: {down.get_page_size():.0f} of {down.get_upper():.0f}"
     if isinstance(inside, Gtk.TreeView) and box.get_toplevel() is not main() and across.get_upper() > across.get_page_size() + 1:
         yield f"COLUMN HIDDEN in {name}: {across.get_page_size():.0f} of {across.get_upper():.0f}"

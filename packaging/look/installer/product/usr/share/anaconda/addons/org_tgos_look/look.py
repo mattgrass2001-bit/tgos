@@ -232,6 +232,7 @@ class Look:
         self.size, (w, h) = size, size
         looks(main, "tgos-small", small(w, h))
         looks(main, "tgos-low", h < 800)
+        looks(main, "tgos-lower", SMALL[1] <= h < 740)
         x, y, _w, _h = Ground.place(w, h)
         side = int(w * SIDE)
         old, self.margins = self.margins, self.sheet(lambda css: css.load_from_data((

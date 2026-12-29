@@ -218,6 +218,9 @@ decoration { background: @window; border: 1px solid @line; border-radius: 12px; 
 
 /* a low screen: 1366x768 */
 .tgos-low AnacondaSpokeWindow #tgos-buttons { padding-top: 8px; }
+/* ... and 1280x720 */
+.tgos-lower AnacondaStandaloneWindow > box.background, .tgos-lower AnacondaHubWindow > box.background, .tgos-lower AnacondaSpokeWindow > box.background { padding: 20px 32px; }
+.tgos-lower #nav-box > grid { padding-bottom: 14px; }
 /* a small screen: 800x600 */
 .tgos-small AnacondaStandaloneWindow > box.background, .tgos-small AnacondaHubWindow > box.background, .tgos-small AnacondaSpokeWindow > box.background { padding: 8px; }
 .tgos-small #tgos-buttons, .tgos-small AnacondaHubWindow > box > buttonbox, .tgos-small AnacondaStandaloneWindow > box > buttonbox { padding-top: 12px; }

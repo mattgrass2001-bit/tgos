@@ -13,21 +13,42 @@ More pictures: [the question before a disk is emptied](pictures/disk-reclaim-dar
 
 ## How it was tried
 
-`lab/installer-pages` starts the installer that came with the 0.1.10 ISO, with this branch's files laid over it as `images/product.img` does. `tour.py` goes through 44 pages and questions, from the choice of the language to the last page, takes a picture of each and reports a word that is cut, a part outside its
-window, a window larger than the screen, a letter that no font has, and a button in small letters.
+`lab/installer-pages` starts the installer that came with the 0.1.10 ISO, with this branch's files laid over it as `images/product.img` does. `tour.py` goes through 47 pages and questions, from the choice of the language to the last page, takes a picture of each and reports a word that is cut, a part outside its
+window, a window larger than the screen, a letter that no font has, a button in small letters, and in a part that scrolls a hidden line of an error, column of a table, check box or chosen disk.
 
 | Walk | Result |
 |---|---|
-| Dark and light at 1920x1080, dark at 1280x720 and 800x600 | nothing reported on 44 pages and questions ([log](logs/walks.txt)) |
-| German at 1366x768 | the name of the keyboard's layout was cut in the question for a passphrase; repaired, and nothing reported since |
+| Dark and light at 1920x1080, dark at 1280x720 and 800x600 | nothing reported on 47 pages and questions ([log](logs/walks.txt)) |
+| German at 1366x768 | @@ |
+| German at 800x600, with a disk of a long name; six disks of 4 TB, four of them of one model, at 1366x768 | see [What a review found](#what-a-review-found) |
 | Earlier versions of the same branch: 1366x768, 3840x2160, French, Arabic, eleven disks, the keyboard alone | nothing left to report; not repeated with the last version |
 
 ## The words
 
-`same_words.py` compares all that could be read on the 44 pages and questions of the plain installer with the same walk in the look: 1,113 texts, none missing, dark and light at 1920x1080 and dark at 1280x720. A text counts as there when it stands there, or when `words.txt` replaces it and the
+`same_words.py` compares all that could be read on the 47 pages and questions of the plain installer with the same walk in the look: 1,237 texts, none missing, dark and light at 1920x1080 and dark at 1280x720. A text counts as there when it stands there, or when `words.txt` replaces it and the
 replacement stands there. Nine texts are left out on purpose; the program lists each with the place that says the same. The comparison is as good as that list and `words.txt`: whether a replacement says the same as Fedora's text is for a reader to judge.
 
 A disk that is too small was tried with made-up disks of 20 and 35 GB. The page says "TGOS can't be installed this way yet. See why" or "There's a warning about the disk. See what it says", and the question behind it names the partition and the size.
+
+## What a review found
+
+A second review tried to break the look on 2026-12-29 and found 27 faults, each confirmed by a third look; a 28th was a matter of taste. All are repaired. The ones that count most for somebody who installs:
+
+| Found | Now |
+|---|---|
+| A question with several errors showed the first lines and nothing that said that more follows. The box was as high as its text only while no line wrapped | the box grows with the lines that wrapped, up to half the screen, and has a scroll bar that stays when it is not enough |
+| On the second visit to the page about the disk, and after "Refresh...", the cards were wider, and with four disks the chosen one lay partly outside the view | each new card gets its shape when it appears, and the page scrolls to the first chosen one |
+| In "Reclaim disk space" at 800x600, the column that says what happens to a partition lay outside the window when the disk's name was long | the longest name ends in dots, and all columns are in view |
+| A disk that only had the keyboard's focus looked like a chosen one | the focus is a white ring inside the card, and blue means chosen |
+| At 800x600 in German "Done" lay outside the screen after a question on the page about the disk | the page is no wider than the screen |
+| At 1366x768 "Encrypt my data" slid out of view when a message stood on the page | the page is closer together on a low screen, and its scroll bar stays |
+| An error in a question about a mount point was gray | red |
+| "Copying TGOS to the disk. This takes a few minutes." It takes [10 to 14](../M5/0.1.4/by-hand/README.md), with a bar that stands still | "This can take 15 minutes or more, and the bar stands still meanwhile." |
+| "Not set up yet" for an account that nobody will make, and "Root password (Off)" in text mode | "No account will be created" and "Root can't sign in", which are right on every page that has them |
+| The text installer had lost the reason why a user needs a password | it is back |
+
+Nine more were in the lab case that installs by hand and in the programs around it. It could not have passed: it looked at a button that was darker under its own pointer, and its login never reached the installed system. `tour.py` ended well when the look had fallen off completely. Tests hold what a test without the
+installer can hold.
 
 ## With faults in it
 
