@@ -7760,6 +7760,17 @@ def a_password_typed_at_once_with_two_graphics_cards(v: Edge):
     signs_in_at_once(v, 1, 8, cards=2)
 
 
+def keep(v: Edge, name: str, shot: tuple[int, int, bytes]) -> None:
+    """The very picture that was judged."""
+    wide, high, data = shot
+    chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+    rows = b"".join(b"\0" + data[3 * wide * y:3 * wide * (y + 1)] for y in range(high))
+    folder = OUT / "pictures"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.png").write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", wide, high, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
+    v.r.say(f"picture: {name}.png")
+
+
 class Starting:
     """What stands on the screen from one moment to another, looked at four times a second, as the pictures of packaging/look/draw/boot.py say it has to look."""
 
@@ -7812,14 +7823,7 @@ class Starting:
         return part if any(value > 24 for value in part) else b""
 
     def keep(self, name: str, shot: tuple[int, int, bytes]) -> None:
-        """The very picture that was judged."""
-        wide, high, data = shot
-        chunk = lambda kind, body: struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
-        rows = b"".join(b"\0" + data[3 * wide * y:3 * wide * (y + 1)] for y in range(high))
-        folder = OUT / "pictures"
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"{name}.png").write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", wide, high, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b""))
-        self.v.r.say(f"picture: {name}.png")
+        keep(self.v, name, shot)
 
     def until(self, end, seconds: float, name: str) -> str:
         """Looks until END says so of a kind of picture. Keeps one picture of each new kind, and after a shield the last one with it and up to eight that follow: the change to the sign-in page."""
@@ -9000,6 +9004,149 @@ def the_windows_of_the_look(v: Edge):
     wait(8)
     v.picture("windows-12-without-the-file")
     v.r.check((frame := v.answer(which)) == "org.kde.breeze", f"and the windows have KDE's own: {frame}")
+    v.verdict()
+
+
+THE_COLORS = r"""
+import sys
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk
+GLib.set_prgname("lab-colors")
+title, color, frame = sys.argv[1:4]
+w = Gtk.Window(title=title)
+w.set_default_size(720, 430)
+if frame == "none":                                       # as Steam: the program moves its window itself, and it has neither a frame nor a shadow
+    w.set_decorated(False)
+    w.add_events(1 << 8)
+    w.connect("button-press-event", lambda _, e: e.y < 60 and w.begin_move_drag(e.button, int(e.x_root), int(e.y_root), e.time))
+inside = Gtk.DrawingArea()
+inside.connect("draw", lambda _, c: (c.set_source_rgb(*(int(x) / 255 for x in color.split(","))), c.paint()))
+w.add(inside)
+w.show_all()
+Gtk.main()
+"""
+COLORS = {"Green": "0,170,0", "Blue": "0,0,200", "Red": "255,0,0"}
+# where the three are at first: halves and quarters of the screen, and the three columns that KDE has as its own places for windows
+BESIDE = {"halves": {"Green": "Left", "Blue": "", "Red": "Right"}, "quarters": {"Green": "TopRight", "Blue": "BottomRight", "Red": "Left"}, "columns": {"Green": 0, "Blue": 1, "Red": 2}}
+
+
+def red_elsewhere(wide: int, high: int, data: bytes) -> tuple[int, int, tuple[int, int, int, int] | None]:
+    """How many points of the screen are red, how many are missing for a full rectangle around them, and that rectangle. The red window is one, so a number much larger than its corners and the pointer says that there is red beside it."""
+    planes = [data[c::3].translate(bytes(int(v > 60) if c == 0 else int(v < 40) for v in range(256))) for c in range(3)]
+    red = (int.from_bytes(planes[0], "big") & int.from_bytes(planes[1], "big") & int.from_bytes(planes[2], "big")).to_bytes(len(planes[0]), "big")
+    rows = [(y, line) for y in range(high) if (line := red[y * wide:(y + 1) * wide]).count(1) > 4]
+    if not rows:
+        return 0, 0, None
+    left, right = min(line.find(1) for _, line in rows), max(line.rfind(1) for _, line in rows) + 1
+    count = sum(line.count(1) for _, line in rows)
+    return count, (right - left) * (rows[-1][0] + 1 - rows[0][0]) - count, (left, rows[0][0], right, rows[-1][0] + 1)
+
+
+def differ(first: bytes, second: bytes, wide: int, high: int, by: int = 8) -> tuple[int, tuple[int, int, int, int] | None]:
+    """How many points of two pictures are not the same by more than BY, and where."""
+    count, box = 0, None
+    for y in range(high):
+        a, b = first[3 * wide * y:3 * wide * (y + 1)], second[3 * wide * y:3 * wide * (y + 1)]
+        if a == b:
+            continue
+        at = {i // 3 for i, (p, q) in enumerate(zip(a, b)) if abs(p - q) > by}
+        if at:
+            count += len(at)
+            box = (min(at), y, max(at) + 1, y + 1) if box is None else (min(box[0], *at), box[1], max(box[2], max(at) + 1), y + 1)
+    return count, box
+
+
+@case("E-1016", 25)
+def a_dragged_window_leaves_no_trail(v: Edge):
+    """A window that is dragged out of its place beside others leaves nothing of itself on them, on a screen of 3840 by 2160 at 175 %: halves, quarters and KDE's three columns; with the system's frame, and as Steam has its window, through Xwayland
+    and without a frame. While it moves, the picture that is on the screen has the window in one place only. When it rests, the picture is the same as one that KWin draws anew as a whole. All of it again with a color profile, with which KWin
+    draws the picture first and converts it afterward."""
+    v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
+          "mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\n' > ~/.config/environment.d/lab.conf; kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "
+          f"echo {base64.b64encode(THE_COLORS.encode()).decode()} | base64 -d > ~/lab-colors.py")
+    v.off()
+    v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
+    monitor = Monitor(v.dir / "run/vnc.sock")
+    monitor.size(3840, 2160)
+    wait(20)
+    type_the_password(v)
+    v.r.check(len(desktops_of(v, "tgos")) == 1, "the desktop is open")
+    wait(25)
+    v.out("systemd-run --user -q --wait --collect kscreen-doctor output.1.scale.1.75")
+    wait(8)
+    wide, high, _ = v.screen()
+    said = v.answer("systemd-run --user -q --pipe --wait --collect kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -iE 'geometry|scale|icc|power|hdr' | head -8")
+    v.r.check((wide, high) == (3840, 2160) and "1.75" in said, f"the screen has {wide} by {high} points: {said}")
+    bar = high - 170                                                      # the bar with its clock is left out
+    chance, seen, trails, stays = random.Random(1), 0, [], []
+
+    def anew() -> None:
+        """KWin draws the whole screen."""
+        v.out("for x in unloadEffect loadEffect; do qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.$x highlightwindow; done")
+        time.sleep(1.5)
+
+    def drag(name: str, place: dict) -> None:
+        nonlocal seen
+        in_kwin(v, "const at = %s; const all = workspace.stackingOrder.filter(w => at[w.caption] !== undefined); all.forEach((w, i) => { w.setMaximize(false, false); w.tile = null; w.frameGeometry = {x: 200 + i * 250, y: 150 + i * 120, width: 720, height: 430}; });"
+                   % json.dumps(place))
+        wait(1)
+        say = in_kwin(v, "const at = %s; const columns = workspace.rootTile(workspace.activeScreen, workspace.currentDesktop).tiles; for (const w of workspace.stackingOrder.filter(w => at[w.caption] !== undefined).sort((a, b) => a.caption === 'Red' ? 1 : -1)) "
+                         "{ workspace.activeWindow = w; if (typeof at[w.caption] === 'number') w.tile = columns[at[w.caption]]; else if (at[w.caption]) workspace['slotWindowQuickTile' + at[w.caption]](); const g = w.frameGeometry; "
+                         "say([w.caption, g.x, g.y, g.width, g.height].join(' ')); }" % json.dumps(place))
+        wait(2)
+        frame = next(x["frame"] for k, x in windows_of(v).items() if k == "Red")
+        v.r.say(f"{name}: {say}; the red one is at {frame}")
+        point = 1.75 / 2                                                   # pointer() counts in a screen of 1920 by 1080
+        x, y = (frame[0] + frame[2] * 0.4) * point, (frame[1] + 18) * point
+        pointer(v, x, y)
+        time.sleep(0.5)
+        pointer(v, x, y, True)
+        for leg in range(4):
+            to, steps = (chance.uniform(250, 1650), chance.uniform(120, 850)), chance.choice((8, 16, 30))
+            stops = set(chance.sample(range(2, steps), 2))
+            for i in range(1, steps + 1):
+                pointer(v, x + (to[0] - x) * i / steps, y + (to[1] - y) * i / steps)
+                if i in stops:
+                    w, h, data = v.screen()
+                    count, free, box = red_elsewhere(w, bar, data[:3 * w * bar])
+                    seen += count > 20000
+                    if free > 12000 and count > 20000:
+                        trails.append(f"{name}, {leg}.{i}: {count} red points in {box}, {free} more are not")
+                        if len(trails) < 4:
+                            keep(v, f"trail-{len(trails)}-in-motion", (w, h, data))
+            x, y = to
+            time.sleep(1.2)
+            before = v.screen()[2][:3 * wide * bar]
+            anew()
+            after = v.screen()[2][:3 * wide * bar]
+            count, box = differ(before, after, wide, bar)
+            v.r.say(f"{name}, {leg}: at rest {count} points are not as KWin draws them anew" + (f", {box}" if count else ""))
+            if count > 200:
+                stays.append(f"{name}, {leg}: {count} points in {box}")
+                if len(stays) < 4:
+                    keep(v, f"trail-stays-{len(stays)}", (wide, bar, before))
+        pointer(v, x, y, False)
+        wait(1)
+
+    for colors in "as it comes", "with a color profile":
+        if colors != "as it comes":
+            profile = v.answer("ls /usr/share/color/icc/colord/AdobeRGB1998.icc /usr/share/color/icc/colord/*.icc 2>/dev/null | head -1")
+            v.r.say(v.out(f"systemd-run --user -q --pipe --wait --collect kscreen-doctor output.1.iccprofile.{profile} output.1.colorProfileSource.ICC 2>&1"))
+            wait(5)
+            v.r.say(v.answer("systemd-run --user -q --pipe --wait --collect kscreen-doctor -o | sed 's/\\x1b\\[[0-9;]*m//g' | grep -iE 'icc|color|power' | head -8"))
+        for kind, how in (("the system's frame", "GDK_BACKEND=wayland {} system"), ("no frame, through Xwayland", "GDK_BACKEND=x11 {} none")):
+            for title, color in COLORS.items():
+                v.out(f"systemd-run --user -q --collect --unit=lab-{title.lower()} --setenv={how.split()[0]} python3 ~/lab-colors.py {title} {color} {how.split()[-1]}; sleep 1")
+            wait(6)
+            for name, place in BESIDE.items():
+                drag(f"{colors}, {kind}, {name}", place)
+            v.picture(f"trail-{'plain' if colors == 'as it comes' else 'profile'}-{how.split()[-1]}")
+            v.out("systemctl --user stop lab-green lab-blue lab-red")
+            wait(2)
+    v.r.check(seen > 60, f"the red window was seen in motion in {seen} pictures")
+    v.r.check(not trails, f"in none of them there is red beside the window: {'; '.join(trails) or 'none'}")
+    v.r.check(not stays, f"and at rest nothing of it is left: {'; '.join(stays) or 'nothing'}")
     v.verdict()
 
 
