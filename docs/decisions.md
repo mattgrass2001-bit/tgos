@@ -8778,7 +8778,7 @@ does (2026-12-22)**
 
 **New update keys are made without the first ones, and GitHub's first key stays and signs along (2026-12-29)**
 
-- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT, E-706). The real keys are unchanged so far. It changes points 1, 3, 4 and 6 of [D-360](#d-360), before any real key was made that way.
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT, E-706). Four independent reviews read it, and their points are repaired. The real keys are unchanged so far. It changes points 1, 3, 4 and 6 of [D-360](#d-360), before any real key was made that way.
 - **Context:** D-360 copied the first two keys onto the new sticks, so that the maintainer could sign for PCs with 0.1.6 to 0.1.10, and then deleted the main one from GitHub. That had two costs. `make` had to be given the first keys, so a key that was possibly copied was carried on to each new stick. And the program, the guide and the
   roadmap each had a step that deletes a secret which GitHub cannot give back, and on which every PC with 0.1.6 to 0.1.10 depends.
 - **Decision:**

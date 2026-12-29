@@ -1,0 +1,6 @@
+tools/update-keys.py, SHA-256 145a572575033456715e3d893fd9275f4a5445cfff033f5b06cd81dc37a320b7, `make` with test keys, runs 0 to 9999
+  5798 done
+  4197 stopped
+     5 done, and GitHub has no developer key, because a wrong "yes" said so
+
+THE END: after every "Done" both copies are good
