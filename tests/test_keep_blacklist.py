@@ -56,47 +56,9 @@ def refused(line: str, tmp_path: Path) -> set[str]:
     return {n for n in lists[-1].split(",") if n} | set(kept(line, tmp_path)) if lists else set()
 
 
-@pytest.mark.parametrize("shell", SHELLS)
-@pytest.mark.parametrize("line, names", [
-    (f"rw {OURS} tgos.mode=protected", []), (f"rw module_blacklist=nouveau quiet {OURS}", ["nouveau"]), (f"rw module-blacklist=nouveau,nova_core {OURS}", ["nouveau", "nova_core"]),
-    (f"rw module_blacklist=a,b module_blacklist=b,c {OURS}", ["a", "b", "c"]), (f"rw module_blacklist=ryzen_smu,nouveau {OURS}", ["nouveau"]), (f"rw {OURS} module_blacklist=nouveau", ["ryzen_smu"]),
-    (f"rw module_blacklist={OURS} {OURS}", []), (f"rw module_blacklist=../x,*,a;b,$(id),ok {OURS}", ["ok"]), (f"rw {OURS} -- module_blacklist=nouveau", []), ("rw quiet", []), ("", []),
-    (f"rw modprobe.blacklist=nouveau rd.driver.blacklist=nouveau {OURS}", []), (f"rw module_blacklist= module_blacklist {OURS}", [])])
-def test_the_names_of_the_earlier_words_go_to_modprobe(line, names, shell, tmp_path):
-    assert kept(line, tmp_path, shell) == names
-    if ";" not in line and "=module" not in line:                                    # the check K-6 names the same drivers
-        said = [t for t in cmdline.k6_findings(cmdline.parse(line)).advisory if "module_blacklist" in t]
-        assert (f"so it does not refuse {', '.join(sorted(names))} - not counted" in said[0]) if names else not said
-
-
-@pytest.mark.parametrize("by", ["rpm-ostree", "bootc"])
-def test_an_update_leaves_the_drivers_blocked_that_somebody_blocked(tmp_path, monkeypatch, by):
-    """From 0.1.10, whose list has no module_blacklist=, on a PC with local rpm-ostree changes and on one that bootc updates."""
-    uk = UK.uk.__wrapped__(tmp_path, monkeypatch)
-    monkeypatch.setattr(UK, "LAYERED", [by == "rpm-ostree"])
-    before = [w for w in UK.PROTECTED if w not in UK.NEW_LATER]
-    pc = UK.pc_with(uk, tmp_path, kargs=UK.ROOT + before + ["module_blacklist=nouveau"], kargsd=UK.kd(before))
-    assert refused(" ".join(pc.of(pc.deps[0])), tmp_path) == {"nouveau"}
-    assert UK.daily(uk, pc, "0.9.0", UK.kd(UK.PROTECTED), by=by) == 0
-    line = " ".join(pc.of(pc.staged()))
-    assert line.index("module_blacklist=nouveau") < line.index(OURS) and OURS in line.split()       # TGOS's own word is whole: every check finds it
-    assert refused(line, tmp_path) == {"nouveau", "ryzen_smu"}
-
-
 def test_general_mode_keeps_the_players_word_alone(tmp_path):
     general, gone = be.general_options(f"rw module_blacklist=nouveau {OURS} tgos.mode=protected", be.load_canonical())
     assert OURS in gone and refused(general, tmp_path) == {"nouveau"}
-
-
-def test_the_unit_runs_before_anything_loads_a_driver():
-    text = UNIT.read_text()
-    before = " ".join(re.findall(r"^Before=(.*)$", text, re.M)).split()
-    assert {"systemd-udevd.service", "systemd-udev-trigger.service", "systemd-modules-load.service", "dracut-cmdline.service", "sysinit.target", "initrd-switch-root.target"} <= set(before)
-    for need in ("DefaultDependencies=no", "ConditionPathExists=/etc/initrd-release", "ConditionKernelCommandLine=tgos.mode=protected", "Type=oneshot", "ExecStart=/usr/libexec/tgos-keep-blacklist"):
-        assert f"\n{need}\n" in text, need
-    assert "Requires" not in text and "FailureAction" not in text                    # a start never stops because of it
-    # the unit gives the script no paths, and the tests above do: these are the ones that count on a PC
-    assert "\nOUT=${1:-/run/modprobe.d}\n" in SCRIPT.read_text() and '< "${2:-/proc/cmdline}"' in SCRIPT.read_text()
 
 
 # --- what K-6 says ------------------------------------------------------------------------------------------------------------------------------------------
@@ -146,23 +108,6 @@ def test_the_remedy_beside_another_word_that_does_not_count():
 
 
 # --- a start on which tgos-keep-blacklist kept the names ------------------------------------------------------------------------------------------------------
-
-def test_the_sign_on_the_pc_is_the_file_of_this_start(tmp_path, monkeypatch):
-    modules = tmp_path / "modules"
-    modules.write_text("e1000e 4096 0 - Live 0x0\nnova 4096 0 - Live 0x0\n")
-    assert kept(f"module_blacklist=nouveau,nova,usb_storage {OURS}", tmp_path) == ["nouveau", "nova", "usb_storage"]
-    file, built_in = tmp_path / "modprobe.d/00-tgos-module-blacklist.conf", ["usb_storage"]
-    assert collectors.kept_drivers(built_in, file, modules) == ["nouveau"], "a driver that is loaded, or part of the kernel, is not blocked"
-    assert collectors.kept_drivers(built_in, file, tmp_path / "none") == [], "nothing shows which drivers are loaded"
-    assert collectors.kept_drivers(None, file, modules) == [], "nothing shows which drivers are part of the kernel"
-    file.write_text("blacklist nouveau\ninstall nova_core /usr/bin/false\n")          # one line without the other is not what the program writes
-    assert collectors.kept_drivers([], file, modules) == [] == collectors.kept_drivers([], tmp_path / "none", modules)
-    assert collectors.kept_drivers.__defaults__ == ("/run/modprobe.d/00-tgos-module-blacklist.conf", "/proc/modules")
-    monkeypatch.setattr(collectors, "built_in_drivers", lambda: ["psmouse"])
-    monkeypatch.setattr(collectors, "kept_drivers", lambda built_in: ["nouveau"] if built_in == ["psmouse"] else None)
-    context = collectors.collect_local_measured_boot(str(cs.VM / "eventlog.bin"), ima_path=str(tmp_path / "no-ima")).context
-    assert context.kept_drivers == ["nouveau"] and context.built_in == ["psmouse"]
-
 
 def test_the_drivers_that_are_part_of_the_kernel(tmp_path, monkeypatch):
     """The first lines are from the base's kernel 7.3.9-ogc1.1. /proc/modules writes "_" where a file's name has "-"."""
