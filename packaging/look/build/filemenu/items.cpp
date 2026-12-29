@@ -167,14 +167,6 @@ bool isAboutTheFolderItself(const QAction *action)
     return qobject_cast<const QWidgetAction *>(action) || icon == QLatin1String("archive-insert") || icon == QLatin1String("tag") || icon == QLatin1String("document-share");
 }
 
-bool isWindowsProgram(const KFileItem &item)
-{
-    const QMimeType type = QMimeDatabase().mimeTypeForName(item.mimetype());
-    return !item.isDir()
-        && (type.inherits(QStringLiteral("application/x-ms-dos-executable")) || type.inherits(QStringLiteral("application/x-msdownload"))
-            || type.inherits(QStringLiteral("application/vnd.microsoft.portable-executable")));
-}
-
 bool isProgram(const KFileItem &item)
 {
     return isWindowsProgram(item)
@@ -194,18 +186,18 @@ QDBusMessage pinned(const char *method, const QString &path)
 class Entries : public QObject
 {
 public:
-    Entries(const KFileItemListProperties &props, QObject *host)
-        : QObject(host)
+    Entries(const KFileItemListProperties &props, QObject *host, QObject *owner)
+        : QObject(host ? host : owner)
         , m_items(props.items())
         , m_host(host)
         , m_window(qobject_cast<QWidget *>(host))
-        , m_files(host->inherits("DolphinMainWindow"))
-        , m_desktop(host->inherits("FolderModel"))
+        , m_files(host && host->inherits("DolphinMainWindow"))
     {
         for (const KFileItem &item : m_items) {
             m_urls.append(item.mostLocalUrl());
         }
         m_path = m_urls.size() == 1 && m_urls.first().isLocalFile() ? m_urls.first().toLocalFile() : QString();
+        m_drives = std::any_of(m_items.cbegin(), m_items.cend(), isDrive);
         m_folder = m_urls.first().isLocalFile() ? QFileInfo(m_urls.first().toLocalFile()).absolutePath() : QString();
     }
 
@@ -263,7 +255,7 @@ private:
         QAction *action = entry("insert-link", word(Word::CreateShortcut), [this] {
             makeShortcuts(m_urls, m_folder, m_window);
         });
-        action->setVisible(!m_folder.isEmpty() && takesFiles(m_folder));
+        action->setVisible(!m_folder.isEmpty() && !m_drives && takesFiles(m_folder));
         return action;
     }
 
@@ -281,7 +273,7 @@ private:
     {
         const QString desktop = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation), documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
         const bool local = std::all_of(m_urls.cbegin(), m_urls.cend(), [](const QUrl &url) { return url.isLocalFile(); });
-        if (takesFiles(desktop)) {
+        if (!m_drives && takesFiles(desktop)) {
             menu->addAction(entry("user-desktop", word(Word::SendDesktop), [this, desktop] {
                 makeShortcuts(m_urls, desktop, m_window, [](bool good) {
                     if (good) {
@@ -410,7 +402,7 @@ private:
 
     void arrange()
     {
-        if (!m_menu || !(m_files || m_desktop)) {
+        if (!m_menu) {
             return;
         }
         QHash<Kind, QList<QAction *>> known;
@@ -420,6 +412,13 @@ private:
         }
         const bool items = known.contains(Kind::Cut) && known.contains(Kind::Copy), space = !items && known.contains(Kind::New);
         if (!known.contains(Kind::Properties) || !(items || space)) {
+            return;
+        }
+        if (!m_host && items) { // the desktop does not say that it is the one who asks, and its own entries do
+            m_host = known[Kind::Cut].first()->parent();
+            m_desktop = m_host && m_host->inherits("FolderModel");
+        }
+        if (!m_files && !m_desktop) {
             return;
         }
 
@@ -543,9 +542,10 @@ private:
     const KFileItemList m_items;
     QList<QUrl> m_urls;
     QString m_path, m_folder; // of a single one; where they are
-    QObject *const m_host;
+    QPointer<QObject> m_host;
     QWidget *const m_window;
-    const bool m_files, m_desktop;
+    const bool m_files;
+    bool m_desktop = false, m_drives = false;
     QPointer<QMenu> m_menu;
     QAction *m_marker = nullptr, *m_sendTo = nullptr, *m_shortcut = nullptr;
 };
@@ -564,7 +564,7 @@ public:
 
     QList<QAction *> actionsForParent(const KFileItemListProperties &props, QObject *parent, const QUrl &) override
     {
-        return props.items().isEmpty() ? QList<QAction *>() : (new Tgos::Entries(props, parent))->all();
+        return props.items().isEmpty() ? QList<QAction *>() : (new Tgos::Entries(props, parent, this))->all();
     }
 };
 

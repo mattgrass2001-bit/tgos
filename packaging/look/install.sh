@@ -87,6 +87,8 @@ done < <(find usr/lib64/qt6/qml/org/kde usr/lib64/qt6/qml/QtQuick -name '*.qml' 
 python3 -I -B "$HERE/names.py" "${DESTDIR:-/}"
 # the buttons of the bar, out of KDE's program. Not where only the files are installed, for a test without the base
 [ ! -e "$DESTDIR/usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so" ] || python3 -I -B "$HERE/taskbar.py" "${DESTDIR:-/}"
+# the menu of the desktop's empty space
+[ ! -e "$DESTDIR/usr/share/plasma/plasmoids/org.kde.desktopcontainment" ] || python3 -I -B "$HERE/desktop.py" "${DESTDIR:-/}"
 
 # the entry for choosing a graphics card is hidden now (names.py). The visible one, for a PC with more than one card (plasma-workspace/env/tgos-graphics-cards.sh)
 card=share/applications/cardwire-gui.desktop

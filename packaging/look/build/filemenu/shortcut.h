@@ -12,7 +12,7 @@
 
 #include <functional>
 
-class QMimeType;
+class KFileItem;
 class QWidget;
 
 namespace Tgos
@@ -25,11 +25,20 @@ void makeShortcuts(const QList<QUrl> &targets, const QString &folder, QWidget *w
 //! where a shortcut leads to: a link of the file system, or a starter of ours. Empty for everything else
 QString targetOf(const QString &path);
 
+//! an .exe or .dll
+bool isWindowsProgram(const KFileItem &item);
+
+//! the icon of a plugged-in drive, which goes when the drive does: a copy of it would stay and lead nowhere
+bool isDrive(const KFileItem &item);
+
 //! a place where files can be made
 bool takesFiles(const QString &folder);
 
 //! a word on the screen, as with the volume: an answer to a press whose result is behind a window
 void say(const QString &icon, const QString &text);
+
+//! a shortcut on the desktop to a game: PICTURE is the file of its cover or empty, EXEC the line that starts it
+void makeGameShortcut(const QString &name, const QString &exec, const QUrl &address, const QString &picture, const Done &done);
 
 //! NAME with ENDING, or with (2), (3), ... before the ending as long as FOLDER has it
 QString freeName(const QString &folder, QString name, const QString &ending, QSet<QString> *taken = nullptr);

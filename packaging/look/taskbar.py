@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from resources import resources                              # noqa: E402  beside this file
+from resources import replaced, resources                    # noqa: E402  beside this file
 
 PROGRAM = "usr/lib64/qt6/plugins/plasma/applets/org.kde.plasma.taskmanager.so"
 PACKAGE = "usr/share/plasma/plasmoids/org.kde.plasma.icontasks"
@@ -129,10 +129,7 @@ OURS = "ToolTipInstance.qml", "PipeWireThumbnail.qml", "TaskBadgeOverlay.qml", "
 
 def changed(name: str, text: str) -> str:
     kdes = text
-    for old, new in CHANGES.get(name, []):
-        if old not in text:
-            raise SystemExit(f"taskbar.py: KDE's {name} no longer has these lines, so look at what is new there:\n{old}")
-        text = text.replace(old, new)
+    text = replaced("taskbar.py", name, text, CHANGES.get(name, []))
     # the texts stay in KDE's catalog, whatever the package is called
     now = re.sub(r"\bi18n(c|p|cp)?\((?!\s*\))", lambda m: f'i18nd{m[1] or ""}("{DOMAIN}", ', text)
     # KDE's licenses ask that a changed file says so, with the date
