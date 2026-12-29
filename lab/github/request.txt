@@ -15,3 +15,4 @@ updates on-this-build updates a-security-chip-that-linux-cannot-use an-update-th
 menus on-this-build updates the-older-version-from-the-third-line a-chip-that-stops-with-an-update-under-a-menu-of-grub2-mkconfig a-chip-that-stops-with-an-update-under-a-menu-that-does-not-count
 from-0110 to-this-build-from-0.1.10 an-old-version-takes-the-newest an-old-version-without-a-chip-gets-the-repair
 from-e99f33e9 to-this-build-from-dev-ge99f33e an-old-version-takes-the-newest
+from-598eb3a to-this-build-from-dev-g598eb3a an-old-version-takes-the-newest
