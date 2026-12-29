@@ -4402,7 +4402,7 @@ class SmallWindows(AtTheBar):
         self.sign, self.open, self.menu, self.list, self.pasted, self.plays, self.written, self.pointed, self.chosen = False, "", 0, [], "", "", "", "", ""
         self.sound = v.dir / "run/heard.wav"
         self.sound.write_bytes(bytes(44))
-        self.beep = 0
+        self.beep, self.secret = 0, False
         monkeypatch.setattr(ec, "wait", self.passes)
 
     def passes(self, seconds):
@@ -4441,7 +4441,8 @@ class SmallWindows(AtTheBar):
         elif names == ("ret",) and self.open == "menu":
             self.chosen, self.open = "chosen: Sync now" if self.has("a menu") else "", ""
         elif names == ("ret",) and self.open == "clipboard":
-            self.pasted, self.open = self.written and next(x for x in self.list if self.written in x.lower()), "" if self.has("a list that closes") else self.open
+            taken = self.has("a line right after a password") if self.secret else self.has("a line that is taken")
+            self.pasted, self.open, self.secret = self.written and next(x for x in self.list if self.written in x.lower()) if taken else "", "" if self.has("a list that closes") else self.open, False
         elif names == ("ret",):
             self.pasted = "\N{SLICE OF PIZZA}" if self.written == "pizza" and self.has("a copy of it") else ""
         elif names == ("delete",):
@@ -4453,6 +4454,7 @@ class SmallWindows(AtTheBar):
 
     def ssh(self, command):
         if "--unit=lab-copy" in command:
+            self.secret = "--sensitive" in command
             if "--sensitive" not in command or not self.has("a secret that stays one"):
                 self.list = [shlex.split(command)[-1] if "wl-copy --foreground" in command and "--type" not in command else "photo", *self.list]
             return 0, ""
@@ -4883,7 +4885,7 @@ class Adding(AtTheBar):
             self.ends()
             self.more = "lab-bluez.py more" in command
         elif "--unit=lab-add" in command:
-            self.opens() if self.has("the way from Settings") or "gtk-launch" in command else None
+            self.opens() if self.has("the way from Settings") or "kioclient exec" in command else None
         elif "Powered b false" in command:
             self.power = False
         elif "systemctl stop lab-bluez" in command:
@@ -4950,7 +4952,8 @@ class Joins(AtTheBar):
 PARTS_OF_THE_DESK = {
     "the-small-windows-of-the-bar": (SmallWindows, [
         ("a sign", "a program that starts has its sign in the bar"), ("a menu", "its menu opens and does what was chosen: nothing"), ("devices", "the arrow shows the hidden ones"), ("Escape", "Escape closes the list"), ("a sign that goes", "the sign goes with its program"),
-        ("a secret that stays one", "is not in the list"), ("a secret that is not kept", "and not on the disk"), ("a search", "typing searches"), ("a list that closes", "Enter takes it and closes the list"), ("a way out", "Delete takes a line out"),
+        ("a secret that stays one", "is not in the list"), ("a secret that is not kept", "and not on the disk"), ("a search", "typing searches"), ("a list that closes", "right after a password, Enter closes the list"), ("a line right after a password", "at the first press (KI-259)"),
+        ("a line that is taken", "Enter takes a line and closes the list"), ("a way out", "Delete takes a line out"),
         ("emoji", "Meta+. shows the emoji"), ("a copy of it", "a word and Enter copy one"), ("Escape in emoji", "and Escape closes the window"), ("silence", "the PC is silent: 5"), ("sounds", "a key for the volume gives a sound: 0"),
         ("a song", "has its sign in the bar, and is heard (0)"), ("its buttons", "a click shows who plays it"), ("a pause", "Pause stops it"), ("a way on", "and Play goes on"), ("a player that goes", "the sign goes with the player")]),
     "a-stick-that-is-plugged-in": (Stick, [
@@ -5034,6 +5037,8 @@ class Menus:
     def ssh(self, command):
         if command == ec.BOOT_ID:
             return 0, self.start
+        if "lab-reader.py" in command:
+            return 0, "button|All apps|||" * ("the start menu" not in self.lacks)
         if "kioclient exec" in command:
             self.ran = "Lab/run - Shortcut.desktop" in self.files and "a question" not in self.lacks
         for part, answer in {"readlink ~/Lab": ("Lab/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "readlink ~/Desktop": ("Desktop/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "test -L ": ("Lab/notes - Shortcut.txt", "there"),
@@ -5051,7 +5056,7 @@ class Menus:
 @pytest.mark.parametrize("lacks, said", [
     ("Lab/notes - Shortcut.txt", "Create Shortcut makes a link beside a file"), ("the way back", "Ctrl+Z takes the shortcut away"), ("the path", "Copy as Path copies the path"), ("Desktop/notes - Shortcut.txt", "Send To, Desktop"),
     ("Lab/run - Shortcut.desktop", "a shortcut to a program starts it"), ("a question", "a shortcut to a program starts it"), ("stick/letter - Shortcut.desktop", "the shortcut is a starter"), ("the icons", "hides the icons, and shows them again: ['0', '0']"),
-    ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("Desktop/Portal (2).desktop", "a second right click on the same game"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
+    ("the start menu", "its key opens the start menu"), ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("Desktop/Portal (2).desktop", "a second right click on the same game"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
 ])
 def test_a_menu_whose_entry_does_nothing_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
@@ -8900,18 +8905,20 @@ class QuickCard:
 
     def __init__(self, v, **change):
         self.v, self.login, self.inside, self.on, self.skipped, self.goes = v, False, False, False, 0, 0
-        self.slow = self.silent = self.always = False
+        self.slow = self.silent = self.always = self.late = False
+        self.starts, self.first = 0, None
         self.__dict__.update(change)
         v.qmp = self.qmp
 
     def restarted(self):
-        pass
+        self.goes, self.starts = 0, self.starts + 1
 
     def qmp(self, command, **a):
         assert self.inside == (command == "blockdev-remove-medium") and a["id"] == "card"
         self.inside = not self.inside
+        self.first = self.starts if self.first is None else self.first
         if self.inside:
-            self.on = not (self.always or self.goes and self.slow)
+            self.on = not (self.always or self.goes and self.slow or self.late and self.starts > self.first)
             self.skipped += not self.on and not self.silent
         else:
             assert not self.on
@@ -8927,13 +8934,14 @@ class QuickCard:
         if "loginctl show-session" in command:
             return 0, f"LockedHint=no\nClass={'user' if self.login else 'greeter'}"
         if "LABEL=labback" in command:
-            return 0, "/run/media/tgos/labback" if self.on else ""
+            return 0, "/run/media/tgos/labback\n1" if self.on else ""
         if "Failed to obtain lock" in command:
             return 0, str(self.skipped)
         return None
 
 
-@pytest.mark.parametrize("change, says", [({}, None), ({"slow": True}, None), ({"slow": True, "silent": True}, "without a reason: 2"), ({"always": True}, "it opened in 0 of 3 rounds")], ids=["healthy", "the lock", "no reason", "never"])
+@pytest.mark.parametrize("change, says", [({}, None), ({"slow": True}, None), ({"slow": True, "silent": True}, "without a reason: 2"), ({"always": True}, "it opened in 0 of 3 rounds"),
+                                          ({"late": True}, "after a login opens within a minute; seconds until then: [None]")], ids=["healthy", "the lock", "no reason", "never", "after a login"])
 def test_the_case_of_a_card_that_comes_back_at_once(change, says, tmp_path, monkeypatch):
     monkeypatch.setattr(ec.time, "sleep", lambda s: None)
     v = Dry(tmp_path)

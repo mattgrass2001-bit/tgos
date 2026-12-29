@@ -4707,7 +4707,8 @@ CARD_SCRIPT_ENDS = "sudo udevadm settle; for i in $(seq 20); do pgrep -f 'block-
 @case("KI-255", 25)
 def a_card_that_comes_back_at_once(v: Edge):
     """The base's script for SD cards runs once when a card goes and once when one comes, and the one that finds the other still at work ends without a word on the screen: `flock -n` in its `create_lock_file`. A hand is not that fast,
-    but QEMU is. Each round takes the card out and puts it in again: first at once, then after two seconds, with ext4 and with btrfs, on which root makes Steam's folders. A card that stays closed for another reason than that lock is a fault."""
+    but QEMU is. Each round takes the card out and puts it in again: first at once, then after two seconds, with ext4 and with btrfs, on which root makes Steam's folders. A card that stays closed for another reason than that lock is a fault.
+    Then a card that comes in the first moments after a login, --rounds / 3 times: how long it takes until it is open, and what the PC waits for meanwhile (KI-255)."""
     v.off()
     kinds = {}
     for kind in ("ext4", "btrfs"):
@@ -4720,22 +4721,28 @@ def a_card_that_comes_back_at_once(v: Edge):
     v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
     v.restart()
     v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    # once a second, for a round in which the card stays closed: who is at work on devices, and whether udev has something left to do
+    look = ("(for i in $(seq {}); do echo \"$(cut -d' ' -f1 /proc/uptime) udev has work: $([ -e /run/udev/queue ] && echo yes || echo no); $(ps -eo pid,ppid,etimes,stat,wchan:18,args | "
+            "grep -E '[u]dev-worker|[u]devadm|[b]lock-device-event|[m]ount |[m]odprobe|[f]sck' | cut -c1-150 | sort | uniq | head -12 | tr -s ' ' | paste -sd ';')\"; sleep 1; done >/tmp/lab-udev 2>&1 &); ").format
     skipped = lambda: int(v.answer("journalctl -b --no-pager -o cat | grep -c 'Failed to obtain lock for /dev/mmcblk0$'") or 0)
 
     def rounds(kind: str, pause: str) -> tuple[int, int, int]:
         """(rounds in which the card opened, in which it stayed closed because of the lock, in which it stayed closed without a word of that)"""
         opened = by_lock = silent = 0
+        took = []
         for n in range(1, v.rounds + 1):
             before, since = skipped(), v.answer("date +%s")
             v.qmp("blockdev-insert-medium", id="card", **{"node-name": kind})
-            if v.answer("for i in $(seq 20); do findmnt -nro TARGET -S LABEL=labback && break; sleep 1; done").strip():
+            if there := v.answer(look(20) + "for i in $(seq 100); do findmnt -nro TARGET -S LABEL=labback && echo $((i / 5)) && break; sleep 0.2; done").split():
                 opened += 1
+                took.append(int(there[-1]))
             else:
                 by_lock, silent = (by_lock + 1, silent) if skipped() > before else (by_lock, silent + 1)
-                v.r.say(f"{kind}{pause or ' at once'}, round {n}: the card stays closed. " + v.answer(f"lsblk -o NAME,FSTYPE,LABEL /dev/mmcblk0; journalctl -b --no-pager -o short-precise -S @{since or 0} | grep -E 'mmc|automount|block-device|card|udisks|run-[pru0-9]+' | tail -n 40"))
+                v.r.say(f"{kind}{pause or ' at once'}, round {n}: the card stays closed. " + v.answer(f"lsblk -o NAME,FSTYPE,LABEL /dev/mmcblk0; journalctl -b --no-pager -o short-precise -S @{since or 0} | grep -E 'mmc|automount|block-device|card|udisks|run-[pru0-9]+' | tail -n 40; cat /tmp/lab-udev"))
             v.out(CARD_SCRIPT_ENDS + "; sudo umount /dev/mmcblk0; sync; true")
             v.qmp("blockdev-remove-medium", id="card")
             v.out("for i in $(seq 200); do [ -e /sys/block/mmcblk0 ] || break; sleep 0.1; done" + pause)
+        v.r.say(f"{kind}{pause or ' at once'}: seconds until it was open: {took}")
         return opened, by_lock, silent
 
     for kind in kinds:
@@ -4746,6 +4753,19 @@ def a_card_that_comes_back_at_once(v: Edge):
         v.r.check(opened == v.rounds, f"{kind}: put in again after two seconds, it opened in {opened} of {v.rounds} rounds (skipped: {by_lock}, without a reason: {silent})")
         v.out(CARD_SCRIPT_ENDS)
     v.r.check(shown(v) == "Class=user LockedHint=no", f"nobody locked the screen meanwhile: {shown(v)}")
+    took = []
+    for n in range(1, max(v.rounds // 3, 1) + 1):
+        v.restart()
+        v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")
+        v.qmp("blockdev-insert-medium", id="card", **{"node-name": "ext4"})
+        there = v.answer(look(60) + "for i in $(seq 300); do findmnt -nro TARGET -S LABEL=labback && echo $((i / 5)) && break; sleep 0.2; done").split()
+        took.append(int(there[-1]) if there else None)
+        if took[-1] is None or took[-1] > 5:
+            v.r.say(f"after login {n}: {took[-1]} seconds\n" + v.answer("cat /tmp/lab-udev; journalctl -b --no-pager -o short-monotonic | grep -E 'mmc|automount|block-device|udev' | tail -n 40"))
+        v.out(CARD_SCRIPT_ENDS + "; sudo umount /dev/mmcblk0; sync; true")
+        v.qmp("blockdev-remove-medium", id="card")
+        v.out("for i in $(seq 200); do [ -e /sys/block/mmcblk0 ] || break; sleep 0.1; done")
+    v.r.check(None not in took, f"a card that comes in the first moments after a login opens within a minute; seconds until then: {took}")
     v.verdict()
     v.off()
     for path in kinds.values():
@@ -10867,7 +10887,7 @@ def in_app(v: Edge, which: str, name: str = "", *value: float) -> dict[str, tupl
         return said == "True"
     found: dict[str, tuple[str, str, str, str]] = {}
     for x in (line.split("|") for line in said.splitlines()):
-        if len(x) == 5 and not (x[0] == "label" and x[1] in found):                       # the word on a button is a label of the same name
+        if len(x) == 5 and x[0] != "application" and not (x[0] == "label" and x[1] in found):   # the word on a button is a label of the same name; a program without a window has a name of its own, "kded6"
             found[x[1]] = (x[0], *x[2:5])
     return found
 
@@ -11501,7 +11521,19 @@ def the_small_windows_of_the_bar(v: Edge):
     keys(v, 0.1, "ret")
     wait(2)
     v.picture("bar-04-clipboard-taken-dark")
-    v.r.check((said := v.answer(PASTED)) == "Oat milk and bread" and "Clear History" not in heard(v), f"Enter takes it and closes the list; pasted: {said}; the kinds: {v.answer(PASTED.replace('-n', '--list-types'))}")
+    first = v.answer(PASTED)
+    v.r.say(f"right after a password, Enter takes the line and closes the list; pasted: {first}; the kinds: {v.answer(PASTED.replace('-n', '--list-types'))}")
+    v.r.check("Clear History" not in heard(v) and "hunter2" not in first, "right after a password, Enter closes the list, and the password is gone from the clipboard")
+    v.r.check(first == "Oat milk and bread", "and the line is on the clipboard at the first press (KI-259)")
+    copies(v, "A line without a secret before it")
+    keys(v, 0.1, "meta_l", "v")
+    wait(3)
+    for letter in "oat":
+        keys(v, 0.05, letter)
+    wait(1)
+    keys(v, 0.1, "ret")
+    wait(2)
+    v.r.check((said := v.answer(PASTED)) == "Oat milk and bread" and "Clear History" not in heard(v), f"Enter takes a line and closes the list; pasted: {said}; the kinds: {v.answer(PASTED.replace('-n', '--list-types'))}")
     keys(v, 0.1, "meta_l", "v")
     wait(2)
     keys(v, 0.1, "delete")
@@ -12113,7 +12145,7 @@ def a_bluetooth_device_is_added(v: Edge):
 
     v.out("busctl set-property org.bluez /org/bluez/hci0 org.bluez.Adapter1 Powered b false")
     wait(1)
-    in_the_desktop(v, "lab-add", "gtk-launch", "org.kde.bluedevilwizard")
+    in_the_desktop(v, "lab-add", "kioclient", "exec", "/usr/share/applications/org.kde.bluedevilwizard.desktop")          # as KDE opens an entry; what gtk-launch starts ends with its unit
     wait(10)
     v.r.say(v.answer("journalctl --user -b --no-pager -o cat -u lab-add | tail -n 4; ls -l /usr/share/applications/org.kde.bluedevilwizard.desktop"))
     seen("Bluetooth is off: one button turns it on", "09-off-light", "Bluetooth is off", "Turn On")
@@ -12156,7 +12188,7 @@ def a_bluetooth_device_is_added(v: Edge):
     in_app(v, window, "Close")
     wait(1)
     v.r.check(ADDING not in windows_of(v), "Close closes it")
-    said = v.answer("journalctl --user -b --no-pager -o cat | grep -A12 -E '^Traceback|add-bluetooth-device: .*Error' | head -30")
+    said = v.answer("journalctl --user -b --no-pager -o cat | grep -v 'add-bluetooth-device: Pair: GDBus.Error:org.bluez.Error' | grep -A12 -E '^Traceback|add-bluetooth-device: .*Error' | head -30")   # it writes down each pairing that BlueZ refused
     v.r.check(not said, "the window has nothing to complain about" + (f": {said}" if said else ""))
     the_desktop_is_well(v, "tgos|bluetooth|bluedevil")
 
@@ -13466,6 +13498,12 @@ ENDED_BY = ("sudo journalctl -b -k --no-pager -o cat | grep -oE '[A-Za-z ]+: Kil
 UNTIL_THE_DESKTOP = "for i in $(seq 180); do pgrep -u tgos -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1"
 
 
+WHO_HOLDS_FILES = ("echo the largest groups by the files that they read, in MiB:; cd /sys/fs/cgroup; for g in $(find . -name memory.stat); do awk -v g=${g%/memory.stat} '/^(file|shmem) / {v[$1] = int($2 / 1048576)} "
+                   "END {if (v[\"file\"] > 60) print v[\"file\"], \"(shared \" v[\"shmem\"] \")\", g}' $g 2>/dev/null; done | sort -rn | head -14; echo the programs that read most from the disk, in MiB:; "
+                   "sudo sh -c 'for p in /proc/[0-9]*; do echo $(awk \"/^read_bytes/ {print int(\\$2 / 1048576)}\" $p/io 2>/dev/null) $(tr \"\\0\" \" \" <$p/cmdline | cut -c1-120); done' 2>/dev/null | sort -rn | head -8; "
+                   "journalctl -b --no-pager -o cat | grep -E '[0-9.]+G memory peak|[3-9][0-9][0-9][.0-9]*M memory peak' | cut -c1-200 | tail -n 8; df -m --output=target,used /run /tmp /dev/shm | xargs")
+
+
 def shortage(v: Edge, what: str, again: bool) -> dict:
     """One shortage, right after a start with an open desktop: a game's stand-in in the group that Steam gives a game, a browser's in its own, and then a program that keeps a journal in memory.
     With `again` it is the second start of the game: its files are in the memory and count for the group of the first start, which is gone.
@@ -13480,6 +13518,7 @@ def shortage(v: Edge, what: str, again: bool) -> dict:
     before = v.out(DESKTOP)
     v.r.say(f"{what}: " + v.out(f"systemctl --user show {GAME_UNIT} app-org.example.Browser-1.scope tgos-game-memory.service -p Id -p ActiveState -p OOMPolicy | xargs; "
                                   f"for u in {GAME_UNIT} app-org.example.Browser-1.scope; do cat {APPS}/$u/memory.high {APPS}/$u/memory.swap.max; done | xargs; free -m | tail -2 | xargs"))
+    v.r.say(f"{what}: " + v.answer(WHO_HOLDS_FILES))
     files = v.out(f"awk '/^file_mapped / {{print int($2 / 1048576)}}' {APPS}/{GAME_UNIT}/memory.stat; stat -c %s {SHORT}/game.bin | awk '{{print int($1 / 1048576)}}'").split()
     scores = v.out(f"for p in $(head -n 1 {APPS}/{GAME_UNIT}/cgroup.procs) $(head -n 1 {APPS}/app-org.example.Browser-1.scope/cgroup.procs) $(pgrep -u tgos -x kwin_wayland | head -n 1) "
                    "$(pgrep -u tgos -x plasmashell); do cat /proc/$p/oom_score_adj; done | xargs echo scores:")
@@ -13971,6 +14010,17 @@ def on_the_keys(v: Edge, *words: str) -> None:
             time.sleep(0.3)
 
 
+def open_the_start_menu(v: Edge) -> bool:
+    """With its key. The first time it takes a moment, and a second press on the key would close it again."""
+    for _ in range(2):
+        keys(v, 0.1, "meta_l")
+        for _ in range(5):
+            wait(2)
+            if "All apps" in heard(v):
+                return True
+    return False
+
+
 def menu_of(v: Edge, start_of_its_name: str) -> None:
     """The menu of a file in the window of Files, by the keyboard alone: its name, then the menu key."""
     wait(2)
@@ -14041,10 +14091,10 @@ def the_menus_of_a_right_click(v: Edge):
         said.append(v.answer(icons))
     v.r.check(said == ["1", "0"], f"View, Show Desktop Icons hides the icons, and shows them again: {said}")
 
-    on_the_keys(v, "meta_l", "esc")                         # the games are read when the menu opens for the first time
+    open_the_start_menu(v)                                  # the games are read when the menu opens for the first time
+    keys(v, 0.1, "esc")
     wait(3)
-    keys(v, 0.1, "meta_l")
-    wait(2)
+    v.r.check(open_the_start_menu(v), "its key opens the start menu")
     on_the_keys(v, *"konsole")
     wait(3)
     on_the_keys(v, "compose")
@@ -14055,8 +14105,8 @@ def the_menus_of_a_right_click(v: Edge):
     v.r.check(v.answer("test -x ~/Desktop/org.kde.konsole.desktop && echo there") == "there", "Create Desktop Shortcut puts a program of the start menu on the desktop")
     keys(v, 0.1, "esc")
     keys(v, 0.1, "esc")
-    keys(v, 0.1, "meta_l")
-    wait(3)
+    wait(2)
+    open_the_start_menu(v)
     right_click(v, 100, 620)
     v.picture("menus-06-game")
     on_the_keys(v, "down", "ret")
