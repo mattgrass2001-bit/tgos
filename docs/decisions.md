@@ -356,6 +356,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
 
 ## Records
 
@@ -9991,3 +9993,29 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-595
+
+**A press on a notice opens what it is about, from a list of ours, and never changes anything (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** almost none of the notices of KDE and of the base say what a press should do, so nothing happened. What a program offers is gone as soon as the program ends, and the helpers that
+  send TGOS's warnings end at once. Plasma's way out, to raise the program's window, compares two spellings of its name and never finds one.
+- **Decision:** the notice's own action comes first. Then a file or folder that it names: a picture or video opens, any other file is shown in its folder. Then `Ways.qml` has a list of the parts of KDE and
+  of the base with the page of Settings, of About This PC or of TGOS Security that fits, and the hint `x-tgos-opens` with which TGOS's warnings name a place of that list. At the end comes the program that sent it, at the
+  window that was used last. "USB Device Detected" asks what was plugged in. A press is no answer: a notice with buttons stays, and the three buttons that a press does use only open a page.
+- **Rejected:** (1) A command in the hint: any program could then start one with somebody's click. (2) To keep each helper running for as long as its notice is there. (3) To open every file that came: a download can be a program.
+- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base (`packaging/look/check.py`, `nowhere`).
+- **Evidence:** E-1133, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
+
+### D-596
+
+**An urgent notice that can wait goes behind a game after 15 seconds (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** an urgent notice stays until somebody closes it, above a program that fills the screen as well. There it covers the game and costs frames, because the graphics card has to put two pictures together.
+- **Decision:** a sender marks a notice that can wait with the hint `x-tgos-steps-aside`: the one about two disks with the same TGOS and the one about something that types. It is seen above everything for 15 seconds. When a program fills
+  the screen then or later, it takes the place of an ordinary notice, behind that program, and is in sight again as soon as the program ends or somebody leaves it.
+- **Rejected:** (1) The same for every urgent notice: a failing disk and files that cannot be saved get worse with each minute. (2) To take the notice away and send it again later: it would be lost with its sender. (3) Only to change the window's kind:
+  KWin 6.8.4 gives a window its place when it comes and not when its kind changes, so it leaves for 0.4 seconds and comes back.
+- **Evidence:** E-1134, [record](../evidence/notice-clicks/README.md#two-urgent-notices-and-a-game-e-1134), `tests/test_notice_clicks.py`.

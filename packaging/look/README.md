@@ -242,11 +242,13 @@ KDE's service receives and keeps the notices, and KDE's program decides when eac
 
 | Where | What |
 |---|---|
-| `/usr/lib64/qt6/qml/org/tgos/notices` | one notice (`Card.qml`), its buttons, its picture, the list, and `Store.qml`, which every bell and clock asks, so that they never say two things |
+| `/usr/lib64/qt6/qml/org/tgos/notices` | one notice (`Card.qml`), its buttons, its picture, the list, `Store.qml`, which every bell and clock asks, so that they never say two things, and `Ways.qml`, the list of what a press opens (D-595) |
 | the package `org.kde.plasma.notifications` | the card on the screen (`Popup.qml`) and the bell |
 | the package `org.kde.plasma.digitalclock` | the time in the bar, the panel, the month |
 
 Both packages have KDE's names and stand before KDE's, and a second name for KDE's program (`X-Plasma-RootPath`) makes Plasma take our files and KDE's compiled types together. `bench/noticeperf.py` measures on a running desktop what a flood of notices costs, and fails above its limits.
+
+A program of TGOS that sends a notice and ends says in the hint `x-tgos-opens` what a press opens: `overview`, `games`, `updates`, `problems`, `disks`, `usb`, `store` or `heroic`. An urgent one that can wait for the end of a game says so with the hint `x-tgos-steps-aside` (D-596).
 
 ## The other pop-ups
 

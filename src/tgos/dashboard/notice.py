@@ -367,7 +367,8 @@ def show(notice: LoginNotice, gi_modules=None, seconds: int = SHOWN, on_open=Non
 
         def put(replaces: int, ms: int, urgent: bool) -> int:
             body = notice.late() if notice.late and clock() - began > (60 if turn else LATE) else notice.body          # what comes once more says earlier when it was
-            hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if urgent else 1)}
+            hints = {"desktop-entry": GLib.Variant("s", WARNINGS if notice.urgent or notice.warning else "org.tgos.Dashboard"), "urgency": GLib.Variant("y", 2 if urgent else 1),
+                     "x-tgos-opens": GLib.Variant("s", notice.page)}        # for a press after this program has ended: Plasma takes the actions away then (org/tgos/notices/Ways.qml)
             # "default" is a click on the notice itself (KDE Plasma shows no button for it); "open" is a button where the service
             # shows buttons. The last number: 0 is no end. After its time, Plasma keeps the notice in its history.
             args = GLib.Variant("(susssasa{sv}i)", (APP, replaces, ICON, notice.title, GLib.markup_escape_text(body, -1) if "body-markup" in caps else body,

@@ -75,7 +75,7 @@ def test_the_module_names_its_files():
     said = (NOTICES / "qmldir").read_text()
     named = dict(re.findall(r"^(?:singleton )?(\w+) 1\.0 (\w+\.qml)$", said, re.M))
     # the preview needs types of KDE's item, which a clock without the notices does not have: it is only loaded where a notice has a file
-    assert named == {p.stem: p.name for p in NOTICES.glob("*.qml") if p.name not in ("Preview.qml", "Made.qml")} and "singleton Store 1.0 Store.qml" in said
+    assert named == {p.stem: p.name for p in NOTICES.glob("*.qml") if p.name not in ("Preview.qml", "Made.qml")} and all(f"singleton {name} 1.0 {name}.qml" in said for name in ("Store", "Ways"))
     assert 'source: "Preview.qml"' in text("Card.qml") and 'source: "Made.qml"' in text("Answers.qml")
     assert [f.name for f in NOTICES.glob("*.qml") if f.name not in ("Preview.qml", "Made.qml") and "import plasma.applet." in f.read_text()] == []
 
@@ -133,7 +133,7 @@ def test_an_answer_that_is_being_written_is_not_lost():
 def test_a_notice_is_seen_above_a_game_on_the_other_screen():
     """UI-04: with two screens an ordinary notice lay behind the game that fills the first one, and counted as told."""
     popup = text("Popup.qml")
-    assert "isCritical: place.critical || place.lifted ||" in popup and "IsFullScreen" in popup and "IsMinimized" in popup and "ScreenGeometry" in popup
+    assert "isCritical: !place.aside && (place.critical || place.lifted ||" in popup and "lifted = covered();" in popup and "IsFullScreen" in popup and "IsMinimized" in popup and "ScreenGeometry" in popup
 
 
 def test_the_clock_counts_what_nobody_has_seen():
@@ -258,7 +258,7 @@ def test_what_a_second_review_found_does_not_come_back():
     # made by an item of a bar, the cards end the whole desktop at the next notice after that bar was taken away
     assert "Qt.createComponent(card, Component.PreferSynchronous, globals.popupInstantiator)" in store and "createComponent" not in bell and "Store.deal(Kde.Globals" in bell
     assert not re.search(r"\bbreak\b", store[store.index("function count()"):store.index("readonly property Connections news")]), "news in an older notice stands below notices that were seen"
-    assert "card.openable && !Kde.DragHelper.dragActive" in popup, "a picture that is dragged out opens its own notice"
+    assert "place.behind !== undefined) && !Kde.DragHelper.dragActive" in popup, "a picture that is dragged out opens its own notice"
     assert "clocks.find(" in store and "if (clock) { clock.expanded = true }" in store and "function onWanted" not in clock, "of two clocks one opens"
     assert "if (!zones.includes(chosen.lastSelectedTimezone)) { chosen.lastSelectedTimezone = zones[0]" in clock and "zoned.valid ? zoned : here" in clock
     assert "card.note.dismissed = !away" in card and '"window-restore"' in card, "a copy that was put away comes back"
