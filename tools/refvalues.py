@@ -745,13 +745,16 @@ def unknown_keys(doc: object, form: str) -> list[str]:
 
 def outside_a_refusal(doc: object, where: str = "the list") -> list[str]:
     """`from` and `stable_since` anywhere but in a `refusal`: unknown_keys() knows the names, and nothing reads them there."""
-    if isinstance(doc, list):
-        return [p for x in doc for p in outside_a_refusal(x, where)]
-    if not isinstance(doc, dict):
-        return []
-    where = str(doc.get("authenticode_sha256") or where)
-    return [f"{where}: the key {k!r} belongs in 'refusal'" for k in ("from", "stable_since") if k in doc] + [
-        p for k, v in doc.items() if k not in ("refusal", "core_image_objects") for p in outside_a_refusal(v, where)]
+    found, todo = [], [(doc, where)]
+    while todo:
+        x, where = todo.pop()
+        if isinstance(x, dict):
+            where = str(x.get("authenticode_sha256") or where)
+            found += [f"{where}: the key {k!r} belongs in 'refusal'" for k in ("from", "stable_since") if k in x]
+            x = [v for k, v in x.items() if k not in ("refusal", "core_image_objects")]
+        if isinstance(x, list):
+            todo += [(v, where) for v in reversed(x)]
+    return found
 
 
 def verify_grub_allowlist(path: Path, roots: list[Path] | None = None) -> list[str]:
