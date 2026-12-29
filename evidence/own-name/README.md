@@ -1,4 +1,4 @@
-# Bazzite's name in TGOS (E-835 to E-838)
+# Bazzite's name in TGOS (E-835 to E-839)
 
 TGOS is built on [Bazzite](https://bazzite.gg), and up to 0.1.10 most of the system called itself Bazzite: the welcome window, the greeting in a terminal, the page About this System, the app store, the updater. A player who had installed TGOS read "Welcome to Bazzite",
 and was sent to Bazzite's chat for help with a system that Bazzite's people do not know.
@@ -93,12 +93,13 @@ The case `the-system-says-its-own-name` of `lab/edge-cases.py` builds the deskto
 
 The first two pictures are cut to the window. A build that is made for such a test does not call itself a pre-release, so the word "pre-release" was not seen there. The NVIDIA image was not started.
 
-## The names of the start menu in texts (E-838)
+## The names of the start menu in texts (E-838, E-839)
 
-TGOS's start menu names the system's programs after what they do ([`packaging/look/names.py`](../../packaging/look/names.py)). Two edge cases came with that (UNIT, 2026-12-24):
+TGOS's start menu names the system's programs after what they do ([`packaging/look/names.py`](../../packaging/look/names.py)). Three edge cases came with that (UNIT, 2026-12-24):
 
-- **RL-13:** the menu said "Terminal" while the dashboard, the update notices, the help page and the guide said "Konsole". They say "in Terminal" now, and the help page lists Security, Settings, Terminal and Files beside the old names. A unit test keeps the old word out of the texts. The notice about a program that crashed still has it; its change comes with RL-29.
+- **RL-13:** the menu said "Terminal" while the dashboard, the update notices, the help page and the guide said "Konsole". They say "in Terminal" now, and the help page lists Security, Settings, Terminal and Files beside the old names. A unit test keeps the old word out of the texts.
 - **RL-45:** a language with its own name for a program, but without a word from KDE for what the program does, got the English word. It keeps its name now. On the menu entries of the base (45.20261221) this gives back 22 names in five programs: Emoji 8, Passwords 7, Settings 4, Store 2 (`Bazar` in Spanish), Terminal 1. No other name changes. Seven more only spell "Krfb" or "KWalletManager", some in other letters; there the English name of the menu stays.
+- **RL-29:** a crash notice took the menu's name, so it said "Files crashed", "Passwords crashed" or "Security crashed". It says "Files (Dolphin) crashed" now, and "TGOS Security crashed" for TGOS's own program. The entry holds the program's own name in `X-TGOS-ProgramName`. Only the image's own entries (`/usr/share/applications`) speak without quotation marks; what a person or an app changed or copied is quoted, as before. `tgos why dolphin` and `tgos why files` both find the crash.
 
 The start menu was not opened with these entries on a virtual PC.
 
