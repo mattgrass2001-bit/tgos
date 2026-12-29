@@ -18,14 +18,14 @@ Item {
         return true;
     }
     function act(): void { chosen(answers[index].what) }
-    onOpenChanged: if (open) { index = 0 }
-    onAnswersChanged: index = Math.min(index, Math.max(0, answers.length - 1))
+    onOpenChanged: if (open) { index = 0; word() }
+    onAnswersChanged: { index = Math.min(index, Math.max(0, answers.length - 1)); Qt.callLater(word) }
 
     visible: opacity > 0
     opacity: show.value
     enabled: open
     Spring { id: show; target: question.open ? 1 : 0; response: 0.24; calm: question.calm }
-    Rectangle { anchors.fill: parent; color: "#b804060a" }
+    Rectangle { anchors.fill: parent; color: "#b804060a"; MouseArea { anchors.fill: parent; onClicked: question.refuse() } }        // nothing behind a question can be pressed
     Rectangle {
         anchors.centerIn: parent
         width: list.count < 3 ? 960 : list.count * 266 + 84
@@ -72,8 +72,8 @@ Item {
     }
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: question.calm }
-    // while it fades out it keeps its words, also when what they were about is gone
-    Binding { target: heading; property: "text"; value: question.title; when: question.open; restoreMode: Binding.RestoreNone }
-    Binding { target: detail; property: "text"; value: question.text; when: question.open; restoreMode: Binding.RestoreNone }
-    Binding { target: list; property: "model"; value: question.answers; when: question.open; restoreMode: Binding.RestoreNone }
+    // while it fades out it keeps its words, also when what they were about is gone. That can happen in the same moment in which it closes, so what is new is read when all of it is done
+    function word(): void { if (open) { heading.text = title; detail.text = text; list.model = answers } }
+    onTitleChanged: Qt.callLater(word)
+    onTextChanged: Qt.callLater(word)
 }

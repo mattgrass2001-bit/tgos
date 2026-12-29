@@ -1,0 +1,14 @@
+# After signing in, when somebody has chosen to start in console mode (sign-in.sh): it opens in place of the desktop, which waits (first.conf).
+[Unit]
+Description=Start in TGOS console mode
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service plasma-ksmserver.service
+ConditionPathExists=%t/tgos-console-first
+OnFailure=plasma-plasmashell.service
+OnFailureJobMode=fail
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user start tgos-console-mode.service
+ExecStopPost=/usr/bin/rm -f %t/tgos-console-first
+TimeoutStartSec=60

@@ -26,12 +26,22 @@ put() {  # put MODE SOURCE TARGET
 }
 rm -rf "$DESTDIR/usr/share/tgos/console"
 for file in "$HERE"/qml/*; do install -D -m 0644 "$file" "$DESTDIR/usr/share/tgos/console/${file##*/}"; done
+"$PYTHON" -I -B "$HERE/controllers.py" "${DESTDIR:-/}" "$DESTDIR/usr/share/tgos/console/controllers.txt"      # where the buttons of a controller are; stops too
+chmod 0644 "$DESTDIR/usr/share/tgos/console/controllers.txt"
 put 0755 launcher.py.in /usr/bin/tgos-console tgos.console.app
 put 0755 launcher.py.in $LIBEXECDIR/tgos/tgos-console-service tgos.console.service
 put 0644 org.tgos.ConsoleService.service /usr/share/dbus-1/services/org.tgos.ConsoleService.service
 put 0644 tgos-console.service /usr/lib/systemd/user/tgos-console.service
+put 0755 launcher.py.in $LIBEXECDIR/tgos/tgos-console-shell tgos.console.shell
+put 0644 tgos-console-mode.service /usr/lib/systemd/user/tgos-console-mode.service
+put 0644 tgos-console-first.service /usr/lib/systemd/user/tgos-console-first.service
+put 0644 first.conf /usr/lib/systemd/user/plasma-plasmashell.service.d/tgos-console.conf
+put 0644 sign-in.sh /etc/xdg/plasma-workspace/env/tgos-console.sh
+install -d -m 0755 "$DESTDIR/usr/lib/systemd/user/plasma-core.target.wants"
+ln -sfn ../tgos-console-first.service "$DESTDIR/usr/lib/systemd/user/plasma-core.target.wants/tgos-console-first.service"
 put 0644 org.tgos.Console.desktop /usr/share/applications/org.tgos.Console.desktop
 put 0644 org.tgos.Console.svg /usr/share/icons/hicolor/scalable/apps/org.tgos.Console.svg
 put 0644 LICENSE.lucide /usr/share/licenses/tgos/LICENSE.console-lucide
+put 0644 LICENSE.sdl /usr/share/licenses/tgos/LICENSE.console-sdl
 
 echo "tgos-console: installed into ${DESTDIR:-/}"

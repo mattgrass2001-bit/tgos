@@ -1,10 +1,10 @@
 # Console mode
 
-Console mode is a full-screen interface for a television and a controller, with the look of the desktop and the same games. It is optional: it opens from the start menu, or after signing in when somebody switches that on, and one
-folder leaves it out of a version.
+Console mode is a second interface for the whole PC, made for a television and a controller, with the look of the desktop and the same games. It takes the desktop's place: while it is open there is no desktop, no bar and no start menu behind it, and leaving it brings
+them back. It is optional: it opens from the start menu, or in place of the desktop after signing in when somebody switches that on, and one folder leaves it out of a version.
 
-**State on 2026-12-28: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-454](decisions.md#d-454)).** It has run in containers with the real base (UNIT), and not yet on an installed system in a virtual PC. Nothing here was
-seen with a real controller, a television, a graphics card or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
+**State on 2026-12-29: complete as a first version, for version 0.9 ([D-450](decisions.md#d-450) to [D-459](decisions.md#d-459)).** It has run in containers with the real base (UNIT), and not yet on an installed system in a virtual PC. On a real PC it was
+[opened once](../evidence/console-mode/README.md#the-first-use-on-a-real-pc-e-899), with a controller, before the switcher was there and when the desktop still ran on behind it. Nothing here was seen with a television or a real launcher. [What only a real PC can answer](#what-only-a-real-pc-can-answer) is a list of short steps for that.
 
 How we know what is written here: **read** means read in the base 45.20261221 (Plasma and KWin 6.8.4, Qt 6.12.1, SDL 3.4.22), in the sources of these versions or on a page that is linked. **Tried** means run, with the level in
 [what was tried](#what-was-tried).
@@ -12,40 +12,51 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 ## What it does
 
 - **Home:** the games that were played last, with the picture and the name of the one that is chosen, and Library, Get games and Settings behind them.
-- **Library:** every installed game of Steam, Heroic, Lutris and Epic's own launcher, with a tab for each store. Not yet: programs that somebody added to Steam by hand.
+- **Library:** every installed game of Steam, Heroic (Epic Games, GOG, Amazon Games and ZOOM Platform), Lutris and Epic's own launcher, with a tab for each store. Not yet: programs that somebody added to Steam by hand.
 - **A page for each game:** play, last played, play time, size.
-- **The menu over a game,** by the controller's center button: keep playing, home, quit, volume, where the sound goes, settings, the controller's battery, power. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
+- **The menu over a game,** by the controller's center button: keep playing, home, quit, volume, where the sound goes, what's open, settings, the desktop, the controller's battery, power, and the notices that came meanwhile. One game at a time: starting a second one asks to quit the first. When the first was open before console mode, both can stay.
+- **A switcher:** the center button, held for half a second, shows everything that is open side by side: the picture of a game or the icon of a program, and its name. What was used last stands first, Home and Desktop stand at the end, and the controller is on the window that somebody came
+  from before this one. A goes there, X closes it, B goes back. The menu leads there too: "What's open". It reads KDE's list of windows and shows no picture of what is in them ([D-458](decisions.md#d-458)). A program that is made for a mouse says so.
+  Programs without a window that would sit in the desktop's tray, such as a voice chat, have a card there too that says "In the background".
+- **Notices:** while no game is in front, one line at the top says from whom something came. All of them wait in the menu under "Notices". An urgent one is asked in large, also over the home screen, and has to be closed.
 - **Get games** opens a launcher that is on the PC: Steam in its own full-screen interface, Heroic and Lutris as they are.
-- **Settings:** Wi-Fi with passwords, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks, and opening after signing in.
+- **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, and starting in console mode after signing in.
 - **Turning off and restarting.** When a program on the desktop doesn't close, for example because it asks whether to save, the question comes to the TV: go back, or turn off anyway.
 - **Typing with the controller** in fields of its own. A keyboard that is plugged in types there too.
 - Reduced motion, names for a screen reader, and English only.
 
 ## Getting in and out
 
-- **In:** the start menu, "Console Mode". To open it after signing in: Settings, Console mode, "Open console mode after signing in", which is off.
-- **Out with the controller:** the center button, then Desktop. A game that is open stays open, minimized in the taskbar.
-- **Out with a keyboard:** Alt+F4 closes it. Alt+Tab and the Windows key lead to the desktop while it stays open.
-- **When it hangs** the same keys work, because they are KWin's: Alt+F4, and after a few seconds KWin asks whether to end it. All of this was tried with the base's KWin (UNIT, E-891).
-- **It takes no part in signing in or in the start of the desktop.** Nothing of it runs until somebody opens it: no service that is switched on, no entry that starts by itself. With the switch above it opens after the desktop has started, from the person's own autostart list, where KDE's
-  settings can switch it off too.
+- **In:** the start menu, "Console Mode". What is open stays open. When its own picture is on the screen, the desktop behind it ends; while the desktop still copies files, it stays until they are done, and console mode says so.
+- **After signing in:** Settings, Console mode, "Start in console mode after signing in", which is off. The PC then starts in console mode, and no desktop starts before it. KDE's settings show the switch too, in their list of what starts by itself.
+- **Out with the controller:** the center button, then Desktop. The desktop starts behind the words "Opening your desktop…", and console mode closes once its bar is there. A game that is open stays open, minimized in the taskbar.
+- **Out with a keyboard:** Alt+F4 asks the same question.
+- **When the desktop doesn't start,** console mode stays and says so: "Stay here" or "Try again". The PC can be restarted from the menu.
+- **When console mode crashes or hangs,** systemd ends it, a hang after 20 seconds at most, and the desktop comes back by itself with everything that was open. The next sign-in leads to the desktop then, once, also with the switch above.
+- **When neither of the two starts,** KDE's own screen for signing out, restarting and turning off comes.
+- **For an account that never opens it,** nothing of it runs. At each sign-in a few lines of shell look whether the switch is on. There is one exception: when the PC goes off while a new picture is on trial, the next sign-in starts the service once, which brings the old picture back and ends ([D-453](decisions.md#d-453)).
+
+All of this was [tried in a whole desktop session](../evidence/console-mode/README.md#console-mode-in-the-desktops-place-e-1140) of the base in a container (UNIT, E-1140).
 
 ## How it runs
 
-**It is an ordinary program in the desktop's own session.** KWin stays the compositor, Plasma keeps running behind it, and the program has no right that other programs lack. No kernel parameter, no root service and no boot entry come with it.
+**It takes the place of Plasma's shell, the program that draws the desktop, its bar and the start menu, and leaves the rest of the session as it is** ([D-459](decisions.md#d-459)). KWin stays the compositor, so windows, games and the lock don't notice the exchange. `tgos-console-mode.service` runs it, a
+unit of the person's own systemd: it reports when it is there, gives a sign of life every five seconds, and whatever way it ends, its last step is to start the desktop, unless the session ends too. Console mode has no right that other programs lack, and no kernel parameter, no root service and no boot entry come with it.
 
-This way most of what TGOS hangs on the desktop session goes on working: the lock screen, new devices that wait while the PC is locked ([D-273](decisions.md#d-273)), the password dialogs, and the limits that keep the desktop alive when memory runs short
+This way what TGOS hangs on the desktop session goes on working: the lock screen, new devices that wait while the PC is locked ([D-273](decisions.md#d-273)), the password dialogs, and the limits that keep the desktop alive when memory runs short
 ([D-280](decisions.md#d-280)). It is also the compositor of the matches we have on record: [eight Fortnite matches](../evidence/physical/fortnite-2026-12-13-and-14.md) with Easy Anti-Cheat for Linux v2 (PHYSICAL).
 
 | Part | What it is |
 |---|---|
 | The screens, [`packaging/console/qml`](../packaging/console/README.md) | Qt Quick. Networks, Bluetooth, sound outputs, windows and power come from the parts of KDE that the desktop uses, so passwords and pairings are the same ones |
 | The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls five public functions of Qt. The build stops when Qt lacks one of them |
-| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
-| The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved |
+| The exchange, [`src/tgos/console/shell.py`](../src/tgos/console/shell.py) | Ends the desktop once console mode is on the screen, starts it before console mode closes, and brings it back after a crash. One of the two is always there |
+| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
+| The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved. A process of its own reads them, and has 4 seconds: a drive that doesn't answer costs its own games and not the others |
 
 | Instead of this | Why not |
 |---|---|
+| A session of its own, to choose on the sign-in screen | Going to the desktop would mean signing out, which closes every game and program |
 | A gamescope session, as SteamOS has it | None of the above runs there. By default gamescope also puts a Vulkan layer into every game. We found no record of a match with Easy Anti-Cheat for Linux v2 in it |
 | Steam's Big Picture, recolored | It is closed, its license allows no changes, and other launchers' games are entries added by hand |
 | [Plasma Bigscreen](https://plasma-bigscreen.org/) | It lists programs, not games, and [gets the controller back badly after a game](https://bugs.kde.org/show_bug.cgi?id=523725) |
@@ -58,10 +69,11 @@ This way most of what TGOS hangs on the desktop session goes on working: the loc
 2. **Nothing goes into a game:** no library, no Vulkan layer, no made-up controller, key or pointer. While a game is in front the console listens for the center button only.
 3. **It never freezes a game**, never claims to be a Steam Deck, and records nothing by itself.
 4. **The lock is KWin's.** The console draws no lock of its own. While the PC is locked it does not listen to the controller at all.
-5. **Opening after signing in and signing in without a password are two switches.** The first is an entry in the person's own autostart list. The second is KDE's own setting, asks for the administrator's password, and is off.
+5. **Starting in console mode and signing in without a password are two switches.** The first is an entry in the person's own autostart list. The second is KDE's own setting, asks for the administrator's password, and is off.
 6. **Nothing in TGOS says that an anti-cheat allows it.** The [requirements of Easy Anti-Cheat for Linux v2](https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2) name no interface of this kind. [BattlEye's answers](https://www.battleye.com/support/faq/) say that overlays
    which are not cheats "are generally supported unless desired otherwise by the game developers", without naming Linux.
-7. **A new picture on the TV goes back by itself** after 15 seconds unless somebody says that it can be seen.
+7. **One of the two is always there:** the desktop or console mode. The desktop ends only after console mode has drawn its first picture, and console mode closes only after the desktop's bar is there.
+8. **A new picture on the TV goes back by itself** after 15 seconds unless somebody says that it can be seen, also when the PC was turned off meanwhile.
 
 ## Measures for the couch
 
@@ -72,8 +84,9 @@ can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a
 |---|---|---|
 | A / Cross | open, play | the game's |
 | B / Circle | one step back, never ends a game | the game's |
-| X / Square | in the menu over a game: quit, after one question; while typing: delete | the game's |
+| X / Square | in the menu over a game: quit, after one question; in the switcher: close, and what could be a game asks first; while typing: delete | the game's |
 | Y / Triangle | more about the chosen game; while typing: space | the game's |
+| Center button, held for half a second | everything that is open | the same |
 | Center button | our menu; not while something is typed or a question holds up a restart | our menu. Steam uses this button too: [step 4](#what-only-a-real-pc-can-answer) |
 
 **A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key.
@@ -84,12 +97,16 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 
 | What | Level | Result |
 |---|---|---|
-| The installed system: start menu, home, a game that starts, runs, hangs and quits, a program beside it, notices, stores, every settings page, a Wi-Fi with a wrong and a right password, a new resolution, the lock, opening after signing in, restarting and turning off | VIRTUAL, E-890 | not run yet |
+| The installed system: start menu, home, a game that starts, runs, hangs and quits, a program beside it, notices, stores, every settings page, a Wi-Fi with a wrong and a right password, a new resolution, the lock, starting in console mode after signing in, a crash, a hang, a desktop that can't start, restarting and turning off | VIRTUAL, E-890 | not run yet |
+| The exchange with the desktop in a whole session of the base: systemd, Plasma's own start, KWin and the desktop | UNIT, in a container, E-1140 | as described here. Killed, hung or with broken parts, one of the two was there each time |
 | Quitting and turning off with the base's real KWin and Plasma, other programs open | UNIT, in a container, E-891 | as described here |
 | Thousands of presses at random, in every screen | UNIT in a container, VIRTUAL on the installed system, E-892 | six runs of 3,500 presses found one fault, which is repaired; three more with the repair found nothing. The installed system: not run yet |
 | Speed: the answer to each press and the longest stop in a movement | UNIT in a container, VIRTUAL on the installed system, E-893 | without a graphics card a press shows after 60 ms or less, and the longest stop in a movement is 58 ms (medians of five starts, the limit is 100 ms for both). The installed system: not run yet |
-| The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, PHYSICAL; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in every built image | 33 cases |
+| The first use on a real PC, with an Xbox Wireless Controller over Bluetooth | reported from the development PC, not recorded; the repairs UNIT, E-899 | three faults in what the screens look like: the arrow of the mouse, the place of the answers, long lists. Repaired |
+| The switcher with the base's real KWin | UNIT, in a container, E-1138 | as described here |
+| Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
+| The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 79 cases, three of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -98,13 +115,13 @@ Short steps, in the order of an evening on the couch. Each is a yes or a no, and
 
 **Getting in**
 
-1. Open Console Mode from the start menu. Does it fill the whole TV, with nothing cut off at the edges?
+1. Open Console Mode from the start menu. Does it fill the whole TV, with nothing cut off at the edges? Center button, Desktop: does the desktop come back with everything that was open?
 2. Move around with the stick and with the d-pad. Does every press answer at once? Does anything stutter?
 
 **Playing**
 
 3. Start a Steam game. Does it come to the front by itself?
-4. Press the center button in the game. Does our menu come? Does Steam's come too, or instead?
+4. Press the center button in the game. Does our menu come? Does Steam's come too, or instead? Then hold it for a second: does the switcher come, and does Steam do something at the same time?
 5. With our menu open, press down a few times and A on Volume. Did the game react to any of it? Look at the character or the game's own menu.
 6. Press B. Are you back in the game, and does the controller work at once?
 7. Center button, X, Quit game. Does the game close, and is the home screen back on that game?
@@ -130,8 +147,11 @@ Step 5 decides the most. Linux tells every program every button, and from Proton
 ## What to know about it
 
 - **The page Security is as trustworthy as the person's own session.** A program that already runs as the same person can take the place of the console's other half and answer for it ([KI-527](known-issues.md)). The check by a server is the one that counts, as everywhere in TGOS.
+- **What the desktop brings along is not there meanwhile:** the wallpaper and the bar of a second screen, the start menu and the Windows key, the clipboard's history, things on the desktop, and the menus of programs in the tray. Keys for the volume work, and the new volume stands at the top. Files goes on copying, as it is a program of its own (read).
+- **Notices can be read, but their buttons can't be pressed,** and they are gone from the list when console mode closes ([KI-533](known-issues.md)).
+- **Copy large things in Files** and not on the desktop itself before opening it. The desktop waits for the copies that it notices, and it can miss one ([KI-534](known-issues.md)).
 - **It stays open behind the game** and holds about 250 MB of memory there, 160 MB of it its own (UNIT, drawn by the processor, which keeps the pictures in that memory too).
-- **The console's own window belongs to the desktop.** When something else asks KDE to end the session, it closes like every other program.
+- **Signing out from somewhere else** ends console mode too. When a program doesn't close, console mode asks: "Go back" keeps everything open, "Close anyway" goes on.
 
 ## What still needs a keyboard
 

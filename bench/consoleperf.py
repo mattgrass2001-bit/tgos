@@ -4,7 +4,7 @@
   consoleperf.py [--starts 5] [--software] [--list games.json] [--json FILE]
 
 It starts the console's own screens (packaging/console/qml) in the desktop session it is called from, goes through the
-home screen, the library with its tabs, a game's page, the menu, the power screen, the settings, a list, the keyboard and a notice, and reads from Qt's own log when
+home screen, the library with its tabs, a game's page, the menu, what is open, the power screen, the settings, a list, the keyboard and a notice, and reads from Qt's own log when
 each frame was finished. Every start is a fresh one, so a hitch that comes only the first time counts. For each step:
 
   first   from the press to the first new frame

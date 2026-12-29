@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""A made-up controller for a VM. LAB ONLY. Reads words from its input: a button (A B X Y center), a direction (l r u d), or a number of seconds to wait."""
+"""A made-up controller for a VM. LAB ONLY. Reads words from its input: a button (A B X Y center), hold for the center button held down, a direction (l r u d), or a number of seconds to wait."""
 import fcntl
 import os
 import struct
@@ -24,10 +24,11 @@ def tell(kind: int, code: int, value: int) -> None:
 
 for line in sys.stdin:
     for word in line.split():
-        if word in BUTTONS:
-            tell(1, BUTTONS[word], 1)
-            time.sleep(0.08)
-            tell(1, BUTTONS[word], 0)
+        if word in BUTTONS or word == "hold":
+            code, long = BUTTONS.get(word, BUTTONS["center"]), 0.08 if word in BUTTONS else 0.8
+            tell(1, code, 1)
+            time.sleep(long)
+            tell(1, code, 0)
         elif word in WAYS:
             tell(3, *WAYS[word])
             time.sleep(0.08)
