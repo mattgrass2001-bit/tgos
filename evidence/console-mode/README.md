@@ -52,7 +52,8 @@ The base's real KWin and Plasma, this time also with its Xwayland, on 2026-12-29
 |---|---|---|
 | Discord is opened over a game that nobody started here; center button, X, "Quit" (`quit2`) | the game closed too | only Discord closes |
 | Restart, a program asks whether to save, and another window covers the question; center button (`held2`) | the menu took the question's place, and two minutes later the PC restarted | the question stays, and comes back to the front |
-| Restart, with a game and another program open in X11 windows (`xoff`) | "Portal isn't closing", and two minutes of waiting | the session has ended after 2.6 seconds, on a busy machine |
+| Restart, with a game and another program open in X11 windows (`xoff`) | "Portal isn't closing", and two minutes of waiting | the session has ended after 1 to 2.6 seconds, three runs |
+| The same with Kate, which doesn't close, beside the game (`xmix`) | the question named both | "Kate isn't closing": only Kate |
 | "Get games", Steam, with Steam's small window open on the desktop (`bpm`) | that small window, made for a mouse | Steam is asked for its big screen as well |
 | A game takes long, another one is started instead, and both open (`inst`) | after the second was quit, nothing knew the first | the menu has the first one, and "Quit game" closes it |
 | A game's own launcher closes, and the game opens 14 seconds later (`gap`) | the home screen with "Play", and a second press started it again | "One moment…" until the game is there |

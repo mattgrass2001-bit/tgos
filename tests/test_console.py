@@ -326,7 +326,7 @@ def test_a_small_question_of_a_launchers_script_is_no_game(entry, name):
 
 @pytest.mark.parametrize("change, answer, then", [
     ("", {"alive": True}, [True, True, True]), ("", {"alive": False}, [False, False, False]), ("", {"error": "no service"}, [False, False, False]), ("quit();", None, [False, False, False]), ("first -= 400000;", None, [False, False, False]),
-    ("since -= 100000;", None, [False, False, False]), ("unit = '';", None, [False, False, False])])
+    ("since -= 100000;", None, [False, False, False]), ("unit = '';", None, [False, False, False]), ("unseen = 'another game';", None, [False, False, False]), ("start.house = 'epic';", None, [False, False, False])])
 def test_a_game_whose_launcher_has_closed_is_still_starting(change, answer, then):
     """The game's own launcher was gone for more than 6 seconds before the game opened: the screens said that it had ended, and a second press of Play started it again."""
     found = by_windows([], f"""follow({{ id: "steam:400" }}); open.push(w(...{json.dumps(GAME)})); count(); first = Date.now(); open = []; count(); const waits = gone.runs && gone.interval === 6000; gone.runs = false; {change} check();

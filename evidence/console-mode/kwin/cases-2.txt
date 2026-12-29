@@ -1,4 +1,4 @@
-The presses of the cases of 2026-12-29 (UNIT: the containers and the words of cases.txt; `xoff` with KWin's Xwayland). "systemd-run" of the container has no unit to look into, so the service looks for a program with the unit's name instead.
+The presses of the cases of 2026-12-29 (UNIT: the containers and the words of cases.txt; `xoff` and `xmix` with KWin's Xwayland). "systemd-run" of the container has no unit to look into, so the service looks for a program with the unit's name instead.
 
 == quit2
 . /run/kit/lib.sh; . /run/kit/lib2.sh
@@ -28,6 +28,15 @@ QT_QPA_PLATFORM=xcb LAB_UNIT=app-steam-app400-3.scope setsid python3 ~/lab-conso
 sleep 8; who start; picture /run/out/1; b home 1.5; picture /run/out/2; b d d d d d d 1; picture /run/out/3; b A 1; picture /run/out/4; b r r A .3; picture /run/out/5; t=$(date +%s%N); off logoutAndReboot
 for i in $(seq 200); do pgrep -x kwin_wayland >/dev/null || break; [ $i = 120 ] && picture /run/out/6; sleep .1; done; echo "KWin gone after $(( ($(date +%s%N) - t) / 1000000 )) ms: $(pgrep -c kwin_wayland)"
 
+== xmix
+. /run/kit/lib.sh; . /run/kit/lib2.sh
+off() { busctl --user call org.kde.Shutdown /Shutdown org.kde.Shutdown $1; }
+export DISPLAY=:0
+QT_QPA_PLATFORM=xcb LAB_UNIT=app-steam-app400-3.scope setsid python3 ~/lab-console/game.py steam_app_400 small >/dev/null 2>&1 &
+LAB_UNIT=app-kate@1.service setsid python3 ~/lab-console/game.py org.kde.kate small stubborn >/dev/null 2>&1 &
+sleep 4; tgos-console >/run/out/con.log 2>&1 &
+sleep 8; who start; b home 1 d d d d d d A 1 r r A .3; off logoutAndReboot; sleep 13; who "13 s later"; picture /run/out/1; b r A 2; sleep 3; pgrep -c kwin_wayland
+
 == bpm
 . /run/kit/lib.sh; . /run/kit/lib2.sh
 prog steam app-steam@1.service; sleep 2; tgos-console >/run/out/con.log 2>&1 &
@@ -48,7 +57,7 @@ s=s.replace("sleep 2\ncase", "sleep 2\nn=${BASH_REMATCH[1]}; export LAB_UNIT=app
 P
 tgos-console >/run/out/con.log 2>&1 &
 T0=$(date +%s); at() { echo "[$(($(date +%s) - T0)) s] $(wc -l < ~/lab-console/asked) asked"; who "$1"; }
-sleep 7; b A 6; at "launcher of the game"; sleep 9; at "it has closed 9 s ago"; picture /run/out/1; b home .5; picture /run/out/2; b home; sleep 10; at "the game"; pkill -f "game.py steam_app"; b A A A A A A; at "crashed"; for i in 1 2 3 4 5 6 7 8 9 10 11; do b A A; done; at "A 22 times more"; picture /run/out/3
+sleep 10; b A 6; at "launcher of the game"; sleep 9; at "it has closed 9 s ago"; picture /run/out/1; b home .5; picture /run/out/2; b home; sleep 10; at "the game"; pkill -f "game.py steam_app"; b A A A A A A; at "crashed"; for i in 1 2 3 4 5 6 7 8 9 10 11; do b A A; done; at "A 22 times more"; picture /run/out/3
 sleep 3; b A 3; at "one more"
 
 == kdia

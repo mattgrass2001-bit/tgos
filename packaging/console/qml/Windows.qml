@@ -123,7 +123,7 @@ Item {
     // A game's own launcher may be gone long before the game opens. So in the first minutes the service looks whether anything of the game still runs
     function check(): void {
         const it = start, over = () => { playing = closing = false };
-        if (!it || it.tool || !unit || ending || !ask || since - first > 300000 || Date.now() - since > 90000) { over(); return }
+        if (!it || it.tool || it.house === "epic" || !unit || unseen || ending || !ask || since - first > 300000 || Date.now() - since > 60000) { over(); return }       // Epic's own launcher is a Windows program
         ask("alive", { unit: unit }, answer => { if (start !== it || !closing) { return } if (answer.alive && !ending) { gone.interval = 3000; gone.restart() } else { over() } });
     }
     Timer { id: gone; interval: 6000; onTriggered: windows.check() }

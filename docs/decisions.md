@@ -9812,7 +9812,7 @@ does (2026-12-22)**
   question that made no sense. And a window that closes said "the game has ended", which is wrong for a game whose own launcher closes long before the game opens.
 - **Decision:**
   1. KWin itself says which window is an X11 one: only those have a machine in `getWindowInfo`. Console mode doesn't wait for them, as KWin doesn't, and closes as the last one of the others.
-  2. In the first five minutes of a game, and for at most 90 seconds, a game without a window counts as starting while something of it runs. For a game of Steam that is its systemd unit. For another launcher it is Wine's server in the launcher's unit.
+  2. In the first five minutes of a game, and for at most a minute, a game without a window counts as starting while something of it runs. For a game of Steam that is its systemd unit. For another launcher it is Wine's server in the launcher's unit.
   3. A game that was given up before it had a window may still open. Console mode takes it as the running one as soon as nothing else runs. When the next game is of the same launcher, and that isn't Steam, its first window gets its own name: nobody can say which of the two it is, and "Quit" must not close both.
   4. For a second after a game closed by itself, and as long as somebody goes on pressing, A does nothing.
 - **Rejected:** (1) To ask X11 windows to close ourselves: KWin doesn't on the desktop either, and a game that then asks something would hold the PC up again. (2) To read the notice of KWin for the names of the programs: it comes after 10 seconds, and its text is translated.
