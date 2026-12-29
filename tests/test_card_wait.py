@@ -314,7 +314,7 @@ def mounts(base: Path, kind: str, look: int = 0, mount: int = 0, steam: int = 0,
     end of the notice."""
     tools = base / "tools"
     tools.mkdir(exist_ok=True)
-    for name in ("ntfsfix", "fsck.ext4", "fsck.f2fs", "fsck.vfat", "tgos-card-check"):
+    for name in ("ntfsfix", "fsck.ext4", "fsck.f2fs", "fsck.vfat", "fsck.btrfs", "tgos-card-check"):
         (tools / name).write_text(f'#!/bin/bash\necho "{name} $*"\n[[ $1 != -y ]] || exit 3\n[[ $1 != look ]] || exit {look}\n[[ $1 != -p ]] || exit {mended}\n[[ $1 != open && $1 != closed ]] || exit {tells}\n')
         (tools / name).chmod(0o755)
     (tools / "blockdev").write_text(f"#!/bin/bash\n[[ $* != '--getro /dev/{disk}' ]] || echo {locked}\n")
