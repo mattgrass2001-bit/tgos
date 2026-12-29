@@ -8778,7 +8778,7 @@ does (2026-12-22)**
 
 **New update keys are made without the first ones, and GitHub's first key stays and signs along (2026-12-29)**
 
-- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT, E-706). Four independent reviews read it, and their points are repaired. The real keys are unchanged so far. It changes points 1, 3, 4 and 6 of [D-360](#d-360), before any real key was made that way.
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT, E-706). Four independent reviews read it and one attack tried it (E-947), and their points are repaired. The real keys are unchanged so far. It changes points 1, 3, 4 and 6 of [D-360](#d-360), before any real key was made that way.
 - **Context:** D-360 copied the first two keys onto the new sticks, so that the maintainer could sign for PCs with 0.1.6 to 0.1.10, and then deleted the main one from GitHub. That had two costs. `make` had to be given the first keys, so a key that was possibly copied was carried on to each new stick. And the program, the guide and the
   roadmap each had a step that deletes a secret which GitHub cannot give back, and on which every PC with 0.1.6 to 0.1.10 depends.
 - **Decision:**
@@ -8790,6 +8790,8 @@ does (2026-12-22)**
      Until a tested version with other keys than 0.1.10's is out and the source has the next number, `latest` of the developer builds moves only to a build that a PC with 0.1.10 accepts: without the first key the job stops. Otherwise the next push after a loss would close the only way across. Afterward it warns, because the tested version is the way then, and a developer build keeps its own number (`:gCOMMIT`).
   5. **A version that needs the lost key can still go to the PCs with the new keys:** `sign --leave-behind` with the versions that only the lost key reaches. The job that moves `stable` reads that list from the file with the signatures. It goes past the named PCs with a warning, and stops when it would cut off any other. Only the way back from a bad version is never stopped ([D-360](#d-360)).
      Before, this job stopped in any case when the PCs on `stable` would refuse the new version. So `stable` could have stayed on 0.1.10 for good after a loss.
+  6. **Keys are made a second time only while no build with the first set is out, tested or not.** From the first developer build on, PCs trust that set, and its developer key on GitHub is the last one that signs for them if both copies are lost. `make` stops when the project has new keys. When GitHub has a developer key, or when `gh` cannot tell, it reads the newest developer build, and stops when that has a key of its own or cannot be read.
+     An attack on the finished change found this case (E-947). When GitHub has no developer key, nothing can be destroyed, and `make` does not look.
 - **What stays true for PCs with 0.1.6 to 0.1.10:** they trust the first two keys until they run a later version, so whoever has the GitHub login can give *them* a false update, as today. PCs with the version after it do not trust those keys: a signature of `TGOS_SIGNING_KEY` alone is refused there (E-701, E-702, E-706).
 - **What happens when the key or the account is lost:** see [KI-401](known-issues.md) and the [guide](update-keys.md#when-something-goes-wrong). The gravest time is until the first developer build with the new keys.
 - **Rejected alternatives and why:**
