@@ -10294,7 +10294,7 @@ does (2026-12-22)**
 - **Decision:**
   1. Three seconds instead of five.
   2. From half a second on, a notice at the top right says "Keep holding to open", with a dial that fills up in the time that is left. It has the shape and the colors of the ring that opens console mode. It comes over a game and with "Do Not Disturb" on, because somebody asks for it at that moment, and no list keeps it.
-  3. Let go too early: the notice goes, and the journal says how long the button was held. When console mode opens, the notice goes as soon as console mode has a window.
+  3. Let go too early: the notice goes, and the journal says how long the button was held. When console mode opens, the notice goes as soon as console mode has a window. When nothing comes, it goes four seconds after the dial is full. The desktop counts these itself, so it goes also when the program has ended.
   4. The program that listens sends the notice through systemd's library, as it does everything else, and does not wait for an answer. It still reads the one button and makes nothing up.
   5. While the PC is locked, or anything else speaks against opening, there is no notice.
 - **Rejected:** (1) A window of our own for the dial: it would be a second program over a game. (2) A notice that is sent again for each step of the dial: the desktop would have to take in dozens of messages in two and a half seconds, and one is enough. (3) To show the dial at once: every short press for Steam's menu would flash it.
@@ -10309,7 +10309,7 @@ does (2026-12-22)**
 - **Context:** both animations were over before one could look at them: 1.8 seconds on the way in and 0.85 on the way out (reported from the development PC as too fast, not recorded).
 - **Decision:** one number in `Look.qml`, `beat`, is the length of one beat of the ring, and all five parts of both ways are multiples of it. It is 1.75 seconds now: about 3.1 seconds in and at least 1.7 out. A press still ends the way in at once, and with animations turned off there is no ring.
 - **Rejected:** a length of its own for each of the five parts. Changed alone, one of them would run into the next.
-- **Consequences:** none for how fast the desktop or console mode is there. Both are made ready behind the ring, and the way out waits for the desktop anyway.
+- **Consequences:** a desktop that is ready sooner waits for the ring, up to about 1.7 seconds, and console mode shows its home screen after 3.1 seconds unless somebody presses a button. Both are made ready behind the ring.
 - **Evidence:** E-1170, [record](../evidence/console-mode/README.md#the-slower-ring-e-1170), `lab/console/screens.qml`.
 
 ### D-613
