@@ -55,12 +55,15 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Main.qml", "if (visiting && !over && !laid && active && !yields)", "if (false)", "the settings and everything else from the menu"),
     ("Windows.qml", "!houses.steam.names.includes(w.name) && !w.full", "!w.full", "left as they are"),
     ("Main.qml", "if (visiting && list.wants(seen)) { last = seen.win }", "if (visiting && list.wants(seen)) { }", "get lost behind our screens"),
-    ("Main.qml", "if (lost) { visiting = clear = false; under = null }", "", "as soon as the game has closed")],
+    ("Main.qml", "if (lost) { visiting = clear = false; under = null }", "", "as soon as the game has closed"),
+    ("Above.qml", "if (!seen) { visible = false }", "", "over a game the volume"),
+    ("Main.qml", "(active || !above.item ? toast : above.item).say", "toast.say", "over a game the volume")],
     ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
          "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off", "Alt+F4 leaves nothing behind", "nobody waits for the desktop", "nobody takes the notices",
          "a page of ours stands behind the menu", "the program behind the menu can't be seen", "a window keeps the size it had on the desktop", "a picture is drawn small and enlarged",
          "the first window stays open", "the ring never ends", "a press counts before anything can be seen", "the ring moves although animations are off",
-         "the settings take the place of the game", "nothing leads back into the game", "Steam gets KWin's full screen", "a password window stays behind", "nothing is there while a game closes"])
+         "the settings take the place of the game", "nothing leads back into the game", "Steam gets KWin's full screen", "a password window stays behind", "nothing is there while a game closes",
+         "the small window stays over the game", "a message is told behind the game"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""
     shutil.copytree(QML, tmp_path / "qml")

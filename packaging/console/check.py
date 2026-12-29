@@ -13,6 +13,10 @@ wrong = []
 for module in sorted({m for f in qml.glob("*.qml") for m in re.findall(r"^import ([a-zA-Z][\w.]*)", f.read_text(), re.M)}):
     if not (root / "usr/lib64/qt6/qml" / module.replace(".", "/") / "qmldir").is_file():
         wrong.append(f"the base has no QML module {module}")
+names = root / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"
+asked = set(re.findall(r"LayerShell\.Window\.(\w+)", (qml / "Above.qml").read_text()))
+if not names.is_file() or not all(f'"{name}"' in names.read_text() for name in asked):          # then no message would lie over a game, and nothing would say so
+    wrong.append("KDE's part for windows over all others has changed: LayerShellQtQml.qmltypes (Above.qml)")
 for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec", "qsb-qt6"):
     if not (root / "usr/bin" / program).is_file():
         wrong.append(f"the base has no {program}")

@@ -676,12 +676,13 @@ def test_with_the_real_program_that_knows_controllers_and_one_that_types_too(tmp
 
 
 @pytest.fixture
-def serving(monkeypatch):
+def serving(monkeypatch, tmp_path):
     """serve() on a made-up bus (consolebus.py) with one controller. Call it with what happens: it runs until the plan ends the loop."""
     def main(plan, lock=False):
         bus, room = Bus(monkeypatch, lock), Room()
         about = SimpleNamespace(Watcher=lambda poke: room, EVENT=ABOUT.EVENT, read_axes=room.read_axes, fd_capabilities=room.fd_capabilities, bits_from_bytes=ABOUT.bits_from_bytes)
         monkeypatch.setattr(P, "helper", lambda path: about)
+        monkeypatch.setattr(P.Pads.here, "__defaults__", (tmp_path,))              # not what this PC has under the same names
         P.serve(bus)
         plan(bus, room)
         bus.run()
@@ -705,7 +706,7 @@ def test_the_program_tells_the_screens_and_only_while_the_screen_is_not_locked(s
         bus.at(5, lambda: got.update(locked=(bus.get(P.PATH, "Front"), dict(room.devices))))
         bus.at(6, bus.quit)
     bus, room = serving(plan)
-    assert bus.said == [("Battery", -1), ("Battery", -1), ("Kind", "xbox"), ("Key", "start"), ("Go", 1, 0)] and got == {"open": True, "locked": (False, {})}
+    assert bus.said == [("Here", True), ("Battery", -1), ("Here", True), ("Battery", -1), ("Kind", "xbox"), ("Key", "start"), ("Go", 1, 0)] and got == {"open": True, "locked": (False, {})}
 
 
 @pytest.mark.parametrize("lock", [True, None], ids=["locked", "nobody can say"])
@@ -791,6 +792,54 @@ def test_who_begins_to_listen_hears_that_there_is_no_center_button(serving):
     before = []
     bus, _room = serving(plan)
     assert ("Center", False) in before and ("Center", False) in bus.said[len(before):]
+
+
+def test_the_last_controller_that_goes_is_told_and_one_that_is_back(serving):
+    def plan(bus, room):
+        def change(at, what, *values):
+            bus.at(at, lambda: (what(*values), bus.monitors[0]().changed()))
+        ends = room.ends
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "center")
+        bus.at(2, bus.said.clear)
+        change(3, room.plug, 1)                                 # a second one comes, and one of the two goes
+        change(5, lambda: os.close(ends[0]))
+        change(20, lambda: os.close(ends[1]))                   # a cable is put in: away for a second, and back
+        change(21, room.plug, 2)
+        bus.at(30, lambda: got.append([said for said in bus.said if said[0] == "Here"]))
+        change(40, lambda: os.close(ends[2]))
+        bus.at(41.9, lambda: got.append(("Here", False) in bus.said))
+        bus.at(42.5, lambda: got.append(bus.said.count(("Here", False))))
+        bus.at(60, bus.call, ":1.7", P.PATH, "Listen", "all")   # who listens hears how it is
+        change(70, room.plug, 3)
+        bus.at(71, bus.quit)
+    got = []
+    bus, _room = serving(plan)
+    assert got == [[], False, 1] and [said for said in bus.said if said[0] == "Here"] == [("Here", False), ("Here", False), ("Here", True)]
+
+
+def test_a_locked_pc_says_nothing_about_its_controllers(serving):
+    """There the devices are closed, and none of them has gone."""
+    def plan(bus, room):
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "center")
+        bus.at(2, bus.said.clear)
+        bus.at(3, bus.locks, True)
+        bus.at(40, room.plug, 0)
+        bus.at(41, bus.locks, False)
+        bus.at(50, lambda: (os.close(room.ends[1]), bus.monitors[0]().changed()))
+        bus.at(51, bus.locks, True)                             # within the two seconds
+        bus.at(70, bus.quit)
+    bus, _room = serving(plan)
+    assert [said for said in bus.said if said[0] == "Here"] == []
+
+
+def test_a_controller_that_a_program_has_made_is_not_one_that_is_there(tmp_path):
+    room = ready(2)
+    for n, place in ((0, "virtual/input/input30"), (1, "virtual/misc/uhid/0005:045E:0B13.0001/input/input31")):       # Steam's copy, and a Bluetooth controller
+        (tmp_path / "devices" / place / f"event{n}").mkdir(parents=True)
+        (tmp_path / f"event{n}").symlink_to(tmp_path / "devices" / place / f"event{n}")
+    assert room.pads.here(tmp_path) is True
+    room.pads.gone("/dev/input/event1")
+    assert room.pads.here(tmp_path) is False
 
 
 def test_the_charge_is_the_lowest_one(tmp_path):

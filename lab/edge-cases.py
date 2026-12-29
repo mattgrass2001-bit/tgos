@@ -13449,11 +13449,23 @@ def shares_of_color(shot: tuple[int, int, bytes], top: float = 0, bottom: float 
     return tuple(round(sum(plane) / len(plane)) for plane in (part[c::3 * 7] for c in range(3)))
 
 
+def a_message_over_the_game(v: Edge) -> None:
+    """Something else than the console mode turns the volume: that shows over the game for some seconds, and the game stays in front."""
+    messages = "for (const w of workspace.stackingOrder) if (w.onScreenDisplay) say(w.layer)"
+    v.answer("pactl load-module module-null-sink sink_name=lab-tv >/dev/null; pactl set-default-sink lab-tv; sleep 3; pactl set-sink-volume lab-tv 35%")
+    seen = in_kwin(v, messages)
+    v.picture("over-hades-the-volume")
+    front = the_games_life(v)[1]
+    wait(7)
+    left = in_kwin(v, messages)
+    v.r.check(len(seen) == 1 and front and not left, f"the volume shows over the game, which stays in front, and is gone after some seconds: {seen}, {front}, {left}")
+
+
 @case("12.10 KI-534", 30)
 def the_console_mode_over_other_programs(v: Edge):
     """What a program looks like in the console mode that was open on the desktop before, on a screen of 3840x2160 at 175 %: one that filled the desktop beside the bar, one that had a smaller window, and a game. Each has the
-    whole screen, KWin's own, also where the bar was. Holding the center button, the menu and the settings from there lie over it: in no picture on the way there or back is there a page of the console mode. On the desktop
-    both have the size they had."""
+    whole screen, KWin's own, also where the bar was. Holding the center button, the menu and the settings from there lie over it: in no picture on the way there or back is there a page of the console mode. The volume
+    shows over the game when something else turns it. On the desktop both have the size they had."""
     couch, _ = signed_in_with_games(v, "KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1")
     v.monitor.size(*BIG)
     wait(10)
@@ -13516,6 +13528,7 @@ def the_console_mode_over_other_programs(v: Edge):
     over("Hades", game, "center")
     settings_over("Hades", game)
     v.r.check(the_games_life(v)[1], "and it is in front again")
+    a_message_over_the_game(v)
     couch.press("center", 3)
     couch.press("X", 3)
     couch.choose("Quit game", "r", 6)

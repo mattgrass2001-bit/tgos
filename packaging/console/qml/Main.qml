@@ -453,11 +453,17 @@ Window {
     Binding { target: notices.item; property: "front"; value: window.active; when: !!notices.item }
     Binding { target: notices.item; property: "alone"; value: window.shell; when: !!notices.item }
     Connections { target: notices.item; function onPassing(title: string): void { toast.say(title, "bell") } }
-    Connections { target: sound.item; function onTurned(): void { if (window.active && window.over !== "menu" && window.page !== "settings") { toast.say(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
+    // The messages that also count during a game. While it is in front they lie over it (Above.qml), if no desktop is there: that one shows the volume itself
+    function tell(words: string, icon: string): void { (active || !above.item ? toast : above.item).say(words, icon) }
+    Loader { id: above; source: "Above.qml"; active: window.shell && window.stage === 3 }          // not "asynchronous": behind a game Qt took its time with that, and the first messages were lost
+    Binding { target: above.item; property: "calm"; value: window.calm; when: !!above.item }
+    readonly property alias aboveItem: above.item
+    Connections { target: sound.item; function onTurned(): void { if (window.active ? window.over !== "menu" && window.page !== "settings" : above.item) { window.tell(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
     Loader { id: pad; source: "Pad.qml" }
     Binding { target: pad.item; property: "all"; value: window.active; when: !!pad.item }
     Connections {
         target: pad.item
+        function onCame(is: bool): void { window.tell(is ? qsTr("Your controller is connected.") : qsTr("Your controller is disconnected."), "gamepad-2") }
         function onGo(x: int, y: int): void { if (window.active) { pointer.hide(); window.go(x, y) } }
         function onPress(down: bool): void { if (window.active) { pointer.hide(); window.press(down) } }
         function onKey(what: string): void {
@@ -478,7 +484,7 @@ Window {
     Binding { target: Look; property: "dense"; value: sheet.scale * Screen.devicePixelRatio }
     Binding { target: Look; property: "pad"; value: pad.item?.kind || "xbox" }
     readonly property bool weak: (pad.item?.charge ?? -1) >= 0 && pad.item.charge <= 15
-    onWeakChanged: if (weak) { toast.say(qsTr("Your controller’s battery is low."), "battery-low") }
+    onWeakChanged: if (weak) { tell(qsTr("Your controller’s battery is low."), "battery-low") }
     Loader { id: session; source: "Session.qml" }
 
     Rectangle {

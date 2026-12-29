@@ -339,6 +339,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-605](#d-605) | Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else | accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); UNIT | 2026-12-29 |
 | [D-606](#d-606) | Console mode has a compiled page in Settings, which asks console mode's own program for its two switches | accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT | 2026-12-29 |
 | [D-607](#d-607) | Whatever console mode opens over a program lies over it, and programs get KWin's own full screen | accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-608](#d-608) | Console mode's small messages lie over a running game in a window of their own, which is there only as long as the message | accepted, for version 0.9, adds to [D-607](#d-607); UNIT | 2026-12-29 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -10224,6 +10225,24 @@ does (2026-12-22)**
 - **Rejected:** (1) To make windows as large as the screen without KWin's full screen: KWin then keeps them in the layer of ordinary windows, and a program doesn't know that it fills the screen. (2) To change the size of every window, also of questions: they are made for one size. (3) To type into a password window with the controller: that needs a made-up keyboard, which console mode doesn't have ([D-452](#d-452)).
 - **Consequences:** a browser hides its tabs and its address, as with F11, until the desktop is back or somebody presses that key. A game that is asked into full screen may show the change of size for a moment.
 - **Evidence:** E-1142, [record](../evidence/console-mode/README.md#panels-full-screen-and-a-walk-with-the-controller-e-1142), `tests/test_console_screens.py`, and the lab case `the-console-mode-over-other-programs`.
+
+### D-608
+
+**Console mode's small messages lie over a running game in a window of their own, which is there only as long as the message (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-607](#d-607); UNIT, not on an installed system yet, and without a graphics card.
+- **Context:** during a game nothing said that the controller's battery was low or that the controller was gone, and somebody who turned the volume with a key, a remote or a headset saw nothing. On the desktop Plasma shows the volume. In console mode Plasma's desktop isn't running, and our own messages were drawn behind the game.
+- **Decision:**
+  1. A second window of console mode (`Above.qml`) lies on the compositor's layer over all others, through KDE's own QML module `org.kde.layershell`, which the base has. It holds the same message that our own screens show, at the top right and in the same size.
+  2. It takes no key, no pointer and no touch. The game stays the window in use and keeps its full screen.
+  3. It is on the screen for as long as a message shows, about five seconds, and is taken away as soon as the message has faded. There is no window in between.
+  4. Four things are told there: the controller's battery is low, the last controller is gone, one is back, and the volume when something else than console mode turned it. Notices of other programs still wait in the menu.
+  5. The last controller counts as gone when its device has been away for two seconds. A cable that is put into a wireless controller makes it go and come back, and that is told to nobody. Controllers that a program has made don't count.
+  6. With the desktop there it isn't loaded, and Plasma shows the volume. When it can't be loaded, everything else goes on without it.
+- **Rejected:** (1) Plasma's own sign for the volume: it belongs to `plasmashell`, which is the desktop that console mode has taken the place of. (2) A layer inside the game, as MangoHud and Steam's overlay have it: it would be loaded into every game, and console mode puts nothing into a game ([what always holds](console-mode.md#what-always-holds)). (3) An ordinary window: KWin
+  gives it the focus or puts it behind a game that fills the screen. (4) A window that stays there and is transparent between the messages: KWin would have to put two pictures together during the whole game. (5) An effect inside KWin: a fault in it would take the whole session along.
+- **Consequences:** as long as a message shows, KWin puts the game's picture and the message together and can't pass the game's picture on to the screen as it is. What that costs, and whether it can be seen when it begins and ends, was measured with no graphics card ([KI-762](known-issues.md)). A program that records or streams the whole screen has the message in its picture.
+- **Evidence:** E-1165, [record](../evidence/console-mode/README.md#messages-over-a-running-game-e-1165), `tests/test_console_screens.py`, `tests/test_pad.py`, and the lab case `the-console-mode-over-other-programs`, which was not run with it yet.
 
 ### D-510
 

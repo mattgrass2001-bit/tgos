@@ -9,6 +9,7 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | `qml/Home.qml`, `Library.qml`, `GamePage.qml`, `Starting.qml` | The home screen, every installed game, the page of one game, and what stands there between Play and the game |
 | `qml/Menu.qml`, `Question.qml`, `Choice.qml`, `Typing.qml`, `Toast.qml`, `Leaving.qml` | What lies over them: the menu, a question, a list to choose from, the keyboard, a short notice, the PC on its way to off |
 | `qml/Scrim.qml`, `Panel.qml` | What the menu and the settings have in common over a program: the shade toward the panel, and its ground |
+| `qml/Above.qml` | The short notice once more, in a window of its own that lies over a running game for as long as the notice shows ([D-608](../../docs/decisions.md#d-608)). Loaded only while no desktop is there |
 | `qml/Switcher.qml`, `Card.qml`, `Icon.qml` | What is open, side by side: holding the center button brings it |
 | `qml/Notices.qml` | The notices that have to be told on the television, and KWin's question about programs that do not close |
 | `qml/Settings.qml`, `*Page.qml`, `Page.qml`, `Rows.qml` | The settings, a file for each page, and the list that most of them are |
