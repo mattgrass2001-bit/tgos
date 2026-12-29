@@ -58,7 +58,7 @@ Likelihood lowered from now_and_then: it needs `gh` to fail on the PC where `mak
 
 medium, rare, shown by a run, new with the change, or in its own texts and tests
 
-- **When:** TGOS_SIGNING_KEY is gone from GitHub before the maintainer has run `make`. Then `make` or `make --one-stick`.
+- **When:** TGOS_SIGNING_KEY is gone from GitHub before the maintainer has run `make`. Then `make` or `make --one-stick` is run.
 - **What happens:** TGOS_SIGNING_KEY is gone from GitHub before `make` was run. `make` and `make --one-stick` stop and point to the guide's table, whose row says to sign with `--leave-behind`; that needs a stick, which only `make` can make. The guide's own way for this state (line 186) needs a version with new keys, too.
 - **Cause:** tools/update-keys.py:700-702 stops without any way on. docs/update-keys.md:255 describes only the state in which the new keys exist already. The stop itself is on purpose (D-363, point 3); the missing way on is not written down anywhere as left open.
 - **Smallest repair (tried):** An option `make --first-key-is-lost` that goes on after a typed word, refuses when gh still sees the secret, and skips the last look. Name it in the stop text and in the table's row, before "sign the version again with --leave-behind". `sign --leave-behind` needs no change.
