@@ -4,7 +4,7 @@
 # script; the lines below it, indented by four spaces, are what it printed.
 #   BASE    the unpacked desktop base, Bazzite 45.20261228 (tools/unpack-base.py)
 #   VKD3D   a clone of github.com/HansKristian-Work/vkd3d-proton
-#   usage: BASE=... VKD3D=... bash patch-traces.sh > patch-traces.txt
+#   usage: BASE=... VKD3D=... bash patch-traces.sh > patch-traces.txt   (absolute paths; the base's version in the text below is fixed, not read)
 set -u
 say() { printf '%s\n' "$@"; }
 run() { printf '$ %s\n' "$1"; bash -c "$1" 2>&1 | sed 's/^/    /'; }

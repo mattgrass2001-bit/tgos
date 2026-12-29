@@ -247,6 +247,14 @@ Done when `tgos why` names a Heroic game with the right start and end in a VM, f
 An optional full-screen interface for a television and a controller, with the look of the desktop, is part of 0.9 ([console-mode.md](console-mode.md), [D-450](decisions.md#d-450) to [D-454](decisions.md#d-454)). What is left needs a real PC: [seventeen short steps](console-mode.md#what-only-a-real-pc-can-answer) with a controller, a television and real
 launchers. Step 5 decides whether the menu over a game stays as it is ([KI-525](known-issues.md)). After that, in this order: the lock and the sign-in with a controller, and a pointer on the stick for windows of other programs. Done when each step has its answer in a record.
 
+### 19. The graphics path: measure before anything changes
+
+[docs/graphics-stack.md](graphics-stack.md) ranks what was read between a game and the screen (E-1106; THEORETICAL, a few lines measured in a container without a graphics card). No game was started for it, so nothing in it explains uneven frames on a PC yet. What is left, in this order:
+the rows under [To measure before anything changes](graphics-stack.md#to-measure-before-anything-changes), each with the measurement it names, most of them on a PC with a real graphics card, and no setting changes before its row is measured ([how](game-performance-measurement.md));
+the rows that are open without a row in [docs/known-issues.md](known-issues.md), the Xwayland release candidate and the updater's check for a busy processor, each of which gets one with its own change; and a base with the kernel build 7.3.9-ogc2.1 or later, whose step is [KI-725](known-issues.md)
+and which takes the driver's private color properties away from Radeon hardware before DCN 3.0 ([KI-720](known-issues.md)). KWin 6.8.5 comes with a base; its changes for frame timing are read again then.
+Done when each row of that table has a kept measurement or a written reason why it was dropped, and every finding of the page that is open has its row in docs/known-issues.md.
+
 ## What version 0.9 needs, and what is left for 1.0
 
 0.9 is the version after 0.1.10. A list of about 145 edge cases and ten release criteria was set on 2026-12-22 for 1.0, and divided on 2026-12-23

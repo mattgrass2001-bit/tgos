@@ -974,8 +974,9 @@ names only versions not yet tested may wait for them, so a base change can land 
 Since D-115 the list names the kernel that TGOS boots; the initramfs that TGOS builds on it is added from a lab
 build before the release run ([Publishing a version](#publishing-a-version)). Until then every TGOS build adds its own
 initramfs to the image's copy of the list, under the name `image build VERSION`, and only for a kernel that the list
-already holds for the image. `tests/test_boot_files.py` checks that the list holds the kernel of both pinned bases; which kernel a base has it takes from
-`data/reference/kernel-modules.json`, which names the images that each kernel's modules were read from.
+already holds for the image. `tests/test_boot_files.py` checks that the list holds the kernel of both pinned bases, by its version; which kernel a base has it takes from
+`data/reference/kernel-modules.json`, which names the images that each kernel's modules were read from. That the file is the listed one is compared by
+`tools/bootfiles.py` when the base is taken, and by the build.
 
 Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
 GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the

@@ -9,9 +9,4 @@
 # "memory SCENARIO.SETTING..." for a small VM that runs out of memory while a game's stand-in plays (bench/memshort/run.py), without a PC.
 # "kernel-layer [ROUNDS]" and "kernel-layer-whole [audit] [seal] [check]" for a kernel whose code is sealed from outside the VM (lab/kernel-layer/).
 # A push that changes this file starts them; an empty list starts nothing.
-bases compare-bases 0.1.10
-start on-this-build a-start-without-warnings services-go-and-come the-dashboard-ends general-mode-chosen-and-taken-back a-device-after-the-check the-system-says-its-own-name homebrews-folder-is-run-only-for-its-owner the-networks-services-keep-only-what-they-use
-games on-this-build steam-and-a-windows-program-start memory-of-games programs-that-read-each-other what-root-does-without-a-password kernel-parts-that-no-game-needs a-usb-device-waits-until-the-pc-is-unlocked
-desktop on-this-build the-look-on-the-desktop the-look-answers-at-once the-sign-in-and-the-lock the-everyday-programs-of-a-new-pc
-update to-this-build an-old-version-takes-the-newest an-old-version-loads-one-that-hangs settings-in-the-start-proof-after-an-update
-grub to-this-build-from-0.1.8 a-new-grub-with-the-update
+games2 on-this-build kernel-parts-that-no-game-needs a-usb-device-waits-until-the-pc-is-unlocked

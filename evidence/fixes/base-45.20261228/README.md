@@ -23,6 +23,8 @@ THEORETICAL: read in Mesa's commits and release notes, tried on no PC. No build 
 | `selinux-policy-45.33-to-45.34.txt` | The rules that came or went in the seven SELinux policy modules that differ, and how they were compared |
 | `mesa-26.3.2-to-26.3.3.txt` | The 313 commits between the two Mesa tags, from Mesa's repository |
 | `choose.txt` | What `packaging/apps/choose.sh` printed in a container of the new base |
+| `gate-on-the-base.py` | Runs the two steps of the build's gate for the list of boot files on an unpacked image, without a build: `python3 -I -B gate-on-the-base.py CHECKOUT ROOT IMAGE`. It changes nothing |
+| `gate-on-the-base.txt` | What that script printed for the unpacked desktop base with the list of this change ([below](#the-list-of-boot-files)) |
 
 ## How it was compared
 
@@ -73,7 +75,8 @@ TGOS 0.9.0, and `tests/test_own_report.py` refuses an entry after 0.1.8 whose in
 The build does not need the entries: it looks for the kernel, which the list holds since 0.1.10, and names the initramfs that it makes itself. So the tool no longer adds an entry for a kernel that the
 list holds, and the unit test for the pinned bases asks for the kernel ([D-571](../../../docs/decisions.md#d-571)). A base with a kernel that is new still gets the tool's entry and still meets that test
 ([KI-725](../../../docs/known-issues.md)). A third review found two gaps in the step: it said "nothing added" for a kernel that the other edition's entry withdraws, and wrote a fresh entry for one that its own edition's entry
-withdraws. The build stopped in both cases. The step now refuses such a kernel and writes nothing, and tests hold each of its conditions.
+withdraws. In both cases the build's gate gave the kernel no entry and named a problem (its two functions on made-up image roots, UNIT; no build ran). The step now refuses such a kernel and writes nothing, and
+tests hold its conditions: the edition, the version, the file, the Authenticode digest, and a withdrawal in either edition's entry, also for a kernel that its own edition does not list.
 
 Shown without a PC: `own_initramfs_entries()` and `check_image_root()`, the two steps of the build's gate (`image/build/build.sh`, section 8b), were run on the unpacked desktop base with the list as it is in the
 change ([output](gate-on-the-base.txt), [script](gate-on-the-base.py)). The first names one entry for this kernel, `image build 0.9.0`, and the second then finds no problem. The unpacked tree is the base itself, so the entry
@@ -107,17 +110,19 @@ The packages are built by Terra. Its commit `e56d916c10` changes the version onl
 
 - Linux 7.3.10 or 7.3.11. The 549 published flaws that 7.3.11 repairs stay open as on 0.1.10 (`data/reference/kernel-fixes.json`, written again on this day), and so do
   [KI-276](../../../docs/known-issues.md) and [KI-280](../../../docs/known-issues.md).
-- The kernel build 7.3.9-ogc2.1, which Bazzite's `testing` had on this day. It gives a Radeon card's planes the color pipeline, which the base's build 7.3.9-ogc1.1 does not; no earlier build was read ([KI-720](../../../docs/known-issues.md)).
+- The kernel build 7.3.9-ogc2.1, which Bazzite's `testing` had on 2026-12-23 ([output](../base-news/README.md)) and on 2026-12-29 ([output](../../graphics-stack/kernel/base-news-2026-12-29.txt)). It gives the planes of a Radeon card with
+  display hardware from DCN 3.0 on (sold as the RX 6000 series and later) the color pipeline, which the base's build 7.3.9-ogc1.1 gives no card; no earlier build was read ([KI-720](../../../docs/known-issues.md)).
 - KWin 6.8.5, which KDE plans for 2027-01-05.
 - A repaired Xwayland: both bases carry the release candidate 26.0.99.903 of October 2026, which lacks the repairs of November 2026 for published flaws. Its replacement does not depend on the base.
 - Newer firmware for the graphics cards than `linux-firmware` 20261124.
 
 ## Builds and virtual PCs
 
-None has run yet. The first runs on GitHub's machines were canceled on 2026-12-29 before a build was finished, because the machines were needed elsewhere. The lines for them are in
-`lab/github/request.txt` of the change: the comparison of the bases against 0.1.10, and 22 cases on a build of the desktop edition on this base (start, services, games, the desktop, an update to it, and the
-GRUB update from 0.1.8). Among them are the three that [Changing the base](../../../docs/build-and-test.md#changing-the-base) asks for before a new base is on `dev`: `kernel-parts-that-no-game-needs`,
-`memory-of-games` and `a-usb-device-waits-until-the-pc-is-unlocked`; a third review found the first and the last missing. Their results are named here before the change goes into `dev`.
+None has finished yet. The first runs on GitHub's machines were canceled on 2026-12-29 before a build was finished, because the machines were needed elsewhere. The runs are asked for in two parts.
+Commit `144cf546` asked for the comparison of the bases against 0.1.10 and for 20 cases on a build of the desktop edition on this base (start, services, games, the desktop, an update to it, and the
+GRUB update from 0.1.8). The commit after it asks for two more, `kernel-parts-that-no-game-needs` and `a-usb-device-waits-until-the-pc-is-unlocked`, which a third review found missing: with `memory-of-games`
+of the first part they are the three that [Changing the base](../../../docs/build-and-test.md#changing-the-base) asks for before a new base is on `dev`. Between the two commits no file under `image/`, `src/`,
+`data/` or `packaging/` differs, so both parts build the same image. Their results are named here before the change goes into `dev`.
 
 No requested case starts the NVIDIA edition on this base: the checks of the pull request build it, and it is first started as a developer build of `dev`. A VM draws without a graphics card, so no case
 exercises what Mesa changed for Radeon or Intel cards.

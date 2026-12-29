@@ -112,7 +112,7 @@ A comparison between images needs a warm shader cache, because a new Mesa starts
 - **What the second reader opened:**
   - disk_cache_create in src/util/disk_cache.c at mesa-26.3.2: MESA_DISK_CACHE_SINGLE_FILE is asked first; '10G' becomes 10 GiB; max_size is used only by the database and multi-file types
   - docs/envvars.rst at mesa-26.3.2: the quoted sentence is there
-  - We fetched bins_ubuntu12.zip of client 1792618285 again (sha256 as in Valve's manifest) and disassembled steamclient.so at 0x1bf5380: MESA_SHADER_CACHE_DIR, MESA_GLSL_CACHE_DIR, 5G for both sizes, SINGLE_FILE=1 and READ_ONLY_FOZ_DBS
+  - We fetched bins_ubuntu12.zip of client 1792618285 again (sha256 as in Valve's manifest) and disassembled steamclient.so at 0x1bf5380: MESA_SHADER_CACHE_DIR, MESA_GLSL_CACHE_DIR, 5G for both sizes, SINGLE_FILE=1 and READ_ONLY_FOZ_DBS (reported, not recorded: neither the file nor the disassembly was kept)
   - docs/linux-annoyances.md item 3 and 60-tgos-shader-cache.conf in the repository
 
 ### MESA-04: On the RX 9070 XT RADV runs with the full HiZ workaround by default, which can cost frame rate

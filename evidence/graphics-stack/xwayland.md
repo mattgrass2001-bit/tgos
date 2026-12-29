@@ -253,7 +253,7 @@ Nothing was measured on the development PC. We ran only patch dry runs, package-
 - **What the second reader opened:**
   - dxvk v3.2.1 src/util/config/config.cpp:1744-1788 and dxvk_presenter.cpp:1298-1326: as described
   - ValveSoftware/Proton: proton-11.0-3 pins dxvk 4ea31ab2 (git describe: v2.7.1-504) and vkd3d-proton b5cecb26 (v3.0a-256); experimental-11.0-20261221 and GE-Proton11-20 pin dxvk 104cf5c7 (v3.2.1-11) and vkd3d-proton f5210c14 (v3.2-4)
-  - git diff --stat 4ea31ab2 104cf5c7: dxvk_presenter.cpp differs by 1081 lines
+  - git diff --stat 4ea31ab2 104cf5c7: dxvk_presenter.cpp differs by 1081 lines (reported, not recorded: the output was not kept)
   - pickPresentMode() is the same in 4ea31ab2; vkd3d-proton b5cecb26 also has DEFAULT_FRAME_LATENCY 3 and VKD3D_SWAPCHAIN_LATENCY_FRAMES
   - vkd3d-proton v3.2 swapchain.c:1543-1563: the comment on 2 frames is there and says what is claimed
   - dxvk.conf at v3.2.1: the only latency setting for Reflex is dxvk.enableNvLowLatency2; no general latency sleep option

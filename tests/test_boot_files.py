@@ -143,7 +143,9 @@ def test_the_list_names_every_published_release_and_both_variants():
 
 def bases_without_a_listed_kernel(bases: str, kernels: list[dict], entries: list[dict]) -> list[str]:
     """Why the next build would stop: each base that lab/bases.sh pins, whose kernel the list of boot files does not hold for its image.
-    The kernel of a base is known from kernel-modules.json, which names the images its modules were read from (tools/kernelmodules.py)."""
+    The kernel of a base is known from kernel-modules.json, which names the images its modules were read from (tools/kernelmodules.py).
+    Only the version is compared, and each entry is looked at alone: that the file is the listed one, and a withdrawal that another
+    entry holds for the same kernel, are judged by the tool when the base is taken and by the build (D-571)."""
     pinned = {m.group(2): m.group(1) for m in re.finditer(r"(DESKTOP|NVIDIA)_BASE=\"?(?:\$\{NVIDIA_BASE:-)?"
                                                            r"(ghcr\.io/ublue-os/[a-z-]+@sha256:[0-9a-f]{64})", bases)}
     problems = [] if len(pinned) == 2 else [f"lab/bases.sh pins {len(pinned)} bases, not two"]
@@ -1238,6 +1240,7 @@ def new_base_step(lst: Path, root: Path, image: str = "tgos"):
     ({"vmlinuz_sha256": "33" * 32}, False),                                                # signed again: the Authenticode digest stays
     ({"vmlinuz_authenticode_sha256": "44" * 32}, False),
     ({"image": "tgos-nvidia"}, False),                                                     # listed for the other edition only
+    ({"kernel_version": "7.9.8-test.fc45.x86_64"}, False),                                 # the same file under another version
 ])
 def test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition(tmp_path, change, skipped):
     """D-571. The step adds nothing only where the build would find the kernel (own_initramfs_entries): the same edition, version,
@@ -1266,19 +1269,26 @@ def test_the_step_for_a_new_base_refuses_a_kernel_that_the_list_withdraws(tmp_pa
     """The build gives no entry to a kernel that any entry withdraws, in either edition (own_initramfs_entries, RB-2). The step says
     so and writes nothing: before, it said "nothing added" for a withdrawal in the other edition's entry, and wrote a fresh entry
     without a withdrawal for one in its own."""
-    from tgos.policy.bootfiles import BootFilesList, own_initramfs_entries
+    from tgos.policy.bootfiles import BootFilesList, check_image_root, own_initramfs_entries
     root, entry = fake_root(tmp_path)
     entry = dict(entry, records_state=True)
+    (tmp_path / "later").mkdir()
+    later, _ = fake_root(tmp_path / "later", initrd=fake_initramfs("the same kernel in a later base"))
     elsewhere = dict(entry, image="tgos-nvidia", kernel_version="7.0.0-gone", vmlinuz_sha256="11" * 32, vmlinuz_authenticode_sha256="22" * 32,
                      initrd=[{"sha256": "33" * 32, "size": 1}], withdrawn="a flaw")
     lst = tmp_path / "list.json"
     for entries in ([dict(entry, withdrawn="a flaw")], [entry, dict(entry, image="tgos-nvidia", withdrawn="a flaw")],
+                    [dict(entry, image="tgos-nvidia", withdrawn="a flaw")],                 # listed for the other edition only, withdrawn there
                     *([entry, dict(elsewhere, **{same: entry[same]})] for same in ("kernel_version", "vmlinuz_sha256", "vmlinuz_authenticode_sha256"))):
         text = json.dumps({"format": "tgos-boot-files/1", "entries": entries})
         lst.write_text(text)
         r = new_base_step(lst, root)
         assert r.returncode == 1 and "the list withdraws this kernel (a flaw)" in r.stderr and lst.read_text() == text, r.stdout + r.stderr
-        assert own_initramfs_entries(root, "tgos", BootFilesList.load(lst), "base", "9.9.10") == []          # and the build stops too
+        reference = BootFilesList.load(lst)                 # and the build stops too: no entry for its own initramfs, and a problem named
+        assert own_initramfs_entries(later, "tgos", reference, "base", "9.9.10") == [] and check_image_root(root, "tgos", reference)
+    lst.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": [entry]}))
+    reference = BootFilesList.load(lst)                     # the control: without a withdrawal the same two calls let the build through
+    assert len(own_initramfs_entries(later, "tgos", reference, "base", "9.9.10")) == 1 and check_image_root(root, "tgos", reference) == []
 
 
 def test_the_tool_finds_two_files_with_one_authenticode_digest(tmp_path):

@@ -22,7 +22,7 @@ One open point of the first reader is answered for the build: the package gives 
 
 During the second reading, `lab/bases.sh` held a move to Bazzite 45.20261228 that was prepared and not yet committed; the committed file still pinned the older base. That move is E-1105.
 
-Not covered: the second reading made no lists of its own for the newer base's packages and for the 417 commits on master. It used the first reader's lists (the two package lists were not kept; the commits are in [master-not-in-68.txt](kwin/master-not-in-68.txt)), because its own listing of master failed: the container could start no new process.
+Not covered: the second reading made no lists of its own for the newer base's packages and for the commits on master that are not on Plasma/6.8 (822 by ancestry, 417 after the choice that [the README](README.md) describes). It used the first reader's lists (the two package lists were not kept; the commits are in [master-not-in-68.txt](kwin/master-not-in-68.txt)), because its own listing of master failed: the container could start no new process.
 
 ## Findings
 
@@ -124,7 +124,7 @@ Not covered: the second reading made no lists of its own for the newer base's pa
   - READ commit 86a66f6d52 (2026-03-20): the variable was added with color pipelines on by default.
   - READ commit 01222b41cb (2026-10-08, on Plasma/6.8 only, in v6.8.1 and later): "backends/drm: disable color pipelines for 6.8. There's some remaining issues, some of which seem to be on the driver side. Until they're figured out, efficiency is less important than visible color problems in games and videos. CCBUG: 525839"
   - READ https://bugs.kde.org/show_bug.cgi?id=525839 (CONFIRMED, open on 2026-12-29, reported against 6.7.90, eleven duplicates): wrong colors in games with direct scanout and no pointer in sight, right when composed or with a pointer in sight; the reporter's monitor has no HDR. KWin's developer calls it a regression from merge request 9640, which was not opened, and writes that "the LUTs in a lot of hardware have a lot less resolution than I expected"
-  - INFERRED: that merge request is commit 9ca199df4d (written 2026-07-21, on the main branch since 2026-08-28, first in v6.7.90, the version the bug was reported against; it offloads a full-screen layer's last conversion to the output), by its content alone: its message says that plane gamma tables are often too coarse. Two more color commits landed the same day (fe8c18da2c, 25f3db3ef3) and may belong to the same request ([section 5](kernel/ogc2.1-build.txt))
+  - INFERRED: that merge request is commit 9ca199df4d (written 2026-07-21, on the main branch since 2026-08-28, first in v6.7.90, the version the bug was reported against; it offloads a full-screen layer's last conversion to the output), by its content alone: its message says that plane gamma tables are often too coarse. The main branch got 16 commits on that day. Two more of them are about color pipelines and their tables (fe8c18da2c, 25f3db3ef3) and may belong to the same request; three are about color profiles (59ae700f62, eb6a57fba6, b23f4973e3) ([section 5](kernel/ogc2.1-build.txt))
   - READ origin/master at 24f303f3f9 (2026-12-28): `s_colorPipelineEnv.value_or(true)`. No commit there was found that repairs the coarse tables. Against that stands bug 530155 comment 1 (above): a developer expects 6.9 to keep them off
   - READ https://bugs.kde.org/show_bug.cgi?id=527628 (RESOLVED FIXED in 6.8.2 by 8c5bd6e6): with pipelines off (6.8.1, or 6.8.0 with the variable at 0) KWin still offloaded after blending, and games lost much of their frame rate; one reporter there has an RX 9070 XT on a 4K monitor at 240 Hz. Comment 16 (2026-12-19) is one person's report on 6.8.4 with an RX 9070: 40 to 50 % fewer frames while a file manager's window is open, gone with the variable. Nobody has confirmed it
   - INFERRED: setting the variable on a PC trades a drawing pass for the risk of wrong colors that KDE names, and on a Radeon it needs a kernel with the planes' pipeline first (KERNEL-01 in [kernel.md](kernel.md)). It is a measurement, not a default
@@ -167,7 +167,7 @@ Not covered: the second reading made no lists of its own for the newer base's pa
   - READ src/backends/drm/drm_commit_thread.cpp, setModeInfo(): safety margin = vblank time + 1 ms
   - INFERRED by arithmetic: the lead is at least 4 ms plus the vblank time, for example 4.2 ms, and a refresh at 240 Hz is 4.17 ms. So triple buffering never ends. From 60 to 180 Hz the lead fits into one refresh
   - READ the same function: with Adaptive Sync or tearing only one frame is pending and drawing starts at once
-- **Upstream:** Master 7ad0ec689a (2026-10-20) measures from the planned wake-up and drops the fixed 1 ms. Not on Plasma/6.8, so first in 6.9.0 (2027-02-23). Merge request 10573 (triple buffering for recurring spikes) is open.
+- **Upstream:** Master 7ad0ec689a (written 2026-06-15, on the main branch since 2026-10-20) measures from the planned wake-up and drops the fixed 1 ms. Not on Plasma/6.8, so first in 6.9.0 (2027-02-23). Merge request 10573 (triple buffering for recurring spikes) is open.
 - **Applies to:** Monitors of about 240 Hz and more with Adaptive Sync off, any vendor. Applies to the development PC in that mode.
 - **Expected effect:** Up to one refresh (about 4 ms) more delay. It does not explain stutter; the longer lead guards against missed refreshes.
 - **Proposed step:** Change nothing now. Do not lower the safety margin without a measurement: it could cause missed refreshes. Check again with Plasma 6.9.
@@ -392,6 +392,6 @@ Added on 2026-12-29 from the second reader's notes; neither point was in this fi
 - The vblank time of the development PC's 240 Hz mode. The two-refresh result uses assumed values (0.2 and 0.46 ms); a mode with less than 0.17 ms would change it.
 - Whether kwin_wayland keeps its cap_sys_nice capability in the image. Fedora's spec sets it, but the unpacked tree has no extended attributes, so this could not be read.
 - Bazzite's release notes were not read: GitHub's API refused the request. The versions come from the package databases in the registry instead. The NVIDIA image's packages were not compared.
-- The 417 commits on master that are not on Plasma/6.8 (`master-not-in-68.txt`) were sorted by title. Only those on frame timing, scanout, VRR, tearing, color and GPU choice were opened, and not all of them in full.
+- The 417 commits of `master-not-in-68.txt` ([the README](README.md) says how they were chosen from the 822 that are on master and not on Plasma/6.8) were sorted by title. Only those on frame timing, scanout, VRR, tearing, color and GPU choice were opened, and not all of them in full.
 - How Xwayland passes a game's tearing request to KWin (not read here; [xwayland.md](xwayland.md) is the reading of Xwayland), and the monitor settings saved on the development PC.
 - KDE bug 527628 and the measurement of the color pipeline with HDR on were not judged here.
