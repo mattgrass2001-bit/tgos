@@ -81,6 +81,25 @@ FocusScope {
         }
         choose(nearest);
     }
+    // KWin remembers only the number of the chosen window, and when a window goes, the same number is another one, or none, and then KWin takes the first. Here the choice
+    // stays with its window. When that one closes, KWin goes on to the next before it takes it out of the list. ("among": how many there were when it was chosen.)
+    property string chosen: ""
+    property int among: -1
+    onCurrentChanged: if (count === among) { remember(); }
+    Component.onCompleted: remember()
+    function remember() {
+        chosen = String(windows.itemAt(current)?.windowId);
+        among = count;
+    }
+    function keepChoice() {
+        for (let i = 0; i < count; ++i) {
+            if (String(windows.itemAt(i)?.windowId) === chosen) {
+                choose(i);
+                break;
+            }
+        }
+        remember();
+    }
     function step(by) {
         choose((current + by + count) % Math.max(1, count));
     }
@@ -127,6 +146,7 @@ FocusScope {
         Repeater {
             id: windows
             model: grid.switcher.model
+            onCountChanged: Qt.callLater(grid.keepChoice)
             delegate: Card {
                 required property int index
                 readonly property point place: grid.placeOf(index)

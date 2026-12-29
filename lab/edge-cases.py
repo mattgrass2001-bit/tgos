@@ -9165,6 +9165,16 @@ def the_windows_of_the_look(v: Edge):
     left = windows_of(v)[normal]["frame"]
     v.r.check(left[:3] == [0, 0, 960] and left[3] > 900, f"a window that is dragged to the left edge takes the left half: {left}")
 
+    in_kwin(v, "workspace.activeWindow = workspace.stackingOrder.find(w => w.caption.startsWith('A very'));")
+    v.out("qdbus-qt6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut 'Window Quick Tile Right'")
+    wait(2)
+    pointer(v, left[2] - 6, 700, True)
+    pointer(v, left[2] - 6, 700, False)
+    wait(1)
+    beside = {k: (w["frame"], w["active"]) for k, w in windows_of(v).items() if k[:6] in ("A norm", "A very")}
+    v.r.check(beside[normal][1] and [960, 0, 960] in [f[:3] for f, _ in beside.values()], f"with another window beside it, used last, a press on its scroll bar 6 points before the dividing line is its own: {beside}")
+
+    in_kwin(v, "workspace.activeWindow = workspace.stackingOrder.find(w => w.caption === 'Small');")
     small = windows_of(v)["Small"]["frame"]
     x, y = small[0] + small[2] - 20, small[1] + 20
     pointer(v, x, y)
@@ -9303,7 +9313,7 @@ def differ(first: bytes, second: bytes, wide: int, high: int, by: int = 8) -> tu
     return count, box
 
 
-@case("E-1016", 25)
+@case("KI-621", 25)
 def a_dragged_window_leaves_no_trail(v: Edge):
     """A window that is dragged out of its place beside others leaves nothing of itself on them, on a screen of 3840 by 2160 at 175 %: halves, quarters and KDE's three columns; with the system's frame, and as Steam has its window, through Xwayland
     and without a frame. While it moves, the picture that is on the screen has the window in one place only. When it rests, the picture is the same as one that KWin draws anew as a whole. All of it again with a color profile, with which KWin

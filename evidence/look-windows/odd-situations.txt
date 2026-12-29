@@ -1,0 +1,103 @@
+# Odd situations of the windows, 2026-12-29 (E-1017 and E-1018, UNIT).
+# The KWin 6.8.4 of the base 45.20261221 in a container, drawn by the processor, automated input. "Old" is the look before the repairs.
+
+== The shadow of a window that is without the keyboard for a moment, motion ten times slower. How bright one point under the shadow is: 203 with the keyboard, 227 without
+-- repaired: time in seconds and the value from then on
+with the keyboard 203 without 227
+away for 0.2 s: 0.01:203
+  largest step 0 lightest 203 in 716 looks
+away for 0.5 s: 0.0:203 0.69:207 0.8:203
+  largest step 4 lightest 207 in 698 looks
+away for 0.8 s: 0.0:203 0.68:207 0.87:211 0.98:215 1.1:211 1.22:207 1.4:203
+  largest step 4 lightest 215 in 710 looks
+-- old: the largest step was 24, 20 and 12 for 0.2, 0.5 and 0.8 s (the value fell to 227 at once)
+
+== A window of 480 by 340 that can't be resized: x, y, width, height after each step. The other lines count the points of the screen that are not as KWin draws them anew: up to 179, all at the status icon beside the clock
+== wayland
+the screen has 1920 1080
+at rest: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-maximize: 178
+wayland-maximize-back: 178
+resize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+resize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-resize: 179
+wayland-resize-back: 179
+before the double click: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+double click on the title bar: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-double: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-edge-held: 0
+edge let go: -198 480 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-top-edge-held: 0
+top-edge let go: 700 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-top-edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-corner-held: 0
+corner let go: 1719 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+wayland-corner: 0
+== x11
+the screen has 1920 1080
+at rest: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+maximize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-maximize: 178
+x11-maximize-back: 178
+resize: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+resize later: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-resize: 179
+x11-resize-back: 179
+before the double click: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+double click on the title bar: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-double: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-edge-held: 0
+edge let go: -198 480 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-top-edge-held: 0
+top-edge let go: 700 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-top-edge: 0
+before: 600 300 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-corner-held: 0
+corner let go: 1719 0 480 340 resizeable false maximizable false max 0 tile false min false full false
+x11-corner: 0
+KWin 55
+
+== Two windows side by side, the right one used last: which window a press on the left one goes to
+Right 600,279,720,470 | Left 640,300.4166666666667,720,470.00000000000006 active Left
+Left 0,0,960,1028 | Right 960,0,960,1028 active Right
+press 20 points before the edge: Left
+press 9 points before the edge: Left
+press 7 points before the edge: Left
+press 5 points before the edge: Left
+press 3 points before the edge: Right
+press 1 points before the edge: Right
+press -1 points before the edge: Right
+drag from 2 points before the edge: Left 0,0,760,1028 | Right 760,0,1160,1028 active Right
+Left 0,0,960,1028 | Right 960,0,960,1028 active Right
+drag from 2 points after it, the left one used last: Right 1160,0,760,1028 | Left 0,0,1160,1028 active Left
+Left 0,0,960,1028 | Right 960,0,960,1028 active Right
+press on the cross of the left one, 5 points before the edge: Right 960,0,960,1028 active Right
+-- two screens, a maximized window on the left one, a tiled one beside it on the right one; the left window's cross is pressed 5 points before the shared edge
+Left 0,0,1920,1028 | Right 1920,0,960,1080 active Right
+press on the cross of the left one near the edge: Right 1920,0,960,1080 active Right
+
+== Alt+Tab over six windows (the cards are 5 4 3 2 1 0), a press on the cross of one card, Alt let go: which window is active, and which are open
+chosen 2, closed 4: repaired Window 2 open 0,1,3,5,2, old Window 1 open 0,2,3,5,1
+chosen 3, closed 3: repaired Window 2 open 0,1,4,5,2, old Window 1 open 0,2,4,5,1
+chosen 4, closed 1: repaired Window 4 open 0,2,3,5,4, old Window 4 open 0,2,3,5,4
+chosen 0, closed 4: repaired Window 0 open 1,2,3,5,0, old Window 5 open 0,1,2,3,5
+chosen 0, closed 0: repaired Window 5 open 1,2,3,4,5, old Window 5 open 1,2,3,4,5
+chosen 4, closed 0: repaired Window 4 open 1,2,3,5,4, old Window 4 open 1,2,3,5,4
+
+== Title letters of 18 points: name, x, y, width and height of five windows, then those that are left after a press at the right end of each title bar
+GEO N40 60 100 40 132
+GEO N60 160 100 60 132.00000000000006
+GEO N74 280 100 74 132
+GEO N120 414 100 120 132
+GEO N300 594 100 300 132
+LEFT 

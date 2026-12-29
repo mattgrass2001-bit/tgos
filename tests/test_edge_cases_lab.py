@@ -1104,6 +1104,7 @@ def without_a_vm(tmp_path, monkeypatch):
         return subprocess.CompletedProcess(a, 0, layers)
     monkeypatch.setattr(ec, "run", run)
     monkeypatch.setattr(ec, "compiled", lambda name: b"a program")
+    monkeypatch.setattr(ec, "OUT", tmp_path / "evidence")                       # or a picture of a stand-in lies among the pictures of real runs
     (tmp_path / "ca/state").mkdir(parents=True)
     for pem in ("swtpm-localca-rootca-cert.pem", "issuercert.pem"):
         (tmp_path / "ca/state" / pem).write_text("")
@@ -3732,7 +3733,9 @@ class Windows:
             elif e["type"] == "key" and data["key"]["data"] == "alt" and not data["down"] and "Alt+Tab" not in self.lacks:
                 self.active = "Small"
             elif e["type"] == "btn" and data["down"]:
-                self.held = next((n for n, (x, y, w, _) in self.windows.items() if x <= self.at[0] < x + w and y <= self.at[1] < y + 40), None)
+                self.held = next((n for n, (x, y, w, _) in reversed(sorted(self.windows.items(), key=lambda w: w[0] == self.active)) if x <= self.at[0] < x + w and y <= self.at[1] < y + 40), None)
+                if self.at[1] == 700 and self.at[0] < 960 - 8 * ("a scroll bar beside another window" in self.lacks):
+                    self.active = "A normal window"
             elif e["type"] == "btn" and self.held:
                 if self.at[0] == 0 and "the left edge" not in self.lacks:
                     self.windows[self.held] = [0, 0, 960, 1028]
@@ -3764,8 +3767,8 @@ class Windows:
                 self.windows["A normal window"] = [60, 60, 333, 360]
         elif "QTimer" in code:
             self.clock += 200 if self.library == "org.kde.breeze" or "a cheap frame" not in self.lacks else 900
-        elif chosen := re.search(r"w\.caption === '([^']+)'", code):
-            self.active = chosen[1]
+        elif chosen := re.search(r"w\.caption(?: === |\.startsWith\()'([^']+)'", code):
+            self.active = next(name for name in self.windows if name.startswith(chosen[1]))
         return ""
 
     def ssh(self, command):
@@ -3784,6 +3787,8 @@ class Windows:
             name = re.search("invokeShortcut '([^']+)'", command)[1]
             if name == "Window Fullscreen":
                 self.full = not self.full
+            elif name == "Window Quick Tile Right":
+                self.windows[self.active] = [960, 0, 960, 1028]
             else:
                 self.big = "" if self.big == name else name
             return 0, ""
@@ -3981,7 +3986,7 @@ class Messages:
 @pytest.mark.parametrize("lacks, said", [
     ("the frame", "KWin has loaded the frame of the look: org.kde.breeze"), ("movement", "but not by maximize"), ("the height", "has a title bar of 40"), ("a game without a frame", "a window has no frame, so nothing of ours runs for a game"),
     ("a picture that heals", "after sixty changes in three seconds the window looks as before"), ("a window that stays", "after sixty changes in three seconds the window looks as before"), ("Alt+Tab", "Alt+Tab goes to another window"),
-    ("the left edge", "takes the left half"), ("the cross", "a press on the cross closes the window"), ("light", "the title bars of open windows change with light and dark"), ("a cheap frame", "200 changes of its size cost KWin no more"),
+    ("the left edge", "takes the left half"), ("a scroll bar beside another window", "6 points before the dividing line"), ("the cross", "a press on the cross closes the window"), ("light", "the title bars of open windows change with light and dark"), ("a cheap frame", "200 changes of its size cost KWin no more"),
     *((motion, "each of these runs while its step is under way") for motion in ("maximize", "squash", "fullscreen", "scale")), ("the preview", "the settings can show a preview of Alt+Tab"),
     ("a choice that stays", "somebody who has chosen another frame keeps it"),
     ("a quiet log", "KWin has nothing to say against the look's files"), ("a KWin that stays", "KWin has run from the login to now"), ("the way back", "and the windows have KDE's own"),
@@ -4882,7 +4887,7 @@ def healthy(name, tmp_path, monkeypatch):
                "two-installations-of-one-version": lambda: Twice(v), "a-check-beside-a-loaded-update-and-a-sleep": lambda: Checked(v), "a-yes-is-for-one-change": lambda: Rights(v, monkeypatch),
                "a-dock-comes-back-at-a-locked-pc": lambda: Dock(v), "a-game-of-another-account": lambda: TwoPlayers(v), "two-games-ask-the-chip-at-once": lambda: TwoGames(v, monkeypatch), "the-way-back-and-a-game-that-asks-for-more": lambda: WayBack(v, monkeypatch), "the-three-keys-on-a-second-keyboard": lambda: TwoKeyboards(v, monkeypatch),
                "a-controller-holds-the-lock-off-and-leaves": lambda: Couch(v), "a-controller-with-a-thousand-reports-a-second": lambda: FastPad(v), "the-look-on-the-desktop": lambda: Look(v, monkeypatch), "a-first-look-at-a-build": lambda: FirstLook(v, monkeypatch), "the-picture-of-the-start": lambda: Startup(v, monkeypatch), "the-look-answers-at-once": lambda: Speed(v, monkeypatch), "the-windows-of-the-look": lambda: Windows(v, monkeypatch),
-               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "media-players-that-come-and-go": lambda: Messages(v, monkeypatch), **{case: functools.partial(desk, v, monkeypatch) for case, (desk, _) in PARTS_OF_THE_DESK.items()}, **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)), "a-dragged-window-leaves-no-trail": lambda: Dragged(v,
+               "the-notices-of-the-look": lambda: Messages(v, monkeypatch), "a-game-on-one-screen-and-work-on-the-other": lambda: Messages(v, monkeypatch), "media-players-that-come-and-go": lambda: Messages(v, monkeypatch), **{case: functools.partial(desk, v, monkeypatch) for case, (desk, _) in PARTS_OF_THE_DESK.items()}, **dict.fromkeys((IN, FAILS, TWO, CARDS, SHUT, WALLET), lambda: WaysIn(v, monkeypatch)), "a-dragged-window-leaves-no-trail": lambda: Dragged(v, monkeypatch),
                "the-everyday-programs-of-a-new-pc": lambda: FirstEvening(v, monkeypatch), "typing-japanese-korean-and-chinese": lambda: Writes(v, monkeypatch),
                "packages-of-ones-own-beside-the-everyday-programs": OnTopOfTheImage,
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),

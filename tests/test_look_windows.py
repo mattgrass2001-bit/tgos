@@ -55,6 +55,22 @@ def test_every_movement_of_the_frame_is_gone_when_motion_is_turned_off():
     assert len(re.findall(r"duration <= 0", CODE)) == len(re.findall(r"\.setDuration\(", CODE)) == 2
 
 
+def test_a_shadow_turns_around_on_its_way():
+    """Started again while it runs, it jumps to one of its ends first: the shadow of a window that is without the keyboard for a moment blinked."""
+    active = CODE[CODE.index("DecoratedWindow::activeChanged, this, [this](bool active)"):]
+    active = active[:active.index("});")]
+    assert active.index("m_shadow.setDirection(") < active.index("if (m_shadow.state() != QAbstractAnimation::Running) {") < active.index("m_shadow.start();")
+    assert active.count("m_shadow.stop()") == 1 and re.search(r"duration <= 0\) \{\s*m_shadow\.stop\(\);", active), "it stops only when motion is turned off"
+
+
+def test_a_window_takes_little_of_the_one_beside_it():
+    """A frame's edge reaches out of the window, so that it can be taken without aiming. Beside another window that is the other one's scroll bar, and at the edge of the screen the next screen."""
+    assert number("TiledReach") == 4 and number("ResizeReach") == 8
+    assert re.search(r"reach = snap\(edges \? TiledReach : ResizeReach\);", CODE)
+    assert re.search(r"outside = \[&\]\(Qt::Edge edge, bool filled, qreal border\) \{ return filled \|\| edges & edge \|\| border > 0 \? 0 : reach; \};", CODE)
+    assert re.findall(r"outside\(Qt::(\w+)Edge", CODE) == ["Left", "Top", "Right", "Bottom"]
+
+
 def test_the_build_makes_the_file_that_the_settings_name(tmp_path):
     """In the folder that no sign-in screen reads, and not in the looks: Plasma would delete a person's own choice of a frame at each change between light and dark."""
     made = (FRAME / "makes.txt").read_text().split()
@@ -144,6 +160,53 @@ def test_a_window_that_gets_smaller_is_seen_once(frame):
     grown = "picture 1 size way" if frame else "size way"
     held = "picture 0"                              # until the program answers, what it showed before stays
     assert json.loads(r.stdout) == [held, grown, held, "size way", held, grown, grown, "size way way"]
+
+
+# KWin with the list of Alt+Tab, as src/tabbox/tabbox.cpp of 6.8.4 changes it when a window closes: the number of the chosen one stays, or is 0 when there is none with it
+ALT_TAB = r"""
+const later = [], Qt = {callLater: f => later.includes(f) || later.push(f)};
+let list = ["a", "b", "c", "d", "e"], at = 0, chosen = "", among = -1;
+const windows = {itemAt: i => i < list.length ? {windowId: list[i]} : null};
+const switcher = {get currentIndex() { return at; }, set currentIndex(i) { if (i !== at) { at = i; onCurrentChanged(); } }};
+const grid = {get keepChoice() { return keepChoice; }};
+Object.defineProperties(globalThis, {count: {get: () => list.length}, current: {get: () => at}});
+CODE
+const close = id => {
+    if (list[at] === id) switcher.currentIndex = (at + 1) % list.length;
+    list = list.filter(x => x !== id);
+    onCountChanged();
+    if (at >= list.length) switcher.currentIndex = 0;
+    later.splice(0).forEach(f => f());
+};
+const result = [];
+for (const [press, closed] of [[3, "b"], [2, "c"], [1, "e"], [4, "b"], [4, "e"], [0, "a"]]) {
+    list = ["a", "b", "c", "d", "e"]; at = 1;
+    onCompleted();
+    switcher.currentIndex = press;
+    close(closed);
+    result.push(list[at]);
+}
+list = ["a", "b", "c"]; at = 1; onCompleted(); list = ["new", "a", "b", "c"]; onCountChanged(); later.splice(0).forEach(f => f()); result.push(list[at]);
+console.log(result.join(""));
+"""
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_the_choice_in_alt_tab_stays_when_a_window_closes():
+    """Alt+Tab to the fourth window, a press on the cross of the second, Alt let go: the fourth opened no more, but the fifth."""
+    page = (KWIN / "tabbox/thumbnail_grid/contents/ui/Pictures.qml").read_text()
+    functions = re.findall(r"(?ms)^    (function (?:choose|remember|keepChoice)\(.*?^    \})", page)
+    says = {name: found[1] if (found := re.search(rf"(?m)^ *{event}: (.*)$", page)) else "" for name, event in (("onCurrentChanged", "onCurrentChanged"), ("onCountChanged", "onCountChanged"), ("onCompleted", "Component.onCompleted"))}
+    code = "\n".join([*functions, *(f"function {name}() {{ {what} }}" for name, what in says.items())])
+    r = subprocess.run(["node", "-e", ALT_TAB.replace("CODE", code)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip() == "ddbeabb"
+
+
+def test_a_window_of_a_few_points_has_its_icon_in_alt_tab():
+    code = re.sub(r"//[^\n]*", "", (KWIN / "tabbox/thumbnail_grid/contents/ui/Card.qml").read_text())
+    assert "visible: card.minimized || picture.tiny" in code and "visible: !tiny" in code
+    assert re.search(r"tiny: thumbnail\.implicitWidth > 0 && Math\.min\(width, height\) < 24\b", code), "and before KWin has a picture nothing else is shown"
 
 
 def test_the_windows_files_stand_in_the_place_of_kdes():
