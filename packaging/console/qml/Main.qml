@@ -303,7 +303,7 @@ Window {
     property bool shell: false           // no desktop is behind it
     property bool drawn: false
     onFrameSwapped: { empty = next; if (lifts && empty) { up() } if (!drawn) { drawn = true; Qt.callLater(replace) } }
-    property bool slow: false            // the desktop takes its time to end: a program that somebody opens meanwhile has the whole screen all the same, and stays in front afterwards
+    property bool slow: false            // the desktop takes its time to end: a program that somebody opens meanwhile has the whole screen all the same, and stays in front afterward
     property bool copies: false          // or it can't end yet
     property bool tried: false           // and we ask once more
     function replace(): void { if (!again) { toFront() } lasts.restart(); host.ask("alone", {}, replaced) }

@@ -41,7 +41,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Main.qml", "if (!windows.item.back(last) && !(under && windows.item.back(under.win)) && running) { front() }", "", "what was in front"),
     ("Main.qml", "session.item?.suspend()", "session.item?.requestShutdown(session.item.skip)", "sleeps"),
     ("Main.qml", "        close.accepted = false;\n        if (asked ||", "        if (asked ||", "Alt+F4"),
-    ("Main.qml", "if (!shell) { done(); return }", "done(); return;", "back before console mode closes"),
+    ("Main.qml", "if (!shell && !slow) { done(); return }", "done(); return;", "back before console mode closes"),
     ("Notices.qml", "active: notices.alone && !desktop.registered", "active: false", "every program's notices"),
     ("Main.qml", "opacity: veil.value * (1 - switcher.shown)", "opacity: 1 - switcher.shown", "lie over a program"),
     ("Main.qml", "target: window.glass ? 0 : 1", "target: 1", "lie over a program"),
