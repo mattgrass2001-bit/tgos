@@ -255,7 +255,7 @@ def test_a_text_that_stands_there_twice_is_named_and_left(tmp_path):
     ('FSTYPE="exfat" HOTPLUG="0" MOUNTPOINT="/run/media/anna/GAMES"', "exfat", 1),
     ('FSTYPE="exfat" HOTPLUG="0" MOUNTPOINT=""', "exfat", 0),
     ('FSTYPE="ntfs" HOTPLUG="1" MOUNTPOINT="/run/media/anna/OLD"\nFSTYPE="exfat" HOTPLUG="1" MOUNTPOINT="/run/media/anna/PHOTOS"\nFSTYPE="ntfs" HOTPLUG="0" MOUNTPOINT="/run/media/anna/Windows 11"', "ntfs", 2),
-    ('FSTYPE="ntfs" HOTPLUG="0" MOUNTPOINT=""\nFSTYPE="" HOTPLUG="0" MOUNTPOINT="/run/media/exfat"', "ntfs", 0)])
+    ('FSTYPE="ntfs" HOTPLUG="0" MOUNTPOINT=""\nFSTYPE="" HOTPLUG="0" MOUNTPOINT="/run/media/anna/exfat"', "ntfs", 0)])
 def test_unsupported_filesystem_is_not_said_of_a_stick_with_exfat(tmp_path, drives, kind, count):
     """The changed line of the base's script, with a small `lsblk` in the place of the real one (D-593)."""
     line, = (new for name, _old, new, *_ in own.EDITS if name.endswith("ntfs-exfat-monitor-script") and "lsblk" in new)
