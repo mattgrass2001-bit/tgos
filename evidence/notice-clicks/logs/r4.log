@@ -1,0 +1,26 @@
+()
+   cards before: Portal default
+heard ActionInvoked ('org.kde.kwrite', 'n1', 'default', [{'activation-token': 'kwin-1'}])
+   cards after a press: 
+== a running program without a window: it is started after 3 s
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.kwrite|Welcome — KWrite|active=true|minimized=false|wants=false
+()
+   cards : Portal default
+== ended program, after 1 s
+   framecase|Seed|active=true|minimized=false|wants=false
+== after 4.5 s
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.kwrite|Welcome — KWrite|active=true|minimized=false|wants=false
+   cards : 
+()
+heard ActionInvoked ('org.kde.kwrite', 'n1', 'default', [{'activation-token': 'kwin-5'}])
+== with a window of the program there
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.kwrite|Welcome — KWrite|active=true|minimized=false|wants=false
+   cards : 
+()
+button|Answer|||
+True
+heard ActionInvoked ('org.kde.kwrite', 'n1', 'Answer', [{'activation-token': 'kwin-6'}])
+   cards after its button: 

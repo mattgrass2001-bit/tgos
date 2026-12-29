@@ -122,6 +122,8 @@ def test_a_press_that_was_meant_for_something_else_does_nothing():
     assert re.search(r"MouseArea \{ anchors \{[^}]*\} enabled: !card\.ready;[^}]*acceptedButtons: Qt\.AllButtons[^}]*\}\s*\}\s*$", card), "it has to lie above everything else"
     assert "ready: false" in popup and re.search(r"interval: 500; onTriggered: card\.ready = true", popup) and "awake.restart()" in popup
     assert re.search(r"onThereChanged: \{[^}]*card\.ready = false;", popup), "it counts from the moment in which it is seen"
+    # one exception: the notice of a drive, when the system's own one was at that place until a moment ago
+    assert [x.strip() for x in re.findall(r"card\.ready = (?!false)[^;}]*", popup)] == ["card.ready = true", "card.ready = drive && Date.now() - Ways.detected < 500"]
 
 
 def test_an_answer_that_is_being_written_is_not_lost():

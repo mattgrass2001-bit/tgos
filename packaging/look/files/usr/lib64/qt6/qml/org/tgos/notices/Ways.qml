@@ -30,17 +30,26 @@ QtObject {
         "x-tgos-opens/overview": "page overview", "x-tgos-opens/games": "page games", "x-tgos-opens/updates": "page updates", "x-tgos-opens/problems": "page problems",
         "x-tgos-opens/disks": "program org.gnome.DiskUtility", "x-tgos-opens/files": "program org.kde.dolphin", "x-tgos-opens/usb": "about kcm_usb", "x-tgos-opens/store": "program io.github.kolunmi.Bazaar", "x-tgos-opens/heroic": "program com.heroicgameslauncher.hgl"
     })
-    // what tgos-newest-usb answers
+    // what tgos-newest-usb answers. The base hides the page of Settings for controllers
     readonly property var plugged: ({
-        "files": "program org.kde.dolphin", "controller": "settings kcm_gamecontroller", "sound": "settings kcm_pulseaudio", "keyboard": "settings kcm_keyboard", "mouse": "settings kcm_mouse",
+        "files": "program org.kde.dolphin", "controller": "about kcm_usb", "sound": "settings kcm_pulseaudio", "keyboard": "settings kcm_keyboard", "mouse": "settings kcm_mouse",
         "printer": "settings kcm_printer_manager", "bluetooth": "settings kcm_bluetooth", "network": "settings kcm_networkmanagement", "other": "about kcm_usb"
     })
     // They send notices, and starting them shows nothing, or takes a new picture of the screen. KDE's model says whether a program has an entry in the menu, but not of one that uses KDE's own notices
     readonly property var windowless: ["org.kde.plasmashell", "org.kde.kded6", "org.kde.kiod6", "org.kde.klipper", "org.kde.krdpserver", "org.kde.ksecretd", "org.kde.kwalletd", "org.kde.baloorunner",
         "org.kde.kdeconnect.daemon", "org.kde.polkit-kde-authentication-agent-1", "org.kde.plasma.browser_integration.host", "org.freedesktop.impl.portal.desktop.kde", "org.kde.spectacle", "waydroid-container-restart"]
 
+    // The part of the tray for drives, while there is one. It sends the notice about a drive, and opens it
+    property var drives: null
+    property double detected: 0          // when "USB Device Detected" left the screen the last time
+
     // where a press leads, as "KIND WHAT", or "" for nowhere
     function to(note: var): string {
+        // a copy job has a number of its own kind, which can be the same
+        const drive = note.type === Notices.Notifications.JobType ? "" : drives?.about(note.notificationId);
+        if (drive) {
+            return "drive " + drive;
+        }
         if (note.hasDefaultAction) {
             return "default";
         }
@@ -83,10 +92,15 @@ QtObject {
         switch (gap < 0 ? way : way.slice(0, gap)) {
         case "settings": Settings.KCMLauncher.openSystemSettings(what); break;
         case "about": Settings.KCMLauncher.openInfoCenter(what); break;
-        case "page": runner.connectSource("tgos-dashboard --page " + what); break;
+        case "page":
+            start("org.tgos.Dashboard", false);        // one that is open comes to the front, and then changes its page
+            // a unit of its own: this command ends at once, so the next press on the same page is heard, and the window stays when the desktop starts again
+            runner.connectSource("systemd-run --user --collect --quiet -- /usr/bin/tgos-dashboard --page " + what);
+            break;
+        case "drive": return drives?.open(what) === true;
         case "usb": runner.connectSource("/usr/libexec/tgos/tgos-newest-usb"); break;
-        case "program": return start(what);
-        case "file": return Qt.openUrlExternally(what);
+        case "program": return start(what, true);
+        case "file": view(what); break;
         case "folder": files("ShowFolders", what); break;
         case "item": files("ShowItems", what); break;
         }
@@ -94,24 +108,56 @@ QtObject {
     }
     function files(how: string, url: string): void {
         DBus.SessionBus.asyncCall({ service: "org.freedesktop.FileManager1", path: "/org/freedesktop/FileManager1", iface: "org.freedesktop.FileManager1", member: how, arguments: [[url], ""], signature: "(ass)" },
-                                  () => {}, () => ways.start("org.kde.dolphin"));
+                                  () => raising.restart(), () => ways.start("org.kde.dolphin", true));
+    }
+    // Files shows it in a window that is open already, and doesn't bring that one to the front: it only asks for somebody
+    readonly property Timer raising: Timer { interval: 300; onTriggered: ways.start("org.kde.dolphin", false) }
+    // the same for a program that something else has started, which takes longer: the window that asks for somebody within the next three seconds
+    function bring(program: string): void {
+        asking.program = program;
+        asking.left = 10;
+        asking.restart();
+    }
+    readonly property Timer asking: Timer { property string program: ""; property int left: 0; interval: 300; repeat: true; onTriggered: if (ways.start(program, false, true) || --left <= 0) { stop() } }
+    // Opens a file. One that was deleted or renamed since the notice came would bring an error in a window of another program: then its folder opens
+    function view(file: string): void {
+        const asked = Qt.createComponent("Made.qml").createObject(ways, { url: file }), told = asked.file.busyChanged;
+        const answer = () => {
+            if (asked.file.busy) { return }
+            told.disconnect(answer);
+            if (asked.there) { Qt.openUrlExternally(file) } else { files("ShowItems", file) }
+            asked.destroy();
+        };
+        told.connect(answer);
+        answer();
     }
     readonly property var runner: Plasma5Support.DataSource {
         engine: "executable"
         onNewData: (source, data) => {
             disconnectSource(source);
-            const said = String(data.stdout ?? "").trim();
-            if (ways.plugged.hasOwnProperty(said)) { ways.go(ways.plugged[said]) }
+            const [kind, disk] = String(data.stdout ?? "").trim().split(" ");
+            if (kind === "files" && ways.drives) { ways.drives.want(disk ?? "") } else if (ways.plugged.hasOwnProperty(kind)) { ways.go(ways.plugged[kind]) }
         }
     }
 
-    // The window of the program that was used last, or the program itself. The list of windows is made for the press: one more that is kept would have work with every window that changes
-    function start(program: string): bool {
-        const all = finder.createObject(ways, { launcherList: [`applications:${program}.desktop`] }), role = Tasks.AbstractTasksModel;
+    // The press went to a program that may have ended. The portal wakes some of them, and the others would never hear of it: one that has no window after a while is started
+    function expect(program: string): void {
+        if (program && !windowless.includes(program) && !start(program, false)) {
+            late.program = program;
+            late.restart();
+        }
+    }
+    readonly property Timer late: Timer { property string program: ""; interval: 3000; onTriggered: ways.start(program, true) }
+
+    // The window of the program that asks for somebody, else (unless it has to ASK) the one that was used last, or ANEW the program itself. A sign that it is about to start is no window, and hides no launcher here.
+    // The list of windows is made for the press: one more that is kept would have work with every window that changes
+    function start(program: string, anew: bool, ask: bool): bool {
+        const all = finder.createObject(ways, { launcherList: anew ? [`applications:${program}.desktop`] : [] }), role = Tasks.AbstractTasksModel;
         let best, highest = -2;
         for (let i = 0; i < all.rowCount(); ++i) {
-            const at = all.index(i, 0), order = all.data(at, role.IsLauncher) ? -1 : all.data(at, role.StackingOrder);
-            if (all.data(at, role.AppId) === program && order > highest) {
+            const at = all.index(i, 0), is = what => all.data(at, what) === true;
+            const order = is(role.IsLauncher) ? -1 : is(role.IsDemandingAttention) ? Infinity : all.data(at, role.StackingOrder);
+            if (all.data(at, role.AppId) === program && !is(role.IsStartup) && (!ask || order === Infinity) && order > highest) {
                 highest = order;
                 best = at;
             }
@@ -120,5 +166,5 @@ QtObject {
         all.destroy();
         return best !== undefined;
     }
-    readonly property Component finder: Component { Tasks.TasksModel { groupMode: Tasks.TasksModel.GroupDisabled; sortMode: Tasks.TasksModel.SortDisabled } }
+    readonly property Component finder: Component { Tasks.TasksModel { groupMode: Tasks.TasksModel.GroupDisabled; sortMode: Tasks.TasksModel.SortDisabled; hideActivatedLaunchers: false } }
 }

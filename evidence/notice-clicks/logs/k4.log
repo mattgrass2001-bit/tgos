@@ -1,0 +1,14 @@
+6540.33 KDE's notice 1
+6541.69 dismissed
+   on the screen: 
+   shell: plasmashell||layer=0|geo=0,0,1920,1080|window
+   shell: plasmashell||layer=3|geo=0,1012,1920,68|window
+   (pulled out while its notice is there)
+== the panel is open when one comes
+6547.96 KDE's notice 3
+6549.32 dismissed
+   on the screen: HOLIDAY|Open in File Manager from Disks & Devices|
+   shell: plasmashell||layer=0|geo=0,0,1920,1080|window
+   shell: plasmashell||layer=3|geo=0,1012,1920,68|window
+   shell: org.kde.plasmashell|plasmashell|layer=4|geo=1556,8,356,83|NOTICE
+   shell: org.kde.plasmashell|plasmashell|layer=6|geo=1555,965,143,47|window

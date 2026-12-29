@@ -74,14 +74,60 @@ def test_a_drive_has_one_name_everywhere():
 
 
 def test_a_stick_that_is_plugged_in_does_not_take_the_keyboard_from_a_game():
-    """The window manager gives a panel the keyboard when it opens. So the panel never opens by itself: a card without the keyboard comes, and not for what was there at the sign-in."""
+    """The window manager gives a panel the keyboard when it opens. So the panel never opens by itself: a notice comes, and not for what was there at the sign-in. The panel opens after a press on
+    that notice, when the drive needs a repair or can't be opened."""
+    came = text(DEVICES, "Came.qml")
     for file in DEVICES.rglob("*.qml"):
-        assert not re.search(r"\bexpanded = (?!false)", without_words(file.read_text())), file.name
-    window = next(blocks(text(DEVICES, "Came.qml"), r"PlasmaCore\.Dialog"))
-    assert "type: PlasmaCore.Dialog.Notification\n" in window and "flags: Qt.WindowDoesNotAcceptFocus\n" in window
-    assert not re.search(r"forceActiveFocus|requestActivate|\bfocus: true", text(DEVICES, "Came.qml"))
-    comes = re.search(r"onLastUdiChanged: if \((.*)\) \{", text(DEVICES, "main.qml"))[1]
-    assert "chosen.popupOnNewDevice" in comes and "!starting.running" in comes and "lastDeviceAdded" in comes
+        opens = [line.strip() for line in without_words(file.read_text()).splitlines() if re.search(r"\bexpanded = (?!false)", line)]
+        assert opens == (["came.owner.expanded = true;", "owner.expanded = true;"] if file.name == "Came.qml" else []), file.name
+    assert re.search(r"if \(came\.pressed === udi && !well\) \{[^}]*came\.owner\.expanded = true;", came)
+    assert re.search(r"(?s)function open\(udi: string\): bool \{(?:(?!\n    \}).)*if \(one\.damaged \|\| one\.ejects && !one\.mounted\) \{\s*owner\.expanded = true;", came)
+    comes = re.search(r"onLastUdiChanged: if \((.*?)\) \{ came\.add\(lastUdi\) \}", text(DEVICES, "main.qml"))[1]
+    assert comes == "lastDeviceAdded && !starting.running"
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+@pytest.mark.parametrize("line, left", [("{ opening: true, wished: false }", "a"), ("{ opening: false, wished: true }", "a"), ("{ opening: false, wished: false }", ""), ("undefined", "")])
+def test_a_press_that_opened_nothing_is_forgotten(line, left):
+    """A press while something else made the drive safe to unplug opened nothing and stayed in the memory: when unplugging failed a minute later, the panel opened by itself."""
+    came = text(DEVICES, "Came.qml")
+    settle = re.search(r"(?s)function settle\(\): void (\{.*?\n    \})", came)[1]
+    r = subprocess.run(["node", "-e", f"let pressed = 'a'; const line = () => ({line}); (() => {settle})(); console.log(pressed)"], check=True, capture_output=True, text=True)
+    assert r.stdout.strip() == left
+    assert re.search(r"pressed = udi;\s*one\.open\(\);\s*settle\(\);", came) and came.count("pressed = udi;") == 1
+    assert "Qt.callLater(came.settle);" in next(blocks(came, "onEnded: well =>"))
+    assert "onUdiChanged: opening = asked = wished = false" in came, "KDE sorts its list: the line is about another drive then"
+
+
+def test_a_drive_has_one_notice_where_all_notices_are():
+    """It had a small window of its own at the bar, which came as the system's notice in the corner went: the thing to press on moved from one corner of the screen to another."""
+    came = text(DEVICES, "Came.qml")
+    assert not re.search(r"Dialog|Window|PopupPlacement", without_words("".join(f.read_text() for f in DEVICES.rglob("*.qml") if f.name != "Drives.qml")).replace("Window.activeFocusItem", ""))
+    assert came.count('member: "Notify"') == 1 and "owner.chosen.popupOnNewDevice && !owner.expanded" in came
+    # The old one goes right before the new one comes, which takes its place in the corner. It went a quarter of a second earlier, and a press in between went to the window behind it
+    assert came.count("dismissUsbDeviceAddedNotification()") == 1
+    assert re.search(r"if \(!came\.free && [^\n]*\{\s*came\.owner\.devices\.dismissUsbDeviceAddedNotification\(\);\s*came\.free = true;\s*interval = (\d\d);\s*restart\(\);\s*return;", next(blocks(came, "soon: Timer")))
+    # and it takes a press at once. Any other notice takes none in its first half second
+    popup = text(PACKAGES / "org.kde.plasma.notifications", "Popup.qml")
+    assert '"x-tgos-drive": true' in came and 'drive: model.hints?.["x-tgos-drive"] === true\n' in popup and 'system = !drive && card.way === "usb";' in popup
+    assert "Component.onDestruction: { count(false); if (system) { Ways.detected = Date.now() } }" in popup, "only when the old one was there until a moment ago: else the press was meant for a window (UI-16)"
+    assert '"x-kde-appname": "plasma_workspace", "x-kde-eventId": "deviceAdded"' in came, "Plasma leaves a notice without a sender out of its list"
+    assert "onHereChanged: Qt.callLater(came.tidy)" in came and "onObjectRemoved: Qt.callLater(came.tidy)" in came and 'member: "CloseNotification"' in came, "it goes when the drive is pulled out"
+    assert came.count("asyncCall(") == 2 and re.search(r"tidy\(\);\s*\}, \(\) => \{", came), "with one function instead of two, Plasma never says the number of the notice"
+    # Plasma refuses the same words twice within a second: of two parts with one name, the second had no notice
+    refused = came[came.index("tidy();\n            }, () => {"):came.index("function tidy()")]
+    assert "if (++refusals < 20) {" in refused and "fresh = [...fresh, udi];" in refused and int(re.search(r"soon\.interval = (\d+);", refused)[1]) > 1000
+    assert re.search(r"refusals = 0;\s*free = false;\s*soon\.interval = 250;\s*soon\.restart\(\);", came)
+    assert "...numbers" not in came and "fromEntries" not in came, "Qt's JavaScript has neither: the whole part of the tray was missing"
+
+
+def test_a_drive_has_one_name_everywhere():
+    """KDE's list called a stick without a name "28.9 GiB Removable Media" while Files said "32 GB USB" (D-590)."""
+    drive, rows = text(DEVICES, "Drive.qml"), text(DEVICES, "Rows.qml")
+    assert drive.count("deviceDescription") == 1 and 'called: String(known.properties.HintName ?? "") || device.deviceDescription\n' in drive and "deviceDescription: drive.called," in rows
+    known = next(blocks(drive, r"DBus\.Properties"))
+    assert all(x in known for x in ("busType: DBus.BusType.System\n", 'service: "org.freedesktop.UDisks2"\n', 'iface: "org.freedesktop.UDisks2.Block"\n', 'startsWith("/org/freedesktop/UDisks2/")'))
+    assert "one.called" in text(DEVICES, "Came.qml")
 
 
 def test_the_names_of_others_are_no_markup_and_the_systems_words_are_whole():
@@ -157,7 +203,7 @@ def test_a_player_is_only_asked_for_what_it_can_do_and_may_leave_at_any_time():
 def test_every_sign_is_drawn_here(icons):    # noqa: F811
     """One that is missing comes from Breeze, in another hand."""
     drawn = {p.stem.removesuffix("-symbolic") for p in (icons / "TGOS").rglob("*.svg")}
-    asked = {n.removesuffix("-symbolic") for f in QMLS for n in re.findall(r'"([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}
+    asked = {n.removesuffix("-symbolic") for f in QMLS for n in re.findall(r'"(?!x-)([a-z0-9]+(?:-[a-z0-9]+)+)"', f.read_text())}
     assert len(asked) > 15 and asked - drawn == set()
 
 

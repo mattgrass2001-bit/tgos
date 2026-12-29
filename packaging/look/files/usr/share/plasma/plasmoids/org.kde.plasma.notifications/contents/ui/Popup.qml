@@ -28,10 +28,14 @@ QtObject {
         }
     }
     readonly property Timer waiting: Timer { interval: 500; running: !place.visible && !place.job; onTriggered: place.count(true) }
-    Component.onDestruction: count(false)
+    Component.onDestruction: { count(false); if (system) { Ways.detected = Date.now() } }
     // a card that slides away from under a pointer that rests isn't told so
     property real before: 0
-    onYChanged: { if (card.touched) { card.slid += before - y } before = y }
+    onYChanged: {
+        if (card.touched) { card.slid += before - y }
+        before = y;
+        if (still && there) { card.ready = false; awake.restart() }        // it moves to where another one was pressed: the second press of a slow double click isn't meant for it
+    }
 
     readonly property real width: window.width
     readonly property real height: window.height
@@ -98,10 +102,15 @@ QtObject {
     readonly property NumberAnimation coming: NumberAnimation { target: place; property: "shown"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
     readonly property Timer settled: Timer { interval: 1; onTriggered: place.still = true }
     readonly property Timer awake: Timer { interval: 500; onTriggered: card.ready = true }
+    readonly property bool drive: model.hints?.["x-tgos-drive"] === true
+    property bool system: false
     onThereChanged: {
         still = false;
         card.ready = false;
         if (there) {
+            // "USB Device Detected" was at this place until a moment ago, and the notice of the drive follows it: a press was meant for a notice, not for a window below it
+            card.ready = drive && Date.now() - Ways.detected < 500;
+            system = !drive && card.way === "usb";
             shown = 0;
             coming.restart();
             settled.restart();
@@ -123,7 +132,7 @@ QtObject {
     function opened(): void {
         const all = Kde.Globals.popupNotificationsModel;
         if (card.goesOn) {
-            if (putAway || !job && stays > 0 && !model.transient) { leave() }        // a question that is in no list would end with it
+            if (putAway || !job && !model.transient && (stays > 0 || card.lasts && inList)) { leave() }        // a question that is in no list would end with it
         } else if (model.resident) {
             model.expired = true;
         } else {
@@ -199,7 +208,7 @@ QtObject {
                     onEntered: drag => { if ((place.model.hasDefaultAction || place.behind !== undefined) && !Kde.DragHelper.dragActive) { holding.restart() } else { drag.accepted = false } }
                     onExited: holding.stop()
                     onDropped: holding.stop()
-                    Timer { id: holding; interval: 250; onTriggered: if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() } }
+                    Timer { id: holding; interval: 250; onTriggered: if (card.unsent) { place.raise() } else if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() } }
                 }
             }
         }

@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 DRIVES = Path(__file__).with_name("tgos-drives")
-AUDIO, INPUT, PICTURES, PRINTER, STORAGE, HUB, RADIO = "01", "03", "06", "07", "08", "09", "e0"
+AUDIO, INPUT, PICTURES, PRINTER, STORAGE, HUB, VIDEO, RADIO = "01", "03", "06", "07", "08", "09", "0e", "e0"
+TOGETHER = 600_000                                          # microseconds. KDE's program shows one notice for what comes within half a second, with the name of the first
 
 
 def read(file: Path) -> str:
@@ -17,12 +18,14 @@ def read(file: Path) -> str:
 
 
 def newest(root: Path) -> Path | None:
-    """The device that udev has seen last. Hubs don't count: the ones inside a PC are always there, and a dock brings one along with its devices."""
+    """The device that udev has seen last, or none if another one came with it: the notice then can be about either. Hubs don't count: the ones inside a PC are always there, and a dock brings
+    one along with its devices."""
     def since(device: Path) -> int:
         note = read(root / "run/udev/data" / f"c{read(device / 'dev')}")
         return max((int(line[2:]) for line in note.splitlines() if line.startswith("I:") and line[2:].isdecimal()), default=0)
     found = [d for d in (root / "sys/bus/usb/devices").glob("*") if ":" not in d.name and read(d / "bDeviceClass") not in ("", HUB)]
-    return max(found, key=since, default=None)
+    times = sorted((since(d), d) for d in found)
+    return None if not times or len(times) > 1 and times[-1][0] - times[-2][0] < TOGETHER else times[-1][1]
 
 
 def kind(device: Path) -> tuple[str, str]:
@@ -35,6 +38,8 @@ def kind(device: Path) -> tuple[str, str]:
         return "files", next(iter(of["block"]), "")
     if any(f.name.startswith("js") for f in inside):
         return "controller", ""
+    if VIDEO in classes:                                    # a webcam, also one with a microphone: Settings has no page for it
+        return "other", ""
     if AUDIO in classes:                                    # a headset has keys too
         return "sound", ""
     if of["net"]:
@@ -43,10 +48,9 @@ def kind(device: Path) -> tuple[str, str]:
         return "printer", ""
     if any(c == RADIO and read(p / "bInterfaceSubClass") == read(p / "bInterfaceProtocol") == "01" for p, c in zip(parts, classes)):
         return "bluetooth", ""
-    for part, c in zip(parts, classes):                     # a mouse for games says of its second part that it is a keyboard
-        if c == INPUT and (name := {"01": "keyboard", "02": "mouse"}.get(read(part / "bInterfaceProtocol"))):
-            return name, ""
-    return "other", ""
+    typed = [name for part, c in zip(parts, classes) if c == INPUT and (name := {"01": "keyboard", "02": "mouse"}.get(read(part / "bInterfaceProtocol")))]
+    # a mouse for games says of its second part that it is a keyboard. The other way around it can be a wireless receiver, which is the same for both
+    return "other" if typed[:1] == ["keyboard"] and "mouse" in typed else next(iter(typed), "other"), ""
 
 
 def main(root: Path = Path("/"), drives: Path = DRIVES) -> None:
@@ -59,7 +63,7 @@ def main(root: Path = Path("/"), drives: Path = DRIVES) -> None:
                 return
         except subprocess.TimeoutExpired:                   # it asks something in a window of its own
             return
-    print(name)
+    print(f"{name} {drive}".strip())
 
 
 if __name__ == "__main__":

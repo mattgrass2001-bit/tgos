@@ -51,7 +51,7 @@ def test_a_notice_that_waits_for_room_has_the_bell():
     """On a small screen the fourth long notice waits until another one is closed, and nothing said so."""
     counting = function(item("notifications", "Popup.qml"), "count")
     assert run(f"let waits = false; const Store = {{ waiting: 0 }}, seen = []; {counting}; for (const it of [true, true, false, false, true]) {{ count(it); seen.push(Store.waiting) }} return seen") == [1, 1, 0, 0, 1]
-    assert "Component.onDestruction: count(false)" in item("notifications", "Popup.qml") and "unread = open ? 0 : found + waiting;" in (OURS / "notices/Store.qml").read_text()
+    assert "Component.onDestruction: { count(false);" in item("notifications", "Popup.qml") and "unread = open ? 0 : found + waiting;" in (OURS / "notices/Store.qml").read_text()
 
 
 def test_a_missed_notice_has_the_bell_after_the_clock_was_set_back():
