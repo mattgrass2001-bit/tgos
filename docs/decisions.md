@@ -396,6 +396,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; UNIT | 2026-12-29 |
 
 ## Records
 
@@ -10760,8 +10761,11 @@ does (2026-12-22)**
   of the base with the page of Settings, of About This PC or of TGOS Security that fits, and the hint `x-tgos-opens` with which TGOS's warnings name a place of that list. At the end comes the program that sent it, at the
   window that was used last. "USB Device Detected" asks what was plugged in. A press is no answer: a notice with buttons stays, and the three buttons that a press does use only open a page.
 - **Rejected:** (1) A command in the hint: any program could then start one with somebody's click. (2) To keep each helper running for as long as its notice is there. (3) To open every file that came: a download can be a program.
-- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base (`packaging/look/check.py`, `nowhere`).
-- **Evidence:** E-1133, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
+- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base, or when the base hides the page
+  (`packaging/look/check.py`, `nowhere`).
+- **Added the same day (E-1136):** what opens comes to the front, also when its window was open already. A warning that stays until somebody closes it, and that leads out of TGOS Security, leaves the screen with the press and stays in the
+  list: its words name the disk, and Disks doesn't. A press on a notice with a half typed reply only goes on with the reply.
+- **Evidence:** E-1133, E-1136, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
 
 ### D-596
 
@@ -10774,3 +10778,19 @@ does (2026-12-22)**
 - **Rejected:** (1) The same for every urgent notice: a failing disk and files that cannot be saved get worse with each minute. (2) To take the notice away and send it again later: it would be lost with its sender. (3) Only to change the window's kind:
   KWin 6.8.4 gives a window its place when it comes and not when its kind changes, so it leaves for 0.4 seconds and comes back.
 - **Evidence:** E-1134, [record](../evidence/notice-clicks/README.md#two-urgent-notices-and-a-game-e-1134), `tests/test_notice_clicks.py`.
+
+### D-597
+
+**A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT.
+- **Context:** Plasma shows "USB Device Detected" in the corner as soon as a device is there. About a second later, when the drive can be read, its item in the tray closes that notice and opens its panel. The look had a small card at
+  the bar in place of the panel, so that nobody loses the keyboard (D-516). The thing to press on still moved from one corner of the screen to another, and looked different there.
+- **Decision:** the item in the tray shows nothing by itself. It sends a notice with the name that Files has for the drive, in the place of the system's own, and remembers which drive each notice is about. A press on it opens that drive, on the
+  screen and in the list. A press on "USB Device Detected" opens the drive as soon as it is there, and Files after five seconds when none comes. The notice goes when the drive is pulled out. The panel opens after a press when
+  the drive needs a repair or can't be opened, because it says why. "Show popup when new device is plugged in" turns the notice off, as it did with the card.
+  The notice of the drive takes a press at once when "USB Device Detected" was at its place until a moment ago. Any other notice takes none in its first half second (UI-16).
+- **Rejected:** (1) To keep the system's notice and only make it open the drive: it doesn't say which drive it is, and an SD card or a disc has none. (2) An action of the notice, as programs offer one: Plasma takes it away when the notice
+  leaves the screen, and in the list a press would do nothing. (3) To open the drive by itself: somebody who plays loses the game's window.
+- **Consequences:** a stick with two partitions has two notices, one for each, a second apart when both have the same name. While notices are held back, by a game or by Do Not Disturb, the drive is in the list and its sign in the bar.
+- **Evidence:** E-1135, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.

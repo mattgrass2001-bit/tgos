@@ -1,0 +1,19 @@
+== a copy is done while the notice of a drive is known: jobs and notices are numbered separately, both from 1
+6638.94 KDE's notice 1
+6640.30 dismissed
+   on the screen: HOLIDAY|Open in File Manager from Disks & Devices|
+== copy 1 is done and is pressed
+== after the press
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+   udisks: 6640.03 in
+== copy 2 is done and is pressed
+== after the press
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+   udisks: 6640.03 in
+== copy 3 is done and is pressed
+== after the press
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|Pictures — Dolphin|active=true|minimized=false|wants=false
+   udisks: 6640.03 in
