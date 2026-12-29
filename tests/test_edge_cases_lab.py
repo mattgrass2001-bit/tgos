@@ -3197,22 +3197,33 @@ class Beside(Look):
     """The same desktop, and what bench/screenpace.py says of it."""
 
     def ssh(self, command):
-        if command.startswith("cat ") and command.endswith("pace.json"):
-            units = {"session.slice": 700.0, "app-tgos\\xNdgame\\xNdcheck.slice": 80.0 if "a quiet group" in self.lacks else 0.4}
-            asked = {} if "systemd's word" in self.lacks else {"tgos-game-watch.service": 0.3, "app-org.tgos.Welcome@autostart.service": 80.0 if "a quiet service" in self.lacks else 0.4}
-            return 0, json.dumps({"rounds": [{"pictures": 40 if "pictures" in self.lacks else 3500, "units": units if asked else {}, "asked": asked}] * (3 if "a round" in self.lacks else 5)})
+        self.commands = [*getattr(self, "commands", []), command]
+        if command.startswith("cat ") and "pace.json" in command:
+            if "an answer" in self.lacks:
+                return 0, "" if "2>/dev/null" in command else "cat: pace.json: No such file or directory"
+            units = {"session.slice": 700.0, "system.slice": 497.0, "app-tgos\\xNdgame\\xNdcheck.slice": 80.0 if "a quiet group" in self.lacks else 0.4}
+            asked = {"tgos-game-watch.service": 0.3, "app-org.tgos.Welcome@autostart.service": 80.0 if "a quiet service" in self.lacks else 0.4} if "work" not in self.lacks else {}
+            again = {"starts": {"tgos-disk-watch.service": 12 if "one start" in self.lacks else 1}, "restarts": {"tgos-game-watch.service": 1} if "a service that stays" in self.lacks else {}}
+            return 0, json.dumps({"rounds": [{"pictures": 40 if "pictures" in self.lacks else 3500, "units": units, "asked": asked} | again] * (3 if "a round" in self.lacks else 5)})
         if "screenpace.py beside" in command and "an answer" in self.lacks:
-            return 1, "screenpace: the window did not fill the screen until the end"
+            return 1, "screenpace: the window did not fill the screen all the time"
         return super().ssh(command)
 
 
-@pytest.mark.parametrize("lacks, said", [("a quiet service", "'app-org.tgos.Welcome@autostart.service': 80.0"), ("a quiet group", "check.slice': 80.0"), ("systemd's word", "less than 1 percent of one processor"), ("pictures", "the window filled the screen and moved"), ("a round", "the window filled the screen and moved")])
+@pytest.mark.parametrize("lacks, said", [
+    ("a quiet service", "'app-org.tgos.Welcome@autostart.service': 80.0"), ("a quiet group", "check.slice': 80.0"), ("pictures", "the window filled the screen and moved"), ("a round", "the window filled the screen and moved"),
+    ("an answer", "the window filled the screen and moved: []"), ("one start", "starts again and again: [{'tgos-disk-watch.service': 12}"), ("a service that stays", "starts again and again: [{'tgos-game-watch.service': 1}"), ("", None), ("work", None)])
 def test_a_service_that_works_beside_a_game_does_not_pass(lacks, said, tmp_path, monkeypatch):
     without_a_vm(tmp_path, monkeypatch)
     v = Dry(tmp_path)
     v.disks = Beside(v, monkeypatch, lacks)
     ec.CASES["what-works-beside-a-game"][0](v)
-    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+    log = (tmp_path / "case.txt").read_text()
+    failed = [line for line in log.split("\n") if line.startswith("+++ FAILED")]
+    assert any(said in line for line in failed) if said else not failed
+    asked = "\n".join(v.disks.commands)
+    assert asked.index("Autolock false") < asked.index("tgos-verity-migrate.service") < asked.index("/proc/loadavg") < asked.index("screenpace.py beside")      # a screen that stays on, and the job that runs once has ended
+    assert lacks == "an answer" or "497.0" in log
 
 
 class Windows:

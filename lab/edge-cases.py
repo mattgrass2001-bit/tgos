@@ -6964,6 +6964,11 @@ def drivers_lines(v: Edge, lines: tuple[str, ...], pid: str) -> None:
     v.out(f"base64 -d <<<{base64.b64encode(text.encode()).decode()} | while IFS= read -r x || [ -n \"$x\" ]; do echo \"$x\" | sudo tee /dev/kmsg >/dev/null; done")
 
 
+# without it the desktop locks itself after five minutes in which nobody touches it, and the screen goes dark a minute later
+NEVER_DARK = ("kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; "
+              "for x in DimDisplayWhenIdle TurnOffDisplayWhenIdle; do kwriteconfig6 --file powerdevilrc --group AC --group Display --key $x false; done")
+
+
 def steams_game(v: Edge, app: int) -> str:
     """A program that Steam's log calls a game. Its process number."""
     v.out(f"systemd-run --user --quiet --unit=lab-game-{app} sleep 3600")
@@ -7701,8 +7706,9 @@ def the_look_answers_at_once(v: Edge):
 @case("KI-695", 45)
 def what_works_beside_a_game(v: Edge):
     """While a game fills the screen, none of TGOS's own services works more than now and then: bench/screenpace.py shows a window that fills the screen, thirty pictures a second for five times two minutes, and adds up the
-    processor time of every unit of the PC. The processor draws here, so how even the pictures come says something only beside the same case on another build (on-0.1.10, on-dev-COMMIT)."""
-    v.out(f"mkdir -p ~/.config/environment.d ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}; echo KWIN_COMPOSE=O2 > ~/.config/environment.d/lab.conf")
+    processor time of every unit of the PC. It measures the version of this machine, after the job that runs once after an update. The processor draws here, so how even the pictures come says something only beside the same
+    case on another build (on-0.1.10, on-dev-COMMIT): the whole result is in the log, for `screenpace.py compare`."""
+    v.out(f"mkdir -p ~/.config/environment.d ~/.local/share/Steam/logs ~/.local/share/Steam/steamapps; touch {STEAMS_LOG}; echo KWIN_COMPOSE=O2 > ~/.config/environment.d/lab.conf; {NEVER_DARK}")
     opens_by_itself(v, "tgos")
     v.off()
     v.start(f"-vnc unix:{v.dir}/run/vnc.sock {MOUSE}")
@@ -7711,16 +7717,23 @@ def what_works_beside_a_game(v: Edge):
     put(v, "screenpace.py", (REPO / "bench/screenpace.py").read_bytes())
     put(v, "wlframes.py", (REPO / "bench/tgosbench/wlframes.py").read_bytes())
     v.out(f"mkdir -p {SHORT}/tgosbench; mv {SHORT}/wlframes.py {SHORT}/tgosbench/")
+    once = "systemctl show tgos-verity-migrate.service -p ActiveState,Result,ExecMainExitTimestampMonotonic,CPUUsageNSec"
+    v.r.say("the job that runs once: " + " ".join(v.answer(f"for i in $(seq 120); do {once} | grep -q '^ExecMainExitTimestampMonotonic=[1-9]' && break; sleep 10; done; {once}", 1300).split()))
     v.r.say("the PC settles: " + v.answer("for i in $(seq 60); do read -r a b </proc/loadavg; [ ${a%.*} -lt 1 ] && break; sleep 10; done; cat /proc/loadavg; systemctl --failed --no-legend", 700))
     steams_game(v, 480)
     said = v.answer(f"cd {SHORT} && WAYLAND_DISPLAY=$(basename $(ls /run/user/$(id -u)/wayland-? | head -n 1)) XDG_RUNTIME_DIR=/run/user/$(id -u) python3 screenpace.py beside --rounds 5 --seconds 120 --pace 0.0333 --out pace.json 2>&1", 1200)
     v.picture("beside-a-game")
     v.r.say(said)
-    rounds = json.loads(v.answer(f"cat {SHORT}/pace.json") or '{"rounds": []}')["rounds"]
+    whole = v.answer(f"cat {SHORT}/pace.json 2>/dev/null || true").strip()
+    v.r.say(f"pace.json: {json.dumps(json.loads(whole)) if whole else 'there is none'}")
+    rounds = json.loads(whole)["rounds"] if whole else []
     v.r.check(len(rounds) == 5 and all(r["pictures"] > 1000 for r in rounds), f"the window filled the screen and moved: {[r['pictures'] for r in rounds]} pictures in 120 seconds each")
     # systemd's word for the services, also for one that has ended; what is left in a group of TGOS's own are services that systemd has forgotten already
     ours = [r["asked"] | {unit: share for unit, share in r["units"].items() if "tgos" in unit and unit.endswith(".slice")} for r in rounds]
-    v.r.check(bool(ours) and all(r and sum(r.values()) < 10 for r in ours), f"all of TGOS's own units together use less than 1 percent of one processor, in per mille: {ours}")
+    above = [{unit: r["units"].get(unit, 0) for unit in ("system.slice", "app.slice", "background.slice")} for r in rounds]
+    v.r.check(bool(ours) and all(sum(r.values()) < 10 for r in ours), f"all of TGOS's own units together use less than 1 percent of one processor, in per mille: {ours}; services that have ended and are not TGOS's or were forgotten: {above}")
+    again = [r["restarts"] | {unit: n for unit, n in r["starts"].items() if n > 2} for r in rounds]
+    v.r.check(bool(rounds) and not any(again), f"none of them starts again and again: {again}")
     v.verdict()
 
 
@@ -9714,7 +9727,7 @@ def the_apps_that_are_not_kdes(v: Edge):
     welcome, state = "[t]gos/welcome$", "cat ~/.local/state/tgos/welcome; ls ~/.config/autostart"
     v.out(f"echo \"$USER:{PASSWORD}\" | sudo chpasswd; sudo systemctl unmask plasmalogin.service; sudo rm -f /etc/plasmalogin.conf.d/90-lab.conf; sudo localectl set-locale LANG=en_US.UTF-8; "
           "cp -rT /etc/skel ~; mkdir -p ~/.config/environment.d; printf 'KWIN_COMPOSE=O2\\nKWIN_EFFECTS_FORCE_ANIMATIONS=1\\nQT_LINUX_ACCESSIBILITY_ALWAYS_ON=1\\n' > ~/.config/environment.d/lab.conf; "
-          "rm -f ~/.local/state/tgos/welcome; kwriteconfig6 --file kscreenlockerrc --group Daemon --key Autolock false; for x in DimDisplayWhenIdle TurnOffDisplayWhenIdle; do kwriteconfig6 --file powerdevilrc --group AC --group Display --key $x false; done; "
+          "rm -f ~/.local/state/tgos/welcome; " f"{NEVER_DARK}; "
           "kwriteconfig6 --file kwinrc --group Plugins --key blurEnabled true; "                 # the lab's account is made without /etc/skel; this is what a new one has
           f"echo {base64.b64encode(SCREEN_READER.encode()).decode()} | base64 -d > ~/lab-reader.py; echo {base64.b64encode(APP_READER.encode()).decode()} | base64 -d > ~/lab-app-reader.py")
     v.off()
