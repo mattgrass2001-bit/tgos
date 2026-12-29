@@ -3020,6 +3020,8 @@ class Sofa:
         if "plasma-plasmashell.service.d" in command:
             self.no_desk = command.startswith("mkdir")
             return 0, ""
+        if command.startswith("for i in $(seq 0 60)"):
+            return 0, "" if self.runs or not self.ssh(ec.THE_DESKTOP)[1] else "3"
         if command == ec.THE_DESKTOP:
             return 0, "100" if "the desktop's end" in self.lacks or not self.runs and not (self.fell and "the desktop after a crash" in self.lacks) and "the desktop after it" not in self.lacks else ""
         if "is-active app-steam@lab" in command:
