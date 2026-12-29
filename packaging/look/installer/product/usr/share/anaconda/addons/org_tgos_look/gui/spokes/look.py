@@ -283,6 +283,11 @@ class Look:
         if not dialog.get_realized() and (round_corners := dialog.get_screen().get_rgba_visual()):
             dialog.set_visual(round_corners)
         dialog.set_decorated(False)
+        if isinstance(dialog, Gtk.Dialog) and (title := dialog.get_title()) and title not in (w.get_text() for w in walk(dialog) if isinstance(w, Gtk.Label)):
+            head = Gtk.Label(label=sentence(title), xalign=0, visible=True, margin_bottom=8)        # it stood in the window's frame
+            looks(head, "tgos-head")
+            dialog.get_content_area().pack_start(head, False, False, 0)
+            dialog.get_content_area().reorder_child(head, 0)
         looks(dialog, "tgos-question")
         self.letters(dialog)
         for widget in walk(dialog):

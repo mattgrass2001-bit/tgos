@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Does the look take a word of the installer away? Compares what could be read on every page and question of two walks (tour.py), one through the plain installer and one through the one with the look.
+
+  same_words.py PLAIN_DIR LOOK_DIR     prints what is missing, and ends with 1 when it is not in the list below
+
+Both in English. A text that packaging/look/installer/words.txt replaces counts as there when its replacement is; so does a heading that is no longer in capitals only.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+LOOK = Path(__file__).resolve().parents[2] / "packaging/look"
+sys.path.insert(0, str(LOOK / "draw"))
+from installer import words     # noqa: E402
+
+# What the look leaves out on purpose, and where the same is said
+TWICE = {
+    "DISTRIBUTION INSTALLATION": "Fedora's line in the corner; the page's name says TGOS",
+    "TGOS 45 INSTALLATION": "the same line with the name of the product",
+    "PRE-RELEASE / TESTING": "is about Fedora's version, not about TGOS",
+    "Encryption": "the check box below it says Encrypt my data",
+    "Device Selection": "the page's name says Disk, and the first line Pick the disk for TGOS",
+    "Note:  The settings you make on this screen will not be applied until you click on the main menu's 'Begin Installation' button.":
+        "every page says below its name that nothing is written until Install TGOS is pressed",
+    "Copying TGOS to the disk": "the last step, which goes when the installation is done",
+    "INSTALLATION PROGRESS": "at the end the page says TGOS is installed",
+    "us": "the keyboard's layout, which nobody needs while it installs",
+}
+# A page has the name that it has on the main page
+NAMES = {"TIME & DATE": "Time and date", "INSTALLATION DESTINATION": "Disk", "NETWORK & HOST NAME": "Network"}
+
+
+def same(text: str) -> str:
+    """Without what the look may change: capitals, spaces and ends of lines, the version of Fedora."""
+    return " ".join(re.sub(r"\bTGOS[ -]45\b", "TGOS", text).lower().split())
+
+
+def main(argv: list[str]) -> int:
+    plain, look = (json.loads((Path(d) / "texts.json").read_text()) for d in argv)
+    ours = {}
+    for old, new in words((LOOK / "installer/words.txt").read_text()).items():
+        for text in re.split(r"%\(?\w*\)?[sd]|\{\w*\}", new):         # with something put in, each part of it counts
+            ours.setdefault(shape(old), []).append(same(text.replace("_", "")))
+    lost = 0
+    for step, texts in plain.items():
+        there = " ".join(same(t) for t in look.get(step, []))
+        for text in dict.fromkeys(texts):
+            if re.fullmatch(r"\d\d", text):      # the clock
+                continue
+            if same(NAMES.get(text, text)) in there or text in TWICE:
+                continue
+            new = next((parts for old, parts in ours.items() if re.fullmatch(old, text.strip(), re.S)), None)
+            if new is None or not all(part in there for part in new):
+                lost += 1
+                print(f"{step}: {text!r}" + (f", and not our words for it either: {new}" if new else ""))
+    print(f"{sum(map(len, plain.values()))} texts on {len(plain)} pages and questions, {lost} missing")
+    return bool(lost)
+
+
+def shape(old: str) -> str:
+    """Anaconda's words as a pattern: what it puts in can be anything."""
+    old = old.rpartition("\x04")[2].replace("_", "")
+    old = re.sub(r"<[^>]*>", "", old)
+    return ".*".join(re.escape(part) for part in re.split(r"%\(?\w*\)?[sd]|\{\w*\}", old))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

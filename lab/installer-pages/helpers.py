@@ -86,9 +86,9 @@ def part(name):
     return next(x for w in sorted(tops(), key=lambda w: w is main()) for x in walk(w if w is not main() else page()) if Gtk.Buildable.get_name(x) == name)
 
 
-def texts(everything=False):
-    """All that can be read in the windows, or with everything=True also what is hidden."""
-    return [x.get_text() for w in tops() for x in walk(w if type(w).__name__ != "MainWindow" else page()) if isinstance(x, Gtk.Label) and (everything or x.get_mapped()) and x.get_text().strip()]
+def texts():
+    """All that can be read on the page and in the question before it, as JSON."""
+    return json.dumps([x.get_text() for w in tops() for x in walk(w if w is not main() else page()) if isinstance(x, Gtk.Label) and x.get_mapped() and x.get_text().strip()])
 
 
 print("ready")
@@ -204,6 +204,39 @@ def time_servers():
     d.window.destroy()
 
 
+def keyboard():
+    """A keyboard of the screen's own (mutter), so that a key takes the way that a real one takes."""
+    from gi.repository import Gio
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+    name = "org.gnome.Mutter.RemoteDesktop"
+    path = bus.call_sync(name, "/org/gnome/Mutter/RemoteDesktop", name, "CreateSession", None, None, 0, 3000, None).unpack()[0]
+    bus.call_sync(name, path, name + ".Session", "Start", None, None, 0, 3000, None)
+    return bus, path
+
+
+def keys(*names, wait=.25):
+    """Presses these keys one after the other, as a keyboard does. "Shift+Tab" is one name. Returns what has the focus then."""
+    if "KB" not in globals():
+        globals()["KB"] = keyboard()
+    for one in names:
+        syms = [Gdk.keyval_from_name(n) for n in one.split("+")]
+        for sym, down in [(s, True) for s in syms] + [(s, False) for s in reversed(syms)]:
+            KB[0].call_sync("org.gnome.Mutter.RemoteDesktop", KB[1], "org.gnome.Mutter.RemoteDesktop.Session", "NotifyKeyboardKeysym", GLib.Variant("(ub)", (sym, down)), None, 0, 3000, None)
+            settle(.03)
+        settle(wait)
+    f = main().get_focus() if main().is_active() else next((w.get_focus() for w in tops() if w.is_active()), None)
+    return type(f).__name__, Gtk.Buildable.get_name(f) if f else None, (plain(f.get_label()) if isinstance(f, Gtk.Button) else f.get_property("title") if isinstance(f, AnacondaWidgets.SpokeSelector) else "")
+
+
+def until(label, key="Tab", most=30):
+    """Presses the key until this has the focus."""
+    for _ in range(most):
+        now = keys(key, wait=.35)
+        if label in now:
+            return now
+    return "never", now
+
+
 def check():
     """What is wrong on the page that can be seen without eyes: words that are cut or lie outside their window."""
     out = []
@@ -222,7 +255,7 @@ def check():
                 continue
             at = x.translate_coordinates(w, 0, 0)
             what = f"{type(x).__name__} {Gtk.Buildable.get_name(x) or x.get_name()} {(x.get_text() if not isinstance(x, Gtk.Button) else plain(x.get_label()) or '')[:50]!r}"
-            if at and (at[0] < 0 or at[1] < 0 or at[0] + a.width > ow or at[1] + a.height > oh):
+            if at and not x.get_ancestor(Gtk.ScrolledWindow) and (at[0] < 0 or at[1] < 0 or at[0] + a.width > ow or at[1] + a.height > oh):
                 out.append(f"OUTSIDE {what} {at} {a.width}x{a.height}")
             if isinstance(x, Gtk.Label) and x.get_text().strip():
                 if x.get_layout().is_ellipsized():

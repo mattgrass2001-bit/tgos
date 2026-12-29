@@ -2,9 +2,12 @@
 """A walk through every page and question of the installer that run.py started: a picture of each, and what can be checked without eyes.
 
   tour.py NAME OUT_DIR [STEP...]     STEP: only these (the others of the same page are done too, without a picture)
+
+OUT_DIR/texts.json has all that could be read on each, for same_words.py.
 """
 from __future__ import annotations
 
+import json
 import sys
 import time
 from pathlib import Path
@@ -67,6 +70,7 @@ def main(argv: list[str]) -> int:
     one, out, only = Installer(argv[0]), Path(argv[1]), argv[2:]
     out.mkdir(parents=True, exist_ok=True)
     one.do("", helpers=True)
+    texts = {}
     pages = {"welcome", *(name.partition("-")[0] for name in only or [n for n, *_ in STEPS])}
     for name, code, settle, after in STEPS:
         if name.partition("-")[0] not in pages:
@@ -75,6 +79,7 @@ def main(argv: list[str]) -> int:
         if not only or name in only:
             one.picture(out / f"{name}.png", settle)
             faults = one.do("print(*check(), sep='\\n')").strip()
+            texts[name] = json.loads(one.do("print(texts())"))
             print(f"{name:18} {said.strip()[:60]!r:40} {faults or 'fine'}".replace("\n", "\n" + " " * 20), flush=True)
         else:
             time.sleep(settle)
@@ -87,6 +92,7 @@ def main(argv: list[str]) -> int:
         said += one.do(then) if then else ""
         if "Traceback" in said or "still" in said:
             print(f"{name}: {said}")
+    (out / "texts.json").write_text(json.dumps(texts, indent=1, ensure_ascii=False))
     return 0
 
 
