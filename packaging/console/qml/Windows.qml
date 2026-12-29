@@ -9,7 +9,7 @@ Item {
     id: windows
     property string me                   // the console's own name among them
     property var ask: null               // the way to the service, which says to which unit a program belongs
-    property var start: null             // what was started: {house, steam: the number of Steam's game, names: of its windows, tool: a store and no game, all: its old windows count too}
+    property var start: null             // what was started: {house, steam: the number of Steam's game, names: of its windows, tool: a store and no game, all: its old windows count too, win, pid, unit: of the window of a program that was open already}
     property var before: []              // the windows that were there before the start
     property bool late: false            // nothing new has opened for a while: perhaps the game was open already
     property bool playing: false         // a window of what was started is open
@@ -38,6 +38,7 @@ Item {
         if (s.tool) { return s.names.includes(w.name) }
         if (nobodys(w)) { return false }
         if (s.steam && number(w)) { return number(w) === s.steam }
+        if (s.win) { return w.win === s.win || s.names.includes(w.name) && (w.pid === s.pid || !!s.unit && w.unit === s.unit) }      // it was open already: nothing else is its own, least of all a game behind it
         if (s.names.includes(w.name)) { return s.all || !old(w) }
         if (old(w)) { return late && !!w.unit && houses[s.house].unit.test(w.unit) }
         if (w.unit === null) { return false }                    // the answer is on its way
@@ -56,7 +57,7 @@ Item {
     function adopt(w: var): void {
         const house = Object.keys(houses).find(h => houses[h].names.includes(w.name));
         before = of(w => nobodys(w) || !number(w) && !(house && houses[house].unit.test(w.unit ?? ""))).map(w => w.win);        // from a store, the games that are open already count
-        begin({ house: house ?? Object.keys(houses).find(h => houses[h].unit.test(w.unit ?? "")) ?? "steam", steam: number(w), names: house ? houses[house].names : number(w) ? [] : [w.name], tool: !!house, all: true });
+        begin({ house: house ?? Object.keys(houses).find(h => houses[h].unit.test(w.unit ?? "")) ?? "", steam: number(w), names: house ? houses[house].names : number(w) ? [] : [w.name], tool: !!house, all: true, win: w.win, pid: w.pid, unit: w.unit });
     }
     function begin(what: var): void { gone.stop(); start = what; playing = closing = late = false; counted = 0; patience.restart(); count() }
 
@@ -95,7 +96,7 @@ Item {
     function show(): void { raise(of(w => w.name !== mine).slice(-1)) }           // what holds the PC up
     function front(): void { raise(of(w => w.name === mine)) }
     function forward(): bool { return raise(its()) || raise(asking()) }        // the game, or the launcher's question that holds it up
-    function asking(): var { return !start || start.tool ? [] : of(w => houses[start.house].names.includes(w.name) && !old(w)).slice(-1) }
+    function asking(): var { return !start || start.tool ? [] : of(w => houses[start.house]?.names.includes(w.name) && !old(w)).slice(-1) }
     readonly property bool launcher: { all.count; return !!start && !start.tool && still(start.house) }
     function showLauncher(): bool { const w = asking(); return raise(w.length ? w : of(w => houses[start?.house]?.names.includes(w.name)).slice(-1)) }
     function active(): var { return of(w => w.model.IsActive)[0] ?? null }
