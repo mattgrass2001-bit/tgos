@@ -1,0 +1,19 @@
+KWin 6.8.4, the script is off
+ok   Steam in front of another window: Editor Steam*
+BAD  a game in full screen: Editor Steam Game*   (expected: Editor -Steam Game*)
+ok   the game ends: Steam is back and has the focus, as without the script: Editor Steam*
+BAD  a game without a frame that has the size of the screen: Editor Steam Game*   (expected: Editor -Steam Game*)
+ok   Alt+Tab to another window: Steam is back at its place, without the focus: Steam Game Editor*
+BAD  and back to the game: Steam Editor Game*   (expected: -Steam Editor Game*)
+ok   Steam from the taskbar during the game: Editor Game Steam*
+BAD  and back to the game: Editor Steam Game*   (expected: Editor -Steam Game*)
+ok   the game ends: Editor Steam*
+ok   somebody minimized Steam before the game: it stays so: Editor* -Steam
+BAD  console mode: Editor Steam Console*   (expected: Editor -Steam Console*)
+BAD  a game from console mode: Editor Steam Console Game*   (expected: Editor -Steam Console Game*)
+BAD  that game ends: console mode is in front and Steam away: Editor Steam Console*   (expected: Editor -Steam Console*)
+ok   console mode ends: Editor Steam*
+ok   Big Picture is left alone: Editor Steam Game*
+ok   a window that leaves a line of the screen free is no game: Editor Steam Window*
+ok   a maximized window is no game: Editor Steam Window*
+KWin drew 60.0 times a second behind a game that stood still, with a Steam window that draws 60 times a second

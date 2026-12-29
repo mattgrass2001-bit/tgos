@@ -304,7 +304,8 @@ and 130 when a run was interrupted.
 `gameperf.py` reads MangoHud's log: when the **game** finished each picture. It does not say when the picture reached the screen. A game with a steady 120 fps can still look uneven,
 because on the desktop KWin comes between the two. [`bench/screenpace.py`](../bench/screenpace.py) measures that part.
 
-**Level:** UNIT (made-up traces; E-1085). It has **not been run on a real graphics card**: `watch` is **[UNTESTED]** until a record in `evidence/perf/` says otherwise.
+**Level:** UNIT (made-up traces; E-1085), and `watch` recorded a real game twice on one Radeon card (PHYSICAL, E-1087). **Its lines about single pictures (`stops`, `uneven_in_1000`, `worst_ms`) count everything that changes the screen, not the game's pictures alone.** With
+other windows open and HDR on they said nothing about the game there: 73 and 47 `stops`, where a closer look at the same recordings found 10.4 and 0.3 long pictures a second. The lines about KWin's drawing were right.
 
 ```
 sudo python3 bench/screenpace.py watch --hz 240 --fps 120 --seconds 180 --note "GAME, Proton 11, limit 120, VSync on, 3840x2160, HDR on, wide color on, adaptive sync off, no pointer" --out hdr-on.json
@@ -376,5 +377,4 @@ a window of the file manager open behind it ([KI-695](known-issues.md)). Write i
 One run of each kind shows a large difference only. A change of a default needs what [section 1](#1-the-rule) asks for.
 
 `screenpace.py beside` answers another question: does something else on the PC work while a game runs? It fills the screen with a window of its own and adds up the processor time of the PC's control groups meanwhile, and what
-systemd says of the services whose names match `--units`, also of those that ended or started again. A service that systemd forgets at its end is only in the group it ran in. The lab case `what-works-beside-a-game` runs it on one version; two
-versions are compared by hand, with the result that each log holds. It says nothing about a graphics card, HDR or a variable refresh rate.
+systemd says of the services whose names match `--units`, also of those that ended or started again. A service that systemd forgets at its end is only in the group it ran in. Two versions are compared by hand. It says nothing about a graphics card, HDR or a variable refresh rate.
