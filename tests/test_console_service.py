@@ -186,7 +186,7 @@ def qt(monkeypatch):
                     given[0]._obj.length = windows
                 return 7
             return call
-        monkeypatch.setattr(app, "functions", lambda: {name: function(name) for name in ("desktop file", "application", "engine", "shown", "exec")})
+        monkeypatch.setattr(app, "functions", lambda: {name: function(name) for name in ("desktop file", "application", "letters", "engine", "shown", "exec")})
         with pytest.raises(Ended) as ended:
             app.show("Main.qml", [])
         return ended.value.args[0], called

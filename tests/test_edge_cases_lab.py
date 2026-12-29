@@ -3134,6 +3134,52 @@ def test_a_console_mode_that_leaves_no_desktop_does_not_pass(lacks, said, tmp_pa
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
+class Shelf(Sofa):
+    """The same with two programs that were open on the desktop before, on a screen that shows whose color is there."""
+    SHOWN = {"Green": (0, 170, 0), "Blue": (0, 0, 200), "game": (150, 20, 30)}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.now = ec.time.time()
+        monkeypatch.setattr(ec.time, "time", lambda: self.now)
+        monkeypatch.setattr(v, "screen", self.screen)
+        monkeypatch.setattr(ec, "in_kwin", lambda v, code: [])
+        monkeypatch.setattr(ec, "windows_of", lambda v: {"Green": {"frame": [0, 0, 2194, 1190 if not self.fell else 1234]}, "Blue": {"frame": [600, 300, 900, 600]}})
+
+    def screen(self):
+        self.now += 1
+        seen = self.front or ("" if "a menu over it" in self.lacks else (self.path or [""])[0])
+        color = bytes(self.SHOWN.get(seen, (7, 9, 13)))
+        return 10, 100, color * 950 + (bytes((7, 9, 13)) if "the place of the bar" in self.lacks else color) * 50
+
+    def items(self):
+        if self.over == ["switch"]:
+            return sorted(["Green", "Blue"] + ["Hades"] * (self.game == "game"), key=lambda name: name.replace("Hades", "game") not in self.path) + ["Home", "Desktop"]
+        return super().items()
+
+    def press(self, word):
+        if self.over == ["switch"] and word in ("A", "B"):
+            name = self.items()[self.at["switch"]] if word == "A" else (self.path or [""])[0]
+            self.front, self.over, self.path, self.page = {"Home": "", "Hades": "game"}.get(name, name), [], [], "home"
+        else:
+            super().press(word)
+
+    def act(self, name):
+        super().act(name)
+        self.fell = name == "Desktop" and "the sizes from before" in self.lacks
+
+
+@pytest.mark.parametrize("lacks, said", [
+    ("the place of the bar", "Green has the whole screen, down to where the bar was"), ("a menu over it", "hold over Green, and back"), ("a menu over it", "center over Hades, and back"), ("the switcher", "the controller gets to 'Green'"),
+    ("the sizes from before", "both have the size from before"), ("a quiet log", "the console mode's log has no error")])
+def test_a_console_mode_that_hides_what_is_open_does_not_pass(lacks, said, tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Shelf(v, monkeypatch, lacks)
+    ec.CASES["the-console-mode-over-other-programs"][0](v)
+    assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
 class QuickSofa(Sofa):
     """The same, and what bench/uiperf.py says of it."""
 
@@ -5688,7 +5734,7 @@ def healthy(name, tmp_path, monkeypatch):
                "the-look-of-the-programs": lambda: Programs(v, monkeypatch), "the-login-screen-takes-the-password": lambda: LoginScreen(v), "a-password-typed-right-after-a-start": lambda: Starts(v),
                **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors", "a-password-typed-at-once-with-two-graphics-cards"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
-               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "the-console-mode-in-the-desktops-place": lambda: Sofa(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
+               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "the-console-mode-in-the-desktops-place": lambda: Sofa(v, monkeypatch), "the-console-mode-over-other-programs": lambda: Shelf(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops, "a-pc-at-work-stays-awake": lambda: Untouched(v, monkeypatch), "a-long-shortage-ends-an-app-and-not-the-desktop": Oomd,
                "a-security-chip-that-linux-cannot-use": lambda: SilentChip(v, monkeypatch), "a-security-chip-that-stops-answering": lambda: SilentChip(v, monkeypatch), "an-update-that-cannot-use-the-chip": lambda: SilentChip(v, monkeypatch), "an-old-version-without-a-chip-gets-the-repair": lambda: SilentChip(v, monkeypatch),
