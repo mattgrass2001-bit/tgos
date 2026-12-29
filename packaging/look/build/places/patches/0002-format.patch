@@ -1,0 +1,66 @@
+diff --git a/src/filewidgets/kfileplacesmodel.cpp b/src/filewidgets/kfileplacesmodel.cpp
+index dc7c33d..9b67a16 100644
+--- a/src/filewidgets/kfileplacesmodel.cpp
++++ b/src/filewidgets/kfileplacesmodel.cpp
+@@ -23,6 +23,8 @@
+ #include <KBookmarkManager>
+ #include <KConfig>
+ #include <KConfigGroup>
++#include <KService>
++#include <KServiceAction>
+ #include <KUrlMimeData>
+ 
+ #include <solid/block.h>
+@@ -1647,6 +1649,23 @@ QAction *KFilePlacesModel::partitionActionForIndex(const QModelIndex &index) con
+         return nullptr;
+     }
+ 
++    // TGOS: "Format…" where tgos-drive-names allows it, which it doesn't on a disk that TGOS runs from. The window that it opens looks at the drive again and asks. Its words are in the desktop entry, in every language that has them
++    const KService::Ptr service = KService::serviceByDesktopName(QStringLiteral("org.tgos.drives"));
++    if (service && !KFilePlacesItem::noteOf(device, "TGOS_DRIVE_FORMAT").isEmpty()) {
++        const QList<KServiceAction> actions = service->actions();
++        for (const KServiceAction &format : actions) {
++            if (format.name() == QLatin1String("format")) {
++                auto action = new QAction(QIcon::fromTheme(format.icon()), format.text(), nullptr);
++                connect(action, &QAction::triggered, this, [device] {
++                    auto job = new KIO::CommandLauncherJob(QStringLiteral("/usr/libexec/tgos/tgos-drives"), {QStringLiteral("format"), device.as<Solid::Block>()->device()});
++                    job->setDesktopName(QStringLiteral("org.tgos.drives"));
++                    job->start();
++                });
++                return action;
++            }
++        }
++    }
++
+     // Not using kservice to find partitionmanager because we need to manually invoke it so we can pass the --device argument.
+     if (partitionManagerPath().isEmpty()) {
+         return nullptr;
+diff --git a/src/filewidgets/kfileplacesview.cpp b/src/filewidgets/kfileplacesview.cpp
+index cb0f09a..9db271f 100644
+--- a/src/filewidgets/kfileplacesview.cpp
++++ b/src/filewidgets/kfileplacesview.cpp
+@@ -1335,11 +1335,6 @@ void KFilePlacesView::contextMenuEvent(QContextMenuEvent *event)
+     addActionToMenu(teardown);
+     menu.addSeparator();
+ 
+-    if (partition) {
+-        addActionToMenu(partition);
+-        menu.addSeparator();
+-    }
+-
+     addActionToMenu(newTab);
+     addActionToMenu(newWindow);
+     addActionToMenu(highPriorityActionsPlaceholder);
+@@ -1347,6 +1342,12 @@ void KFilePlacesView::contextMenuEvent(QContextMenuEvent *event)
+     addActionToMenu(properties);
+     menu.addSeparator();
+ 
++    // TGOS: below what opens and ejects, so that nobody presses it by accident
++    if (partition) {
++        addActionToMenu(partition);
++        menu.addSeparator();
++    }
++
+     addActionToMenu(add);
+     addActionToMenu(edit);
+     addActionToMenu(remove);

@@ -46,19 +46,21 @@ def m(monkeypatch, tmp_path):
     loader.exec_module(module)
     for name in "udev", "sys/class/block", "Desktop":
         (tmp_path / name).mkdir(parents=True)
-    module.NOTES, module.SYS, module.MOUNTS = tmp_path / "udev", tmp_path / "sys", tmp_path / "mountinfo"
+    module.NOTES, module.SYS, module.MOUNTS, module.SWAPS = tmp_path / "udev", tmp_path / "sys", tmp_path / "mountinfo", tmp_path / "swaps"
     module.MACHINE = tmp_path / "machine-id"
     module.MACHINE.write_text("0123456789abcdef0123456789abcdef\n")
     monkeypatch.setattr(module.time, "sleep", lambda seconds: None)
     module.MOUNTS.write_text("")
+    module.SWAPS.write_text("Filename Type Size Used Priority\n/dev/zram0 partition 1 0 100\n")
     return module
 
 
 class Udisks:
-    """What udisks says of made-up drives, and what udev has noted down. `asked` is each call that would change something, `fails` what the next ones of a kind end with, and `after` what one does."""
+    """What udisks says of made-up drives, and what udev has noted down. `asked` is each call that would change something, `fails` what the next ones of a kind end with, and `after` what one does.
+    `folders` is where a volume is mounted by a call of its own."""
 
     def __init__(self, m):
-        self.m, self.objects, self.asked, self.number, self.fails, self.after, self.looks = m, {}, [], 2048, {}, {}, []
+        self.m, self.objects, self.asked, self.number, self.fails, self.after, self.looks, self.folders = m, {}, [], 2048, {}, {}, [], {}
         m.ask = self.ask
         m.call = self.call
 
@@ -73,7 +75,7 @@ class Udisks:
         said = {"TGOS_DRIVE": more.pop("words", "32 GB USB")} | ({"TGOS_DRIVE_EXTERNAL": "1"} if more.pop("outside", True) else {}) | more.pop("notes", {})
         (self.m.NOTES / f"b{os.major(self.number)}:{os.minor(self.number)}").write_text("".join(f"E:{k}={v}\n" for k, v in said.items() if v))
         return {"Device": f"/dev/{name}".encode() + b"\0", "DeviceNumber": self.number, "Drive": f"{TOP}/drives/{drive}", "Size": size, "HintIgnore": False, "HintName": "", "IdLabel": "", "IdUUID": "", "IdType": "",
-                "IdUsage": "", "CryptoBackingDevice": "/"} | more
+                "IdUsage": "", "CryptoBackingDevice": "/", "Configuration": [], "ReadOnly": False} | more
 
     def disk(self, name, size=32 * GB, stick=True, **more):
         self.objects[f"{TOP}/drives/{name}"] = {f"{U}.Drive": {"MediaRemovable": stick}}
@@ -105,16 +107,22 @@ class Udisks:
     def all(self):
         return self.m.drives(self.objects)
 
-    def call(self, bus, path, face, method):
+    def call(self, bus, path, face, method, kinds="", *values, answer=None):
         name = path.rsplit("/", 1)[1]
-        self.asked.append((method, name))
+        self.asked.append((method, name, *values))
         if self.fails.get(method):
             raise GError(self.fails[method].pop(0) if isinstance(self.fails[method], list) else self.fails[method])
         if method == "Unmount":
             self.faces(name)[f"{U}.Filesystem"]["MountPoints"] = []
+        if method == "Mount":
+            if name not in self.folders:
+                raise GError("Error mounting: wrong fs type, bad option, bad superblock")
+            self.faces(name)[f"{U}.Filesystem"]["MountPoints"] = [self.folders[name].encode() + b"\0"]
+            return (self.folders[name],)
         if method == "Lock":
             self.objects = {p: o for p, o in self.objects.items() if o.get(f"{U}.Block", {}).get("CryptoBackingDevice") != path}
         self.after.get(method, lambda: None)()
+        return (f"{TOP}/block_devices/{name}1",)
 
 
 @pytest.fixture
@@ -123,12 +131,10 @@ def udisks(m):
 
 
 class Sys:
-    """What the kernel shows of a drive in /sys."""
-
     def __init__(self, m):
         self.m, self.minor = m, 0
 
-    def disk(self, name, on="pci0000:00/usb2/2-3/host6/block", parts=1):
+    def disk(self, name, on="pci0000:00/usb2/2-3/host6/block", parts=1, type=""):
         disk = self.m.SYS / "devices" / on / name
         for path in disk, *(disk / f"{name}{'p' if name[-1].isdigit() else ''}{i + 1}" for i in range(parts)):
             (path / "holders").mkdir(parents=True)
@@ -139,6 +145,9 @@ class Sys:
             else:
                 (path / "partition").write_text("1\n")
             (self.m.SYS / "class/block" / path.name).symlink_to(path)
+        if type:
+            (disk / "device").mkdir()
+            (disk / "device/type").write_text(type + "\n")
 
     def turn(self, name):
         """Another one was plugged in."""
@@ -149,6 +158,12 @@ class Sys:
         self.disk(name, "virtual/block", parts)
         (self.m.SYS / "class/block" / of / "holders" / name).symlink_to(self.m.SYS / "class/block" / name)
 
+    def number(self, name):
+        return (self.m.SYS / "class/block" / name / "dev").read_text().strip()
+
+
+def mounted(number, at, source):
+    return f"30 1 {number} / {at} rw,relatime shared:1 - ext4 {source} rw\n"
 
 
 # --- what is there -------------------------------------------------------------------------------------------------------------------------
@@ -286,7 +301,7 @@ def test_only_what_can_be_taken_out_has_an_icon_and_a_drive_with_nothing_to_open
     assert sorted((x["Name"], x["Icon"], x["Exec"].split()[2].split("@")[0]) for x in icons) == [
         ("64 GB USB", "tgos-drive-usb", "/dev/sdc"), ("A", "tgos-drive-usb", "/dev/sdb1"), ("B", "tgos-drive-usb", "/dev/sdb2"), ("Camera", "tgos-drive-card", "/dev/mmcblk0p1"),
         ("Passport", "tgos-drive", "/dev/sdd1")]
-    assert all("NoDisplay" not in x and x["Actions"] == "eject;" for x in icons)
+    assert all("NoDisplay" not in x and x["Actions"] == "eject;format;" for x in icons)
     drawn = (ROOT / "packaging/look/draw/icons.py").read_text()
     assert [x for x in ("tgos-drive", "tgos-drive-usb", "tgos-drive-card") if not re.search(rf"\b{x}\b(?!-)", drawn)] == []
 
@@ -299,8 +314,8 @@ def test_the_name_of_a_stick_is_only_ever_a_name(m, udisks, label):
     (mark, text), = m.wanted(udisks.all(), ENTRY.read_text()).items()
     plain = keys(text)
     assert plain["Exec"] == f"/usr/libexec/tgos/tgos-drives open /dev/sdb1@{mark} %F" and plain["Type"] == "Application" and 0 < len(plain["Name"]) <= 70
-    assert re.findall(r"^Exec=(.*)", text, re.M) == [plain["Exec"], f"/usr/libexec/tgos/tgos-drives eject /dev/sdb1@{mark}"]
-    assert re.findall(r"^\[.*", text, re.M) == ["[Desktop Entry]", "[Desktop Action eject]"]
+    assert re.findall(r"^Exec=(.*)", text, re.M) == [plain["Exec"], *(f"/usr/libexec/tgos/tgos-drives {x} /dev/sdb1@{mark}" for x in ("eject", "format"))]
+    assert re.findall(r"^\[.*", text, re.M) == ["[Desktop Entry]", "[Desktop Action eject]", "[Desktop Action format]"]
     assert label != "DRIVE" or plain["Name"] == "DRIVE"
 
 
@@ -527,24 +542,25 @@ def test_an_icon_means_its_own_drive_and_never_the_next_one_with_that_name(m, ud
     did = []
     monkeypatch.setattr(m, "open_", lambda bus, drive, volume, files: did.append(("open", drive.device, volume and volume.name)) or 0)
     monkeypatch.setattr(m, "eject", lambda bus, drive: did.append(("eject", drive.device)) or 0)
+    monkeypatch.setattr(m, "later", lambda what, bus, drive: types.SimpleNamespace(result=lambda _: ("ask", "")))
     monkeypatch.setattr(m, "window", lambda bus, drive, page, *_, **__: did.append((page, drive and drive.device)) or 0)
     def all_of_them():
         did.clear()
         for command in commands:
             assert m.main(["tgos-drives", *command]) == 0
         return did
-    assert all_of_them() == [("open", "sdb", "Photos"), ("eject", "sdb"), ("open", "sdc", None), ("eject", "sdc")]
+    assert all_of_them() == [("open", "sdb", "Photos"), ("eject", "sdb"), ("ask", "sdb"), ("open", "sdc", None), ("eject", "sdc"), ("ask", "sdc")]
     a_stick(udisks, "sdb", "Backup", "2222-BBBB")
     a_stick(udisks, "sdc", "Taxes", "3333-CCCC")
-    assert all_of_them() == [("gone", None)] * 4 and udisks.asked == []
+    assert all_of_them() == [("gone", None)] * 6 and udisks.asked == []
     udisks.objects.clear()
     a_stick(udisks, "sdd", "Photos", "1111-AAAA")
     assert ("open", "sdd", "Photos") in all_of_them(), "it came back under another letter. An icon that was moved into a folder said that it was taken out"
     a_stick(udisks, "sde", "Photos", "1111-AAAA")
-    assert all_of_them() == [("gone", None)] * 4, "with a copy of it beside it nobody knows which one is meant"
+    assert all_of_them() == [("gone", None)] * 6, "with a copy of it beside it nobody knows which one is meant"
     did.clear()
     assert m.main(["tgos-drives", "open", "/dev/sdd1"]) == 0 and did == [("open", "sdd", "Photos")], "a notice hands over the name alone"
-    assert m.main(["tgos-drives", "erase", "/dev/sdd1"]) == 2
+    assert m.main(["tgos-drives", "erase", "/dev/sdd1"]) == 2, "no such word"
 
 
 def test_the_service_waits_for_udisks_and_can_be_ended_at_any_time(m, udisks, desk, monkeypatch, capsys):
@@ -828,9 +844,11 @@ def test_a_drive_that_may_hold_files_is_never_called_empty(m, udisks, pressed, n
     said = m.says(page, drive)
     words = f"{said['title']} {said['text']}"
     if page == "unreadable":
-        assert "Files may still be on it" in words and not re.search("(?i)empty|no files|format it", words), words
+        assert "Files may still be on it" in words and "right-click its icon to format it" in words and said["main"] is None and not re.search("(?i)empty|no files", words), words
         assert ("group of drives" in words) == bool(drive.joined)
-    assert said["main"] is None and said["other"] == ("Close", "close"), "nothing here deletes anything"
+    else:
+        assert said["main"] == ("Format…", "ask"), "the question comes first"
+    assert said["other"] == ("Close", "close")
     assert page != "nothing" or "If files should be on it" in words
 
 
@@ -838,10 +856,10 @@ def test_the_words_are_everyday_ones(m, udisks):
     udisks.disk("sdb")
     udisks.part("sdb", 1, IdLabel="Photos")
     drive = udisks.all()["sdb"]
-    pages = [m.says(x, drive, "", "Why.") for x in ("nothing", "unreadable", "hidden", "failed", "in use", "ejecting", "out", "early", "lost", "not copied")] + [m.says("gone", None)]
-    for words in (m.ANOTHER, m.HELD, m.OURS, *(x[k] for x in pages for k in ("title", "text")), *(means for _, means in m.REASONS)):
+    pages = [m.says(x, drive, "", "Why.") for x in ("nothing", "unreadable", "hidden", "failed", "in use", "ejecting", "out", "early", "lost", "not copied", "ask", "looking", "refused", "working", "not done", "kept")] + [m.says("gone", None)]
+    for words in (m.ANOTHER, m.HELD, m.OURS, m.HOLDS_KEYS, *(x[k] for x in pages for k in ("title", "text")), *(means for _, means in m.REASONS)):
         assert not re.search(r"(?i)\b(is|are|was|does|do|has) not\b|\bcannot\b|\b(it|that) is\b", words), words
-    assert {b[1] for x in pages for b in (x["main"], x["other"]) if b} == {"open", "eject", "close"}
+    assert {b[1] for x in pages for b in (x["main"], x["other"]) if b} == {"open", "eject", "close", "ask", "format"}
 
 
 def test_what_uses_a_drive_is_named(m, udisks, tmp_path):
@@ -1051,13 +1069,15 @@ def test_when_udisks_ends_in_the_middle_the_icon_stays(m, udisks, kde, desk):
 
 
 def test_udisks_is_asked_without_a_question_for_a_password_and_without_an_end(m):
-    """A slow stick takes longer than the 25 seconds that the bus waits by itself."""
+    """Formatting 4 TB takes longer than the 25 seconds that the bus waits by itself."""
     fresh = importlib.util.module_from_spec(m.__spec__)
     m.__spec__.loader.exec_module(fresh)
     asked = []
-    fresh.call(types.SimpleNamespace(call_sync=lambda *args: asked.append(args)), "/x", "Filesystem", "Unmount")
-    ((to, path, face, method, given, _, _, wait, _),) = asked
-    assert (to, path, face, method, given, wait) == (U, "/x", f"{U}.Filesystem", "Unmount", ({"auth.no_user_interaction": True},), 2**31 - 1)
+    bus = types.SimpleNamespace(call_sync=lambda *args: asked.append(args) or types.SimpleNamespace(unpack=lambda: ("/new",)))
+    fresh.call(bus, "/x", "Filesystem", "Unmount")
+    assert fresh.call(bus, "/x", "Block", "Format", "(sa{sv})", "dos", {}, answer="(o)") == ("/new",)
+    for (to, path, face, method, given, _, _, wait, _), (name, what) in zip(asked, (("Filesystem", ({},)), ("Block", ("dos", {})))):
+        assert (to, path, face, wait) == (U, "/x", f"{U}.{name}", 2**31 - 1) and given[-1] == {"auth.no_user_interaction": True} and given[:-1] == what[:-1]
 
 
 def test_a_drive_with_a_running_raid_is_not_ejected_under_it(m, udisks, kde):
@@ -1133,8 +1153,8 @@ class Pages(list):
 
 @pytest.fixture
 def screen(m, monkeypatch):
-    """The window without GTK. Its pages are real, a press goes to the action of the button if that is enabled, and `work` is what later() was given."""
-    now = types.SimpleNamespace(app=None, idle=[], ran=[], work=None, script=lambda: None)
+    """The window without GTK. Its pages are real, a press goes to the action of the button if that is enabled, `pass_()` is the time that goes by, and `work` is what later() was given."""
+    now = types.SimpleNamespace(app=None, timers=[], idle=[], ran=[], work=None, script=lambda: None)
 
     class SmallWindow:
         def __init__(self, app, *_):
@@ -1183,6 +1203,11 @@ def screen(m, monkeypatch):
         if view.sensitive and action.enabled:
             action.what()
 
+    def pass_():
+        timers, now.timers = now.timers, []
+        for what, *args in timers:
+            what(*args)
+
     def finish(*result):
         """What works beside the window is through."""
         does, given, done = now.work
@@ -1200,11 +1225,12 @@ def screen(m, monkeypatch):
     repo = sys.modules["gi.repository"]
     monkeypatch.setattr(repo, "Adw", types.SimpleNamespace(Application=Application, Spinner=lambda **_: "wheel"), raising=False)
     m.Gio.ApplicationFlags, m.Gio.SimpleAction = types.SimpleNamespace(NON_UNIQUE=1), types.SimpleNamespace(new=lambda name, _: Action(name))
+    monkeypatch.setattr(m.GLib, "timeout_add", lambda ms, *what: now.timers.append(what) or len(now.timers), raising=False)
     monkeypatch.setattr(m.GLib, "idle_add", lambda *what: now.idle.append(what), raising=False)
     monkeypatch.setattr(m, "small_window", lambda: types.SimpleNamespace(SmallWindow=SmallWindow, page=lambda icon, title, text, main, other, wheel: (View(title, text, main, other), None)))
     monkeypatch.setattr(m, "later", later)
     monkeypatch.setattr(m.subprocess, "Popen", lambda argv, **_: now.ran.append(argv))
-    now.page, now.press, now.finish, now.later = page, press, finish, later
+    now.page, now.press, now.pass_, now.finish, now.later = page, press, pass_, finish, later
     return now
 
 
@@ -1266,6 +1292,8 @@ def test_it_starts_with_the_desktop_and_when_a_drive_comes():
 
 def test_the_words_of_the_menu_are_there_in_every_language():
     text = ENTRY.read_text()
-    group = text.split("[Desktop Action eject]")[1]
-    assert "\n[" not in group and [x for x in test_look.check.LANGUAGES if f"\nName[{x}]=" not in group] == [] and "\nExec=/usr/libexec/tgos/tgos-drives eject DRIVE" in group
+    assert "\nActions=eject;format;\n" in text
+    for action in "eject", "format":
+        group = text.split(f"[Desktop Action {action}]")[1].split("\n[")[0]
+        assert [x for x in test_look.check.LANGUAGES if f"\nName[{x}]=" not in group] == [] and f"\nExec=/usr/libexec/tgos/tgos-drives {action} DRIVE" in group
     assert "\nNoDisplay=true\n" in text and "\nExec=/usr/libexec/tgos/tgos-drives open DRIVE %F\n" in text

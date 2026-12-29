@@ -20,7 +20,8 @@ class PC:
     """A /sys with disks in it, and an /etc/fstab."""
 
     def __init__(self, folder: Path):
-        self.sys, self.etc, self.proc = folder / "sys", folder / "etc", folder / "proc"
+        self.sys, self.etc, self.proc, self.dev = folder / "sys", folder / "etc", folder / "proc", folder / "dev"
+        (self.dev / "disk/by-uuid").mkdir(parents=True)
         (self.sys / "class/block").mkdir(parents=True)
         self.etc.mkdir()
         (self.proc / "self").mkdir(parents=True)
@@ -56,9 +57,23 @@ class PC:
             (self.sys / "class/block" / part.name).symlink_to(part)
 
     def ask(self, name: str, **of_udev: str) -> dict:
-        out = subprocess.run(["bash", HELPER, name], env={"PATH": "/usr/bin:/bin", "SYS": str(self.sys), "ETC": str(self.etc), "PROC": str(self.proc)} | of_udev, capture_output=True, text=True, check=True)
+        out = subprocess.run(["bash", HELPER, name], env={"PATH": "/usr/bin:/bin", "SYS": str(self.sys), "ETC": str(self.etc), "PROC": str(self.proc), "DEV": str(self.dev)} | of_udev, capture_output=True, text=True, check=True)
         assert out.stderr == ""
-        return dict(line.split("=", 1) for line in out.stdout.splitlines())
+        said = dict(line.split("=", 1) for line in out.stdout.splitlines())
+        self.format = said.pop("TGOS_DRIVE_FORMAT", "") == "1"
+        return said
+
+    def formats(self, *names: str) -> list[str]:
+        """Those of NAMES whose menu has “Format…”."""
+        return [name for name in names if (self.ask(name, ID_FS_TYPE="ext4", ID_FS_USAGE="filesystem"), self.format)[1]]
+
+    def on_top(self, name: str, of: str, called: str = "") -> None:
+        """An open encrypted partition, or a volume of LVM."""
+        self.disk(name, 100 * GB, "virtual")
+        (self.sys / "class/block" / of / "holders").mkdir(exist_ok=True)
+        (self.sys / "class/block" / of / "holders" / name).symlink_to(self.sys / "class/block" / name)
+        (self.sys / "class/block" / name / "dm").mkdir()
+        (self.sys / "class/block" / name / "dm/name").write_text((called or name) + "\n")
 
 
 @pytest.fixture
@@ -234,6 +249,50 @@ def test_windows_is_called_windows(pc):
     assert pc.ask("nvme0n1p5", ID_FS_TYPE="ntfs")["UDISKS_NAME"] == "390 GB SSD"
     assert "UDISKS_NAME" not in pc.ask("nvme0n1p3", ID_FS_TYPE="ntfs", ID_FS_LABEL="C drive")
     assert pc.ask("sda2", ID_FS_TYPE="ntfs")["UDISKS_NAME"] == "1 TB HDD"                         # a disk for files from a Windows PC
+
+
+def test_nothing_on_a_disk_that_tgos_runs_from_is_offered_to_be_formatted(pc):
+    """The second disk of a TGOS on two disks was an ordinary closed drive, which anybody would format."""
+    pc.disk("nvme0n1", 2000398934016, "nvme", {1: GB, 2: 2 * GB, 3: 1500 * GB, 4: 400 * GB})
+    pc.disk("nvme1n1", 2000398934016, "nvme2", {1: 1500 * GB, 2: 400 * GB})
+    pc.disk("sda", 1000204886016, parts={1: 1000 * GB}, turns=1)
+    pc.disk("sdb", 31042043904, "usb", {1: 30 * GB})
+    everything = "nvme0n1", "nvme0n1p1", "nvme0n1p3", "nvme0n1p4", "nvme1n1", "nvme1n1p1", "nvme1n1p2", "sda", "sda1", "sdb", "sdb1"
+    pc.mounts("/dev/nvme0n1p3")
+    assert pc.formats(*everything) == [*everything[4:]]
+    pc.btrfs("R", "nvme0n1p3", "nvme1n1p1")
+    assert pc.formats(*everything) == ["sda", "sda1", "sdb", "sdb1"], "nor what is beside the second half"
+    pc.mounts()
+    assert pc.formats("nvme1n1p2", "sda1") == ["nvme1n1p2", "sda1"]
+    pc.mounts("/dev/sdb1")
+    assert pc.formats("sda1", "sdb", "sdb1") == ["sda1"], "TGOS on a USB drive"
+
+
+def test_a_disk_with_an_encrypted_system_or_only_its_start_is_not_offered_either(pc):
+    pc.disk("sda", 500 * GB, parts={1: 100 * GB, 2: 400 * GB})
+    pc.disk("sdb", 500 * GB, "usb", {1: GB, 2: 400 * GB})
+    pc.on_top("dm-0", "sda2", "luks-1234")
+    pc.on_top("dm-1", "dm-0", "fedora-root")
+    for source in "/dev/mapper/fedora-root", "/dev/mapper/luks-1234", "/dev/dm-1":
+        pc.mounts(source)
+        assert pc.formats("sda", "sda1", "sda2", "sdb2") == ["sdb2"], source
+    pc.mounts()
+    assert pc.formats("sda1", "sdb1", "sdb2") == ["sda1", "sdb1", "sdb2"]
+    (pc.dev / "sdb1").write_text("")
+    (pc.dev / "disk/by-uuid/B").symlink_to("../../sdb1")
+    for word in "UUID=B", '"UUID=B"', "/dev/sdb1":
+        pc.fstab(f"{word} /boot ext4 defaults 1 2\n")
+        assert pc.formats("sda1", "sdb1", "sdb2") == ["sda1"], "/boot isn't mounted yet when udev looks at the drives at the start"
+    pc.fstab("UUID=B /var/mnt/games ext4 defaults 0 0\n")
+    assert pc.formats("sdb1") == ["sdb1"], "the window refuses it with the reason"
+    (pc.proc / "self/mounts").unlink()
+    assert pc.formats("sda1", "sdb1") == [], "not when nobody knows what TGOS runs from"
+
+
+def test_a_raid_and_a_volume_of_lvm_are_left_to_disks(pc):
+    pc.disk("md126", 4000 * GB, "virtual", {1: 3999 * GB})
+    pc.disk("dm-3", 100 * GB, "virtual")
+    assert pc.formats("md126", "md126p1", "dm-3") == []
 
 
 def test_nothing_is_said_without_a_drive(pc):

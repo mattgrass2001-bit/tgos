@@ -4598,7 +4598,7 @@ class Drives(AtTheBar):
         return {x: ("button" if x in ("Eject", "Close", "Try Again") else "label", "") for x in text}
 
     def ssh(self, command):
-        if asked := re.fullmatch(r"python3 -W ignore ~/lab-app-reader\.py '\[t\]gos-drives \(open\|eject\)' ?(.*?) *", command):
+        if asked := re.fullmatch(r"python3 -W ignore ~/lab-app-reader\.py '\[t\]gos-drives \(open\|eject\|format\)' ?(.*?) *", command):
             words = shlex.split(asked[1])
             if words:
                 self.window = ""
@@ -4703,6 +4703,104 @@ class Presses(AtTheBar):
             self.game = True
         elif "stop lab-game" in command:
             self.game = False
+        return super().ssh(command)
+
+
+class Formatting(AtTheBar):
+    """Three disks inside, two sticks, and the window of tgos-drives. WINDOW is the page that it shows, for the drive ON."""
+    DISKS = {"boot": "/dev/sdb", "plain": "/dev/sda", "blank": "/dev/sdc", "data": "/dev/nvme0n1", "other": "/dev/nvme1n1", "half": "/dev/nvme2n1"}
+
+    def __init__(self, v, monkeypatch, *lacks):
+        super().__init__(v, monkeypatch, *lacks)
+        self.window, self.on, self.open, self.changed, self.gone = "", "", {}, set(), False
+        self.reads = self.spread = self.disks = self.menu = self.key = False
+        self.asked_about = ""
+        monkeypatch.setattr(ec, "run", self.host)
+        monkeypatch.setattr(ec, "wait", lambda seconds: None)
+        monkeypatch.setattr(ec, "right_click", lambda v, x, y: setattr(self, "menu", self.has("an entry in the menu")))
+
+    def host(self, *cmd, **more):
+        words = [str(c) for c in cmd]
+        name = Path(words[-1]).stem
+        return subprocess.CompletedProcess(words, 0, f"{name in self.changed} x" if words[0] == "sha256sum" else (ec.REPO / "LICENSE").read_text() if words[0] == "mtype" and "boot" not in self.changed else "")
+
+    def shown(self):
+        return {"GPARTED": ("list item", "")}
+
+    def qmp(self, command, **what):
+        self.gone = self.gone or command == "device_del"
+
+    def keys(self, names):
+        if names == ("ret",) and self.window == "ask":
+            self.press("Cancel" if self.has("Enter as Cancel") else "Format")
+
+    def press(self, name):
+        if name == "Next":
+            self.disks = "confirm"
+        elif name == "Try Again":
+            self.window = "ask"
+        elif name != "Format":
+            self.window = ""
+        elif self.gone and self.has("care for another stick"):
+            self.window = "kept"
+        elif self.reads and self.has("care for what is open"):
+            self.window = "in use"
+        else:
+            self.changed |= {"blank" if self.gone else "boot"} | ({"plain"} if not self.has("care for the other disks") else set())
+            self.open, self.window = {self.on: "exfat" if self.has("a new file system") else "vfat"}, ""
+
+    def inside(self, which):
+        if which == "[d]olphin":
+            return {"Format…": ("menu item", "")} if self.menu else {}
+        if which == "[g]nome-disks":
+            return {"Next": ("push button", "")} | ({"Warning: all data on the volume will be lost": ("label", ""), "/dev/nvme0n1p1": ("label", "")} if self.disks == "confirm" else {}) if self.disks else {}
+        title = "Format the drive with the TGOS update key?" if self.key and self.has("the name of the key") else "Format “GPARTED”?" if self.has("the name of the drive") else "Format this drive?"
+        text = {"": (), "ask": (title, "Everything on this 4 GB USB drive is deleted and can't be brought back. Then it's empty.", "Cancel", "Format"), "system": ("It can't be formatted", "TGOS runs from it.", "Close"),
+                "other": ("It can't be formatted", "Windows or another system is installed on this drive.", "Close"), "kept": ("“2 GB USB” wasn't formatted", "It was taken out.", "Try Again", "Close"),
+                "in use": ("“GPARTED” wasn't formatted", "sleep has files on it open. Close it and try again.", "Try Again", "Close")}[self.window]
+        return {x: ("button" if x in ("Cancel", "Format", "Try Again", "Close") else "label", "") for x in text}
+
+    def ssh(self, command):
+        if command.startswith("findmnt -nro TARGET,FSTYPE"):
+            return 0, "\n".join(f"/run/media/tgos/GPARTED {kind}" for kind in self.open.values())
+        if command.startswith("findmnt -nrbo SIZE"):
+            return 0, str((4 << 30) - (2 << 20))
+        if command.startswith("lsblk -dnrbo"):
+            return 0, next(x for name, x in self.DISKS.items() if f"== {({'boot': 4, 'plain': 2, 'blank': 1, 'data': 3, 'other': 5, 'half': 6}[name]) << 30} " in command)
+        if command.startswith("lsblk -nrso"):
+            return 0, "vda"
+        if "TGOS_DRIVE_FORMAT=1" in command:
+            out = ["/dev/sda1", "/dev/sdb1", "/dev/nvme0n1p1", "/dev/nvme1n1p2"] + (["/dev/nvme2n1p2"] if not self.spread or not self.has("care for the second half") else [])
+            return 0, "\n".join(out + ["/dev/vda3"] * (not self.has("care for the system")))
+        if "btrfs device add" in command:
+            self.spread = True
+            return 0, ""
+        if "TGOS-update-keys" in command:
+            self.key, self.open = True, {}
+            return 0, ""
+        if "windows_of" in command:
+            return 0, ""
+        if "avc: " in command:
+            return 0, "avc: denied" * (not self.has("peace with SELinux"))
+        if "--unit=lab-files" in command:
+            self.windows = ["tgos — Files"]
+            return 0, ""
+        if "--unit=lab-reads" in command or "stop lab-reads" in command:
+            self.reads = "--unit" in command
+            return 0, ""
+        if asked := re.search(r"--unit=lab-(open|format) /usr/libexec/tgos/tgos-drives \w+ (/dev/\w+)", command):
+            what, on = asked[1], asked[2]
+            if what == "open":
+                self.open = {"boot": "vfat"}
+            elif on in ("/dev/vda", "/dev/nvme2n1p2"):
+                self.window = "system" if self.has("a refusal") else "ask"
+            elif on == "/dev/nvme1n1p2":
+                self.window = "other" if self.has("care for another system") else "ask"
+            elif on == "/dev/nvme0n1p1":
+                self.disks = self.has("the way to Disks")
+            else:
+                self.window, self.on = "ask", "boot"
+            return 0, ""
         return super().ssh(command)
 
 
@@ -4955,6 +5053,12 @@ PARTS_OF_THE_DESK = {
         ("problems", "a warning of TGOS opens the page that it is about: in front is Keyboard"), ("its page", "a warning of TGOS opens the page that it is about: in front is TGOS Security"), ("disks", "one about a disk opens Disks"),
         ("care", "answers nothing"), ("org.kde.dolphin", "brings its program to the front"), ("a word above the game", "an urgent notice comes above a game"), ("a step aside", "the game has the screen for itself again: 90"),
         ("the way back", "when the game ends the notice is there: 0")]),
+    "a-drive-is-formatted": (Formatting, [
+        ("care for the system", "“Format…” is offered for the drives beside the system's own"), ("care for the second half", "it goes from all of a disk that the system has spread to"),
+        ("a refusal", "and asked for by hand, the disk of the system"), ("an entry in the menu", "the menu of a drive in Files has it"), ("the name of the drive", "the question names the drive and its size"),
+        ("Enter as Cancel", "Enter is “Cancel”"), ("care for what is open", "while a program reads from it nothing is deleted"), ("a new file system", "then all of it is one empty place for files"),
+        ("care for the other disks", "every other disk is the same to the last byte"), ("care for another system", "a disk with another system is refused"), ("the way to Disks", "Disks asks about the one partition"),
+        ("the name of the key", "the drive with the key of the updates is named"), ("care for another stick", "another one in its place"), ("peace with SELinux", "no protection of the system stopped these programs")]),
     "typing-with-a-finger": (Finger, [
         ("a mouse without keys", "a click with the mouse brings no keys"), ("keys", "a finger on a field does (dark)"), ("a window that moves", "the window goes out of their way"), ("letters", "what the keys write is in the field: nothing"), ("a way to be rid of them", "the key at the end takes them away")]),
     "one-picture-or-two": (TwoPictures, [
