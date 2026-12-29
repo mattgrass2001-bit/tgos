@@ -5864,12 +5864,13 @@ def ends_in_the_version_before(v: Edge) -> None:
 
 
 def the_chip_stops_with_an_update(v: Edge, how: str, menu: str, at: int, again: bool, version: str) -> None:
-    """The chip answers until an update is written, and never again. HOW makes the boot menu, whose words are MENU then. The PC has to come to rest at start AT, in VERSION."""
+    """The chip answers until an update is written, and never again. HOW makes the boot menu, whose words are MENU then. The PC has to come to rest at start AT, in VERSION.
+    The update has start files of its own. With the same ones ("good") the chip has recorded a start with them: TGOS tries once more, and the update runs in General mode at the third start, whatever the menu does (seen on 2026-12-29)."""
     as_the_installer_leaves_it(v)
     recorded(v, "before the update")
     v.r.say(v.out(f"{WRITABLE.format('/boot')}; {how}; sync; {AS_BEFORE.format('/boot')}"))
     v.r.check((words := v.out("sudo grep -oE '/etc/grub.d/00_header|boot_counter|custom.cfg' /boot/grub2/grub.cfg | sort -u | xargs")) == menu, f"the boot menu is the one that this case needs ({words})")
-    v.update("good")
+    v.update("kernel")
     v.off()
     v.console_from = v.console_length()
     v.start(wait=False, **chip_that_does_not_answer(v))
@@ -5888,7 +5889,7 @@ def a_chip_that_stops_with_an_update_under_a_menu_of_grub2_mkconfig(v: Edge):
 @case("KI-535", 25)
 def a_chip_that_stops_with_an_update_under_a_menu_that_does_not_count(v: Edge):
     """bootupd's menu from before greenboot's lines were in it (UP-11 in docs/edge-cases.md). Nothing takes the count down there, so waiting for its end would never end."""
-    the_chip_stops_with_an_update(v, "sudo sed -i '/^# Check if boot_counter/,/^fi$/d' /boot/grub2/grub.cfg", "custom.cfg", 3, False, "good")
+    the_chip_stops_with_an_update(v, "sudo sed -i '/^# Check if boot_counter/,/^fi$/d' /boot/grub2/grub.cfg", "custom.cfg", 3, False, "kernel")
 
 
 @case("KI-535", 25, before=True)

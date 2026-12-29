@@ -1156,15 +1156,16 @@ class SilentChip:
         self.said, self.loaded = "", self.v.next != self.v.now
 
     def counted(self):
-        """The chip stopped with the update. The end of GRUB's count goes over the choice in a menu of grub2-mkconfig, and an old menu doesn't count."""
+        """The chip stopped with the update. The end of GRUB's count goes over the choice in a menu of grub2-mkconfig, and an old menu doesn't count. An update with the start files of the version before is one whose start was recorded."""
         count, other, again = "TGOS tries this version again.", "TGOS goes back to the version that worked before.", "TGOS tries one more time."
         general, no_chip = "TGOS starts in General mode instead.", "The BIOS says this PC has a security chip (TPM), but it isn't answering."
-        starts = [count, count, count, other, again, general] if self.menu == "mkconfig" else [count, general]
+        same = self.v.next == "good"
+        starts = [again, general] if same else [count, count, count, other, again, general] if self.menu == "mkconfig" else [count, general]
         endless = self.has("over_the_choice") and self.menu == "mkconfig" or self.has("waits_for_the_count") and self.menu != "mkconfig"
         starts = [*starts, *starts[-1:] * 20] if self.has("over_the_choice") else starts[:1] * 20 if endless else starts
         self.said = "".join(f"\nBooting `TGOS'\n{no_chip} {x}\n" for x in starts) + "\nBooting `TGOS'\n"
         self.loaded, self.mode, self.chosen = False, "protected" if endless else "general", "tgos-general-0"
-        if self.menu != "mkconfig":
+        if same or self.menu != "mkconfig":
             self.v.last, self.v.now = self.v.now, self.v.next
         self.v.next = self.v.now
 
