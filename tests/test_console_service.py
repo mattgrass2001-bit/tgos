@@ -271,12 +271,12 @@ def test_the_program_ends_with_qts_answer_and_at_ctrl_c(qt):
 
 def test_the_ring_is_there_before_the_screens_and_not_without_animations(qt, tmp_path):
     code, called = qt(1, app.MOVES)
-    assert code == 7 and called[3:] == ["engine", "shown", "exec", "load", "shown", "exec"]
+    assert code == 7 and called[2:] == ["engine", "shown", "exec", "load", "shown", "exec"]
     (tmp_path / "config").mkdir()
     (tmp_path / "config/kdeglobals").write_text("[KDE]\nAnimationDurationFactor=0\n")
     called.clear()
     code, called = qt(1)
-    assert code == 7 and called[3:] == ["engine", "shown", "exec"]
+    assert code == 7 and called[2:] == ["engine", "shown", "exec"]
 
 
 @pytest.mark.parametrize("windows, ring, ends, says", [(0, app.MOVES, 1, "can't be shown"), (1, 0, 0, ""), (1, 15, 15, "")], ids=["the screens don't open", "it is closed at once", "somebody ends it"])
