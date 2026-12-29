@@ -80,7 +80,7 @@ Only the maintainer files a report ([drafts](upstream/README.md)).
 | 13 | `tgos-controller-activity` wakes for every report of a controller, 250 to 1,000 times a second, for one answer in five seconds (DESK-04, BG-05) | Measured in the container on a pipe, twice: 1 to 4 % of one core at 250 to 1,000 reports a second ([one output](../evidence/graphics-stack/desktop/controller.txt); the other is reported, not recorded) | Open: the image has no repair yet. One answer in five seconds needs no wake-up for each report |
 | 14 | Background work in `system.slice` is not held back for a game by `Nice=` or `CPUWeight=`: the game is in `user.slice`, and the two share a full processor half and half (BG-03, found in addition). This holds for the updater, the fs-verity walk after an update (BG-04) and Homebrew's units. The weekly trim (BG-07) is disk work, which no processor weight holds back | Measured in the container with stand-ins, on cgroup v1 with kernel 6.18 and one processor: 50 % for the background job with nice 19, 2 % in a top-level group of its own. Reported, not recorded. Not shown with cgroup v2 under the image's systemd | First the same shares in a VM of the image. The repair is one top-level slice with a low weight for all such work; then an update during a scene on a PC with few cores |
 | 15 | Three urgent notices of TGOS stay over a game until somebody closes them (DESK-02). Two of them come at sign-in or at unlocking, so they meet a game only when it starts or returns then. The third, about a disk that no longer saves, comes in the middle of play and must stay | Read, and seen in the container | A time limit for the other two, with a review: one is the security message of [D-303](decisions.md#d-303) |
-| 16 | The tweak `software-cursor` ends direct scanout whenever the pointer is in sight, and its text names only battery life (found in addition) | Read | One sentence in the tweak's text |
+| 16 | The tweak `software-cursor` ends direct scanout whenever the pointer is in sight (found in addition). When this was read, its text named only battery life | Read | Done on `dev`: the tweak's own text and [tweaks.md](tweaks.md) name the cost for games now |
 | 17 | `MESA_SHADER_CACHE_MAX_SIZE=10G` does not reach games that Steam starts: Steam sets its own value and a cache in one file, which has no size limit at all (MESA-03) | Read in Steam's client and Mesa; not seen on a PC | [linux-annoyances.md](linux-annoyances.md#3-shader-stutter-from-full-shader-caches) is corrected. The setting stays, for programs outside Steam |
 
 ### To measure before anything changes
@@ -123,6 +123,8 @@ Nobody needs to look at these again without a new reason:
 - gamescope is current for use on the desktop (LAYER-09).
 
 ## Settings that stay off
+
+The settings that a player can switch, and why each is on or off, are in [tweaks.md](tweaks.md). This table has the switches of the graphics path that this reading looked at and found no ground for.
 
 | Setting | Why |
 |---|---|
