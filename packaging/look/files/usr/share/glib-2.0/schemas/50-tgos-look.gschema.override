@@ -1,2 +1,5 @@
 [org.gnome.desktop.interface]
 gtk-theme='Breeze'
+
+[yad.settings]
+border=16

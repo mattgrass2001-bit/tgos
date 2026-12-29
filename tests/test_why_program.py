@@ -1265,7 +1265,7 @@ def test_the_command_about_a_program_that_the_login_starts(pc, monkeypatch, caps
     for words in ([], ["steam"]):
         assert why(monkeypatch, capsys, pc, [dump(unit=unit, **crash)], *words, units={unit: ("active", 999, "", NOW - 1800)})[1].startswith("Steam crashed\n")
     rc, out = why(monkeypatch, capsys, pc, [dump(unit=unit, **crash)], "steam", units={unit: ("active", 999, "", NOW - 7200)})           # the same start still runs: a part of it crashed
-    assert rc == 0 and out.startswith('A part of Steam ("steam") crashed at ')
+    assert rc == 0 and out.startswith('A part of Steam ("steam") crashed on ')
 
 
 def test_that_the_pc_slept_since_a_crash_makes_no_new_start_of_a_program(monkeypatch):
@@ -1284,7 +1284,7 @@ def test_the_command_about_a_part_of_a_program_that_was_closed_later(pc, monkeyp
     row, used = dump(unit=unit, comm="chromium", exe="/usr/lib64/chromium/chromium", at=NOW - 7200), lambda after: unit_ran(0, NOW - 7200 + after, unit)[1]
     assert why(monkeypatch, capsys, pc, [row, used(3000)])[0] == 1
     rc, out = why(monkeypatch, capsys, pc, [row, used(3000)], "chrom")
-    assert rc == 0 and out.startswith('A part of Chromium ("chromium") crashed at ') and "The rest of the program went on." in out
+    assert rc == 0 and out.startswith('A part of Chromium ("chromium") crashed on ') and "The rest of the program went on." in out
     for rows in ([row, used(2)], [row], [row, *unit_ran(NOW - 3600, NOW - 600, unit)]):         # it ended with the crash, or nothing says when. Or the later end is that of another start
         assert why(monkeypatch, capsys, pc, rows, "chrom")[1].startswith("Chromium crashed\n")
     assert [p.title for p in pc.check(row, used(3000))] == ["Chromium crashed"]                # what it left behind kept its unit, and the watcher saw that
@@ -1307,7 +1307,7 @@ def test_the_command_tells_of_a_part_only_when_asked(firefox, monkeypatch, capsy
     rows, units = [dump(comm="RDD Process", sig=5)], {FIREFOX: ("active", 0, "")}
     assert why(monkeypatch, capsys, firefox, rows, units=units)[0] == 1
     rc, out = why(monkeypatch, capsys, firefox, rows, "firefox", units=units)
-    assert rc == 0 and out.startswith('A part of Firefox ("firefox") crashed at ') and "The rest of the program went on." in out
+    assert rc == 0 and out.startswith('A part of Firefox ("firefox") crashed on ') and "The rest of the program went on." in out
 
 
 def test_the_command_tells_of_a_program_whose_own_window_is_open(firefox, monkeypatch, capsys):
@@ -1563,7 +1563,7 @@ def test_the_command_finds_a_game_that_steams_log_does_not_have(pc, monkeypatch,
     rows = unit_ran(NOW - 1000, NOW)
     monkeypatch.setattr(L.unwritten, "__defaults__", (journalctl(*rows),))
     rc, out = why(monkeypatch, capsys, pc, [])
-    assert rc == 0 and out.startswith('"Zed" closed after 17 minutes, at ') and "It left no crash report, so it looks like a normal end." in out and W.BY_SYSTEM in out
+    assert rc == 0 and out.startswith('"Zed" closed after 17 minutes, on ') and "It left no crash report, so it looks like a normal end." in out and W.BY_SYSTEM in out
     pc.ran("5", start=int(NOW) - 30, lasted=60)                                      # a later one, in the log
     assert W.BY_SYSTEM not in why(monkeypatch, capsys, pc, [])[1]
 
@@ -2232,7 +2232,7 @@ def test_a_long_log_of_epics_launcher_hides_no_start(pc, monkeypatch, capsys, ki
     assert [p.title for p in pc.check(row, units=units)] == ([] if ended else ["Fortnite crashed"])               # else its own report tells it
     if ended:
         assert [p.title for p in look(pc, f"epic-Fortnite-{int(NOW) - 3000}", row)[1]] == ["Fortnite crashed after 50 minutes"]
-        assert why(monkeypatch, capsys, pc, [row], units=units)[1].startswith("Fortnite closed after 50 minutes, at ")      # its own journal is empty here
+        assert why(monkeypatch, capsys, pc, [row], units=units)[1].startswith("Fortnite closed after 50 minutes, on ")      # its own journal is empty here
         monkeypatch.undo()
 
 

@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import contextlib
 import datetime as dt
+import functools
 import json
+import locale
 import os
 import re
 import stat
@@ -108,11 +110,35 @@ def seconds(text: str) -> float:
         return 0.0
 
 
+MONTHS = "January February March April May June July August September October November December".split()
+
+
+@functools.cache
+def half_days() -> bool:
+    """Does the region that is set on this PC write 11:36 PM, as the clock of its bar does? The languages of the system say it in their own format of a time."""
+    before = locale.setlocale(locale.LC_TIME)
+    try:
+        locale.setlocale(locale.LC_TIME, "")
+        return any(sign in locale.nl_langinfo(locale.T_FMT) for sign in ("%r", "%p", "%I", "%l"))
+    except locale.Error:                                            # a region that this system has no files of
+        return False
+    finally:
+        locale.setlocale(locale.LC_TIME, before)
+
+
+def clock(at: float, seconds_too: bool = False) -> str:
+    """23:36, or 11:36 PM: every time that a person reads."""
+    t = time.localtime(at)
+    rest = f"{t.tm_min:02}" + (f":{t.tm_sec:02}" if seconds_too else "")
+    return f"{t.tm_hour % 12 or 12}:{rest} {'PM' if t.tm_hour >= 12 else 'AM'}" if half_days() else f"{t.tm_hour:02}:{rest}"
+
+
 def local_time(text: str) -> str:
-    """The time of a report as the clock on the wall showed it."""
+    """The time of a report as the clock on the wall showed it: "December 28, 2026 at 11:36 PM"."""
     at = seconds(text)
     try:
-        return dt.datetime.fromtimestamp(at).strftime("%Y-%m-%d %H:%M") if at else "at an unknown time"
+        t = dt.datetime.fromtimestamp(at)
+        return f"{MONTHS[t.month - 1]} {t.day}, {t.year} at {clock(at)}" if at else "at an unknown time"
     except (ValueError, OverflowError, OSError):                    # a year that this PC's time zone leads out of the calendar
         return "at an unknown time"
 

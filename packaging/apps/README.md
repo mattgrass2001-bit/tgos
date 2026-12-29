@@ -17,7 +17,10 @@ sight what a player has no use for. Why it is built this way and what was reject
 |---|---|
 | The list of packages with their checksums, and what writes, brings and installs it | `rpms.txt`, `choose.sh`, `fetch.sh`, `packages.sh` |
 | Which program opens which kind of file | `files/etc/xdg/kde-mimeapps.list` |
-| How the programs look the first time | `files/etc/xdg/elisarc`, `okularrc`, `haruna/haruna.conf`, and for new accounts `files/etc/skel/.config/okularpartrc` |
+| How the programs look the first time | `files/etc/xdg/elisarc`, `kokorc`, `okularrc`, `haruna/haruna.conf`, and for new accounts `files/etc/skel/.config/okularpartrc` |
+| The cover of music that has none | `files/usr/share/icons/hicolor/scalable/actions/tgos-no-cover.svg` |
+| The signs of PDF Viewer's quick tools, drawn from our line signs | `pdf_tools.py` |
+| What else is changed inside of the programs: bars, keys, colors | [`packaging/look/build/style/qml/programs`](../look/README.md#the-style-of-the-programs) |
 | Accounts from before: their files keep the programs that opened them | `files/usr/libexec/tgos/apps-for-this-account`, `files/etc/xdg/plasma-workspace/env/tgos-apps.sh` |
 | The button in the place of the browser, and the download | `files/usr/libexec/tgos/web-browser`, `files/usr/lib/systemd/user/tgos-browser.*`, `zz.tgos.Browser.desktop` |
 | The answer for `.exe`, `.msi`, `.deb`, `.rpm` and office files | `files/usr/libexec/tgos/open-installer`, `zz.tgos.Installer.desktop` |
@@ -62,4 +65,7 @@ The build stops when the base has another version of one of the packages than th
 - The file with the switches of KDE's background service is still called `kded5rc`.
 - Okular reads `okularpartrc` only from the account's own folder, so a default for all accounts has no effect. A new account gets the file with its home: gray around the page. Without it the gray is mixed from the window's color, and in the
   light look it comes out blue.
-- Haruna has no setting for the shape of its seek bar: the thick bar is its own.
+- Haruna has no setting for the shape of its seek bar. The thin line is one of our changes inside of the program.
+- Okular draws the black line around a page, the yellow frame in the small pages and the signs of its quick tools itself. Only the signs come from files that can be exchanged. Without space between the pages
+  (`RowSpacing=0`) the black line goes away, and then nothing shows where a page ends.
+- `check.py` stops the build when a program no longer reads one of our first settings.

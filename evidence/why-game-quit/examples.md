@@ -10,7 +10,7 @@ Reason from: known. Saved, with a notice.
 ```
 Call of Duty closed after 14 seconds: it doesn't support Linux
 ==============================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game closed. No setting on this PC changes that. To play it, use Windows.
 
@@ -34,7 +34,7 @@ Details
   ✔ Passed: No start option weakens the protection (K-6)
   ✔ Passed: Protected Gaming Mode is in force (PM-2)
   ✔ Passed: The system's start files are those of a published TGOS version (K-10)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The same with Secure Boot off
@@ -44,7 +44,7 @@ Reason from: known. Saved, with a notice.
 ```
 Call of Duty closed after 14 seconds: it doesn't support Linux
 ==============================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game closed. No setting on this PC changes that. To play it, use Windows.
 
@@ -74,7 +74,7 @@ Details
   ✔ Passed: No start option weakens the protection (K-6)
   ✔ Passed: Protected Gaming Mode is in force (PM-2)
   ✔ Passed: The system's start files are those of a published TGOS version (K-10)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The same with a crash record
@@ -84,7 +84,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Call of Duty crashed after 40 seconds
 =====================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 The game doesn't support Linux anyway. Its anti-cheat, RICOCHET, only runs on Windows. No setting on this PC changes that. To play it, use Windows.
 
@@ -94,7 +94,7 @@ Details
   It ran from 05:03:44 to 05:04:24.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Fortnite, and Epic's launcher found Secure Boot off
@@ -104,7 +104,7 @@ Reason from: found. Saved, with a notice.
 ```
 Fortnite closed after 14 seconds: its anti-cheat needs Secure Boot
 ==================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Secure Boot isn't on. That's most likely why the game closed. You can turn it on yourself, but read the steps first: the order matters.
 
@@ -123,7 +123,7 @@ Details
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
   (12 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Fortnite in General mode
@@ -133,7 +133,7 @@ Reason from: found. Saved, with a notice.
 ```
 Fortnite closed after 14 seconds: TGOS is in General mode
 =========================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 General mode switches off protections that Easy Anti-Cheat needs. That's most likely why the game closed. Restart the PC to get back to Protected Gaming Mode. Then start the game again.
 
@@ -148,7 +148,7 @@ Details
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1).
   ? Not clear: "The system's start files are those of a published TGOS version" (K-10)
   (10 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Fortnite, and Epic's launcher and TGOS disagree
@@ -158,7 +158,7 @@ Reason from: found. Saved, with a notice.
 ```
 Fortnite closed after 14 seconds: this PC isn't fully set up for its anti-cheat
 ===============================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Epic's launcher found a problem with the memory protection (IOMMU) and "SomethingNew" on this PC. That's most likely why the game closed. TGOS doesn't check all of that yet: look for an update on the Updates page, or ask Epic's support.
 
@@ -173,7 +173,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Fortnite, and Epic's servers refuse the PC (the line was never seen in this form)
@@ -183,7 +183,7 @@ Reason from: said. Saved, with a notice.
 ```
 Fortnite: Epic's servers are blocking online play
 =================================================
-2026-12-16 05:08
+December 16, 2026 at 05:08
 
 Fortnite's log says that 2 requirements are missing, but not which. Restart the PC and start the game again. If that doesn't help, ask Epic's support.
 
@@ -198,7 +198,7 @@ Details
   Before the start, Epic's launcher found nothing missing on this PC. It doesn't look at the Secure Boot keys.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Easy Anti-Cheat's requirements, without a word of the launcher
@@ -208,7 +208,7 @@ Reason from: likely. Saved, with a notice.
 ```
 Game X closed: its anti-cheat needs the memory protection (IOMMU)
 =================================================================
-2026-12-16 05:05
+December 16, 2026 at 05:05
 
 The memory protection (IOMMU) isn't on. That's most likely why the game closed. You can turn it on yourself, but read the steps first: the order matters. If you closed it yourself, ignore this.
 
@@ -226,7 +226,7 @@ Details
   ✘ Failed: The system's start files aren't those of a published TGOS version (K-10). What to do: Boot an unchanged TGOS release (shortened here).
   (13 lines: Passed)
   Only TGOS asks for this: K-10.
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## In a virtual machine
@@ -236,7 +236,7 @@ Reason from: likely. Saved, with a notice.
 ```
 Game X closed after 14 seconds: its anti-cheat doesn't support virtual machines
 ===============================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 TGOS is running in a virtual machine. That's most likely why the game closed. To play it, use a real PC.
 
@@ -248,7 +248,7 @@ Details
   The results below describe the virtual machine, not a real PC.
   ✔ Passed, with a warning: A TPM 2.0 answers, but nothing shows that it's a real chip (TPM-1)
   (14 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Steam's tool for the anti-cheat is missing
@@ -258,7 +258,7 @@ Reason from: likely. Saved, with a notice.
 ```
 Game X closed after 14 seconds: a part of its anti-cheat is missing
 ===================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It needs a free tool from Steam that isn't installed. That's most likely why the game closed. In your Steam Library, search for "Proton EasyAntiCheat Runtime" and install it. Then start the game again.
 
@@ -268,7 +268,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Easy Anti-Cheat found no Linux version
@@ -278,7 +278,7 @@ Reason from: said. Saved, with a notice.
 ```
 Game X closed after 14 seconds: its anti-cheat isn't set up for Linux
 =====================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher has turned Linux support off again. No setting on this PC changes that. To play it, use Windows.
 
@@ -293,7 +293,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Easy Anti-Cheat could not load
@@ -303,7 +303,7 @@ Reason from: said. Saved, with a notice.
 ```
 Game X closed after 14 seconds: Easy Anti-Cheat couldn't load
 =============================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Easy Anti-Cheat's Linux part didn't load. Start the game again. If a small window opens, read it: it can say what's missing.
 
@@ -320,7 +320,7 @@ Details
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   (14 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Easy Anti-Cheat could not load, and Epic's launcher had found Secure Boot off
@@ -330,7 +330,7 @@ Reason from: said. Saved, with a notice.
 ```
 Fortnite closed after 14 seconds: Easy Anti-Cheat couldn't load
 ===============================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Easy Anti-Cheat's Linux part didn't load. Secure Boot isn't on. That's most likely why the game closed. You can fix that yourself, step by step.
 
@@ -350,7 +350,7 @@ Details
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
   (12 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Easy Anti-Cheat didn't reach its server
@@ -360,7 +360,7 @@ Reason from: said. Saved, with a notice.
 ```
 Game X closed after 14 seconds: Easy Anti-Cheat couldn't reach its server
 =========================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Online play doesn't work without it. That's most likely a network problem. Check your internet connection, and turn off any VPN or ad blocker. Then start the game again.
 
@@ -371,7 +371,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A crash after Easy Anti-Cheat had started
@@ -381,7 +381,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X crashed after 70 seconds
 ===============================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Easy Anti-Cheat had already let it start, so this looks like an ordinary crash. Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out.
 
@@ -398,7 +398,7 @@ Details
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1). What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the memory protection in the BIOS settings: it's called VT-d, AMD-Vi or IOMMU. Then restart.
   (14 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A crash on a PC that also misses a requirement
@@ -408,7 +408,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X crashed after 70 seconds
 ===============================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out. Also: the memory protection (IOMMU) isn't on. Easy Anti-Cheat needs that.
 
@@ -427,7 +427,7 @@ Details
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: Devices could read the PC's memory freely (the IOMMU is off or passes everything through) (IO-1).
   (14 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A crash at the end of an evening
@@ -437,7 +437,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X crashed after 3 hours
 ============================
-2026-12-16 08:03
+December 16, 2026 at 08:03
 
 If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, check the game's files in Steam.
 
@@ -453,7 +453,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## An error code
@@ -463,7 +463,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 14 seconds with an error (code 139)
 =======================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 That code usually means a crash. Start it again. If it keeps happening, check the game's files in Steam.
 
@@ -477,7 +477,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## An error after Easy Anti-Cheat had started
@@ -487,7 +487,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 14 seconds with an error (code 1)
 =====================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Easy Anti-Cheat had already let it start. Start it again. If it keeps happening, check the game's files in Steam. If you closed it yourself, nothing's wrong.
 
@@ -503,7 +503,7 @@ Details
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The PC's memory was full, and the system closed the game
@@ -513,7 +513,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 "Game X" closed after 2 hours: the PC ran out of memory
 =======================================================
-2026-12-16 07:03
+December 16, 2026 at 07:03
 
 The PC's memory (RAM) was full, so the system closed the game to keep the rest running. Before you play again, close programs you don't need, web browsers first.
 
@@ -529,7 +529,7 @@ Details
   Its launcher noted the code 137. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The memory was full, and the system had closed another program
@@ -539,7 +539,7 @@ Reason from: likely. Saved, no notice.
 ```
 Game X closed after 8 minutes: the PC's memory was full
 =======================================================
-2026-12-16 05:11
+December 16, 2026 at 05:11
 
 50 seconds before that, the system had to close "python3" because the PC's memory (RAM) was full. That's most likely why the game closed. Before you play again, close programs you don't need, web browsers first.
 
@@ -555,7 +555,7 @@ Details
   Its launcher noted the code 1. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The same, and the game ended without an error
@@ -565,7 +565,7 @@ Reason from: likely. Saved, with a notice.
 ```
 "Game X" closed after 50 seconds: the PC's memory was full
 ==========================================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 10 seconds before that, the system had to close another program because the PC's memory (RAM) was full. That can be why the game closed. Before you play again, close programs you don't need, web browsers first. If you closed it yourself, ignore this.
 
@@ -580,7 +580,7 @@ Details
   It ran from 05:03:44 to 05:04:34.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The drive with the game is gone
@@ -590,7 +590,7 @@ Reason from: likely. Saved, with a notice.
 ```
 "Game X" closed after 40 minutes: its drive is gone
 ===================================================
-2026-12-16 05:43
+December 16, 2026 at 05:43
 
 The drive with this game isn't there anymore. That's most likely why the game closed. Plug it in again, or restart the PC if it's a built-in drive. Then restart Steam and start the game.
 
@@ -606,7 +606,7 @@ Details
   The system recorded the crash (signal 7: the program couldn't read its own data).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The PC had just woken up
@@ -616,7 +616,7 @@ Reason from: likely. Saved, with a notice.
 ```
 "Game X" crashed 20 seconds after the PC woke up
 ================================================
-2026-12-16 13:06
+December 16, 2026 at 13:06
 
 Some games can't go on after the PC has slept. That's most likely why the game closed. Start it again. Next time, save and close the game before the PC sleeps. If you were just closing it, nothing's wrong.
 
@@ -628,7 +628,7 @@ Details
   Its launcher noted the code 139. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A crash of a game without an anti-cheat
@@ -638,7 +638,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 "Game X" crashed after 40 seconds
 =================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Start it again. If it keeps crashing, check the game's files in Steam. If you were just closing it, nothing's wrong: some games crash on the way out.
 
@@ -653,7 +653,7 @@ Details
   It ran from 05:03:44 to 05:04:24.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A program that couldn't be started
@@ -663,7 +663,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 "Game X" couldn't start
 =======================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 A file that it needs is most likely missing or damaged. Start it again. If that doesn't help, install the game again.
 
@@ -684,7 +684,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 "Game X" couldn't start
 =======================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 A file that it needs is most likely missing or damaged. Start it again. If that doesn't help, check the game's files in Steam.
 
@@ -699,7 +699,7 @@ Details
   Its launcher noted the code 127. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The same for a program that was added to Steam by hand
@@ -709,7 +709,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 A game that you added to Steam couldn't start
 =============================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 A file that it needs is most likely missing or damaged, or Proton isn't installed. Start it again. If that doesn't help, install the game again.
 
@@ -726,7 +726,7 @@ Details
   Its launcher noted the code 127. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Call of Duty, and Proton is missing
@@ -736,7 +736,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Call of Duty couldn't start
 ===========================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 A file that it needs is most likely missing or damaged, or Proton isn't installed. The game doesn't support Linux anyway. Its anti-cheat, RICOCHET, only runs on Windows. No setting on this PC changes that. To play it, use Windows.
 
@@ -746,7 +746,7 @@ Details
   Its launcher noted the code 127. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Counter-Strike 2 through Proton
@@ -756,7 +756,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Counter-Strike 2 closed after 3 seconds with an error (code 1)
 ==============================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Play its Linux version: with Proton, Valve's anti-cheat may ban the account.
 
@@ -770,7 +770,7 @@ Details
   It ran from 05:03:44 to 05:03:47.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## 7 Days to Die, which has a Linux version, through Proton
@@ -780,7 +780,7 @@ Reason from: recorded. Saved, no notice.
 ```
 7 Days to Die closed after 40 minutes with an error (code 1)
 ============================================================
-2026-12-16 05:43
+December 16, 2026 at 05:43
 
 Start it again. If it keeps happening, check the game's files in Steam. If you closed it yourself, nothing's wrong.
 
@@ -797,7 +797,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Counter-Strike 2, and its Linux version couldn't be started
@@ -807,7 +807,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Counter-Strike 2 couldn't start
 ===============================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 A file that it needs is most likely missing or damaged. Start it again. If that doesn't help, check the game's files in Steam.
 
@@ -821,7 +821,7 @@ Details
   Its launcher noted the code 127. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A game whose Windows folder belongs to another account
@@ -831,7 +831,7 @@ Reason from: known. Saved, with a notice.
 ```
 "Game X" closed after 3 seconds: its folder belongs to another account
 ======================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Proton gives each game a Windows folder, and this game's belongs to another account on this PC. Windows games only start from a folder of your own. Each account needs a Steam library of its own for this game.
 
@@ -845,7 +845,7 @@ Details
   Its launcher noted the code 1. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The same, and it belongs to root
@@ -855,7 +855,7 @@ Reason from: known. Saved, with a notice.
 ```
 "Game X" closed after 3 seconds: its folder belongs to root
 ===========================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Proton gives each game a Windows folder, and this game's belongs to root. Windows games only start from a folder of your own. `ujust check-game-drives` in a terminal says what to do.
 
@@ -865,7 +865,7 @@ Details
   Its launcher noted the code 1. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Fortnite from the app store's launcher, without Epic's helper
@@ -875,7 +875,7 @@ Reason from: likely. Saved, with a notice.
 ```
 Fortnite closed after 6 seconds: a part of its anti-cheat is missing
 ====================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It needs a helper from Epic that isn't installed. That's most likely why the game closed. Epic's launcher from the app store needs Epic's helper for Easy Anti-Cheat. Open a terminal and run `ujust install-eac-helper`. Then start the game again.
 
@@ -884,7 +884,7 @@ Details
   It ran from 05:03:44 to 05:03:50.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Fortnite, and the graphics card stopped responding
@@ -894,7 +894,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Fortnite closed after 5 minutes: the graphics card stopped responding
 =====================================================================
-2026-12-16 05:08
+December 16, 2026 at 05:08
 
 20 seconds before that, the card stopped responding, and the driver restarted the part of it that had stopped. That's most likely why the game closed. Start it again: this can happen once in a while.
 
@@ -912,7 +912,7 @@ Details
   It ran from 05:03:44 to 05:08:44.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## No reason found
@@ -922,7 +922,7 @@ Reason from: unknown. Saved, with a notice.
 ```
 Game X closed after 14 seconds without saying why
 =================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It left no error and no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
 
@@ -938,7 +938,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## No reason found, and the system's list of crashes can't be read
@@ -948,7 +948,7 @@ Reason from: unknown. Saved, with a notice.
 ```
 Game X closed after 14 seconds without saying why
 =================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It left no error. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
 
@@ -964,7 +964,7 @@ Details
   Easy Anti-Cheat wrote: "Easy Anti-Cheat successfully loaded in-game" (number 301).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## No reason found, for a game that TGOS doesn't know
@@ -974,7 +974,7 @@ Reason from: unknown. Saved, no notice.
 ```
 "Game X" closed after 14 seconds without saying why
 ===================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It left no error. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
 
@@ -999,7 +999,7 @@ Reason from: unknown. Saved, with a notice.
 ```
 Game X closed after 14 seconds without saying why
 =================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It left no error and no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this. Its online play is blocked on Linux, but its story mode isn't.
 
@@ -1014,7 +1014,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The same, with an error code
@@ -1024,7 +1024,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 14 seconds with an error (code 5)
 =====================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Start it again. If it keeps happening, check the game's files in Steam. If you closed it yourself, nothing's wrong. Its online play is blocked on Linux, but its story mode isn't.
 
@@ -1039,7 +1039,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A game that only asks for Secure Boot in a part of it (on Windows)
@@ -1049,7 +1049,7 @@ Reason from: known. Saved, with a notice.
 ```
 Rust closed after 14 seconds: it doesn't support Linux
 ======================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 The publisher hasn't turned on Linux support for its anti-cheat, Easy Anti-Cheat. That's most likely why the game closed. No setting on this PC changes that. To play it, use Windows.
 
@@ -1068,7 +1068,7 @@ Details
   ? Not proven, because with Secure Boot off nothing can prove it: "Only software signed with well-known keys started the PC" (SB-2)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
   (12 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A game that was seen to run on SteamOS only
@@ -1078,7 +1078,7 @@ Reason from: known. Saved, with a notice.
 ```
 Game X closed after 100 seconds: on Linux it only runs on SteamOS
 =================================================================
-2026-12-16 05:05
+December 16, 2026 at 05:05
 
 On Linux, its anti-cheat (BattlEye) has only let it run on SteamOS, Valve's own system. That's most likely why the game closed. To play it, use Windows. If you closed it yourself, ignore this.
 
@@ -1089,7 +1089,7 @@ Details
   It ran from 05:03:44 to 05:05:24.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Call of Duty after a reset of the firmware: TPM, Secure Boot and IOMMU are off
@@ -1099,7 +1099,7 @@ Reason from: known. Saved, with a notice.
 ```
 Call of Duty closed after 14 seconds: it doesn't support Linux
 ==============================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game closed. No setting on this PC changes that. To play it, use Windows.
 
@@ -1129,7 +1129,7 @@ Details
   ? Not proven, because without the security chip (TPM) nothing can prove it: "No start option weakens the protection" (K-6)
   ? Not proven, because without the security chip (TPM) nothing can prove it: "The system's start files are those of a published TGOS version" (K-10)
   (1 line: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## General mode, and Secure Boot off as well
@@ -1139,7 +1139,7 @@ Reason from: likely. Saved, with a notice.
 ```
 Game X closed after 14 seconds: TGOS is in General mode
 =======================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 General mode switches off protections that Easy Anti-Cheat needs. That's most likely why the game closed. Restart the PC to get back to Protected Gaming Mode. Then start the game again. A restart doesn't fix Secure Boot: read the steps.
 
@@ -1163,7 +1163,7 @@ Details
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's kernel is signed with a well-known key" (K-1)
   ? Not proven, because with Secure Boot off nothing can prove it: "The system's start files are those of a published TGOS version" (K-10)
   (6 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The game ran before the PC was restarted
@@ -1173,7 +1173,7 @@ Reason from: known. Saved, with a notice.
 ```
 Call of Duty closed after 14 seconds: it doesn't support Linux
 ==============================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Its anti-cheat, RICOCHET, only runs on Windows. That's most likely why the game closed. No setting on this PC changes that. To play it, use Windows.
 
@@ -1191,7 +1191,7 @@ Reason from: found. Saved, with a notice.
 ```
 Game X closed after 14 seconds: its anti-cheat needs Secure Boot
 ================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Secure Boot isn't on. That's most likely why the game closed. Open TGOS Security and press "Check now". The Overview page then says what to do.
 
@@ -1208,7 +1208,7 @@ Reason from: said. Saved, with a notice.
 ```
 Game X closed: its anti-cheat isn't set up for Linux
 ====================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Easy Anti-Cheat found no Linux version of itself in this game. Most likely the publisher has turned Linux support off again. No setting on this PC changes that. To play it, use Windows.
 
@@ -1223,7 +1223,7 @@ Details
   It started at 05:03:44. The PC's clock changed while it ran, so there's no telling how long it ran or whether it crashed.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The third short start in a row
@@ -1233,7 +1233,7 @@ Reason from: unknown. Saved, no notice.
 ```
 "Game X" closed after 72 seconds without saying why
 ===================================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 That's 3 times in a row. It left no error and no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
 
@@ -1248,7 +1248,7 @@ Details
   It ran from 05:03:44 to 05:04:56.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A process of the game crashed before its end
@@ -1258,7 +1258,7 @@ Reason from: unknown. Saved, with a notice.
 ```
 Game X closed after 50 seconds: a part of it had crashed
 ========================================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 That can be why the game closed. Start it again. If it keeps happening, check the game's files in Steam.
 
@@ -1274,7 +1274,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A number of Easy Anti-Cheat's that TGOS doesn't know
@@ -1284,7 +1284,7 @@ Reason from: said. Saved, with a notice.
 ```
 Game X closed after 14 seconds: Easy Anti-Cheat reported a problem
 ==================================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It wrote: "Something else". Start the game again. If it keeps happening, search for that message on the game's support pages.
 
@@ -1294,7 +1294,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A game with EA Javelin
@@ -1304,7 +1304,7 @@ Reason from: known. Saved, with a notice.
 ```
 Game X closed after 14 seconds: it doesn't support Linux
 ========================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Its anti-cheat, Javelin, only runs on Windows. That's most likely why the game closed. No setting on this PC changes that. To play it, use Windows.
 
@@ -1315,7 +1315,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A game with Valve's own anti-cheat
@@ -1325,7 +1325,7 @@ Reason from: unknown. Saved, no notice.
 ```
 Game X closed after 14 seconds without saying why
 =================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 It left no error and no crash report. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
 
@@ -1340,7 +1340,7 @@ Details
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Epic's launcher names a signal
@@ -1350,7 +1350,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X crashed after 14 seconds
 ===============================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 This looks like an ordinary crash, not like a failed security check. Start it again. If it keeps crashing, install the game again.
 
@@ -1365,7 +1365,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## A crash an hour after Easy Anti-Cheat had not reached its server
@@ -1375,7 +1375,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X crashed after 67 minutes
 ===============================
-2026-12-16 06:10
+December 16, 2026 at 06:10
 
 If you were just closing it, nothing's wrong: some games crash on the way out. If not, start it again, and if it keeps crashing, check the game's files in Steam.
 
@@ -1391,7 +1391,7 @@ Details
   Easy Anti-Cheat wrote: "Could not reach the Easy Anti-Cheat CDN, launching with null client" (number 505).
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The graphics card stopped responding, and the driver named the game
@@ -1401,7 +1401,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 50 minutes: the graphics card stopped responding
 ====================================================================
-2026-12-16 05:53
+December 16, 2026 at 05:53
 
 12 seconds before that, the card stopped responding, and the driver restarted the part of it that had stopped. That's most likely why the game closed. Start it again: this can happen once in a while, and you don't need to fix anything.
 
@@ -1419,7 +1419,7 @@ Details
   It ran from 05:03:44 to 05:53:44.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The whole graphics card had to be restarted
@@ -1429,7 +1429,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 5 minutes: the graphics card stopped responding
 ===================================================================
-2026-12-16 05:08
+December 16, 2026 at 05:08
 
 20 seconds before that, the card stopped responding, and the driver restarted it. That's most likely why the game closed. Start it again: this can happen once in a while, and you don't need to fix anything.
 
@@ -1447,7 +1447,7 @@ Details
   Its launcher noted the code 1. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The graphics card did not come back
@@ -1457,7 +1457,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 "Game X" closed after 50 minutes: the graphics card stopped responding
 ======================================================================
-2026-12-16 05:53
+December 16, 2026 at 05:53
 
 90 seconds before that, the card stopped responding, and the driver couldn't restart it. That's most likely why the game closed. Restart the PC before you play again.
 
@@ -1476,7 +1476,7 @@ Details
   Its launcher noted the code 137. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Only a browser's work was stopped
@@ -1486,7 +1486,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 14 seconds with an error (code 1)
 =====================================================
-2026-12-16 05:03
+December 16, 2026 at 05:03
 
 Start it again. If it keeps happening, check the game's files in Steam. If you closed it yourself, nothing's wrong.
 
@@ -1503,7 +1503,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Fortnite closed in order after half a minute
@@ -1513,7 +1513,7 @@ Reason from: unknown. Saved, with a notice.
 ```
 Fortnite closed after 30 seconds
 ================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 It shut down normally, by its own log. Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
 
@@ -1529,7 +1529,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The part of the desktop that shows the game crashed
@@ -1539,7 +1539,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 50 minutes: a part of the desktop crashed
 =============================================================
-2026-12-16 05:53
+December 16, 2026 at 05:53
 
 2 seconds before that, the part of the desktop that shows Steam and most games (Xwayland) crashed, and the game lost its window. The desktop restarts it by itself, so you can start the game again. If it keeps happening, restart the PC.
 
@@ -1554,7 +1554,7 @@ Details
   Its launcher noted the code 1. A normal end is 0.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The game crashed while it was cleaning up, after its work
@@ -1564,7 +1564,7 @@ Reason from: recorded. Saved, no notice.
 ```
 Game X crashed while it was closing
 ===================================
-2026-12-16 05:05
+December 16, 2026 at 05:05
 
 The game had already finished when it hit an error, so there's nothing you need to do. If it closed while you were playing, start it again. If it keeps happening, check the game's files in Steam.
 
@@ -1580,7 +1580,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The program around the game crashed, which a player puts there
@@ -1590,7 +1590,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 Game X closed after 90 seconds: "gamescope-wl" crashed
 ======================================================
-2026-12-16 05:05
+December 16, 2026 at 05:05
 
 "gamescope-wl", which runs around the game, crashed and took the game with it. If you were just closing it, nothing's wrong. If not, start it again. If it keeps happening, try it without that: in Steam, open the game's Properties > General and look at its launch options.
 
@@ -1601,7 +1601,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## The rest of a game that had crashed was stopped with Steam's button
@@ -1611,7 +1611,7 @@ Reason from: recorded. Saved, no notice.
 ```
 Game X closed after 11 minutes: a part of it had crashed
 ========================================================
-2026-12-16 05:14
+December 16, 2026 at 05:14
 
 What was left of it was closed after that. Start it again. If it keeps happening, check the game's files in Steam.
 
@@ -1628,7 +1628,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## Steam's log has no exit code, and the PC records no crashes
@@ -1638,7 +1638,7 @@ Reason from: unknown. Saved, with a notice.
 ```
 Game X closed after 40 seconds without saying why
 =================================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Start it again and watch for a message in the game's own window. If you closed it yourself, ignore this.
 
@@ -1655,7 +1655,7 @@ Details
   Easy Anti-Cheat left no message for this start.
   These are TGOS's own security checks of this PC, not the game's.
   (15 lines: Passed)
-  Measured at 04:48 on 2026-12-16.
+  Measured on December 16, 2026 at 04:48.
 ```
 
 ## While a game runs: the graphics card was restarted (a notice over the game)
@@ -1665,7 +1665,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 The graphics card stopped responding
 ====================================
-2026-12-16 05:08
+December 16, 2026 at 05:08
 
 That was at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. If the game is frozen, close it with Alt+F4 and start it again. Otherwise keep playing.
 
@@ -1694,7 +1694,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 The graphics card stopped responding
 ====================================
-2026-12-16 05:08
+December 16, 2026 at 05:08
 
 That was at 05:08, while Game X was running, and the driver couldn't restart it. Save what you can, and restart the PC.
 
@@ -1723,7 +1723,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 The graphics card stopped responding before this login
 ======================================================
-2026-12-16 05:08
+December 16, 2026 at 05:08
 
 That was at 05:08, and the driver restarted it. That can be why the desktop closed. The card is working again, so you can reopen your programs.
 
@@ -1752,7 +1752,7 @@ Reason from: recorded. Saved, with a notice.
 ```
 The graphics card stopped responding before the PC was restarted
 ================================================================
-2026-12-16 05:08
+December 16, 2026 at 05:08
 
 That was on December 16 at 05:08. The restart gave the card a fresh start, so keep playing. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
 
@@ -1779,7 +1779,7 @@ Details
 ```
 Kate crashed
 ============
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
 
@@ -1800,7 +1800,7 @@ Details
 ```
 Kate crashed
 ============
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, restart the PC. For the next two weeks, crashes like this only show up under Problems.
 
@@ -1821,7 +1821,7 @@ Details
 ```
 Kate crashed while closing
 ==========================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 It had already finished when it hit an error at 05:04, so there's nothing you need to do. If it closed while you were using it, start it again. If it keeps happening, restart the PC.
 
@@ -1842,7 +1842,7 @@ Details
 ```
 Kate crashed again
 ==================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 It hit an error inside the graphics driver at 05:04 and had to stop. That's the second time in a day. Start it again. If it keeps crashing, restart the PC. If you were just closing it, nothing's wrong.
 
@@ -1865,7 +1865,7 @@ Details
 ```
 "Celeste.bin.x86_64" crashed
 ============================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Lutris had started it. It hit an error at 05:04 and had to stop. Start it again. If it keeps crashing, look for an update of it, or install it again. If you were just closing it, nothing's wrong.
 
@@ -1885,7 +1885,7 @@ Details
 ```
 Kate crashed: the graphics card stopped responding
 ==================================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Just before that, the card stopped responding, and the driver restarted it. That's most likely why it crashed. Start it again: this can happen once in a while, and you don't need to fix anything.
 
@@ -1909,7 +1909,7 @@ Details
 ```
 Kate crashed: the PC's memory was full
 ======================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Just before that, the system had to close "chrome" because the PC's memory (RAM) was full. That's most likely why it crashed. Before you start it again, close programs you don't need, web browsers first.
 
@@ -1929,7 +1929,7 @@ Details
 ```
 Kate crashed right after the PC woke up
 =======================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Some programs can't go on after the PC has slept. That's most likely why it crashed. Start it again.
 
@@ -1950,7 +1950,7 @@ Details
 ```
 Kate crashed: the disk is full
 ==============================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 There's no room left on the disk. That's most likely why it crashed. Free some space, then start it again.
 
@@ -1966,7 +1966,7 @@ Details
 ```
 Kate and "My tool" crashed
 ==========================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 Kate and "My tool" crashed within seconds of each other, at 05:04. That can have one common cause, such as the desktop or the graphics driver. Start them again. If it keeps happening, restart the PC.
 
@@ -1987,7 +1987,7 @@ Details
 ```
 The desktop crashed and came back
 =================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 The program that draws all windows (KWin) crashed at 05:04, and the system started it again. Kate and "My tool" went with it. Start them again, and check that your last changes were saved.
 
@@ -2010,7 +2010,7 @@ Details
 ```
 A part of the desktop crashed: Steam and games may have closed
 ==============================================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 The part that shows Steam, most games and some other programs (Xwayland) crashed at 05:04. Programs that use it close with it. Start them again.
 
@@ -2031,7 +2031,7 @@ Details
 ```
 The taskbar crashed and came back
 =================================
-2026-12-16 05:04
+December 16, 2026 at 05:04
 
 The program behind the taskbar and the wallpaper crashed at 05:04, and the system started it again. Your open programs keep running, so there's nothing you need to do.
 

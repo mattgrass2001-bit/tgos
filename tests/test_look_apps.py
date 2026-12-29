@@ -410,7 +410,8 @@ def base(tmp_path):
     for name in tidy.ICONS:
         put(share, f"icons/{name}/index.theme", "[Icon Theme]\nName=x\n\n[16x16]\nSize=16\n")
     put(share, "sounds/oxygen/index.theme", "[Sound Theme]\nName=Oxygen\n")
-    put(share, "kstyle/themes/oxygen.themerc", "[Misc]\nName=Oxygen\n[KDE]\nWidgetStyle=Oxygen\n")
+    for name in tidy.STYLES:
+        put(share, f"kstyle/themes/{name}.themerc", "[Misc]\nName=Oxygen\n[KDE]\nWidgetStyle=Oxygen\n")
     put(tmp_path, "etc/xdg/kdeglobals", f"[KDE]\nSingleClick=false\n\n[{GROUP}][$i]\nkcm_updates=false\n\n[General]\nfont=x\n\n[{GROUP}][$i]\nkcm_gamecontroller=false")
     return tmp_path
 
@@ -448,7 +449,7 @@ def test_a_second_run_changes_nothing(base):
 def test_a_base_without_these_things_is_told_of_and_does_not_stop_the_build(tmp_path, capsys):
     tidy.main(tmp_path)
     said = capsys.readouterr().out.splitlines()
-    assert len(said) == len(tidy.PROGRAMS) + len(tidy.PAGES) + len(tidy.LOOKS) + len(tidy.PLASMA_STYLES) + len(tidy.COLORS) + len(tidy.ICONS) + 2 and all("NOTE" in x for x in said)
+    assert len(said) == len(tidy.PROGRAMS) + len(tidy.PAGES) + len(tidy.LOOKS) + len(tidy.PLASMA_STYLES) + len(tidy.COLORS) + len(tidy.ICONS) + 1 + len(tidy.STYLES) and all("NOTE" in x for x in said)
 
 
 # --- before the desktop starts
@@ -921,7 +922,7 @@ def test_what_is_out_of_sight_is_exactly_this():
     """A line more hides something that a player looks for. Who adds one says so here too."""
     assert set(tidy.PROGRAMS) == {"org.kde.kate", "bbrew", "org.kde.kdeconnect.sms"}
     assert set(tidy.PAGES) == {"kcm_kamera", "kcm_audiocd", "kcm_cddb", "kcm_activities", "kcm_debugsettings"}
-    assert not [x for x in tidy.LOOKS if "breeze" in x.lower() or "tgos" in x.lower()] and len(tidy.LOOKS) == 8
+    assert not [x for x in tidy.LOOKS if x in ("org.kde.breeze.desktop", "org.kde.breezedark.desktop") or "tgos" in x.lower()] and len(tidy.LOOKS) == 9
     names = program(REPO / "packaging/look/names.py")
     assert set(names.HIDDEN) == {"org.kde.kdebugsettings", "org.kde.kjournaldbrowser", "org.kde.kmenuedit", "com.gerbilsoft.rom-properties.rp-config", "waydroid-container-restart",
                                  "cardwire-gui"}                         # tgos-graphics-cards.sh shows it on a PC with more than one graphics card

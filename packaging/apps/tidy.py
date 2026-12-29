@@ -20,12 +20,13 @@ PAGES = {
     "kcm_kamera": "cameras from before they showed up as a drive", "kcm_audiocd": "copying audio CDs", "kcm_cddb": "where the titles of an audio CD come from",
     "kcm_activities": "a second kind of virtual desktops; apps-for-this-account brings it back where somebody uses them", "kcm_debugsettings": "what KDE's programs write into the log",
 }
-# looks of other makers. KDE's Breeze stays: the look of TGOS is built on it
+# looks of other makers. KDE's Breeze stays, light and dark: the look of TGOS is built on it. The third one of it mixes a dark bar with light windows
 LOOKS = ("com.valve.vapor.desktop", "com.valve.vgui.desktop", "org.fedoraproject.fedora.desktop", "org.fedoraproject.fedoradark.desktop", "org.fedoraproject.fedoralight.desktop",
-         "org.kde.air", "org.kde.oxygen", "org.kde.oxygenlight")
+         "org.kde.air", "org.kde.oxygen", "org.kde.oxygenlight", "org.kde.breezetwilight.desktop")
 PLASMA_STYLES = "Vapor", "air", "oxygen"
-COLORS = "Oxygen", "OxygenCold", "OxygenDark", "VGUI", "Vapor"
+COLORS = "BreezeClassic", "Oxygen", "OxygenCold", "OxygenDark", "VGUI", "Vapor"
 ICONS = "oxygen", "Oxygen_Black", "Oxygen_Blue", "Oxygen_White", "Oxygen_Yellow", "Oxygen_Zion", "KDE_Classic"                 # icons and pointers
+STYLES = "oxygen", "qtwindows"                                       # the second is "MS Windows 9x", which Qt has built in
 RESTRICTIONS = "KDE Control Module Restrictions"
 # the everyday programs are in the system, so the Store does not offer them a second time. Bazzite keeps a list of such programs, and KDE's file manager is the first in the part for KDE
 HERE = "org.kde.koko", "org.kde.haruna", "org.kde.elisa", "org.kde.okular", "org.kde.kalk"
@@ -97,7 +98,7 @@ def looks(root: Path) -> list[str]:
             file.rename(file.with_suffix(".hidden"))
         elif not file.with_suffix(".hidden").is_file():
             missing.append(f"colors {name}")
-    for file, group in [(share / "icons" / name / "index.theme", "Icon Theme") for name in ICONS] + [(share / "sounds/oxygen/index.theme", "Sound Theme"), (share / "kstyle/themes/oxygen.themerc", "Desktop Entry")]:
+    for file, group in [(share / "icons" / name / "index.theme", "Icon Theme") for name in ICONS] + [(share / "sounds/oxygen/index.theme", "Sound Theme"), *((share / f"kstyle/themes/{name}.themerc", "Desktop Entry") for name in STYLES)]:
         if file.is_file():
             file.write_text(with_line(file.read_text(), group, "Hidden=true"))
         else:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime
 from dataclasses import dataclass
 
+from .. import problems
 from ..policy.checks import REPORTED_STATES
 
 NOT_PROVEN = "NOT JUDGED"
@@ -102,7 +103,7 @@ def settings(words: list[str], taken_back: dict[str, list[str]] | None = None) -
     return "; ".join((f"{SETTINGS[w]} ({w})" if w in SETTINGS else w) + back.get(w, "") for w in words)
 
 
-MONTHS = "January February March April May June July August September October November December".split()
+MONTHS = problems.MONTHS
 
 
 def in_words(day: object) -> str:
