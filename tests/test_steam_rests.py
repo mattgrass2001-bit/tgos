@@ -22,20 +22,21 @@ const wait = ms => { const end = clock + ms; for (;;) {
     if (!t) break;
     clock = t.due; t.due = null; t.timeout(); }
     clock = end; };
-const windows = [], chain = [];
+const windows = [], chain = [], stack = [];
 const watched = (w, name, value) => { const changed = w[name + 'Changed'] = signal(); Object.defineProperty(w, name, { get: () => value, set: v => { if (v !== value) { value = v; changed(); if (name === 'minimized' && v && w === workspace.activeWindow) next(w); } } }); };
-const workspace = { screens: SCREENS, windowList: () => windows.slice(), focus: null,
+const raise = w => { if (stack.includes(w)) stack.splice(stack.indexOf(w), 1); stack.push(w); };
+const workspace = { screens: SCREENS, windowList: () => windows.slice(), focus: null, currentDesktop: 'one', get stackingOrder() { return stack.slice(); },
     get activeWindow() { return this.focus; },
-    set activeWindow(w) { if (w && w.minimized) w.minimized = false; this.focus = w; if (w) { if (chain.includes(w)) chain.splice(chain.indexOf(w), 1); chain.push(w); } this.windowActivated(w); } };
-for (const s of ['windowAdded', 'windowRemoved', 'windowActivated', 'screensChanged']) workspace[s] = signal();
-const next = w => { workspace.activeWindow = chain.filter(x => x !== w && !x.minimized && !x.deleted).pop() || null; };
+    set activeWindow(w) { if (w && w.minimized) w.minimized = false; this.focus = w; if (w) { if (chain.includes(w)) chain.splice(chain.indexOf(w), 1); chain.push(w); raise(w); } this.windowActivated(w); } };
+for (const s of ['windowAdded', 'windowRemoved', 'windowActivated', 'screensChanged', 'currentDesktopChanged']) workspace[s] = signal();
+const next = w => { workspace.activeWindow = chain.filter(x => x !== w && !x.minimized && !x.deleted && x.desktops.includes(workspace.currentDesktop)).pop() || null; };
 const open = (caption, resourceClass, more = {}) => {
-    const w = { caption, resourceClass, normalWindow: true, transient: false, deleted: false, get clientGeometry() { const g = this.frameGeometry; return { width: g.width, height: g.height - (more.bare || this.fullScreen ? 0 : 30) }; } };
+    const w = { caption, resourceClass, normalWindow: true, transient: false, transientFor: more.transientFor || null, deleted: false, closed: signal(), desktops: ['one'], get stackingOrder() { return stack.indexOf(this); }, get clientGeometry() { const g = this.frameGeometry; return { width: g.width, height: g.height - (more.bare || this.fullScreen ? 0 : 30) }; } };
     watched(w, 'minimized', false); watched(w, 'fullScreen', more.fullScreen || false);
     watched(w, 'frameGeometry', more.at || (more.fullScreen ? workspace.screens[0].geometry : { x: 100, y: 100, width: 700, height: 400 }));
-    w.transient = more.transient || false;
-    windows.push(w); workspace.windowAdded(w); workspace.activeWindow = w; return w; };
-const close = w => { w.deleted = true; if (w === workspace.activeWindow) next(w); windows.splice(windows.indexOf(w), 1); chain.splice(chain.indexOf(w), 1); workspace.windowRemoved(w); };
+    w.transient = !!w.transientFor;
+    windows.push(w); raise(w); workspace.windowAdded(w); workspace.activeWindow = w; return w; };
+const close = w => { w.deleted = true; w.closed(); if (w === workspace.activeWindow) next(w); windows.splice(windows.indexOf(w), 1); stack.splice(stack.indexOf(w), 1); chain.splice(chain.indexOf(w), 1); workspace.windowRemoved(w); };
 const said = [], say = () => said.push(windows.map(w => (w.minimized ? '-' : '') + w.caption + (w === workspace.activeWindow ? '*' : '')).join(' '));
 """
 ONE, TWO = "[{ geometry: { x: 0, y: 0, width: 1920, height: 1080 } }]", "[{ geometry: { x: 0, y: 0, width: 1920, height: 1080 } }, { geometry: { x: 1920, y: 0, width: 1920, height: 1080 } }]"
@@ -54,15 +55,19 @@ def run(steps: str, screens: str = ONE) -> list[str]:
 @pytest.mark.parametrize("steps, said", [
     (GAME + "close(game); wait(100); say();", ["Editor -Steam Game*", "Editor Steam*"]),                                                        # and the focus is Steam's again, as without the script
     ("const game = open('Game', 'game', { fullScreen: true }); wait(900); say(); close(game); wait(2000); say();", ["Editor Steam Game*", "Editor Steam*"]),       # a start-up picture moves nothing
+    ("workspace.activeWindow = editor;" + GAME + "close(game); say(); wait(2000); say();", ["Editor -Steam Game*", "Editor* Steam", "Editor* Steam"]),           # somebody who went on writing keeps the focus
+    ("open('Game', 'game', { bare: true, at: workspace.screens[0].geometry }); steam.minimized = false; raise(steam); wait(1500); say();", ["Editor Steam Game*"]),       # Steam that is kept above other windows
+    ("steam.desktops = ['two'];" + GAME, ["Editor Steam Game*"]),
+    (GAME + "workspace.currentDesktop = 'two'; workspace.currentDesktopChanged(); wait(100); say();", ["Editor -Steam Game*", "Editor Steam Game*"]),
+    ("open('Ask', 'steam', { transientFor: steam });" + GAME, ["Editor -Steam Ask Game*"]),                                                     # KWin itself minimizes the dialog then
     ("open('Game', 'game', { bare: true, at: workspace.screens[0].geometry }); wait(1500); say();", ["Editor -Steam Game*"]),
     ("open('Window', 'game', { bare: true, at: { x: 0, y: 0, width: 1920, height: 1079 } }); wait(1500); say();", ["Editor Steam Window*"]),
     ("open('Window', 'game', { at: workspace.screens[0].geometry }); wait(1500); say();", ["Editor Steam Window*"]),                              # an ordinary window with its frame
     (GAME + "workspace.activeWindow = editor; wait(100); say(); workspace.activeWindow = game; wait(1500); say();", ["Editor -Steam Game*", "Editor* Steam Game", "Editor -Steam Game*"]),
     (GAME + "workspace.activeWindow = steam; wait(3000); say(); workspace.activeWindow = game; wait(1500); say();", ["Editor -Steam Game*", "Editor Steam* Game", "Editor -Steam Game*"]),
     (GAME + "game.fullScreen = false; game.frameGeometry = { x: 0, y: 0, width: 900, height: 500 }; wait(100); say();", ["Editor -Steam Game*", "Editor Steam Game*"]),
-    (GAME + "game.minimized = true; wait(100); say();", ["Editor -Steam Game*", "Editor Steam* -Game"]),
+    (GAME + "game.minimized = true; wait(100); say();", ["Editor -Steam Game*", "Editor* Steam -Game"]),
     ("steam.minimized = true;" + GAME + "close(game); wait(3000); say();", ["Editor -Steam Game*", "Editor* -Steam"]),                         # somebody's own choice stays
-    ("workspace.activeWindow = editor;" + GAME + "close(game); wait(100); say();", ["Editor -Steam Game*", "Editor* Steam"]),                # the focus was not Steam's before
     ("steam.fullScreen = true;" + GAME, ["Editor Steam Game*"]),                                                                                # Big Picture
     ("const c = open('Console', 'org.tgos.console', { fullScreen: true }); wait(1500); say();" + GAME + "close(game); wait(3000); say(); close(c); wait(100); say();",
      ["Editor -Steam Console*", "Editor -Steam Console Game*", "Editor -Steam Console*", "Editor Steam*"]),
@@ -76,6 +81,8 @@ def test_a_window_on_the_second_screen_stays():
     beside = "steam.frameGeometry = { x: 2000, y: 100, width: 700, height: 400 };"
     partly = "steam.frameGeometry = { x: 1500, y: 100, width: 700, height: 400 };"
     assert run(START + beside + GAME, TWO) == run(START + partly + GAME, TWO) == ["Editor Steam Game*"]
+    ask = "const ask = open('Ask', 'steam', { transientFor: steam }); ask.frameGeometry = { x: 2000, y: 100, width: 300, height: 200 };"
+    assert run(START + ask + GAME, TWO) == ["Editor Steam Ask Game*"]
     assert run(START + GAME + beside + "wait(100); say();", TWO) == ["Editor -Steam Game*", "Editor Steam Game*"]
 
 

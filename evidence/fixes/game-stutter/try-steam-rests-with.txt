@@ -13,6 +13,18 @@ ok   console mode: Editor -Steam Console*
 ok   a game from console mode: Editor -Steam Console Game*
 ok   that game ends: console mode is in front and Steam away: Editor -Steam Console*
 ok   console mode ends: Editor Steam*
+ok   a game that was started from another window: -Steam Editor Game*
+ok   that game ends: the other window has the focus: Steam Editor*
+ok   the game's first window closes and the next one opens: Editor -Steam Game 2*
+ok   Steam is kept above other windows: Editor Game* Steam
+ok   Steam on the second screen: Editor Steam Game*
+ok   Steam on both screens: Editor Steam Game*
+ok   a dialog of Steam's on the second screen: Editor Steam Ask Game*
+ok   the same dialog behind the game: Editor -Steam -Ask Game*
+ok   the game ends: Steam and its dialog are back: Editor Steam Ask*
+ok   Steam on another desktop: Editor Steam Game*
+ok   the game ends: the desktop is the same: Editor* Steam
+     still on the first desktop: true
 ok   Big Picture is left alone: Editor Steam Game*
 ok   a window that leaves a line of the screen free is no game: Editor Steam Window*
 ok   a maximized window is no game: Editor Steam Window*

@@ -53,9 +53,11 @@ All of it, with other frame rates and screens: [`hitch-model.txt`](hitch-model.t
 
 `org.tgos.steamrests` (`image/files/usr/share/kwin/scripts/`) minimizes Steam's windows when the window with the focus has covered them completely for a second, and brings them back at their old place as soon as that ends.
 
-UNIT: KWin 6.8.4 of `dev-g598eb3a` without a screen, drawing with the processor, with stand-in windows that only call themselves Steam and a game ([`try-steam-rests.py`](try-steam-rests.py)). All 17 steps go as
-designed ([with the script](try-steam-rests-with.txt), [without it](try-steam-rests-without.txt)): a full-screen game, one without a frame, Alt+Tab, Steam opened during the game, a Steam window that somebody minimized before the
-game, console mode, Big Picture. **Behind a game that stands still KWin drew 60 times a second for the covered window without the script, and not once with it.**
+UNIT: KWin 6.8.4 of `dev-g598eb3a` without a screen, drawing with the processor, with stand-in windows that only call themselves Steam and a game ([`try-steam-rests.py`](try-steam-rests.py)). All 28 steps go as
+designed: a full-screen game, one without a frame, Alt+Tab, Steam opened during the game, a Steam window that somebody minimized before the game, console mode, Big Picture, two screens, two desktops, dialogs of Steam's. The same steps
+[without the script](try-steam-rests-without.txt) end with the same order of windows and the same focus as [with it](try-steam-rests-with.txt); only Steam's being minimized differs.
+The first version did not: a second review found that Steam took the focus after a game although somebody had gone on in another window, that a game's next window opened behind Steam, that the desktop could change, and that a dialog on a second
+screen and a Steam window kept above the game were minimized although they could be seen. The steps for these cases came with the repair: Steam comes back before KWin looks for the next window, and KWin chooses. **Behind a game that stands still KWin drew 60 times a second for the covered window without the script, and not once with it.**
 
 **Not shown:** Steam itself. That it stops drawing when it is minimized is read in reports to Valve, not measured here. In [one of them](https://github.com/ValveSoftware/steam-for-linux/issues/13924) (open, KDE, a scale of 125 percent) Steam comes back with a wrong zoom after about 30
 minutes minimized; to restore the window's size and maximize it again repairs it there. And no game was played with the script: whether the stutter goes away is **[UNTESTED]**.

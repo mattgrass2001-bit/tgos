@@ -9,18 +9,17 @@
 
 const SETTLED = 1000;            // ms with the same window in front before Steam goes: a start-up picture or a quick Alt+Tab moves nothing
 const away = new Set();          // Steam's windows that this script minimized
-const used = [];                 // every window that had the focus, the last one at the end, as KWin keeps them for "which one is next"
-let front = null;                // the window that has the focus
-let ended = null;                // {next}: the window in front went away by itself, and KWin gave the focus to `next`
 
 // Some games open a window without a frame that has the size of the screen, and KWin does not call that full screen, but maximized where the bar hides itself. A browser that is maximized there
 // looks the same, and Steam rests behind it too.
 const isBare = w => w.clientGeometry.width === w.frameGeometry.width && w.clientGeometry.height === w.frameGeometry.height;
-const isSteams = w => w.normalWindow && !w.transient && !w.fullScreen && String(w.resourceClass).toLowerCase() === "steam";
+const isOfSteam = w => String(w.resourceClass).toLowerCase() === "steam";
+const isSteams = w => w.normalWindow && !w.transient && !w.fullScreen && isOfSteam(w);
+const isHere = w => w.desktops.length === 0 || w.desktops.includes(workspace.currentDesktop);
 
-/** Whether the window in front fills a screen and nothing of `w` can be seen. */
+/** Whether the window `f` fills a screen and lies above `w`, and nothing of `w` can be seen. */
 function covers(f, w) {
-    if (!f || f.deleted || f === w || f.minimized || !f.normalWindow || isSteams(f) || !(f.fullScreen || isBare(f))) return false;
+    if (!f || f.deleted || f === w || f.minimized || !f.normalWindow || isOfSteam(f) || !(f.fullScreen || isBare(f)) || f.stackingOrder < w.stackingOrder || !isHere(w)) return false;
     const c = f.frameGeometry, r = w.frameGeometry;
     let seen = false, filled = false;
     for (const s of workspace.screens) {
@@ -37,27 +36,24 @@ function put(w, down) {
     if (w.minimized !== down) w.minimized = down;
 }
 
-function bringBack() {
-    const back = [...away].filter(w => !covers(workspace.activeWindow, w));
-    for (const w of back) put(w, false);
-    // When the game ends, KWin gives the focus to the window that had it before. A minimized one gets none, so what KWin would have done is done here.
-    if (ended && ended.next === workspace.activeWindow) {
-        const before = used.filter(w => w !== ended.next && !w.deleted && !w.minimized).pop();
-        if (before && back.includes(before)) workspace.activeWindow = before;
-    }
-    ended = null;
+/** Shows what `f`, the window in front, does not cover. The focus stays where it is. */
+function bringBack(f) {
+    for (const w of [...away]) if (!covers(f, w)) put(w, false);
 }
 
 function sendAway() {
-    for (const w of workspace.windowList())
-        if (isSteams(w) && !w.minimized && covers(workspace.activeWindow, w)) put(w, true);
+    const f = workspace.activeWindow, all = workspace.windowList();
+    for (const w of all) {
+        // KWin minimizes a window's dialogs with it, so all of them have to be covered as well
+        if (isSteams(w) && !w.minimized && covers(f, w) && all.every(d => d.transientFor !== w || d.minimized || covers(f, d))) put(w, true);
+    }
 }
 
 const soon = new QTimer(), settled = new QTimer();
 soon.interval = 50;
 settled.interval = SETTLED;
 soon.singleShot = settled.singleShot = true;
-soon.timeout.connect(bringBack);
+soon.timeout.connect(() => bringBack(workspace.activeWindow));
 settled.timeout.connect(sendAway);
 
 function look() {
@@ -65,24 +61,18 @@ function look() {
     settled.start();
 }
 
-function activated(w) {
-    ended = front && w !== front && (front.deleted || front.minimized) ? { next: w } : null;
-    if (!w) return look();                       // for a moment nothing has the focus
-    front = w;
-    if (w.normalWindow) {
-        if (used.includes(w)) used.splice(used.indexOf(w), 1);
-        used.push(w);
-    }
-    look();
-}
-
 function follow(w) {
     if (!w.normalWindow) return;
     w.fullScreenChanged.connect(look);
-    w.frameGeometryChanged.connect(() => { if (w === front || away.has(w)) look(); });
+    w.frameGeometryChanged.connect(() => { if (w === workspace.activeWindow || isOfSteam(w)) look(); });
     w.minimizedChanged.connect(() => {
         if (!w.minimized) away.delete(w);        // somebody brought it back by hand
         look();
+    });
+    // KWin says that a window closes, and then looks for the one that gets the focus. A minimized one gets none, so Steam is back before that, and KWin chooses as it always does.
+    // Under the game can be another window that covers Steam: console mode.
+    w.closed.connect(() => {
+        if (away.size && w === workspace.activeWindow) bringBack([...workspace.stackingOrder].reverse().find(u => u !== w && u.normalWindow && !u.deleted && !u.minimized && isHere(u)));
     });
     look();
 }
@@ -90,11 +80,9 @@ function follow(w) {
 workspace.windowAdded.connect(follow);
 workspace.windowRemoved.connect(w => {
     away.delete(w);
-    if (used.includes(w)) used.splice(used.indexOf(w), 1);
-    if (front === w) front = null;
     look();
 });
-workspace.windowActivated.connect(activated);
+workspace.windowActivated.connect(look);
 workspace.screensChanged.connect(look);
+workspace.currentDesktopChanged.connect(look);
 workspace.windowList().forEach(follow);
-activated(workspace.activeWindow);

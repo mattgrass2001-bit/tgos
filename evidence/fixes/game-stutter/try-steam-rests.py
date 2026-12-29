@@ -23,7 +23,10 @@ area = Gtk.DrawingArea(); area.connect("draw", draw); w.add(area)
 if draws == "draws": GLib.timeout_add(16, lambda: area.queue_draw() or True)
 if "full" in sys.argv: w.fullscreen()
 if "bare" in sys.argv: w.set_decorated(False); w.move(0, 0); w.resize(1280, 720)
-w.connect("destroy", Gtk.main_quit); w.show_all(); Gtk.main()"""
+w.connect("destroy", Gtk.main_quit); w.show_all()
+if "asks" in sys.argv:
+    d = Gtk.Window(title="Ask"); d.set_transient_for(w); d.set_default_size(300, 200); d.show_all()
+Gtk.main()"""
 
 
 def ask(*command):
@@ -35,7 +38,7 @@ def inside(source: Path, without: bool) -> int:
     log = folder / "kwin.log"
     (folder / "tell").write_text('#!/bin/sh\necho "$DISPLAY $XAUTHORITY" > "$HOME/display"\n')          # KWin starts this and tells it the number of its Xwayland
     (folder / "tell").chmod(0o755)
-    kwin = subprocess.Popen(["kwin_wayland", "--virtual", "--width", "1280", "--height", "720", "--xwayland", "--no-lockscreen", "--socket", "try", f"{folder}/tell"], cwd=folder, stdout=log.open("a"), stderr=subprocess.STDOUT)
+    kwin = subprocess.Popen(["kwin_wayland", "--virtual", "--width", "1280", "--height", "720", "--output-count", "2", "--xwayland", "--no-lockscreen", "--socket", "try", f"{folder}/tell"], cwd=folder, stdout=log.open("a"), stderr=subprocess.STDOUT)
     programs = {}
 
     def script(code, pause=.3):
@@ -53,6 +56,8 @@ def inside(source: Path, without: bool) -> int:
         programs[name] = subprocess.Popen([sys.executable, "-I", "-c", WINDOW, name, kind, *(how or ("rests",))], env=os.environ | {"GDK_BACKEND": "x11", "DISPLAY": display, "XAUTHORITY": key}, stdout=log.open("a"), stderr=subprocess.STDOUT)
         for _ in range(40):
             if script(f"if ({named(name)}) print('SAY|yes');", .2):
+                if "full" in how:                                     # KWin opens it on the screen of the window that had the focus
+                    script(f"workspace.sendClientToScreen({named(name)}, workspace.screens[0]);")
                 return
         raise SystemExit(f"the window {name} does not open. KWin says:\n" + log.read_text(errors="replace")[:3000])
 
@@ -65,6 +70,9 @@ def inside(source: Path, without: bool) -> int:
 
     def check(what, wanted, wait=2.0):
         nonlocal bad
+        if without:                                                   # everything but Steam's place in the bar has to be the same: `~` is a window that the script minimizes, `-` one that somebody did
+            wanted = wanted.replace("~", "")
+        wanted = wanted.replace("~", "-")
         time.sleep(wait)
         have = now()
         bad += have != wanted
@@ -93,19 +101,19 @@ def inside(source: Path, without: bool) -> int:
         opens("Steam", "steam", "draws")
         check("Steam in front of another window", "Editor Steam*")
         opens("Game", "game", "rests", "full")
-        check("a game in full screen", "Editor -Steam Game*")
+        check("a game in full screen", "Editor ~Steam Game*")
         closes("Game")
         check("the game ends: Steam is back and has the focus, as without the script", "Editor Steam*", 1)
         opens("Game", "game", "rests", "bare")
-        check("a game without a frame that has the size of the screen", "Editor -Steam Game*")
+        check("a game without a frame that has the size of the screen", "Editor ~Steam Game*")
         script(f"workspace.activeWindow = {named('Editor')};")
         check("Alt+Tab to another window: Steam is back at its place, without the focus", "Steam Game Editor*", 1)
         script(f"workspace.activeWindow = {named('Game')};")
-        check("and back to the game", "-Steam Editor Game*")
+        check("and back to the game", "~Steam Editor Game*")
         script(f"workspace.activeWindow = {named('Steam')};")
         check("Steam from the taskbar during the game", "Editor Game Steam*")
         script(f"workspace.activeWindow = {named('Game')};")
-        check("and back to the game", "Editor -Steam Game*")
+        check("and back to the game", "Editor ~Steam Game*")
         closes("Game")
         check("the game ends", "Editor Steam*", 1)
         script(f"{named('Steam')}.minimized = true;")
@@ -115,19 +123,69 @@ def inside(source: Path, without: bool) -> int:
         check("somebody minimized Steam before the game: it stays so", "Editor* -Steam", 1)
         script(f"workspace.activeWindow = {named('Steam')};")
         opens("Console", "org.tgos.console", "rests", "full")
-        check("console mode", "Editor -Steam Console*")
+        check("console mode", "Editor ~Steam Console*")
         opens("Game", "game", "rests", "full")
-        check("a game from console mode", "Editor -Steam Console Game*")
+        check("a game from console mode", "Editor ~Steam Console Game*")
         closes("Game")
-        check("that game ends: console mode is in front and Steam away", "Editor -Steam Console*", 1.5)
+        check("that game ends: console mode is in front and Steam away", "Editor ~Steam Console*", 1.5)
         closes("Console")
         check("console mode ends", "Editor Steam*", 1)
+        script(f"workspace.activeWindow = {named('Editor')};")
+        opens("Game", "game", "rests", "full")
+        check("a game that was started from another window", "~Steam Editor Game*")
+        closes("Game")
+        check("that game ends: the other window has the focus", "Steam Editor*", 1)
+        script(f"workspace.activeWindow = {named('Steam')};")
+        opens("Game", "game", "rests", "full")
+        time.sleep(1.5)
+        closes("Game")
+        time.sleep(.4)
+        opens("Game 2", "game", "rests", "full")
+        check("the game's first window closes and the next one opens", "Editor ~Steam Game 2*")
+        closes("Game 2")
+        time.sleep(1)
+        opens("Game", "game", "rests", "bare")
+        script(f"{named('Steam')}.keepAbove = true;")
+        check("Steam is kept above other windows", "Editor Game* Steam")
+        script(f"{named('Steam')}.keepAbove = false;")
+        closes("Game")
+        time.sleep(1)
+        script(f"{named('Steam')}.frameGeometry = {{x: 1400, y: 100, width: 700, height: 400}};")
+        opens("Game", "game", "rests", "full")
+        check("Steam on the second screen", "Editor Steam Game*")
+        closes("Game")
+        time.sleep(1)
+        script(f"{named('Steam')}.frameGeometry = {{x: 1000, y: 100, width: 700, height: 400}};")
+        opens("Game", "game", "rests", "full")
+        check("Steam on both screens", "Editor Steam Game*")
+        closes("Game")
+        closes("Steam")
+        opens("Steam", "steam", "draws", "asks")
+        script(f"{named('Ask')}.frameGeometry = {{x: 1400, y: 100, width: 300, height: 200}}; {named('Steam')}.frameGeometry = {{x: 100, y: 100, width: 700, height: 400}};")
+        opens("Game", "game", "rests", "full")
+        check("a dialog of Steam's on the second screen", "Editor Steam Ask Game*")
+        script(f"{named('Ask')}.frameGeometry = {{x: 200, y: 200, width: 300, height: 200}};")
+        check("the same dialog behind the game", "Editor ~Steam ~Ask Game*")
+        closes("Game")
+        check("the game ends: Steam and its dialog are back", "Editor Steam Ask*", 1)
+        closes("Steam")
+        script(f"workspace.activeWindow = {named('Editor')};")
+        opens("Steam", "steam", "draws")
+        script("workspace.createDesktop(1, 'two');")
+        script(f"{named('Steam')}.desktops = [workspace.desktops[1]];")
+        opens("Game", "game", "rests", "full")
+        check("Steam on another desktop", "Editor Steam Game*")
+        closes("Game")
+        check("the game ends: the desktop is the same", "Editor* Steam", 1)
+        bad += (same := script("print('SAY|' + (workspace.currentDesktop === workspace.desktops[0]));")) != ["true"]
+        print("     still on the first desktop:", *same)
+        script(f"{named('Steam')}.desktops = [workspace.desktops[0]]; workspace.activeWindow = {named('Steam')};")
         script(f"{named('Steam')}.fullScreen = true;")
         opens("Game", "game", "rests", "full")
         check("Big Picture is left alone", "Editor Steam Game*")
         closes("Game")
         time.sleep(1)
-        script(f"{named('Steam')}.fullScreen = false; {named('Steam')}.frameGeometry = {{x: 900, y: 100, width: 700, height: 400}};")
+        script(f"{named('Steam')}.fullScreen = false; {named('Steam')}.frameGeometry = {{x: 500, y: 100, width: 700, height: 400}};")
         opens("Window", "game")
         script(f"{named('Window')}.frameGeometry = {{x: 0, y: 0, width: 1280, height: 719}};")
         check("a window that leaves a line of the screen free is no game", "Editor Steam Window*")
