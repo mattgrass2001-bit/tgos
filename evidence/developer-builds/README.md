@@ -74,6 +74,13 @@ no unit is in a failed state, nothing crashed, and Plasma and KWin did not resta
 the buttons of the question before the desktop were not centered. Both are repaired in `dev-g6a26392`, which that PC never got.
 
 The candidate, `dev-g9a53e15`, was loaded from the running `dev-g598eb3a` on 2026-12-29, 06:50:34 to 06:52:23 UTC, for the next restart (E-1158). The version that runs trusts the old developer key only, and took the build: it is [signed with the old and the new one](../update-keys/README.md#the-first-developer-build-with-the-new-keys-e-709).
-Read back: held to its digest, the added packages and all 30 kernel parameters are the same, `dev-g598eb3a` and the pinned 0.1.10 stay in the boot menu. That PC has not started it yet.
+Read back: held to its digest, the added packages and all 30 kernel parameters are the same, `dev-g598eb3a` and the pinned 0.1.10 stay in the boot menu.
 
-**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the start of the candidate, the lock screen, how smooth games run, and a way back from a build that runs.
+The PC started it at 14:24 UTC (E-1159), once, and was read within the next eleven minutes, without a game. It is held to its digest, with the added packages and all 30 kernel parameters. `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; TGOS's sign-in page
+came and opened the desktop at the first try; no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart by themselves. The start took 41.5 s (firmware 11.9, boot loader 10.6, kernel 3.5, initrd 5.0, the rest 10.4), against 44.8 s for the first start of `dev-g598eb3a`. The longest wait
+is `NetworkManager-wait-online` with 4.3 s, which greenboot's check waits for. The first ten minutes had 214 warnings or worse, 82 of them errors, against 921 and 107. The script against the stutter with HDR is loaded without an error, and no game has run with it. Xwayland is 24.1.15.
+
+The console mode was opened once: about 1.3 s until it stood there and the desktop had ended, and back again without an error of its own. **Three faults were seen in it there:** its text is not sharp on this screen (3840x2160 at 175%, with HDR); a window that was open on the desktop before leaves the home screen visible
+where the bar would be; and the switcher goes to the home screen first, in place of lying over the program. On the way back Plasma wrote that it could not register its notifications for sandboxed programs, which no start before had. So this build does not become 0.9.0, and a second candidate follows.
+
+**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen of the candidate, how smooth games run, and a way back from a build that runs.
