@@ -69,12 +69,9 @@ FocusScope {
         highlightFollowsCurrentItem: false
         currentIndex: -1
 
-        add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic } }
+        // No `add` and no `displaced`: a line that moves by one of them keeps the place it was sent to, also when the line above it gets its height a moment later, and the two then
+        // lie on each other
         remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: Kirigami.Units.longDuration / 2; easing.type: Easing.OutCubic } }
-        displaced: Transition {
-            NumberAnimation { property: "y"; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-            NumberAnimation { property: "opacity"; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
-        }
 
         delegate: FocusScope {
             id: line
@@ -88,6 +85,8 @@ FocusScope {
             readonly property bool last: member && (index === list.count - 1 || !Store.list.data(Store.list.index(index + 1, 0), Notices.Notifications.IsInGroupRole) || Store.list.data(Store.list.index(index + 1, 0), Notices.Notifications.IsGroupRole))
 
             width: list.width - (list.interactive ? 10 : 0)
+            ListView.onAdd: comes.start()
+            NumberAnimation { id: comes; target: line; property: "opacity"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
             height: (line.group ? 32 : card.item ? card.item.implicitHeight + 20 : 0) + (more.visible ? more.height + 4 : 0)
 
             Item {

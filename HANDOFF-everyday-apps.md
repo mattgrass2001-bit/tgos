@@ -14,9 +14,9 @@
    ```
 
    GitHub's run 51708549331 has the same cases on an earlier state (`48df9573`). Its pictures (start menu, bar, the five programs, "Web Browser" before and after Firefox is there, light and dark) have to be looked at beside the other parts of the look.
-2. The other half of the review: the browser on a new PC, and files and accounts from before.
+2. The rest of the second review. Done on 2026-12-29, in a container with the base's own systemd, NetworkManager and Flatpak and the real download: a new PC without a network, behind a hotel's page, links opened before Firefox is there, ten links at once,
+   signing out in the middle. One repair came of it ([the record](evidence/the-look/small-faults.md)), and five rare faults are in [KI-713](docs/known-issues.md). Not tried: a store that is slow or fails, a full disk, two accounts, accounts from before, removing Firefox and adding another browser.
 3. The results of both into the record, a row E-1068, and the levels in D-530 to D-534 and `docs/status.md`. Take the mark off the typing step in `docs/when-something-goes-wrong.md` only if that step was tried.
 4. The State column of `docs/edge-cases.md` for RR-10, RR-11 and RR-34, once those rows are there.
-5. The buttons "Show ..." of `open-installer` and **Open the Store** in the browser's window open a program's page with `appstream://ID`. On a virtual PC whose Store had just been opened for the first time that address led to the page "Explore" and not to
-   the program. Try it there, and `bazaar --search-for=NAME` as the other way.
+5. The buttons "Show ..." of `open-installer` and **Open the Store** in the browser's window open a program's page with `appstream://ID`. In the container that was right four times out of four; `bazaar --search-for=NAME` gives only a list of results. One look at it in the run of point 1 is enough ([KI-653](docs/known-issues.md)).
 6. Then take the everyday programs out of KI-477 and delete this file.

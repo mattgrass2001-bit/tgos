@@ -272,6 +272,8 @@ def installed(tmp_path_factory):
     (xdg / "kdeglobals").write_text("[General]\nTerminalApplication=konsole\nfont=Noto Sans,10\n\n[KDE]\nLookAndFeelPackage[$i]=com.valve.vapor.desktop\nSingleClick=false\n")
     (xdg / "gtk-3.0/settings.ini").write_text("[Settings]\ngtk-theme-name=Vapor\ngtk-cursor-theme-name=x\n")
     (xdg / "gtk-2.0/gtkrc").write_text('gtk-theme-name="Vapor"\ngtk-font-name="x"\n')
+    (root / GTK_FILE).parent.mkdir(parents=True)
+    (root / GTK_FILE).write_bytes(BAZZITES)
     for _ in range(2):                                       # a second run changes nothing more
         subprocess.run(["bash", LOOK / "install.sh", root], check=True, capture_output=True)
     return root
@@ -1036,6 +1038,68 @@ def test_settings_that_are_kept_elsewhere_stay_links(tmp_path):
     assert all((config / n).is_symlink() for n in FILES) and "panelspacer" in (away / FILES[0]).read_text() and "thickness=52" in (away / FILES[1]).read_text()
 
 
+# what KDE's own programs left in an account of 0.1.10 after another color scheme, Plasma style and icon set and back to the usual ones (plasma-apply-colorscheme, plasma-apply-desktoptheme, plasma-changeicons)
+TRIED = {
+    "kdeglobals": "[ColorEffects:Disabled]\nColor=1,2,3\n\n[Colors:Window]\nBackgroundNormal=23,29,37\n\n[Colors:Header][Inactive]\nBackgroundNormal=1,1,1\n\n[General]\nColorScheme=Vapor\nColorSchemeHash=0123\nfont=Noto Sans,10\n\n"
+                  "[Icons]\nTheme=breeze-dark\n\n[KDE]\nSingleClick=true\ncontrast=4\nframeContrast=0.2\nwidgetStyle=Breeze\n\n[WM]\nactiveBackground=1,1,1\n",
+    "plasmarc": "[Theme]\nname=Vapor\n\n[PlasmaToolTips]\nDelay=3\n", "kwinrc": "[Windows]\nPlacement=Centered\n\n[org.kde.kdecoration2]\nBorderSize=Tiny\nlibrary=org.kde.breeze\ntheme=Breeze\n"}
+
+
+def test_the_names_of_the_look_before_do_not_stay_as_if_somebody_had_chosen_them(tmp_path):
+    for name, text in TRIED.items():
+        (tmp_path / name).write_text(text)
+    assert "without the names of Bazzite's look" in begin(tmp_path)
+    after = {name: (tmp_path / name).read_text() for name in TRIED}
+    assert not re.search("Colors:|ColorEffects|ColorScheme|contrast|WM|Vapor|breeze", "".join(after.values()), re.I)
+    assert "font=Noto Sans,10" in after["kdeglobals"] and "SingleClick=true" in after["kdeglobals"] and "Delay=3" in after["plasmarc"] and "Placement=Centered" in after["kwinrc"] and "BorderSize=Tiny" in after["kwinrc"]
+    assert {name: (tmp_path / (name + ".before-tgos-look")).read_text() for name in TRIED} == TRIED
+
+
+@pytest.mark.parametrize("name, old, new", [
+    ("kdeglobals", "Theme=breeze-dark", "Theme=Papirus"), ("kdeglobals", "ColorScheme=Vapor", "ColorScheme=BreezeLight"), ("kdeglobals", "widgetStyle=Breeze", "widgetStyle=Oxygen"),
+    ("kdeglobals", "ColorScheme=Vapor", "AccentColor=9,9,9\nColorScheme=Vapor"), ("plasmarc", "name=Vapor", "name=breeze-light"), ("kwinrc", "library=org.kde.breeze\ntheme=Breeze", "library=org.kde.oxygen\ntheme=Oxygen")])
+def test_any_other_name_was_chosen_and_stays(name, old, new, tmp_path):
+    (tmp_path / name).write_text(TRIED[name].replace(old, new))
+    begin(tmp_path)
+    text = (tmp_path / name).read_text()
+    assert all(line in text.split("\n") for line in new.split("\n")) and ("[Colors:Window]" in text) == ("ColorScheme" in new)
+
+
+def test_the_names_of_bazzites_look_stay_with_another_look_and_where_they_are_locked(tmp_path):
+    whole = "[KDE]\nLookAndFeelPackage=com.valve.vapor.desktop\n\n" + TRIED["kwinrc"]
+    for name, text in {**TRIED, "kdeglobals": whole}.items():
+        (tmp_path / name).write_text(text)
+    begin(tmp_path)
+    assert (tmp_path / "kdeglobals").read_text() == whole and (tmp_path / "plasmarc").read_text() == TRIED["plasmarc"]
+    locked = TRIED["plasmarc"].replace("name=", "name[$i]=")
+    (tmp_path / "kdeglobals").unlink()
+    (tmp_path / "plasmarc").write_text(locked)
+    begin(tmp_path)
+    assert (tmp_path / "plasmarc").read_text() == locked
+
+
+@pytest.mark.parametrize("mine, stays", [("distributor-logo-steamdeck", False), ("my-own", True)])
+def test_the_start_button_loses_bazzites_logo_and_keeps_a_picture_of_ones_own(mine, stays, tmp_path):
+    """The logo's name is the shield in TGOS's icons only."""
+    face = "[Containments][2][Applets][3][Configuration][General]"
+    desktop, _ = start(tmp_path, panel(BASE) + f"{face}\nfavoritesPortedToKAstats=true\nicon={mine}\n")
+    assert desktop.get(face, "icon") == mine * stays and desktop.get(face, "favoritesPortedToKAstats") == "true"
+
+
+def test_a_step_that_an_account_has_had_is_not_repeated_when_the_marks_number_is_raised(tmp_path):
+    """Whoever took the spacers and the status panel out, and Bazzite's picture back, keeps that."""
+    (tmp_path / "tgos").mkdir()
+    bar = panel(BASE) + DESKTOP.format("/usr/share/wallpapers/convergence.jxl")
+    (tmp_path / "kwinrc").write_text(TRIED["kwinrc"])
+    (tmp_path / "tgos/look-3").touch()
+    assert start(tmp_path, bar)[0].text() == bar and (tmp_path / "kwinrc").read_text() == TRIED["kwinrc"]
+    (tmp_path / "tgos/look-3").rename(tmp_path / "tgos/look-2")
+    (tmp_path / "tgos/look-3.tries").touch()
+    assert start(tmp_path, bar)[0].text() == bar and "Breeze" not in (tmp_path / "kwinrc").read_text(), "a developer build of December brought the first two steps, not the third"
+    (tmp_path / "tgos/look-2").rename(tmp_path / "tgos/look-1")
+    assert start(tmp_path, bar)[0].text() == bar + MENU_KEYS.rstrip("\n") + "\n", "only what was new in the second step"
+
+
 @pytest.mark.parametrize("name", FILES)
 def test_the_first_kept_copy_stays_and_a_file_keeps_who_may_read_it(name, tmp_path):
     for file, text in zip(FILES, (panel(BASE), SHELL)):
@@ -1097,6 +1161,9 @@ BAZZITES = b"window { border-radius: 7px; }\n"
 GTK_START = "@import 'colors.css';\n@import 'kde_window_geometry.css';\n"             # the base's
 
 
+THINGS = "share/icons/TGOS-Dark", "share/plasma/desktoptheme/tgos", "lib64/qt6/plugins/styles/tgos6.so"                # what an account can name by itself
+
+
 @pytest.fixture
 def login(tmp_path):
     """plasma-workspace/env/tgos-look.sh as startplasma reads it, with the system's folders moved to a test folder. Then what Plasma does itself: it copies the look that the account names."""
@@ -1105,6 +1172,8 @@ def login(tmp_path):
         at = system / "usr/share/plasma/look-and-feel" / name / "contents"
         at.mkdir(parents=True)
         shutil.copy(LOOKS / name / "contents/defaults", at)
+    for part in THINGS:
+        (system / "usr" / part).mkdir(parents=True)
     old = system / "usr/share/plasma/look-and-feel/com.valve.vapor.desktop/contents"
     old.mkdir(parents=True)
     (old / "defaults").write_text("[kdeglobals][General]\nColorScheme=Vapor\n")
@@ -1158,12 +1227,33 @@ def test_an_old_account_is_changed_once(login):
     file.write_text(panel(BASE))
     login()
     assert file.read_text() == panel(BASE), "the account's first start had passed"
-    (config / "tgos/look-2").unlink()
+    (config / "tgos/look-3").unlink()
     login()
     assert "panelspacer" in file.read_text() and "the floating bar, the desktop's short menu (exit 0)" in login.log()
     file.write_text(panel(BASE))
     login()
     assert file.read_text() == panel(BASE), "a person who goes back to the old panel keeps it"
+
+
+def test_a_part_of_kdes_that_comes_into_the_bar_later_goes_too(login):
+    """With a theme's bar from the store, or with settings that somebody restored. It would be an empty square with an error sign."""
+    config = login()
+    file = config / "plasma-org.kde.plasma.desktop-appletsrc"
+    tray = "[Containments][7]\nplugin=org.kde.plasma.private.systemtray\n\n[Containments][7][Applets][31]\nplugin=org.kde.plasma.battery\n\n"
+    own = panel({3: "kickoff", 5: "icontasks", 7: "systemtray"}, [3, 5, 7])
+    file.write_text(own + tray)
+    login()
+    assert file.read_text() == own + tray, "KDE's tray leaves its parts out by itself, and a bar that somebody arranged gets nothing"
+    file.write_text(panel({3: "kickoff", 5: "icontasks", 7: "systemtray", 90: "networkmanagement", 91: "bluetooth"}, [3, 90, 5, 7, 91]) + tray)
+    login()
+    text = file.read_text()
+    assert "networkmanagement" not in text and "bluetooth" not in text and "AppletOrder=3;5;7\n" in text and tray in text
+    file.write_text(panel({3: "kickoff", 5: "icontasks", 91: "networkmanagement"}, [3, 5, 91]))
+    login()
+    once = file.read_text()
+    assert "plugin=org.kde.plasma.volume" in once and "networkmanagement" not in once, "without a tray, the status panel takes the place"
+    login()
+    assert file.read_text() == once
 
 
 def test_the_desktops_menu_neither_locks_nor_shuts_down(tmp_path):
@@ -1253,7 +1343,25 @@ def test_a_look_of_kde_has_the_buttons_and_the_frame_of_kde(named, frame, login)
     assert copied.read_text() == "[org.kde.kdecoration2]\n"
 
 
-@pytest.mark.parametrize("name, own, there", [(NAMES[0], None, True), ("org.kde.breeze.desktop", "library=org.tgos.frame\n", True), ("org.kde.breeze.desktop", "library=org.kde.oxygen\n", False), ("org.kde.breeze.desktop", None, False)])
+@pytest.mark.parametrize("name", [*NAMES, "org.kde.breeze.desktop"])
+def test_the_pointer_and_the_letters_of_another_look_do_not_stay_with_tgos(name, login):
+    """TGOS's looks name neither, so Plasma leaves in the copied settings what the look before them named. The person's own are in other files."""
+    config = login()
+    choose(config, name)
+    copied = {"kcminputrc": "[Keyboard]\nNumLock=0\n\n[Mouse]\ncursorTheme=WhiteSur\ncursorSize=32\n", "kdeglobals": "[General]\nColorScheme=X\nfont=Other Sans,14\nfixed=Other Mono,14\nmenuFont=Other Sans,14\n"
+              "smallestReadableFont=Other Sans,9\ntoolBarFont=Other Sans,14\n\n[KDE]\nfont=not one of these\n\n[WM]\nactiveFont=Other Sans,14\nactiveBackground=1,2,3\n"}
+    for file, text in copied.items():
+        (config / "kdedefaults" / file).write_text(text)
+        (config / file).write_text((config / file).read_text() + text if (config / file).exists() else text)
+    mine = {file: (config / file).read_text() for file in copied}
+    login()
+    assert {file: (config / file).read_text() for file in copied} == mine
+    now = {file: (config / "kdedefaults" / file).read_text() for file in copied}
+    assert now == ({"kcminputrc": "[Keyboard]\nNumLock=0\n\n[Mouse]\ncursorSize=32\n", "kdeglobals": "[General]\nColorScheme=X\n\n[KDE]\nfont=not one of these\n\n[WM]\nactiveBackground=1,2,3\n"} if name in NAMES else copied)
+
+
+@pytest.mark.parametrize("name, own, there", [(NAMES[0], None, True), ("org.kde.breeze.desktop", "library=org.tgos.frame\n", True), ("org.kde.breeze.desktop", "library=org.kde.oxygen\n", False),
+                                              ("org.kde.breeze.desktop", "Theme=TGOS-Dark\n", True), ("org.kde.breeze.desktop", "name=tgos\n", True), ("org.kde.breeze.desktop", "widgetStyle=TGOS\n", True), ("org.kde.breeze.desktop", None, False)])
 def test_whoever_uses_a_part_of_the_look_can_go_back_to_a_version_without_it(name, own, there, login):
     config = login()
     shutil.rmtree(config / "plasma-workspace/env")
@@ -1290,6 +1398,65 @@ def test_an_older_version_does_not_name_the_frame_that_it_does_not_have(login):
     own.write_text(KEPT.format("library=org.kde.oxygen\ntheme=TGOS\n"))
     login()
     assert own.read_text() == KEPT.format("library=org.kde.oxygen\ntheme=TGOS\n")
+
+
+NAMED = {"kdeglobals": "[KDE]\nLookAndFeelPackage={}\nwidgetStyle=TGOS\n\n[Icons]\nTheme=TGOS-Dark\n", "plasmarc": "[Theme]\nname=tgos\n"}
+
+
+def values(config):
+    """What KDE reads in the account's own files: the last line of a name counts."""
+    return {key: value for file in NAMED for key, value in re.findall(r"(?m)^(LookAndFeelPackage|widgetStyle|Theme|name)=(.*)$", (config / file).read_text())}
+
+
+def without_the_look(login):
+    """The same PC in a version without the look, and back."""
+    away = login.system.with_name("away")
+    login.there = False
+    parts = [*(f"share/plasma/look-and-feel/{n}" for n in NAMES), *THINGS]
+    for part in parts:
+        (away / part).parent.mkdir(parents=True, exist_ok=True)
+        (login.system / "usr" / part).rename(away / part)
+    (login.system / "etc/xdg/kdeglobals").write_text("[KDE]\nLookAndFeelPackage=com.valve.vapor.desktop\n")
+
+    def back():
+        login.there = True
+        for part in parts:
+            (away / part).rename(login.system / "usr" / part)
+        (login.system / "etc/xdg/kdeglobals").write_text(f"[KDE]\nLookAndFeelPackage={NAMES[0]}\n")
+    return back
+
+
+@pytest.mark.parametrize("look", [NAMES[1], "org.kde.breeze.desktop"])
+def test_names_that_an_older_version_has_nothing_for_go_and_come_back(look, login):
+    """Icons, Plasma style and program style of TGOS that somebody chose by hand left the bar without signs there, and the light look was dark afterward."""
+    config = login()
+    for file, text in NAMED.items():
+        (config / file).write_text(text.format(look))
+    login()
+    before = values(config)
+    assert before == {"LookAndFeelPackage": look, "widgetStyle": "TGOS", "Theme": "TGOS-Dark", "name": "tgos"}
+    back = without_the_look(login)
+    login()
+    login()
+    assert values(config) == ({} if look in NAMES else {"LookAndFeelPackage": look})
+    back()
+    login()
+    assert values(config) == before and not (config / "tgos/names").exists()
+    login()
+    assert values(config) == before
+
+
+def test_what_somebody_chose_in_the_older_version_stays_in_the_newer_one(login):
+    config = login()
+    for file, text in NAMED.items():
+        (config / file).write_text(text.format(NAMES[1]))
+    login()
+    back = without_the_look(login)
+    login()
+    (config / "kdeglobals").write_text("[KDE]\nLookAndFeelPackage=org.kde.breeze.desktop\n\n[Icons]\nTheme=Papirus\n")
+    back()
+    login()
+    assert values(config) == {"LookAndFeelPackage": "org.kde.breeze.desktop", "Theme": "Papirus", "widgetStyle": "TGOS", "name": "tgos"}
 
 
 def test_the_first_update_after_the_first_login_reaches_an_account(login):
@@ -1445,6 +1612,29 @@ def test_a_home_that_is_full_or_cannot_be_written_keeps_its_files_for_gtk_4(logi
     assert (folder / "kde_window_geometry.css").read_bytes() == GTK_COLORS.read_bytes()
 
 
+def test_the_build_keeps_bazzites_file_for_programs_made_with_gtk_4(installed):
+    assert (installed / GTK_FILE).read_bytes() == GTK_COLORS.read_bytes() and (installed / "usr/share/tgos/bazzite-gtk-4.0.css").read_bytes() == BAZZITES
+
+
+def test_programs_made_with_gtk_4_get_bazzites_file_back_with_another_look(login):
+    """It has the corners of windows and no colors. The two files change places as often as the look does."""
+    config = login()
+    css, theirs = config / "gtk-4.0/kde_window_geometry.css", login.system / "usr/share/tgos/bazzite-gtk-4.0.css"
+    choose(config, "org.kde.breezedark.desktop")
+    login()
+    assert css.read_bytes() == GTK_COLORS.read_bytes(), "a build that did not keep Bazzite's file leaves ours"
+    theirs.write_bytes(BAZZITES)
+    login()
+    assert css.read_bytes() == BAZZITES
+    choose(config, NAMES[0])
+    login()
+    assert css.read_bytes() == GTK_COLORS.read_bytes()
+    choose(config, "org.kde.breezedark.desktop")
+    css.write_text("window { border-radius: 9px; }\n")
+    login()
+    assert css.read_text() == "window { border-radius: 9px; }\n", "somebody's own"
+
+
 def test_the_colors_of_an_account_with_another_look_or_in_a_file_kept_elsewhere_stay(login):
     config = login()
     css = config / "gtk-4.0/kde_window_geometry.css"
@@ -1475,7 +1665,7 @@ def test_a_folder_that_cannot_be_written_does_not_stop_the_login(login):
     login()
     (config / "tgos").unlink()
     (config / "tgos").mkdir()
-    (config / "tgos/look-2.tries").mkdir()                      # as in a folder of root's: the folder is there, and nothing can be written
+    (config / "tgos/look-3.tries").mkdir()                      # as in a folder of root's: the folder is there, and nothing can be written
     (login.system / "log").unlink()
     login()
     assert not (login.system / "log").exists(), "nothing is changed that would be changed again at each login"
@@ -1483,7 +1673,7 @@ def test_a_folder_that_cannot_be_written_does_not_stop_the_login(login):
 
 def test_a_folder_for_settings_that_is_no_whole_path_counts_as_none(login):
     config = login(XDG_CONFIG_HOME=".cfg")
-    assert (config / "tgos/look-2").exists() and not (config.parent / ".cfg").exists() and not Path(".cfg").exists()
+    assert (config / "tgos/look-3").exists() and not (config.parent / ".cfg").exists() and not Path(".cfg").exists()
 
 
 def test_a_program_that_fails_or_hangs_does_not_stop_the_login_and_is_tried_three_times(login):
@@ -1491,21 +1681,22 @@ def test_a_program_that_fails_or_hangs_does_not_stop_the_login_and_is_tried_thre
     script = login.system / "etc/xdg/plasma-workspace/env/tgos-look.sh"
     script.write_text(re.sub(r"timeout \d+ ", "timeout 1 ", script.read_text()))
     for line, code in ("echo no room; exit 1", 1), ("exec sleep 60", 124):
-        (config / "tgos/look-2").unlink()
+        (config / "tgos/look-3").unlink()
         (login.system / "usr/libexec/tgos/look-for-this-account").write_text(f"#!/bin/sh\n{line}\n")
         (login.system / "log").unlink()
         started = time.monotonic()
         there = []
         for _ in range(4):
             login()
-            there.append((config / "tgos/look-2").exists())
+            there.append((config / "tgos/look-3").exists())
         assert there == [False, False, True, True] and login.log().count(f"(exit {code})") == 3 and time.monotonic() - started < 30
-        assert not (config / "tgos/look-2.tries").exists()
+        assert not (config / "tgos/look-3.tries").exists()
 
 
 def test_the_login_waits_for_nothing_without_an_end():
     text = (LOOK / "files/etc/xdg/plasma-workspace/env/tgos-look.sh").read_text()
-    assert int(re.search(r"\(timeout (\d+) /usr/libexec/tgos/look-for-this-account ", text)[1]) <= 10
+    limits = re.findall(r"timeout (\d+) /usr/libexec/tgos/look-for-this-account ", text)
+    assert len(limits) == text.count('look-for-this-account "$config"') == 2 and all(int(x) <= 10 for x in limits)
 
 
 BROWSER = "[Desktop Entry]\nMimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\nExec=browser\n"
@@ -1539,6 +1730,27 @@ def test_the_first_browser_gets_its_place_in_the_bar_once(place, login):
     bar.write_text(bar.read_text().replace("preferred://browser,", ""))
     login()
     assert launchers(config) == saved, "somebody has taken it out again"
+
+
+def test_the_browsers_place_comes_back_after_a_login_in_an_older_version_without_a_browser(login):
+    """Plasma saves only the places that it finds something for."""
+    (login.system / "usr/share/applications").mkdir(parents=True)
+    browser = login.system / "usr/share/applications/browser.desktop"
+    browser.write_text(BROWSER)
+    config = login()
+    bar, whole = config / "plasma-org.kde.plasma.desktop-appletsrc", new_bar()
+    bar.write_text(f"[Containments][2][Applets][6][Configuration][General]\nlaunchers={','.join(whole)}\n")
+    login()
+    browser.unlink()
+    back = without_the_look(login)
+    login()
+    bar.write_text(bar.read_text().replace("preferred://browser,", ""))
+    login()
+    back()
+    login()
+    browser.write_text(BROWSER)
+    login()
+    assert launchers(config).split(",") == whole
 
 
 def test_a_bar_of_the_versions_before_the_look_gets_the_browsers_place_back_too(login):

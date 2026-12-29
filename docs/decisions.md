@@ -10209,7 +10209,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, with D-415. Shown in a VM (VIRTUAL, E-1033).
 - **Context:** KDE's notices have a title bar, a line for the time and small buttons, their list is behind a bell in the tray, and the calendar is behind the clock. In the look they were the parts that people see most often and that looked least like the rest.
-- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold, and its program says when a card comes and what waits while a game fills the screen. The list stands above the
+- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold (one default is ours since 2026-12-29: a notice whose sender is unknown, such as a script's, is in the list too), and its program says when a card comes and what waits while a game fills the screen. The list stands above the
   calendar in one panel behind the clock. While it is open no cards are on the screen, but for a notice that KDE's settings keep out of the list.
 - **Rejected:** (1) KDE's files with changes, as for the buttons of the bar (D-419): nearly every line would have changed. (2) A service of our own: programs and KDE's settings talk to KDE's one, and a fault in it loses messages. (3) A bell beside the clock: two buttons side by side for what is one
   panel. The bell stands in the clock's button while there is something new.

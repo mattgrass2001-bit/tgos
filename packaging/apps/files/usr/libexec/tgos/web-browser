@@ -133,6 +133,8 @@ def main(argv: list[str]) -> int:
 
         def run(self):
             try:
+                if not self.asked:
+                    os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 10)               # this thread alone: what the program opens later runs as fast as any other
                 place = Flatpak.Installation.new_system(self.stop)
                 place.set_no_interaction(not self.asked)             # by itself it never opens a question for a password
                 work = Flatpak.Transaction.new_for_installation(place, self.stop)
@@ -143,7 +145,7 @@ def main(argv: list[str]) -> int:
                     share.__init__({x.get_ref(): x.get_download_size() for x in work.get_operations()})
                     return True
 
-                def begins(_, part, progress, __):
+                def begins(_, part, progress):
                     ref = part.get_ref()
                     progress.set_update_frequency(300)
                     progress.connect("changed", lambda p: self.tell("share", share.at(ref, p.get_progress())))

@@ -58,7 +58,7 @@ index 3a2049c..4110128 100644
              const QStorageInfo info(path); // what nobody can write on is always full: a disc, and the system's own files
 -            const qreal used = info.isValid() && !info.isReadOnly() && info.bytesTotal() > 0 ? 1.0 - qreal(info.bytesFree()) / qreal(info.bytesTotal()) : -1.0;
 +            const bool known = info.isValid() && !info.isReadOnly() && info.bytesTotal() > 0;
-+            const qreal used = known ? 1.0 - qreal(info.bytesFree()) / qreal(info.bytesTotal()) : -1.0;
++            const qreal used = known ? 1.0 - info.bytesAvailable() / qMax(1.0, qreal(info.bytesTotal() - info.bytesFree() + info.bytesAvailable())) : -1.0; // without the 5 percent that ext4 keeps for the administrator
 +            const qint64 free = known ? info.bytesAvailable() : -1;
              QMetaObject::invokeMethod(
                  qApp,

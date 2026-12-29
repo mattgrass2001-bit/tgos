@@ -645,7 +645,7 @@ def test_a_page_that_does_not_stand_stops_the_build(tmp_path, monkeypatch, name,
 def test_every_page_says_that_it_stands_and_the_image_build_asks_for_it():
     text = {"tgos-lock": HOLDER, "tgos-sign-in": SHIM, "tgos-power": FRAME}
     assert set(text) == set(check.PAGES) and all(f'"{name}: the page stands"' in file.read_text() for name, file in text.items())
-    assert (LOOK / "install.sh").read_text().rstrip().endswith('[ -n "$DESTDIR" ] || python3 -I -B "$HERE/check.py" pages /')
+    assert re.search(r'(?m)^\[ -n "\$DESTDIR" \] \|\| python3 -I -B "\$HERE/check\.py" pages /$', (LOOK / "install.sh").read_text())
 
 
 # --- they belong to the rest
@@ -703,3 +703,49 @@ def test_no_part_has_the_name_of_a_shared_one():
     """Qt takes the one of the module that a file imports, not the one beside the file, and the page does not load."""
     shared, ours = ({p.stem for p in (LOOK / "files/usr/lib64/qt6/qml/org/tgos" / name).glob("*.qml")} for name in ("look", "signin"))
     assert shared and ours and not shared & ours
+
+
+# --- the desktop is loaded once in the build -------------------------------------------------------------------------------------------------------------
+
+SHOWS = """#!/usr/bin/python3
+import os, sys, time
+from pathlib import Path
+name, kind = sys.argv[-1], Path(__file__).with_name("kind").read_text().split()
+part = Path(os.environ["XDG_DATA_HOME"], "plasma/plasmoids", name, "contents/ui/main.qml")
+if part.exists() and "nothing: 1" in part.read_text() and "blind" not in kind:
+    print('kf.plasma.quick: error when loading applet "org.tgos.mistake"', file=sys.stderr, flush=True)
+if name.endswith("." + kind[-1]):
+    if "ends" in kind:
+        sys.exit(3)
+    if "error" in kind:
+        print(f"file:///usr/share/plasma/plasmoids/{name}/contents/ui/main.qml:7: TypeError: x is null", file=sys.stderr, flush=True)
+    if "dark" in kind:
+        time.sleep(60)
+print("qt.scenegraph.softwarecontext.abstractrenderer: drew", file=sys.stderr, flush=True)
+time.sleep(60)
+"""
+
+
+@pytest.mark.parametrize("kind, said", [("good none", []), ("error icontasks", ["org.kde.plasma.icontasks", "TypeError: x is null"]), ("ends kickoff", ["org.kde.plasma.kickoff", "ended with 3"]),
+                                        ("dark systemtray", ["org.kde.plasma.systemtray", "drew nothing"]), ("blind none", ["with a mistake says so"])])
+def test_the_build_stops_when_a_part_of_the_bar_cannot_be_loaded(tmp_path, monkeypatch, kind, said):
+    """KI-475: with one name too many the bar showed a sign for an error in the place of all program buttons, and the build passed."""
+    monkeypatch.setattr(check.time, "sleep", lambda s, real=check.time.sleep: real(min(s, 0.3)))
+    programs = tmp_path / "usr/bin"
+    programs.mkdir(parents=True)
+    (programs / "kind").write_text(kind)
+    (programs / "plasmawindowed").write_text(SHOWS)
+    (programs / "dbus-run-session").write_text('#!/bin/sh\n[ -s "${1#--config-file=}" ] && [ "$2" = -- ] || exit 9\nshift 2\nexec "$@"\n')
+    for file in programs.iterdir():
+        file.chmod(0o755)
+    for name in "icontasks", "kickoff", "systemtray":
+        (tmp_path / f"usr/share/plasma/plasmoids/org.kde.plasma.{name}").mkdir(parents=True)
+    gone = check.desktop(tmp_path, wait=4)
+    assert len(gone) == bool(said) and all(word in gone[0] for word in said), gone
+
+
+def test_the_build_loads_the_desktop_at_its_end():
+    text = (LOOK / "install.sh").read_text()
+    assert re.search(r'(?m)^\[ -n "\$DESTDIR" \] \|\| python3 -I -B "\$HERE/check\.py" desktop /$', text)
+    ours = {p.name for p in (LOOK / "files/usr/share/plasma/plasmoids").iterdir()}
+    assert ours - {"org.kde.plasma.clipboard"} <= set(check.PANELS), "a part of ours that the build doesn't load"

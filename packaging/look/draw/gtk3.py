@@ -87,6 +87,7 @@ def measures(css):
     css = re.sub(r"font-size: ([\d.]+(?:pt|rem)|small|smaller);", lambda m: f"font-size: {SIZES[m[1]]};", css)
     css = re.sub(r"(?:-gtk-scaled|image)\((?:url\(\"assets/slider-[^)]*\)[, ]*)+\)", "none", css)               # sliders are round everywhere
     css = re.sub(r"image\((-gtk-recolor\(url\(\"assets/[\w-]+\.svg\"\)\)), -gtk-recolor\(url\(\"[^)]*\.png\"\)\)\)", r"\1", css)
+    css = re.sub(r"(?m)^button\.suggested-action[^{}]*\{[^{}]*\}", lambda m: re.sub(r"\bwhite\b", "@accent_fg_color", m[0]), css)               # KDE says black for a yellow accent
     css = re.sub(r"rgba\(0, 0, 6, ([\d.]+)\)", r"alpha(@window_fg_color,\1)", css)                                    # light's text, where the rules mean "the text"
     return re.sub(r"\b(?:50|150|200|300)ms (?:ease-out|ease-in-out|ease-in|linear|cubic-bezier\([^)]*\))", SOFT, re.sub(r": 200ms;", f": {SOFT};", css))
 

@@ -202,7 +202,7 @@ FocusScope {
                         filled: true
                         // its word is white by itself, its sign has the color of the text around it
                         Kirigami.Theme.inherit: false
-                        Kirigami.Theme.textColor: board.white
+                        Kirigami.Theme.textColor: blue ? board.white : board.Kirigami.Theme.textColor
                         iconName: board.owner.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
                         text: board.owner.playing ? i18ndc("plasma_applet_org.kde.plasma.mediacontroller", "Pause playback", "Pause") : i18ndc("plasma_applet_org.kde.plasma.mediacontroller", "Start playback", "Play")
                         enabled: (board.owner.playing ? board.player?.canPause : board.player?.canPlay) ?? false

@@ -110,6 +110,11 @@ around a page, stays.
 - **A program can hold several copies of the style.** What an event filter draws is then drawn more than once, so it must not be see-through.
 - **QML hands over one palette for the state that a control is in.** Its colors for "active" are those of "disabled" when the control is grayed out; `Helper::usableColor` takes the program's then.
 - **Settings, System Monitor, System Updater and KDE Connect get the colors of page and side list exchanged**, through a copy of the person's colors in `~/.cache/tgos`.
+- **On a screen lower than 800 points, a window with pages has 4 between its rows in place of 8**: Full HD at 150 percent has 720. Files' settings then need 611 of the 628 that the bar leaves, and 683 before.
+  At 175 percent (617 points) they fit neither with this style nor with KDE's.
+- **Cancel stands first in every question, and Qt gives the keyboard to the first button when a program names none.** The style then hands it on to the button that matters, so Enter answers as with KDE's own style.
+- **In a question made with Kirigami, the button that matters is blue** when it is the only one beside Cancel. A page with more of them, or whose Cancel has no sign, names it with `readonly property bool matters: true`
+  in the action (`qml/base.patch`, `Dialog.qml`). That changes the drawing only: Enter does not press it.
 
 ## One set of measures
 
@@ -286,6 +291,11 @@ The tray, the clipboard and the rest are built like the notices (D-516): KDE's p
   script can't do this job: a part taken out by one left the whole panel invisible until the next start ([evidence](../../evidence/the-look/README.md)).
 - `look-for-this-account` changes only a bar in the shape that KDE gives it. A bar that somebody resized, moved, shortened or set to touch the edge stays, and so does
   the desktop of an account that has chosen another global theme or locked its settings. It keeps a copy of each file as `....before-tgos-look`.
+- KDE writes the usual colors, icons and styles down as a person's own choice as soon as somebody tries others and comes back. `look-for-this-account` takes the names of Bazzite's look (`Vapor`, `breeze-dark`, `Breeze`) out once,
+  or an account would have them beside TGOS's bar. Any other name stays, and so do colors with an accent color of the person's own.
+- The mark `~/.config/tgos/look-3` says how many steps an account has had. A new step gets the next number, in the program and in `tgos-look.sh`; the older ones are not repeated, so what somebody took out of the bar stays out.
+- What a look names stays in the copied settings when the next look does not name it. TGOS's looks name no window frame, pointer and letters, so `tgos-look.sh` takes those of the look before out of the copies.
+- An older version has none of TGOS's icons and styles. `look-is-gone.sh` takes their names out of the account there and keeps them in `~/.config/tgos/names`; `tgos-look.sh` puts each back that nobody has replaced.
 - A setting that a version takes out of `contents/defaults` stays in every account that had it. Set it to KDE's own value for a few versions first.
 - The clock's letter weight has to be set: the default of 50 dates from an older Qt, and draws the thinnest letters.
 - A frame's pieces must not contain strokes. A stroke makes a piece half a point larger than it looks, and Plasma then leaves gaps at the joints.
@@ -307,7 +317,8 @@ They read their colors from the account's own folder and from nowhere else. Bazz
 account's `gtk.css` reads. Ours has its name and adds the colors. An account from before the look gets it at its next login if it has Bazzite's file as it came; a file
 that somebody has changed stays, and so does a link. If neither file is there, `tgos-look.sh` puts both there: that is an account that was made without `/etc/skel`, or one whose files were deleted. KDE writes a
 `gtk.css` with one line for its own colors into such an account. A file with nothing but this line counts as none. The colors for light and dark stand in queries (`@media (prefers-color-scheme: ...)`), so an open window follows the switch between the
-two, and a program with an older GTK, which does not know them, keeps its own colors. The accent color is the one from the settings.
+two, and a program with an older GTK, which does not know them, keeps its own colors. The accent color is the one from the settings. With a look of KDE's, `tgos-look.sh` gives the account Bazzite's file again, which
+`install.sh` keeps in `/usr/share/tgos/bazzite-gtk-4.0.css`.
 
 ## The picture of the start
 

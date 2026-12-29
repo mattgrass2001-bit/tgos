@@ -20,7 +20,7 @@ T.TextField {
     renderType: Text.NativeRendering
     selectByMouse: true
     hoverEnabled: true
-    opacity: enabled ? 1 : 0.45
+    opacity: enabled ? 1 : 0.65          // its words have the paler color already (see Push.qml)
     Accessible.name: placeholderText
 
     background: Rectangle {
