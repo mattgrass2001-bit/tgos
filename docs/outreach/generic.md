@@ -90,8 +90,8 @@ Levels: **PHYSICAL** (real hardware, evidence linked), **VIRTUAL** (a lab VM wit
 - **Faults found after 0.1.8's release** that it has or may have, among them KI-116 (high, on an update path), KI-96 and
   KI-97 (medium) and KI-146 (low). Their fixes are in 0.1.9, released on 2026-12-22, at the level that
   each one's row gives ([known-issues.md](../known-issues.md)).
-- **TGOS's update-signing keys** sign update images only, not the boot chain. Both are on the development PC, and the
-  main key is also a GitHub secret (KI-13, KI-14).
+- **TGOS's update-signing keys** sign update images only, not the boot chain. The first two count as possibly copied, and the
+  main one is a GitHub secret (KI-13, KI-14). New ones are prepared for the version after 0.1.10.
 
 ## What we ask
 

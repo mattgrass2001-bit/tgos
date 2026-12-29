@@ -6231,7 +6231,7 @@ def test_versions_with_other_keys(tmp_path):
     kc.make(shop, tmp_path / "root")
     all_tags, numbers = json.loads((tmp_path / "tags.json").read_text()), []
     tags = all_tags[kc.OURS]
-    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and shop.name("dev-build") not in tags.values()
+    assert all_tags[kc.DEV]["latest"] == shop.name("dev-build") and {all_tags[kc.DEV][kc.own_tag(shop.name(n))] for n in kc.DEV_BUILDS} == {shop.name(n) for n in kc.DEV_BUILDS} and not {shop.name(n) for n in kc.DEV_BUILDS} & set(tags.values())
     assert tags["stable"] == shop.name("one")
     for name, (ships, signed) in kc.VERSIONS.items():
         digest = shop.name(name)
@@ -6245,14 +6245,14 @@ def test_versions_with_other_keys(tmp_path):
         assert policy == {"default": [], "transports": {"docker": others | rules}}
         assert {s: [Path(k).name for k in r[0]["keyPaths"]] for s, r in rules.items()} == {space: ["tgos-updates.pub", "tgos-updates-backup.pub"]} | (
             {f"{space}/{n}-dev": ["tgos-dev.pub", "tgos-updates.pub", "tgos-updates-backup.pub"] for n in ("tgos", "tgos-nvidia")} if len(ships) == 3 else {})
-        repo = all_tags[kc.DEV if name == "dev-build" else kc.OURS]
+        repo = all_tags[kc.DEV if name in kc.DEV_BUILDS else kc.OURS]
         sig = repo.get(digest.replace(":", "-") + ".sig")
         assert (sig is None) == (name == "unsigned")
         found = ""
         for layer in shop.json(sig)["layers"] if sig else []:
             said = shop.blobs / layer["digest"][7:]
             (tmp_path / "sig").write_bytes(base64.b64decode(layer["annotations"]["dev.cosignproject.cosign/signature"]))
-            assert json.loads(said.read_text())["critical"]["identity"]["docker-reference"] == f"ghcr.io/{kc.DEV if name == 'dev-build' else kc.OURS}:stable"
+            assert json.loads(said.read_text())["critical"]["identity"]["docker-reference"] == f"ghcr.io/{kc.DEV if name in kc.DEV_BUILDS else kc.OURS}:stable"
             for k in "ABCDEFG":
                 (tmp_path / "pub").write_bytes(shop.public(k))
                 ok = subprocess.run(["openssl", "dgst", "-sha256", "-verify", tmp_path / "pub", "-signature", tmp_path / "sig", said], capture_output=True).returncode == 0
@@ -6298,23 +6298,26 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
 
     class Shop:
         def name(self, n):
-            return "sha256:" + str(list(kc.VERSIONS).index(n)) * 64
+            return "sha256:" + f"{list(kc.VERSIONS).index(n):02d}" * 32
 
         def public(self, k):
             return f"key {k}\n".encode()
 
         def json(self, digest):
-            return {"config": {"digest": digest, "Labels": {"version": "45-tgos.0.1." + digest[-1]}}}
+            return {"config": {"digest": digest, "Labels": {"version": "45-tgos.0.1." + digest[-2:]}}}
 
     class Keys(kc.Pc):
-        careful, now, staged, stable = True, "one", "", "one"
+        careful, now, staged, stable, latest = True, "one", "", "one", "dev-build"
 
         def serve(self, n):
-            self.stable = n
+            if n in kc.DEV_BUILDS:
+                self.latest = n
+            else:
+                self.stable = n
             return self.images[n]
 
         def load(self, n):
-            if not self.careful or set(kc.VERSIONS[self.now][0][:3 if n == "dev-build" else 2]) & set(kc.VERSIONS[n][1]):       # the third key: developer builds only (D-360)
+            if not self.careful or set(kc.VERSIONS[self.now][0][:3 if n in kc.DEV_BUILDS else 2]) & set(kc.VERSIONS[n][1]):       # the third key: developer builds only (D-360)
                 self.staged = n
 
         def ssh(self, command, timeout=900):
@@ -6324,10 +6327,11 @@ def test_the_cases_of_the_keys_hold_together(name, tmp_path, monkeypatch):
                                                       for n in dict.fromkeys(filter(None, (self.staged, self.now)))]})
             if "systemctl start uupd.service" in command and not (self.careful and list(kc.VERSIONS).index(self.stable) < list(kc.VERSIONS).index(self.now)):      # D-304
                 self.load(self.stable)
-            if m := re.search(r"ujust tgos-updates( dev)? 2>&1", command):
-                self.load("dev-build" if m[1] else self.stable)
+            if m := re.search(r"ujust tgos-updates (dev)? ?2>&1", command):
+                self.load(self.latest if m[1] else self.stable)
+                return 0, "" if self.staged else f"error: Switching: {kc.OTHER_KEY} ASN.1 encoded signature"
             if m := re.search(r"bootc switch .*:(\S+) 2>&1", command):
-                self.load(self.stable if m[1] == "stable" else list(kc.VERSIONS)[int(m[1][-1])])
+                self.load(self.stable if m[1] == "stable" else next((n for n in kc.DEV_BUILDS if kc.own_tag(self.images[n]) == m[1]), None) or list(kc.VERSIONS)[int(m[1].split(".")[-1])])
             if "bootc upgrade" in command:
                 self.load(self.stable)
                 return 0, "" if self.staged else f"error: Upgrading: {kc.OTHER_KEY} ASN.1 encoded signature"

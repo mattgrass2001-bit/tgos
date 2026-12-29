@@ -2413,6 +2413,8 @@ def follows(d: dict, source: dict) -> str:
                 return f"{HELD}held on version {tag} of the {image} image (`ujust tgos-updates` ends that){signed}"
             if channel == "dev" and tag == kinds.get("tag"):
                 return f"the developer builds of the {image} image, made before any test has run on them (`ujust tgos-updates dev`){signed}"
+            if channel == "dev" and re.fullmatch(r"g[0-9a-f]{7}", tag):      # its own number, gCOMMIT, names one build, too (docs/update-keys.md)
+                return f"{HELD}held on one developer build of the {image} image, {tag} (`ujust tgos-updates dev` ends that){signed}"
     return (f"{at or 'no container image'}, which isn't an address that TGOS publishes to; `ujust tgos-updates` brings the PC "
             "back to the tested versions")
 

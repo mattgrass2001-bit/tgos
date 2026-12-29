@@ -14,10 +14,11 @@ name: TGOS image
 # (D-360), which no PC accepts for a tested version. The job "dev" writes only to names that end in -dev; the tested versions get their signatures only in the job "sign", only from a tag,
 # and only if their digests are in release/tested-images.json.
 #
-# Keys (docs/update-keys.md, D-360): whoever can push here can read every secret of this repository, so the keys that PCs trust for tested versions are not here. The maintainer signs those by
-# hand, and the job "sign" puts the signatures (release/signatures/VERSION.json) next to the images. The only key meant to be here is TGOS_DEV_SIGNING_KEY, for the developer builds.
-# TGOS_SIGNING_KEY, the main key of 0.1.6 to 0.1.10, stays only until 0.1.10 is published and the keys of the version after it are made: it signs versions that ship the same keys as 0.1.10,
-# and the developer builds for PCs that know no other key.
+# Keys (docs/update-keys.md, D-360, D-363): whoever can push here can read every secret of this repository, so the keys that PCs with the version after 0.1.10 and later ones trust for tested
+# versions are not here. The maintainer signs those versions by hand, and the job "sign" puts the signatures (release/signatures/VERSION.json) next to the images. Two keys are here:
+#   TGOS_DEV_SIGNING_KEY   for the developer builds only
+#   TGOS_SIGNING_KEY       the main key of 0.1.6 to 0.1.10. PCs with those versions know no other key that still signs, so the jobs "sign" and "dev" sign along with it. NEVER delete, rename or
+#                          replace it, and never delete this repository: GitHub cannot give a secret back, and those PCs would get no update anymore.
 #
 # Back to an older version: the field "back_from" names the version that "stable" gives now, and without it no run moves "stable" to a lower number. A run that GitHub repeats moves
 # nothing either, unless it finishes what it began, and a repeated run of the developer branch publishes nothing once the branch has a newer commit (D-488). A run takes the scripts of its own commit, so this holds for commits that have it (KI-581). Going back stops the bad one from reaching more PCs. A PC that runs the bad one keeps it when it has the version after 0.1.10 or a later one, because an older version
