@@ -19,6 +19,8 @@ for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl"
 kwin = root / "usr/lib64/libkwin.so.6"
 if not kwin.is_file() or not all(x in kwin.read_bytes() for x in (b"cancellogout", b"closeWaylandWindows")):
     wrong.append("KWin no longer asks what to do when a program does not close as the PC turns off, or asks in another way (Notices.qml, Main.qml)")
+if not kwin.is_file() or not all(x in kwin.read_bytes() for x in (b"getWindowInfo", b"clientMachine")):
+    wrong.append("KWin no longer says which windows are X11 ones, or says it in another way (which() in Windows.qml)")
 if root == Path("/"):               # inside the image: Qt can be asked itself
     sys.path.insert(0, str(src))
     from tgos.console import app

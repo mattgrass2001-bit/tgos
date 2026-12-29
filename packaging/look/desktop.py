@@ -100,6 +100,9 @@ CHANGES = {
             Plasmoid.contextualActions.push(modelAction)
 """),
     ],
+    "ui/FolderView.qml": [                                   # what is dropped must not land in a folder that nobody sees
+        ("let item = itemAt(x, y)\n", "let item = main.visible ? itemAt(x, y) : null\n"),
+    ],
     "config/main.xml": [
         ("""    <entry name="showHiddenFiles" type="Bool">
 """, """    <entry name="showIcons" type="Bool">
