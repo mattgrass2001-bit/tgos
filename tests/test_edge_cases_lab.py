@@ -7641,12 +7641,12 @@ class Doors:
 
 @pytest.mark.parametrize("change, says", [
     ({}, None), ({"more": ("stream /run/new\tsomething (new.service)",)}, "but /run/new something (new.service)"), ({"more": ("stream /run/gssproxy.sock\tgssproxy (gssproxy.service)",)}, "but /run/gssproxy.sock"),
-    ({"more": ("dgram @55\tsystemd-homed (systemd-homed.service)",)}, "but @N systemd-homed"), ({"more": ("stream /run/report/a@b\tsystemd",)}, None),
+    ({"more": ("dgram @55\tsystemd-homed (systemd-homed.service)",)}, "but @N systemd-homed"), ({"more": ("stream /run/report/a@b\tsystemd",)}, None), ({"more": ("dgram @55\t(udev-worker) (workers), systemd-udevd (udev)",)}, None),
     ({"more": ("dgram /run/systemd/notify\tanother (another.service)",)}, "but /run/systemd/notify another"), ({"runs": ("homed",)}, "do not run on a PC that uses neither"),
     ({"runs": ("gssproxy",)}, "do not run on a PC that uses neither"), ({"bus_waits": 4}, "is told no at once"), ({"session": (0, 4)}, "does not wait for them"), ({"session": (1, 0)}, "does not wait for them"),
     ({"made": False}, "the first one is made"), ({"comes_back": ()}, "both start by themselves"), ({"comes_back": ("homed",)}, "both start by themselves"), ({"comes_back": ("gssproxy",)}, "both start by themselves"),
     ({"by_the_file": True}, "both start by themselves"), ({"lost": True}, "both start by themselves")],
-    ids=["healthy", "a unit nobody read", "gssproxy's", "homed's", "an instance of a unit that was read", "another program at a known name", "homed runs", "gssproxy runs", "the bus waits", "a session waits", "a session fails",
+    ids=["healthy", "a unit nobody read", "gssproxy's", "homed's", "an instance of a unit that was read", "udev while its helpers work", "another program at a known name", "homed runs", "gssproxy runs", "the bus waits", "a session waits", "a session fails",
          "no home area can be made", "they stay away", "gssproxy stays away", "homed stays away", "homed comes by the file alone", "the home area is lost"])
 def test_the_case_of_roots_own_sockets_sees_what_is_wrong(change, says, tmp_path, monkeypatch):
     v = Dry(tmp_path)
