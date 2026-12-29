@@ -3940,7 +3940,7 @@ def test_a_bar_that_a_player_ends_does_not_pass(lacks, said, tmp_path, monkeypat
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
 
 
-class Desk(Messages):
+class AtTheBar(Messages):
     """The same desktop, for what opens at the bar and over it. A part says what a screen reader finds (`shown`, and `inside` for the windows of other programs), and what a press, a key and a click do."""
 
     def __init__(self, v, monkeypatch, *lacks):
@@ -3993,7 +3993,7 @@ def buttons(*what):
     return {x: ("button", "") for x in what}
 
 
-class SmallWindows(Desk):
+class SmallWindows(AtTheBar):
     """Copies, emoji, a sign with a menu, and a player that is heard."""
 
     def __init__(self, v, monkeypatch, *lacks):
@@ -4077,7 +4077,7 @@ class SmallWindows(Desk):
         return super().ssh(command)
 
 
-class Stick(Desk):
+class Stick(AtTheBar):
     """A stick that can be plugged in and pulled out."""
 
     def __init__(self, v, monkeypatch, *lacks):
@@ -4133,7 +4133,7 @@ class Stick(Desk):
         return super().ssh(command)
 
 
-class Finger(Desk):
+class Finger(AtTheBar):
     """A touch screen, two fields and the keys on the screen."""
     ROWS = (377, "qwertyuiop"), (442, "asdfghjkl"), (571, "zxcvbnm")
 
@@ -4171,7 +4171,7 @@ class Finger(Desk):
         return super().ssh(command)
 
 
-class TwoPictures(Desk):
+class TwoPictures(AtTheBar):
     """Two screens, and the choice between five ways."""
     WAYS = {"Only the First": ["0,0"], "Same on Both": ["0,0", "0,0"], "Extend to the Right": ["0,0", "1920,0"], "Extend to the Left": ["0,0", "1920,0"], "Only the Second": ["0,0"]}
 
@@ -4207,7 +4207,7 @@ class TwoPictures(Desk):
         return super().ssh(command)
 
 
-class Adding(Desk):
+class Adding(AtTheBar):
     """The window "Add Bluetooth Device" and what the stand-in for BlueZ writes down."""
     NEAR = {"Harbor Headphones": "00", "Lab Keyboard": "01", "Mara's Phone": "02", "Old GPS": "03", "Harbor Pad": "04"}
 
@@ -4296,7 +4296,7 @@ class Adding(Desk):
         return 0, ""
 
 
-class Joins(Desk):
+class Joins(AtTheBar):
     """A Wi-Fi with a password, a VPN, and KDE's window that asks for both."""
 
     def __init__(self, v, monkeypatch, *lacks):
@@ -4781,7 +4781,7 @@ def healthy(name, tmp_path, monkeypatch):
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops, "a-pc-at-work-stays-awake": lambda: Untouched(v, monkeypatch), "a-long-shortage-ends-an-app-and-not-the-desktop": Oomd,
                DEFAULTS: lambda: ByThemselves(v),
-               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: Desk(v, monkeypatch) if name in DESKS else None)()
+               "a-clean-pc-answers-for-another": lambda: Players(v, monkeypatch), "programs-that-read-each-other": lambda: Attach(v), "memory-of-games": lambda: Memory(v), "windows-games-and-the-guard-of-the-memory": lambda: Memory(v, monkeypatch), "what-programs-get-of-virtual-machines": lambda: Machines(), "a-wifi-network-without-a-password": Radio, "an-open-network-with-the-name-of-the-one-at-home": lambda: SameName(v), "the-networks-services-keep-only-what-they-use": NetworkServices, "systemds-services-for-containers": Containers, "sockets-of-root-that-any-program-reaches": Doors, "a-dead-screen-and-three-keys": lambda: DeadScreen(v, monkeypatch), "programs-that-run-as-root-for-anybody": AsRoot}.get(name, lambda: AtTheBar(v, monkeypatch) if name in DESKS else None)()
     return v
 
 
