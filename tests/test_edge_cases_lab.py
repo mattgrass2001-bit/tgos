@@ -7636,14 +7636,15 @@ class Told:
 
 class CardsOfOthers(Told):
     """D-443: a card with errors, one with a system on it, an empty one and a built-in disk with games."""
-    FAULTS = "repairs", "writable", "silent", "twice", "opened", "closed", "elsewhere", "early", "for_the_first", "asks", "deletes", "silent_of_ext4", "writable_ext4"
+    FAULTS = "repairs", "writable", "silent", "twice", "opened", "closed", "elsewhere", "early", "for_the_first", "asks", "deletes", "silent_of_ext4", "writable_ext4", "refuses_the_journal"
     ICON = "media-flash-sd-mmc"
 
     def restarted(self):
         super().restarted()
         self.on = {"steamgames": "/run/media/system/steamgames" if self.elsewhere else "/run/media/tgos/steamgames"}
         if self.who == "tgos" or self.early or self.who and self.for_the_first:
-            self.on |= {name: f"/run/media/tgos/{name}" for name in ("LABPHOTOS", "labsystem", "labempty", "lablost")}
+            self.on |= {name: f"/run/media/tgos/{name}" for name in ("LABPHOTOS", "labsystem", "labempty", "lablost", *["labjournal"] * (not self.refuses_the_journal))}
+            self.send("The card labjournal has errors")
             if not self.silent_of_ext4:
                 self.send("The card lablost has errors")
             for _ in range(0 if self.silent else 2 if self.twice else 1):
@@ -7660,8 +7661,10 @@ class CardsOfOthers(Told):
         if "loginctl show-session" in command:
             return 0, f"LockedHint=no\nClass={'user' if self.who else 'greeter'}"
         if name := re.search(r"at=\$\(findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL=(\w+)\)", command):
-            kind = ("exfat rw," if self.writable else "exfat ro,") if name[1] == "LABPHOTOS" else "ext4 ro," if name[1] == "lablost" and not self.writable_ext4 else "ext4 rw,"
+            kind = ("exfat rw," if self.writable else "exfat ro,") if name[1] == "LABPHOTOS" else "ext4 ro," if name[1] in ("lablost", "labjournal") and not self.writable_ext4 else "ext4 rw,"
             return 0, f"{self.on[name[1]]} {kind}nosuid" if name[1] in self.on else ""
+        if command == "ls /run/media/tgos/labjournal | grep -c JPG":
+            return 0, "20"
         if command.startswith("stat -c '%a %U' "):
             return 0, "755 root" if command.endswith("labempty") and self.closed or command.endswith("labsystem") and not self.opened else "777 root"
         if command.startswith("touch /run/media/tgos/labempty"):
@@ -7672,8 +7675,8 @@ class CardsOfOthers(Told):
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"repairs": True}, "nothing on the damaged card has changed"), ({"writable": True}, "is mounted read-only: /run/media/tgos/LABPHOTOS exfat rw"), ({"silent": True}, "told of each of the two once: ['The card lablost has errors']"), ({"twice": True}, "told of each of the two once"), ({"silent_of_ext4": True}, "told of each of the two once"),
-    ({"writable_ext4": True}, "photos have lost their entries: /run/media/tgos/lablost ext4 rw"), ({"deletes": True}, "each of the 20 photos still has its name: 4"),
+    ({}, None), ({"repairs": True}, "nothing on the damaged card has changed"), ({"writable": True}, "is mounted read-only: /run/media/tgos/LABPHOTOS exfat rw"), ({"silent": True}, "told of each of the three once: ['The card labjournal has errors', 'The card lablost has errors']"), ({"twice": True}, "told of each of the three once"), ({"silent_of_ext4": True}, "told of each of the three once"),
+    ({"writable_ext4": True}, "photos have lost their entries: /run/media/tgos/lablost ext4 rw"), ({"deletes": True}, "each of the 20 photos still has its name: [4, 4]"), ({"refuses_the_journal": True}, "with its 20 photos: no"),
     ({"opened": True}, "its top folder is as it was"), ({"closed": True}, "an empty card can be written to"), ({"elsewhere": True}, "where Steam's list has it: /run/media/system"), ({"early": True}, "the cards wait for the login: /run"),
     ({"for_the_first": True}, "no card is opened for the first one meanwhile: /run"), ({"asks": True}, "without a password")])
 def test_the_lab_sees_what_is_wrong_with_cards_of_others(change, says, tmp_path, monkeypatch):
@@ -7685,7 +7688,7 @@ def test_the_lab_sees_what_is_wrong_with_cards_of_others(change, says, tmp_path,
 
 def cards_of_others(v, monkeypatch, **change):
     monkeypatch.setattr(ec.damaged_cards, "card", lambda path, *_: path.write_bytes(b"a card with a fault"))
-    monkeypatch.setattr(ec.damaged_cards, "ext4", lambda path, name: path.touch())
+    monkeypatch.setattr(ec.damaged_cards, "ext4", lambda path, name, journal=False: path.touch())
     monkeypatch.setattr(ec.damaged_cards, "photos", lambda path: dict.fromkeys(range(4 if v.disks.deletes else 20)))
     runs = ec.run
     monkeypatch.setattr(ec, "run", lambda *a, **kw: Path(a[a.index("-d") + 2]).touch() if a[0] == "mkfs.ext4" and "-d" in a else runs(*a, **kw))

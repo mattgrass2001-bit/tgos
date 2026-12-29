@@ -34,7 +34,9 @@ NO_REPAIR = """        : # TGOS (D-440): no ntfsfix. It empties the journal that
     elif [[ "${ID_FS_TYPE}" == "ext4" && "${DEVBASE}" == mmcblk* ]]; then
         # TGOS (D-443): play the journal back and repair what costs no file. With -y a file with a damaged entry was deleted. 4: something is left that a person has to decide
         # -p, too, deletes the name of a file whose entry reads as empty, and says 1, "repaired". So a look comes between the journal and the repair. 8 after the journal: the card can't be written to
-        fsck.ext4 -p -E journal_only "${DEVICE}" || ret=$?
+        # A damaged journal comes before everything: the playback would throw it away, with what was saved last, and go on with the whole of -p. The kernel opens such a card only without it (noload)
+        /usr/libexec/tgos/tgos-card-check look journal "${DEVICE}" || { ret=4; OPTS+=",noload"; }
+        (( ret != 0 )) || fsck.ext4 -p -E journal_only "${DEVICE}" || ret=$?
         if (( ret < 4 )); then
             ret=0
             /usr/libexec/tgos/tgos-card-check look ext4 "${DEVICE}" || { TGOS_FOUND=$?; ret=4; }

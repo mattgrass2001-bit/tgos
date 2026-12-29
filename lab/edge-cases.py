@@ -3477,12 +3477,13 @@ WHERE = "findmnt -nro TARGET,FSTYPE,OPTIONS -S LABEL="
 
 @case("12.4 KI-513 KI-514", 30)
 def cards_with_errors_and_cards_of_others(v: Edge):
-    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). So does one with ext4 on which photos have lost their entries, and keeps their names. The card of another computer keeps the rights of its top folder, and an empty one can
+    """A card with a photo that a repair would cut short opens read-only, nothing on it changes, and the person at the screen is told once (D-443). So do two with ext4, one on which photos have lost their entries and one with a damaged journal, and all names stay. The card of another computer keeps the rights of its top folder, and an empty one can
     be written to. A built-in disk with the name "steamgames" is, before anybody has logged in, at the place that Steam's list knows. For a second person the cards stay closed, and open with a click."""
     v.off()
-    photos, system, empty, lost = cards = [v.dir / f"edge-{name}.raw" for name in ("photos", "system", "empty", "lost")]
+    photos, system, empty, lost, journal = cards = [v.dir / f"edge-{name}.raw" for name in ("photos", "system", "empty", "lost", "journal")]
     damaged_cards.card(photos, "exfat", "LABPHOTOS", "short", 64)
     damaged_cards.ext4(lost, "lablost")
+    damaged_cards.ext4(journal, "labjournal", journal=True)
     as_left = hashlib.sha256(photos.read_bytes()).hexdigest()
     with tempfile.TemporaryDirectory() as top:
         run("mkfs.ext4", "-q", "-F", "-L", "labempty", "-d", top, empty, "64M", check=True)
@@ -3508,13 +3509,14 @@ def cards_with_errors_and_cards_of_others(v: Edge):
     desktop_is_open(v)
     v.r.check(" exfat ro," in (at := there("LABPHOTOS")), f"the card with the damaged photo is mounted read-only: {at or 'no'}")
     v.r.check(" ext4 ro," in (at := there("lablost")), f"and so is the one with ext4 on which photos have lost their entries: {at or 'no'}")
+    v.r.check(" ext4 ro," in (at := there("labjournal")) and v.answer("ls /run/media/tgos/labjournal | grep -c JPG") == "20", f"and the one with a damaged journal, with its 20 photos: {at or 'no'}")
     v.r.say(v.out("journalctl -b --no-pager -o cat | grep -E 'JPG|corrupted|running fsck|Mounted /dev|hibernated' | tail -20; stat -c '%s %n' /run/media/tgos/LABPHOTOS/*"))
     for _ in range(30):                                                           # the notice looks twice whether the screen is free, and tries again while the desktop is not ready
-        if len(told(v, of_a_program=True)) > 1:
+        if len(told(v, of_a_program=True)) > 2:
             break
         wait(3)
     wait(20)                                                                      # one more would come right after them
-    v.r.check(sorted(said := told(v, of_a_program=True)) == ["The card LABPHOTOS has errors", "The card lablost has errors"], f"the person is told of each of the two once: {said}")
+    v.r.check(sorted(said := told(v, of_a_program=True)) == ["The card LABPHOTOS has errors", "The card labjournal has errors", "The card lablost has errors"], f"the person is told of each of the three once: {said}")
     v.picture("a-card-with-errors")
     rights = "stat -c '%a %U' /run/media/tgos/"
     v.r.check(" ext4 rw," in (at := there("labsystem")) and v.answer(rights + "labsystem") == "755 root", f"the card of another computer is mounted, and its top folder is as it was: {at or 'no'}, {v.answer(rights + 'labsystem')}")
@@ -3533,7 +3535,7 @@ def cards_with_errors_and_cards_of_others(v: Edge):
     v.verdict()
     v.off()
     v.r.check(hashlib.sha256(photos.read_bytes()).hexdigest() == as_left, "after four starts, one of them with the first person's login, nothing on the damaged card has changed")
-    v.r.check((names := len(damaged_cards.photos(lost))) == 20, f"and on the one with ext4 each of the 20 photos still has its name: {names}")
+    v.r.check((names := [len(damaged_cards.photos(card)) for card in (lost, journal)]) == [20, 20], f"and on the two with ext4 each of the 20 photos still has its name: {names}")
     for file in (*cards, games):
         file.unlink()
     v.start()

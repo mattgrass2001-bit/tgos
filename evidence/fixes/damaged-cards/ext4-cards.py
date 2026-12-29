@@ -105,6 +105,11 @@ def played_back(card: Path) -> Path:
     return card
 
 
+def without_a_journal_to_play(card: Path, data: bytes = bytes(4096)) -> Path:
+    """The first block of the journal is gone."""
+    return block(card, int(debugfs(card, "bmap <8> 0")), data)
+
+
 def end(card: Path, lines: str, locked: bool) -> str:
     copy = WORK / "copy"
     shutil.copyfile(card, copy)
@@ -135,6 +140,10 @@ CARDS = {
     "pulled out, deleted files": lambda c: pulled(c, deleted=True),
     "pulled out, deleted files, with orphan_file": lambda c: pulled(c, "-O", "orphan_file", deleted=True),
     "pulled out, files just begun": lambda c: pulled(c, begun=True),
+    "pulled out, first block of the journal zeros": lambda c: without_a_journal_to_play(pulled(c)),
+    "pulled out, first block of the journal noise": lambda c: without_a_journal_to_play(pulled(c), os.urandom(4096)),
+    "the same with a block of entries as zeros": lambda c: marked(without_a_journal_to_play(block(x := pulled(c), entries(x), ZEROS))),
+    "a journal, and no word of it": lambda c: marked(new(c), "feature ^has_journal"),
     "pulled out, no journal": lambda c: pulled(c, "-O", "^has_journal"),
     "pulled out, no journal, all of it": lambda c: pulled(c, "-O", "^has_journal", deleted=True, begun=True),
 }

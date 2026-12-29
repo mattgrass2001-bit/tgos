@@ -13,6 +13,10 @@ pulled out                                     -p alone: ends 0, notice -, 69 ph
 pulled out, deleted files                      -p alone: ends 0, notice -, 68 photos          now: ends 0, notice -, 68 photos
 pulled out, deleted files, with orphan_file    -p alone: ends 0, notice -, 68 photos          now: ends 0, notice -, 68 photos
 pulled out, files just begun                   -p alone: ends 0, notice -, 74 photos          now: ends 0, notice -, 74 photos
+pulled out, first block of the journal zeros   -p alone: ends 1, notice -, 59 photos          now: ends 4, notice 7, 59 photos   <- another end
+pulled out, first block of the journal noise   -p alone: ends 1, notice -, 59 photos          now: ends 4, notice 7, 59 photos   <- another end
+the same with a block of entries as zeros      -p alone: ends 1, notice -, 43 photos          now: ends 4, notice 7, 59 photos   <- another end
+a journal, and no word of it                   -p alone: ends 1, notice -, 40 photos          now: ends 4, notice 7, 40 photos   <- another end
 pulled out, no journal                         -p alone: ends 4, notice 7, 69 photos          now: ends 4, notice 7, 69 photos
 pulled out, no journal, all of it              -p alone: ends 4, notice 7, 73 photos          now: ends 4, notice 7, 73 photos
 sound, lock switch on                          -p alone: ends 8, notice -, 40 photos          now: ends 8, notice -, 40 photos

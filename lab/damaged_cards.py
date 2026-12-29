@@ -137,20 +137,21 @@ def card(path: Path, kind: str, name: str, fault: str = "", mib: int = 60) -> No
     path.write_bytes(image)
 
 
-def ext4(path: Path, name: str, mib: int = 64) -> None:
-    """A card with ext4 and the photos P1.JPG to P20.JPG, each full of its number. One block of the table that says where files are reads as zeros, so the last photos have an empty entry, and the kernel has met it: the card has the mark for an error."""
+def ext4(path: Path, name: str, mib: int = 64, journal: bool = False) -> None:
+    """A card with ext4 and the photos P1.JPG to P20.JPG, each full of its number. One block of the table that says where files are reads as zeros, so the last photos have an empty entry, and the kernel has met it: the card has the mark for an error.
+    With JOURNAL that table is whole, and the first block of the journal reads as zeros."""
     with tempfile.TemporaryDirectory() as folder:
         for number in range(1, 21):
             (Path(folder) / f"P{number}.JPG").write_bytes(bytes([number]) * SIZE)
         with path.open("wb") as f:
             f.truncate(mib * MIB)
         subprocess.run(["mkfs.ext4", "-qF", "-b", "4096", "-L", name, "-d", folder, path], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    last = max(photos(path).values())
-    where = int(re.search(r"located at block ([0-9]+)", debugfs(path, f"imap <{last}>"))[1])
+    where = int(debugfs(path, "bmap <8> 0") if journal else re.search(r"located at block ([0-9]+)", debugfs(path, f"imap <{max(photos(path).values())}>"))[1])
     with path.open("r+b") as f:
         f.seek(where * 4096)
         f.write(bytes(4096))
-    debugfs(path, "set_super_value state 2")
+    if not journal:
+        debugfs(path, "set_super_value state 2")
 
 
 def debugfs(path: Path, what: str) -> str:

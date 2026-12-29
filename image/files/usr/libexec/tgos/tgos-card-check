@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # Looks for errors on a card with FAT, exFAT or ext4, writes nothing on it, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
 #
-#   tgos-card-check look TYPE DEVICE            TYPE is vfat, exfat or ext4. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7: like 4, on a card with ext4, whose journal was played back before
+#   tgos-card-check look TYPE DEVICE            TYPE is vfat, exfat, ext4, or journal for only the journal of ext4. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7: like 4, on a card with ext4, whose journal was played back before
 #   tgos-card-check open CODE NAME              the notice after a look that ended with CODE: the card is mounted read-only
 #   tgos-card-check closed CODE NAME DEVICE     the same, when the card could not be mounted. CODE is its file system, such as "ntfs" or "btrfs", when no look found an error
 #
@@ -20,6 +20,12 @@ END=': [0-9]+ files, [0-9]+/[0-9]+ clusters$'
 
 look() {
   local kind=$1 device=$2 said ended remarks
+  # The journal of a card with ext4, before it is played back. What is wrong with it is said before the first pass over the card, so the rest isn't waited for.
+  if [[ $kind == journal ]]; then
+    said=$(timeout 60 fsck.ext4 -n "$device" 2>&1 | sed '/^Pass 1/q')
+    ! grep -F 'Clear? no' <<<"$said" >/dev/null || { head -c 4000 <<<"$said"; return 7; }
+    return 0
+  fi
   # A card with a made-up folder keeps fsck busy for hours. Meanwhile no other card is opened: the base has one lock for all.
   # Of a garbled file table fsck.fat says gigabytes. After 4 MB nobody listens any longer, which ends it, and a look that was ended counts as harm.
   said=$(timeout 300 "fsck.$kind" -n "$device" 2>&1 | head -c 4000000; exit "${PIPESTATUS[0]}"); ended=$?

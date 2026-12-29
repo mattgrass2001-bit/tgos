@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(not all(shutil.which(p) for p in TOOLS), reason=
 def pc(tmp_path):
     """The program with a systemd-run that writes down what it was asked for, a `timeout` that is over sooner, and a card that is there and not open."""
     (tmp_path / "bin").mkdir()
-    for name, does in (("systemd-run", f'printf "%s\\n" "$@" >{tmp_path}/told'), ("timeout", '[[ $1 == 300 ]] && exec /usr/bin/timeout 5 "${@:2}"'),
+    for name, does in (("systemd-run", f'printf "%s\\n" "$@" >{tmp_path}/told'), ("timeout", '[[ $1 == 300 || $1 == 60 ]] && exec /usr/bin/timeout 5 "${@:2}"'),
                        ("blockdev", f'[[ "$*" == "--getsize64 /dev/mmcblk0p1" && ! -e {tmp_path}/gone ]] || {{ echo "cannot open" >&2; exit 1; }}; echo 1000'), ("findmnt", f'[[ "$*" == "-rno TARGET /dev/mmcblk0p1" ]] && cat {tmp_path}/open 2>/dev/null')):
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
         (tmp_path / "bin" / name).chmod(0o755)
@@ -204,6 +204,29 @@ def test_an_ext4_card_that_no_file_is_harmed_on_is_repaired_as_before(pc, tmp_pa
         dc.debugfs(card, what)
     assert pc.look("ext4", card).returncode == 0
     assert branch(tmp_path / "bin", card) == (ends, "") and re.search("Filesystem state: +clean\n", dc.debugfs(card, "show_super_stats -h"))
+
+
+@EXT4
+@pytest.mark.parametrize("does", [(), ("clri <12>", "set_super_value state 2")], ids=["", "with a lost entry"])
+def test_an_ext4_card_with_a_damaged_journal_keeps_it_and_every_name(pc, tmp_path, does):
+    """`fsck.ext4 -p -E journal_only` threw it away and went on with the whole repair: the names went after all, and the last photos in the journal without a word."""
+    card = tmp_path / "ext4"
+    dc.ext4(card, "CARD", mib=16, journal=True)
+    for what in does:
+        dc.debugfs(card, what)
+    as_it_was = card.read_bytes()
+    assert pc.look("journal", card).returncode == 7
+    assert branch(tmp_path / "bin", card) == ("4", "7") and card.read_bytes() == as_it_was and len(dc.photos(card)) == 20
+
+
+@EXT4
+def test_the_journal_of_a_sound_card_is_no_reason_to_stop(pc, tmp_path):
+    """Nor that of one with other errors: those are for the look after it."""
+    card = tmp_path / "ext4"
+    dc.ext4(card, "CARD", mib=16)
+    assert pc.look("journal", card).returncode == 0
+    dc.debugfs(card, "set_super_value state 1")
+    assert pc.look("journal", card).returncode == 0
 
 
 @pytest.mark.parametrize("said, ended, code", [
