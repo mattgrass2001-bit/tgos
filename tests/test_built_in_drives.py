@@ -375,7 +375,7 @@ def player(tmp_path):
 
 
 GONE = "/run/media/player/Games/SteamLibrary"
-ADVICE = ("If it is on another drive, open that drive in the file manager and run this again. To have it opened at every login, a USB drive too, switch it on in System Settings, "
+ADVICE = ("If it is on another drive, open that drive in the file manager and run this again. To have it opened at every login, a USB drive too, switch it on in Settings, "
           "under Disks & Cameras > Device Auto-Mount. A line in /etc/fstab with the option nofail mounts it at every start. By itself, TGOS mounts a built-in SSD or hard disk at the start "
           "if it has a name and a partition with ext4 or btrfs.")
 TODAY = f"The folder is not there. {ADVICE}"

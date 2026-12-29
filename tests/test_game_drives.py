@@ -261,7 +261,7 @@ def test_noexec_is_a_problem_and_nosuid_is_not(box):
 def test_a_folder_that_is_not_there_is_a_problem_that_names_the_mount(box):
     gone = box.tmp / "no" / "such" / "folder"
     done = box.run([gone], [])
-    assert "To have it opened at every login, a USB drive too, switch it on in System Settings, under Disks & Cameras > Device Auto-Mount." in done.stdout          # the names in Plasma 6.8.4
+    assert "To have it opened at every login, a USB drive too, switch it on in Settings, under Disks & Cameras > Device Auto-Mount." in done.stdout          # the names in Plasma 6.8.4
     assert done.returncode == 1 and "The folder is not there" in done.stdout and "nofail" in done.stdout
     assert levels(done.stdout) == ["PROBLEM"]
     link = box.tmp / "link"
