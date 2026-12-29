@@ -9,7 +9,7 @@ Item {
     property bool calm: false
     readonly property alias message: toast
     readonly property alias there: sheet.visible
-    readonly property bool ours: Window.active          // our screens are in front, and they have a place for messages themselves
+    property bool ours: false            // our screens are in front, and they have a place for messages themselves
     onOursChanged: if (ours) { leave() }
     function say(words: string, drawing: string): void { sheet.visible = true; toast.say(words, drawing); late.restart() }
     function leave(): void { toast.leave(); if (!sheet.seen) { sheet.visible = false } }

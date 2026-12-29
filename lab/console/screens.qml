@@ -1,6 +1,7 @@
 // The screens of console mode on a PC that is made up (pc/): somebody presses buttons, windows open and close, and each case says what has to come of it. screens.py runs it.
 import QtQuick
 import tgos.pc
+import org.kde.bluezqt as BluezQt
 import org.kde.plasma.private.volume as PulseAudio
 
 QtObject {
@@ -32,13 +33,15 @@ QtObject {
     function open(name: string, pid: int, unit: string, behind: bool, title: var): void {        // a window opens, in front of everything unless it is BEHIND
         const answers = Pc.answers, known = answers.unit;
         Pc.answers = Object.assign({}, answers, { unit: v => v.pid === pid ? { unit: unit } : known ? known(v) : { unit: "" } });
-        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: fills, IsMaximized: false, IsMaximizable: false, IsFullScreenable: true, IsMinimized: false, display: title ?? name, LauncherUrlWithoutIcon: "" });
+        Pc.windows.append({ IsWindow: true, AppId: name, AppName: name, AppPid: pid, WinIdList: "win" + pid + "-" + Pc.windows.count, IsActive: false, IsFullScreen: fills, IsMaximized: false, IsMaximizable: false, IsFullScreenable: true, IsMinimized: false, StackingOrder: ++Pc.windows.layers, display: title ?? name, LauncherUrlWithoutIcon: "" });
         if (!behind) { inFront(name) }
     }
     function close(name: string): void { const at = Pc.windows.at(name); if (at >= 0) { Pc.windows.remove(at) } }
-    function inFront(name: string): void { Pc.windows.front(name); if (name === mine) { m.requestActivate() } else { elsewhere.requestActivate() } }
+    function inFront(name: string): void { newest = name; Pc.windows.front(name); if (name === mine) { m.requestActivate() } else { elsewhere.requestActivate() } }
     property Connections raised: Connections { target: Pc; function onRaised(name: string): void { all.inFront(name) } }
-    property Connections came: Connections { target: all.m; function onActiveChanged(): void { if (all.m.active) { Pc.windows.front(all.mine) } } }
+    property Connections came: Connections { target: all.m; function onActiveChanged(): void { if (all.m.active) { all.newest = all.mine; Qt.callLater(all.first) } } }
+    property string newest               // the window that was brought to the front last. Two in a row may both be on their way
+    function first(): void { if (m?.active && newest === mine) { Pc.windows.front(mine) } }
     // Time goes by at once: everything that waits for a time that is over by then goes off, in its turn
     function timers(): var { return within(m, t => typeof t.interval === "number" && typeof t.triggered === "function", []) }
     function within(from: var, test: var, found: var): var {
@@ -813,6 +816,121 @@ QtObject {
             press("lA");
             is("home", at, "home/-");
         },
+        "over a game the menu and all that comes from it take nothing away from it, neither the screen nor the keys": function* () {
+            yield* portal();
+            Pc.tell("org.tgos.Pad1", "Alone", true);
+            yield* moments();
+            Pc.did = [];
+            const still = what => is(what, [m.active, Pc.of("front"), Pc.windows.get(Pc.windows.at("steam_app_400")).IsActive], [false, [], true]);
+            press("C");
+            yield ["the menu", () => at === "home/menu" || at === "starting/menu"];
+            is("the controller is ours alone", [m.floats, Pc.listening, m.face, m.behind], [true, "hold", "menu", false]);
+            yield ["it can be seen", () => m.top.visible];
+            m.choose("settings");
+            yield ["the settings over it", () => m.top.sections && m.laid && m.floats];
+            press("B");
+            yield ["the menu again", () => m.over === "menu"];
+            press("H");
+            yield ["what is open", () => m.over === "switch" && m.top.cards.length > 1];
+            press("B");
+            press("CX");
+            yield ["the question", () => m.over === "change"];
+            press("B");
+            const lid = within(m, w => w.place !== undefined && w.open !== undefined && w.there !== undefined, [])[0], blinks = [], note = () => blinks.push(lid.open);
+            lid.openChanged.connect(note);
+            press("B");
+            yield ["everybody's again", () => !m.floats && Pc.listening === "center"];
+            is("it goes out where it was", [m.fades, m.over, m.visiting], [true, "", false]);
+            still("the game has heard of nothing");
+            pass(1);
+            yield* moments();
+            is("and is alone", [m.fades, m.behind], [false, true]);
+            is("our window went once", blinks, [false]);
+            lid.openChanged.disconnect(note);
+            press("CC");
+            press("C");
+            yield* moments();
+            is("three presses at once", [m.floats, m.over], [true, "menu"]);
+            press("A");
+            yield ["keep playing", () => !m.floats];
+            still("nor of that");
+        },
+        "from the menu over a game it goes home, to another program and to the end of the game, each with our window in its place": function* () {
+            yield* portal();
+            Pc.tell("org.tgos.Pad1", "Alone", true);
+            yield* moments();
+            const floats = function* (key) { press(key); yield ["over the game", () => m.floats && m.over !== ""] };
+            yield* floats("C");
+            m.choose("home");
+            yield ["home", () => m.active && !m.floats && !m.clear && at === "home/-" && Pc.listening === "all"];
+            inFront("steam_app_400");
+            yield ["the game again", () => !m.active && m.covered && m.clear];
+            yield* floats("H");
+            Pc.did = [];
+            m.goTo(m.top.cards.find(c => c.key.startsWith("win21")).key);
+            yield ["the other program", () => !m.floats && m.windowsItem.foremost?.name === "discord"];
+            is("ours lies between the two", Pc.of("front"), [[mine], ["discord"]]);
+            is("and shows no page", [m.clear, m.active], [true, false]);
+            inFront("steam_app_400");
+            yield* moments();
+            yield* floats("C");
+            open("discord-call", 24, "app-discord@1.service");
+            yield ["a window that opens meanwhile is in front, and has the buttons", () => !m.floats && m.behind && Pc.listening === "center"];
+            close("discord-call");
+            inFront("steam_app_400");
+            yield* moments();
+            yield* floats("C");
+            Pc.tell("org.tgos.Pad1", "Alone", false);
+            press("B");
+            yield ["back", () => !m.floats];
+            press("C");
+            yield ["with a controller that can't be held our window is in front, as over any other program", () => m.active && !m.floats && m.over === "menu"];
+            press("B");
+            yield ["and back", () => !m.active && m.covered];
+            Pc.tell("org.tgos.Pad1", "Alone", true);
+            yield* floats("C");
+            close("steam_app_400");
+            inFront(mine);
+            yield ["the game has closed under it", () => !m.floats && m.active];
+            yield* over("home/menu");
+        },
+        "a game that has left the full screen has plain ground behind it, and gets the screen back": function* () {
+            m.windowsItem.fills = true;
+            open("discord", 21, "app-discord@1.service", true);
+            inFront("discord");
+            yield* moments();
+            open("steam_app_400", 44, "app-steam-app400-7.scope", true);
+            const row = () => Pc.windows.at("steam_app_400"), small = () => Pc.windows.setProperty(row(), "IsFullScreen", false);
+            Pc.windows.setProperty(row(), "IsFullScreen", true);
+            inFront("steam_app_400");
+            yield ["the game", () => !m.active && m.clear];
+            press("C");
+            yield ["the menu", () => m.active && m.over === "menu"];
+            is("the game behind it", m.glass, true);
+            small();
+            yield ["not the other program", () => !m.glass];
+            Pc.did = [];
+            press("B");
+            yield ["back", () => !m.active && m.windowsItem.foremost?.name === "steam_app_400"];
+            pass(2);
+            is("the screen is its own again", Pc.of("full"), [["steam_app_400"]]);
+            inFront("discord");
+            yield* moments();
+            small();
+            inFront("steam_app_400");
+            yield* moments();
+            Pc.did = [];
+            pass(0.5);
+            yield* moments();
+            is("ours goes between the two", Pc.of("front"), [[mine], ["steam_app_400"]]);
+            is("and shows no page", [m.clear, m.windowsItem.bare(m.windowsItem.foremost)], [true, false]);
+            pass(2);
+            is("and it is full each time it is back", Pc.of("full"), [["steam_app_400"]]);
+            small();
+            yield* moments();
+            pass(5);
+            is("somebody makes it smaller", Pc.of("full").length, 1);
+        },
         "a window that asks for a password can't get lost behind our screens": function* () {
             open("steam_app_400", 44, "app-steam-app400-7.scope");
             yield ["the game", () => !m.active && m.clear];
@@ -866,6 +984,8 @@ QtObject {
         "anything at all, while windows come and go (1)": () => anything(seed),
         "anything at all, while windows come and go (2)": () => anything(seed + 1),
         "anything at all, while windows come and go (3)": () => anything(seed + 2),
+        "anything at all, with a controller that is ours alone (1)": () => { Pc.tell("org.tgos.Pad1", "Alone", true); fills = true; return anything(seed + 3) },
+        "anything at all, with a controller that is ours alone (2)": () => { Pc.tell("org.tgos.Pad1", "Alone", true); fills = true; return anything(seed + 4) },
         // --- in the place of the desktop
         "the desktop is back before console mode closes": function* () {
             is("ended once ours was there", [asked("alone").length, Pc.plasma], [1, false]);
@@ -1727,7 +1847,7 @@ QtObject {
         }
         log.push(" END ");
         yield ["the first press that counts after a game has closed", () => Date.now() - m.closed > 1000];
-        for (let i = 0; i < 12 && at !== "home/-"; i++) { const keys = !m.active ? "H" : m.over === "switch" ? "rrrrrrrrrrlA" : "B"; log.push(at + " " + keys + " "); press(keys); yield* moments() }
+        for (let i = 0; i < 12 && at !== "home/-"; i++) { const keys = !m.ours ? "H" : m.over === "switch" ? "rrrrrrrrrrlA" : "B"; log.push(at + " " + keys + " "); press(keys); yield* moments() }
         if (at !== "home/-") { broken("no way home") }
         is("the way home from everywhere", at, "home/-");
         ends = quits;
@@ -1750,7 +1870,10 @@ QtObject {
         yield* moments();
         yield* pick("steam:400");
         is("asked for the game", asked("play"), [{ id: "steam:400" }]);
+        const was = fills;
+        fills = true;
         open("steam_app_400", 11, "app-steam-app400-7.scope");
+        fills = was;
         yield ["the window of the game", () => m.there && !m.active];
         pass(1);                         // until then a game that has just opened is brought to the front by itself
     }
@@ -1799,6 +1922,7 @@ QtObject {
     function begin(): void {
         if (++n >= names.length) { console.warn("END", names.length, "cases,", bad, "bad"); Qt.exit(bad || !n ? 1 : 0); return }
         Pc.reset();
+        BluezQt.Manager.bluetoothBlocked = false;       // the presses at random may have turned it off
         Pc.answers = { alone: () => { Pc.plasma = false; return { alone: true } }, desktop: () => { Pc.plasma = true; return { desktop: true } }, games: { games: games, left_out: [] }, screen: { name: "TV", mode: "1", modes: [], hdr: null, vrr: null }, security: { look: "pass", title: "Everything is on", text: "", attention: [] } };
         wrong = [];
         quits = ends = 0;
@@ -1815,7 +1939,7 @@ QtObject {
         Look.intro = names[n].startsWith("the ring") ? intro.createObject(all) : null;
         if (names[n].startsWith("the ring on") || names[n].startsWith("the picture and the name")) { Pc.longest = 200 }
         m = main.createObject(null, { bye: code => { quits++; Pc.note("ends", code) } });
-        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMaximized: false, IsMaximizable: true, IsFullScreenable: true, IsMinimized: false, display: "TGOS", LauncherUrlWithoutIcon: "" });
+        Pc.windows.append({ IsWindow: true, AppId: mine, AppName: "Console mode", AppPid: 5, WinIdList: "win5", IsActive: true, IsFullScreen: true, IsMaximized: false, IsMaximizable: true, IsFullScreenable: true, IsMinimized: false, StackingOrder: ++Pc.windows.layers, display: "TGOS", LauncherUrlWithoutIcon: "" });
         m.requestActivate();
     }
     function* whole(name: string) { yield* cases[name](); yield* moments() }         // it ends a moment after it has decided to

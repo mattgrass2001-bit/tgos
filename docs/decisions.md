@@ -345,6 +345,9 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-611](#d-611) | The center button opens console mode after three seconds, and a notice with a dial shows them | accepted, for version 0.9, changes [D-605](#d-605); UNIT | 2026-12-29 |
 | [D-612](#d-612) | The ring on the way in and out has its lengths in one place, and takes twice as long | accepted, for version 0.9, adds to [D-459](#d-459); UNIT | 2026-12-29 |
 | [D-613](#d-613) | Valve's controllers have signs of their own, and console mode takes none away from Steam | accepted, for version 0.9, adds to [D-455](#d-455); UNIT | 2026-12-29 |
+| [D-614](#d-614) | While console mode is open, the center button of an Xbox controller over Bluetooth has another code in the kernel's own table, so Steam no longer hears it | accepted, for version 0.9, adds to [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
+| [D-615](#d-615) | While the menu lies over a game, console mode holds the controller for itself, and only then | accepted, for version 0.9, changes [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
+| [D-616](#d-616) | The menu over a game is a window that never becomes the one in use, and behind a game there is plain ground | accepted, for version 0.9; UNIT, with the base's KWin | 2026-12-29 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -10073,7 +10076,7 @@ does (2026-12-22)**
 - **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
 - **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
   the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
-- **Rejected:** (1) SDL inside the screens: the image is built without a compiler, and a hang there would stop the picture. (2) To hold the controller for ourselves while the menu lies over a game, so that the game hears nothing: it needs an answer from a real PC first ([KI-525](known-issues.md)).
+- **Rejected:** (1) SDL inside the screens: the image is built without a compiler, and a hang there would stop the picture. (2) To hold the controller for ourselves while the menu lies over a game, so that the game hears nothing: it needs an answer from a real PC first ([KI-525](known-issues.md)). Decided anew on 2026-12-29: [D-615](#d-615).
 - **Consequences:** Linux gives every program every button. So a game may hear the buttons that are meant for our menu, and Steam hears the center button too ([KI-525](known-issues.md), [KI-526](known-issues.md)).
 - **Evidence:** E-890, `tests/test_pad.py`.
 
@@ -10323,6 +10326,67 @@ does (2026-12-22)**
 - **Rejected:** (1) To speak with the controller as Steam does: two programs would send it orders at the same time. (2) To make up a controller out of it: console mode makes no input up ([D-452](#d-452)).
 - **Consequences:** with Steam open in the background, console mode can't be opened or used with a controller of Valve's, unless Steam itself passes the presses on.
 - **Evidence:** E-1171, [record](../evidence/console-mode/README.md#valves-own-controllers-e-1171), `tests/test_pad.py`.
+
+### D-614
+
+**While console mode is open, the center button of an Xbox controller over Bluetooth has another code (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-452](#d-452); UNIT, with the kernel of the base in a small virtual PC. No real Steam has met it yet ([step 4](console-mode.md#what-only-a-real-pc-can-answer)).
+- **Context:** on the development PC Steam answered the center button too, also with its own setting for that button turned off: its overlay came in a game, and Big Picture tried to start (reported, not recorded). Every program with the right to read a controller hears all of its buttons, and Steam has that right.
+  Steam reads this controller through the same event node as we do: the node past it (`hidraw`) belongs to root alone.
+- **Decision:** the kernel keeps a table for such a controller that says which code each button has. Any program that may read the controller may change it (`EVIOCSKEYCODE_V2`), and udev does that for keyboards. While the screens of console mode are open, two lines of it are swapped: the center button gets `BTN_C`, the code of a button
+  that these controllers announce and don't have, and that one gets the center button's. Console mode listens for `BTN_C`. The controller has the same list of buttons as before, so nobody who opens it finds another controller, and the numbers of all other buttons stay.
+  - It changes the kernel's table and nothing else: nothing is sent to the controller, no press is made up, and nothing of another program is touched.
+  - It covers a second controller, one that connects or comes back while console mode is open, and a game or a Steam that runs already. A center button that is held in that moment comes up for everybody, by the kernel's own rule.
+  - It is given back when the screens close, when the PC is locked, and when the service ends in whatever way. `shell.py` looks once more before the desktop comes back, and the program that waits for the button on the desktop looks at each controller that it opens. `give` goes by what the table says, not by what somebody remembers. When the controller
+    disconnects, the kernel forgets the change.
+- **Which controllers:**
+
+  | Controller | Covered | Why |
+  |---|---|---|
+  | Xbox Wireless Controller over Bluetooth, `045e:0b13` and `045e:0b20`, and `045e:02fd` with its older report | yes | the kernel reads them with `hid-microsoft`, which has such a table. Only the first was tried |
+  | The Elite Series 2 and older Xbox controllers over Bluetooth | no | their reports differ, and nobody has looked at one |
+  | Xbox controllers by cable or with Microsoft's receiver | no | `xpad` and `xone` have no table |
+  | PlayStation's | no | `hid-playstation` has no table, and Steam reads them past their buttons |
+  | Nintendo's | no | `hid-nintendo` has no table |
+  | Valve's | no | Steam takes them for itself ([D-613](#d-613)) |
+
+- **Rejected:** (1) To hold the controller all the time (`EVIOCGRAB`): the game would hear nothing. (2) A made-up controller that passes everything on but the center button: no virtual input ([D-452](#d-452)). (3) To change Steam's settings or files: the setting is off already, and the files are Steam's. (4) A HID-BPF program or a patch for
+  the drivers without a table: a new part in the kernel, which needs its own decision.
+- **Consequences:** a Steam game can't use the center button while console mode is open, which is what is wanted. For the controllers that aren't covered Steam goes on hearing the first press ([KI-526](known-issues.md)). What an anti-cheat that runs could see: that two entries of this table are swapped, if it asks the controller for it. Whether one asks isn't known, and
+  no maker has said anything about it.
+- **Evidence:** E-1172, [record](../evidence/console-mode/README.md#the-center-button-is-console-modes-alone-e-1172), `src/tgos/console/own.py`, `tests/test_console_own.py`.
+
+### D-615
+
+**While the menu lies over a game, console mode holds the controller, and only then (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, changes [D-452](#d-452), which had put this off; UNIT, with the kernel of the base in a small virtual PC.
+- **Context:** with [D-616](#d-616) the game stays the window in use below our menu, so it would act on every press that is meant for the menu ([KI-525](known-issues.md)).
+- **Decision:** while the menu, the switcher, the settings or a question lie over a game, the service has the kernel give the controller's events to it alone (`EVIOCGRAB`).
+  - It begins when no button is down and the sticks and triggers rest, and after two seconds in any case, so the game never keeps a stick that was pushed. A press before that is the game's and does nothing in the menu.
+  - It ends when the menu closes and the button that closed it is up again, or after one second. The game doesn't hear that press either.
+  - It ends with the program, in whatever way: closing, a crash, being killed. A service that hangs is ended by a signal of the kernel after eight seconds, which it puts off every two seconds while it works. It ends when the PC is locked, which sleep does first, and when the controller disconnects.
+  - It covers what our own test takes for a game controller, never a keyboard or a mouse.
+  - Where a game may read the controller past its buttons (`hidraw`: PlayStation's, some of Nintendo's), nobody can hold it. There the menu is a window in use, as before ([D-616](#d-616)).
+- **Rejected:** (1) To hold it while nobody has opened anything: a game would hear nothing at all. (2) To freeze the game: never ([what always holds](console-mode.md#what-always-holds)). (3) To leave it as it was: the game would play along with the menu.
+- **Consequences:** nobody hears a press that wasn't made, and while somebody plays nothing is held. What an anti-cheat that runs could see: that another program of the same person has the controller for itself for as long as the menu is open (its own `EVIOCGRAB` would be refused), and that no button arrives meanwhile. We know of no maker's word on that.
+- **Evidence:** E-1174, [record](../evidence/console-mode/README.md#the-controller-is-held-while-the-menu-lies-over-a-game-e-1174), `src/tgos/console/pad.py`, `tests/test_pad.py`.
+
+### D-616
+
+**The menu over a game never becomes the window in use, and behind a game there is plain ground (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT, with the base's KWin in a container. It replaces the way of E-1141 over a game; over any other program that way stays.
+- **Context:** on the development PC the menu made some games leave the full screen, and another program showed behind the small window (reported, not recorded). Many a Windows game leaves the full screen when it is no longer the window in use, and our menu took that place.
+- **Decision:**
+  1. The menu and all that opens from it move into a window of their own on KWin's layer over all others. It takes no keys and never becomes the window in use. The mouse works in it, and a click in it doesn't reach the game.
+  2. Console mode's main window lies right behind the game as plain ground, so no other program can be seen beside a game that got smaller.
+  3. A game that got smaller by itself while something else was in use gets the full screen back when it is the window in use again: at once, and again if it goes back within a second, five times at most.
+  4. With a controller that can't be held ([D-615](#d-615)) the menu is a window in use, as before. Then 2 and 3 still hold.
+- **Rejected:** (1) A layer or a library inside the game that draws the menu: nothing of ours goes into a game. (2) To refuse the change of size: KWin can force it, and a game that believes to be small would draw into a corner. (3) To tell the game that it is still in use: a lie to the game.
+- **Consequences:** keys typed on a real keyboard go to the game while the menu lies over it; Escape doesn't close the menu there ([KI-770](known-issues.md)). An anti-cheat that lists windows could see one of ours over the game, as with every overlay on Linux that is a window; no TGOS text says that one allows it.
+- **Evidence:** E-1173, [record](../evidence/console-mode/README.md#the-menu-takes-nothing-from-the-game-e-1173), `packaging/console/qml/Over.qml`, `Main.qml`, `Windows.qml`, `lab/console/screens.qml`.
 
 ### D-510
 

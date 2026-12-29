@@ -1,4 +1,4 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1171, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
@@ -422,6 +422,61 @@ left pad moves nothing, and the signs are the kind "Steam". Xbox's and PlayStati
 
 Not shown: any controller of Valve's. By the same source console mode can't hear one while Steam runs ([KI-768](../../docs/known-issues.md)).
 
+## The center button is console mode's alone (E-1172)
+
+[D-614](../../docs/decisions.md#d-614), on 2026-12-29. Reported from the development PC on `dev-g07d02b7`, not recorded: the center button also opened Steam's overlay in a game and tried to start Big Picture, with Steam's setting for the button turned off.
+
+UNIT: the base's own kernel (7.3.9-ogc1.1) in a small virtual PC without TGOS. A controller with the numbers and the report of an Xbox Wireless Controller over Bluetooth (`045e:0b13`) comes through `/dev/uhid`, and the kernel's own `hid-microsoft` reads it. A second program listens beside console mode, as Steam does.
+[All 23 checks passed](button/own.txt), those of E-1174 included.
+
+| Case | What the other program hears |
+|---|---|
+| Before | the center button: code 316 |
+| Console mode takes it while it is held down | the button comes up |
+| From then on | code 306, `BTN_C`. A is A. The list of the controller's buttons is the same, for a program that ran before and for one that starts now. On the old interface for joysticks it is button 2 instead of 12 |
+| Console mode closes, the PC is locked, or `back` runs after the program was killed | the center button again |
+| The controller disconnects and comes back | the center button, until console mode takes it again a moment later |
+| A second controller connects | the same as with the first |
+
+Not shown: a real controller, Steam itself, and the two other numbers of the list. The made-up `045e:02fd` had no center button in its report, so nothing was changed there, as it should be.
+
+## The menu takes nothing from the game (E-1173)
+
+[D-616](../../docs/decisions.md#d-616), on 2026-12-29. Reported from the development PC on `dev-g07d02b7`, not recorded: some games become a small window when the menu opens, with another program behind them.
+
+UNIT: the base's real KWin 6.8.4 and Plasma in a container without a graphics card, a made-up controller, and a stand-in for a game that becomes 700 by 428 as soon as it isn't the window in use ([`lab/console/game.qml`](../../lab/console/game.qml)). With the code of that build it did what was reported. [With the new one](shell/shy.txt):
+
+| Case | What KWin says |
+|---|---|
+| The menu, the settings, the switcher, the question before quitting, the power page | the game is in use and fills the screen, and the menu is a window over it without keys |
+| "Keep playing", B, three presses at once | the same, without the menu |
+| Home, or another program, and back | the game got small behind them. It fills the screen again within a second |
+| A controller that can't be held | the game gets small behind the menu, with plain ground around it. It fills the screen again within 2.2 seconds after the menu |
+| Another window opens while the menu lies over the game | that window is in use and fills the screen, and the menu is gone. The center button brings it back |
+| To the desktop | the ring runs, the desktop is there, and the game is a window on it |
+| An X11 game, and a click with the mouse in the menu | the same. The click opened what it was meant for, and the game stayed in use |
+
+The menu's first picture came 40 to 144 ms after the press this way, and 49 to 76 ms the way of before, drawn by the processor.
+
+Not shown: a real game, a graphics card, and whether a game notices a window over it in another way.
+
+## The controller is held while the menu lies over a game (E-1174)
+
+[D-615](../../docs/decisions.md#d-615), on 2026-12-29, UNIT, in the same virtual PC as E-1172 ([output](button/own.txt)).
+
+| Case | Result |
+|---|---|
+| Nothing lies over the game | console mode hears the center button and nothing else, and the other program everything |
+| The menu opens while a stick is held | nothing is held until the stick is let go |
+| The menu is open | it hears every button and stick, and the other program nothing, on the old interface for joysticks either |
+| The program that holds is killed | the other one hears the controller again at once |
+| The menu closes; the PC is locked; the controller disconnects | the same |
+| A second controller connects while the menu is open | held too |
+
+In the unit tests: a button that is still down when the menu closes, a press before the hold, a service that hangs, and a controller that somebody else has for himself.
+
+Not shown: a real controller, a game under Proton, and sleep on a real PC. PlayStation's controllers can be read past their buttons, so they aren't held ([KI-525](../../docs/known-issues.md)).
+
 ## The first use on a real PC (E-899)
 
 The development build of 598eb3a3 was opened on the development PC on 2026-12-29 and used with an Xbox Wireless Controller over Bluetooth (reported, not recorded). Three things were wrong on the screen. Each was then seen in a container with the same code, and is repaired (UNIT):
@@ -473,7 +528,7 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 
 ## Not shown
 
-- Whether a game hears the buttons that are meant for our menu ([KI-525](../../docs/known-issues.md)), and whether Steam's own menu comes with ours ([KI-526](../../docs/known-issues.md)).
+- With the repairs of E-1172 to E-1174: a real game under Proton and a real Steam ([KI-525](../../docs/known-issues.md), [KI-526](../../docs/known-issues.md)).
 - The exchange with the desktop with a graphics card. On an installed system in a VM it was seen (E-890).
 - How smooth it is on a graphics card, at 120 Hz, and at 4K.
 - HDR and variable refresh rate: the switches were tried with a made-up TV.
