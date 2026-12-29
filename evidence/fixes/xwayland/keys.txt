@@ -1,0 +1,35 @@
+Keys that a program sends through XTEST inside gamescope 3.17.2 (headless, drawn by the processor), 2026-12-29. Per line: the keys pressed together, and what the program that has the focus gets: key, state, character.
+
+== The X.Org Foundation Xwayland Version 24.1.15 (12401015)
+a [38] [('key', 38, 'state=0x0', 'a')]
+    locked afterwards: 0
+shift_a [50, 38] [('key', 50, 'state=0x0', 'Shift_L'), ('key', 38, 'state=0x1', 'A')]
+    locked afterwards: 0
+ctrl_c [37, 54] [('key', 37, 'state=0x0', 'Control_L'), ('key', 54, 'state=0x4', 'c')]
+    locked afterwards: 0
+a [38] [('key', 38, 'state=0x0', 'a')]
+    locked afterwards: 0
+caps [66] [('key', 66, 'state=0x0', 'Caps_Lock')]
+    locked afterwards: 2
+a [38] [('key', 38, 'state=0x2', 'A')]
+    locked afterwards: 2
+caps [66] [('key', 66, 'state=0x2', 'Caps_Lock')]
+    locked afterwards: 0
+Xwayland pid before 47 after 47
+
+== The X.Org Foundation Xwayland Version 26.0.99 (12600099)
+a [38] [('key', 38, 'state=0x0', 'a')]
+    locked afterwards: 0
+shift_a [50, 38] [('key', 50, 'state=0x0', 'Shift_L'), ('key', 38, 'state=0x0', 'a')]
+    locked afterwards: 0
+ctrl_c [37, 54] [('key', 37, 'state=0x0', 'Control_L'), ('key', 54, 'state=0x0', 'c')]
+    locked afterwards: 0
+a [38] [('key', 38, 'state=0x0', 'a')]
+    locked afterwards: 0
+caps [66] [('key', 66, 'state=0x0', 'Caps_Lock')]
+    locked afterwards: 0
+a [38] [('key', 38, 'state=0x0', 'a')]
+    locked afterwards: 0
+caps [66] [('key', 66, 'state=0x0', 'Caps_Lock')]
+    locked afterwards: 0
+Xwayland pid before 46 after 46

@@ -997,6 +997,7 @@ It finds the parts by the kernel's own build files, which Bazzite's image holds 
 
 After the first build on the new base, look for `NOTE` in the build's lines (`image-build.txt` of the lab, the last step of the build on GitHub). `own-name: NOTE` names each text about the system that the new base words
 otherwise, and each new one that says Bazzite ([D-420](decisions.md#d-420)): change it in `EDITS` of `image/build/own-name.py`, or put it on `KEEP` with the reason. `quiet-start: NOTE` names a repair of the start's log that no longer fits.
+`packaging/xwayland: NOTE` says that the new base has a repaired Xwayland itself: then TGOS's own copy can go ([packaging/xwayland](../packaging/xwayland/README.md), [D-585](decisions.md#d-585)).
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 

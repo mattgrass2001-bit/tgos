@@ -1,0 +1,40 @@
+== the base's
+terra-xorg-x11-server-Xwayland-26.0.99.903-1.fc45.x86_64
+The X.Org Foundation Xwayland Version 26.0.99 (12600099)
+X Protocol Version 11, Revision 0
+Build ID: terra-xorg-x11-server-Xwayland 26.0.99.903-1.fc45
+name = "terra-xorg-x11-server-Xwayland"
+comment = "Added by 'versionlock add' command on 2026-12-21 04:48:05"
+
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "26.0.99.903-1.fc45"
+== the check of the finished image, before the exchange
+xwayland-check: terra-xorg-x11-server-Xwayland 26.0.99.903 has known flaws (packaging/xwayland/README.md)
+ends with 1
+== xwayland/packages.sh
+packaging/xwayland: 24.1.15-1.fc45 in the place of the base's 26.0.99.903-1.fc45
+ends with 0
+== rpm-list.sh
+ends with 0
+== the check after it
+xwayland-check: terra-xorg-x11-server-Xwayland 24.1.15-1.fc45, which says: The X.Org Foundation Xwayland Version 24.1.15 (12401015)
+ends with 0
+== packages.sh once more
+packaging/xwayland: 24.1.15 is there already
+ends with 0
+== rpm's own check, the lock of dnf
+rpm -V: nothing differs
+name = "terra-xorg-x11-server-Xwayland"
+comment = "Added by 'versionlock add' command on 2026-12-21 04:48:05"
+
+[[packages.conditions]]
+key = "evr"
+comparator = "="
+value = "24.1.15-1.fc45"
+== what needs it
+kwin-6.8.4-3.fc45.x86_64
+plasma-workspace-6.8.4-2.fc45.x86_64
+terra-gamescope-3.17.2^1-1.fc45.x86_64
+0

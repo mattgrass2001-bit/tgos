@@ -63,9 +63,9 @@ echo "rpm $* SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-}" >>"$STATE.asked"
 case "$*" in
   -qp*BUILDTIME*) printf 1795397700 ;;
   -qp*) echo "$PACKAGE" ;;
-  -qf*) [[ -s $STATE ]] || { echo "error: file /usr/bin/Xwayland: No such file or directory" >&2; exit 1; }; cat "$STATE" ;;
-  "--upgrade --oldpackage "*.rpm) echo "$PACKAGE" >"$STATE" ;;
-  "-q --qf [%{FILEDIGESTS} "*) printf '%064d /usr/share/man/man1/Xwayland.1.gz\n%s %s\n' 0 "$DIGEST" "$FILE" ;;
+  -qf*) [[ -s $STATE ]] || { echo "file /usr/bin/Xwayland is not owned by any package"; exit 1; }; cat "$STATE" ;;
+  "--upgrade --oldpackage "*.rpm) [[ -z ${UPGRADE_FAILS:-} ]] || { echo "error: Failed dependencies" >&2; exit 1; }; echo "$PACKAGE" >"$STATE" ;;
+  "-q --qf [%{FILEDIGESTS} "*) printf '%064d /usr/share/man/man1/Xwayland.1.gz\n' 0; [[ -z $DIGEST ]] || echo "$DIGEST $FILE" ;;
   *) echo "rpm: $*" >&2; exit 99 ;;
 esac
 """
@@ -137,8 +137,50 @@ def test_a_base_with_a_repaired_one_keeps_it(tmp_path, base):
     assert image.state.read_text().strip() == base and image.lock.read_text() == lock and "--upgrade" not in image.asked()
 
 
+@pytest.mark.parametrize("base, exchanged", [("26.1.0 1.fc45", True), ("24.1.15 1.fc45", True), ("26.1.3 1.fc45", False), ("26.1.2 2.fc45", False), ("26.0.99.903 1.fc45", True)])
+def test_a_test_image_gets_the_newer_one_of_the_branch(tmp_path, base, exchanged):
+    """lab/github/this-checkout.sh lays the branch over a developer build, which has an earlier package of this folder. Without KEEP_NEWER such a base keeps its own."""
+    for keep in "1", "":
+        (folder := tmp_path / f"keep{keep}").mkdir()
+        image = Image(folder, f"{NAME} {base}")
+        image.more = {"PACKAGE": f"{NAME} 26.1.2 1.fc45", "KEEP_NEWER": keep}
+        run = image.run("packages.sh")
+        assert run.returncode == 0, run.stderr
+        assert (image.state.read_text().split()[1] == "26.1.2" and "--upgrade" in image.asked()) == (exchanged and (bool(keep) or "903" in base))
+
+
+def test_a_repaired_base_needs_no_repaired_package_here(tmp_path):
+    """After the next advisory the numbers in repaired.sh rise. A base that has the new repairs goes on, whatever still lies in this folder."""
+    image = Image(tmp_path, f"{NAME} 26.1.0 1.fc45")
+    image.more["PACKAGE"] = f"{NAME} 24.1.14 1.fc45"
+    run = image.run("packages.sh")
+    assert run.returncode == 0 and "NOTE the base has a repaired Xwayland itself" in run.stdout and "--upgrade" not in image.asked()
+
+
+def test_a_lock_that_is_written_in_another_way_stops_the_build_and_a_base_without_one_does_not(tmp_path):
+    """dnf held to the flawed version would bring it back into an image that somebody builds on TGOS."""
+    for n, other in enumerate((lambda text: text.replace(f'"{NAME}"', f"'{NAME}'"), lambda text: text.replace(f'name = "{NAME}"', f'name="{NAME}"'))):
+        (folder := tmp_path / str(n)).mkdir()
+        image = Image(folder, f"{NAME} {FLAWED} 1.fc45")
+        assert (changed := other(image.lock.read_text())) != image.lock.read_text()
+        image.lock.write_text(changed)
+        run = image.run("packages.sh")
+        assert run.returncode == 1 and f"still holds dnf to {FLAWED}-1.fc45" in run.stderr
+    (folder := tmp_path / "none").mkdir()
+    image = Image(folder, f"{NAME} {FLAWED} 1.fc45")
+    image.lock.unlink()
+    assert image.run("packages.sh").returncode == 0 and not image.lock.exists()
+
+
+def test_an_exchange_that_rpm_refuses_stops_the_build(tmp_path):
+    image = Image(tmp_path, f"{NAME} {FLAWED} 1.fc45")
+    image.more["UPGRADE_FAILS"], lock = "1", image.lock.read_text()
+    run = image.run("packages.sh")
+    assert run.returncode == 1 and "Failed dependencies" in run.stderr and "in the place of" not in run.stdout and image.lock.read_text() == lock
+
+
 def test_the_build_stops_when_there_is_nothing_that_it_could_exchange(tmp_path):
-    for n, (base, words) in enumerate({"": "the base has no Xwayland", "xorg-x11-server-Xwayland 24.1.13 2.fc45": "from another package now"}.items()):
+    for n, (base, words) in enumerate({"": "the base has no package with Xwayland in the place where KWin looks for it: file /usr/bin/Xwayland is not owned by any package", "xorg-x11-server-Xwayland 24.1.13 2.fc45": "from another package now"}.items()):
         (folder := tmp_path / str(n)).mkdir()
         run = Image(folder, base).run("packages.sh")
         assert run.returncode == 1 and words in run.stderr
@@ -176,7 +218,7 @@ def test_the_finished_image_is_looked_at(tmp_path):
 
 
 def test_the_finished_image_with_a_flawed_one_is_refused(tmp_path):
-    for n, (state, words) in enumerate({f"{NAME} {FLAWED} 1.fc45": "has known flaws", "xorg-x11-server-Xwayland 24.1.14 1.fc45": "has known flaws", "": "is missing, or from no package"}.items()):
+    for n, (state, words) in enumerate({f"{NAME} {FLAWED} 1.fc45": "has known flaws", "xorg-x11-server-Xwayland 24.1.14 1.fc45": "has known flaws", "": "is missing, or from no package: file /usr/bin/Xwayland is not owned"}.items()):
         (folder := tmp_path / str(n)).mkdir()
         run = Image(folder, state).run("install.sh")
         assert run.returncode == 1 and words in run.stderr
@@ -184,9 +226,10 @@ def test_the_finished_image_with_a_flawed_one_is_refused(tmp_path):
 
 def test_a_file_that_is_not_the_packages_and_one_that_does_not_start_are_refused(tmp_path):
     image = Image(tmp_path, f"{NAME} {VERSION} {RELEASE}")
-    image.more["DIGEST"] = "0" * 64
-    run = image.run("install.sh")
-    assert run.returncode == 1 and "is not the file of its package" in run.stderr
+    for digest in "0" * 64, "":                                 # another file, and one that the package's list doesn't name
+        image.more["DIGEST"] = digest
+        run = image.run("install.sh")
+        assert run.returncode == 1 and "is not the file of its package" in run.stderr
     image.file.write_text("#!/bin/sh\necho 'error while loading shared libraries: libei.so.1' >&2; exit 127\n")
     image.more.clear()
     run = image.run("install.sh")
@@ -199,7 +242,9 @@ def test_the_build_exchanges_it_before_the_list_of_packages_is_closed_and_looks_
     recipe = (REPO / "image/Containerfile").read_text()
     layer = next(x for x in recipe.split("\nRUN ") if order in x)
     assert "--network" not in layer and recipe.index(order) < recipe.index("bash /ctx/image/build/build.sh")
-    assert order in (REPO / "lab/github/this-checkout.sh").read_text()
+    parts = subprocess.run(["bash", REPO / "lab/github/this-checkout.sh", "parts", REPO], capture_output=True, text=True, check=True).stdout
+    assert [x for x in parts.splitlines() if x.startswith("KEEP_NEWER=1 ")] == [f"KEEP_NEWER=1 bash /ctx/packaging/{x}" for x in ("xwayland/packages.sh", "apps/packages.sh", "rpm-list.sh")]
+    assert parts.index("packaging/rpm-list.sh") < parts.index("\n# --- 2. "), "before the parts of build.sh"
     for part in "xwayland/packages.sh", "xwayland/install.sh", "apps/packages.sh", "rpm-list.sh":
         assert (REPO / "packaging" / part).stat().st_mode & 0o111 and (REPO / "packaging" / part).read_text().startswith("#!/usr/bin/env bash\n")
     assert 'for inst in "$CTX"/packaging/*/install.sh; do' in (REPO / "image/build/build.sh").read_text(), "which runs xwayland/install.sh in every build"

@@ -356,6 +356,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; LEVELS | 2026-12-29 |
 
 ## Records
 
@@ -9991,3 +9992,23 @@ does (2026-12-22)**
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
+
+### D-585
+
+**The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; LEVELS.
+- **Context:** every X11 program and every Proton game draws through Xwayland. The base ships a release candidate of it, 26.0.99.903 of October 2026, without the repairs of X.Org's advisory of November 10, 2026 ([KI-735](known-issues.md)). Bazzite takes the package with
+  the highest number out of Terra's repository, and Terra went back to the 24.1 series, whose numbers are lower. So the flawed version stays until one of the two changes something.
+- **Decision:**
+  1. The image build puts `terra-xorg-x11-server-Xwayland-24.1.15-1.fc45` in its place: the version that Terra builds for Fedora 45, with the same three patches for games as the base's package, signed by the same key.
+  2. The package lies in the repository, 1.1 MB. Terra keeps one version of a package only, so a tagged version of TGOS could not be built again from Terra's repository after the next update there. The build asks for Terra's signature with a list of keys that holds this one key.
+  3. `packaging/xwayland/repaired.sh` says which versions are repaired: 24.1.15 and later, and 26.0.99.904 and later. A base with a repaired one keeps it, and the build prints a `NOTE`. The check at the end of the build looks at the finished image and stops for every other version, from wherever it came.
+  4. dnf's lock in the image names the new version, so an image that somebody builds on TGOS with `dnf upgrade` does not get the flawed one back.
+- **Rejected:** (1) To wait for the base: nothing shows that it changes soon, and the flaws are public. (2) Fedora's own `xorg-x11-server-Xwayland` 24.1.15, which Fedora keeps for good: it lacks the three patches, two of SteamOS for Steam's window and one for the
+  pointer in games, and it is another package than the one that Bazzite's next build exchanges. (3) 26.1.0, the newest: Fedora 45 itself stays with the 24.1 series and nobody signs a 26.1.0 for it, so it would be a package of our own to build and to watch. (4) To fetch the package during the build, as
+  the everyday programs are ([D-530](#d-530)): there Fedora's build server keeps the old files, here nobody does.
+- **Consequences:** 24.1 is the older series. Explicit sync, tearing and pictures without a copy are the same. Lost is a part of what 26 does with screens of different scales: beside a screen with a larger scale, a 3440x1440 screen no longer offers its own resolution to games.
+  Gained is that Shift and Ctrl which a program sends inside gamescope arrive ([the whole list](../evidence/fixes/xwayland/README.md#what-24115-lacks)). After the next advisory somebody has to raise the numbers in `repaired.sh`; no tool looks for that. When a base brings a repaired 26.x,
+  the build takes it, and both points turn around.
+- **Evidence:** E-1120, E-1121, [record](../evidence/fixes/xwayland/README.md), `tests/test_xwayland.py`, the lab case `x11-programs-and-steam-on-the-desktop`.
