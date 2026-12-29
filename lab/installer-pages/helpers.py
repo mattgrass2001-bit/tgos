@@ -69,7 +69,7 @@ def enter(name):
         return "off"
     s.grab_focus()
     s.emit("button-press-event", Gdk.Event.new(Gdk.EventType.BUTTON_PRESS))
-    return "entered"
+    return "none: still the main page" if isinstance(page(), AnacondaWidgets.HubWindow) else "entered"
 
 
 def pick(*names):
@@ -85,6 +85,15 @@ def pick(*names):
     return s._selected_disks
 
 
+def pick_partition(name):
+    """Chooses one that is on the disk already, on the page for dividing it by hand."""
+    one = next(x for x in walk(page()) if type(x).__name__ == "MountPointSelector" and x.device_name == name)
+    click = Gdk.Event.new(Gdk.EventType.BUTTON_PRESS)
+    click.button.button = 1
+    one.emit("button-press-event", click)
+    return one.device_name
+
+
 def part(name):
     """By the name in Anaconda's own files: first in a question, then on the page that is shown."""
     return next(x for w in sorted(tops(), key=lambda w: w is main()) for x in walk(w if w is not main() else page()) if Gtk.Buildable.get_name(x) == name)
@@ -98,9 +107,25 @@ def texts():
 print("ready")
 
 
+def soon(what):
+    """Runs what takes a moment, without waiting for it: a question has its own loop inside and comes back only when it is closed."""
+    global SOON
+    SOON = "none: it has not come back"
+
+    def now():
+        global SOON
+        SOON = what()
+    GLib.idle_add(now)
+
+
 def ask(what):
-    """Runs what opens a question. A question has its own loop inside and comes back only when it is closed, so this doesn't wait for it."""
-    GLib.idle_add(lambda: (what(), False)[1])
+    """Runs what opens a question."""
+    soon(what)
+
+
+def asked():
+    """Whether the question of the last ask() is there. The one after an error in the installer is a window of its own kind."""
+    return "a question" if any(w is not main() for w in tops()) else f"none: no question, {SOON}"
 
 
 def question():
@@ -272,7 +297,7 @@ def hidden(box):
     cards = [x for x in walk(box) if isinstance(x, AnacondaWidgets.DiskOverview) and x.get_mapped() and x.get_ancestor(Gtk.ScrolledWindow) is box]
     if any(x.get_chosen() for x in cards) and not any(x.get_chosen() and 0 <= x.translate_coordinates(box, 0, 0)[0] <= box.get_allocated_width() - x.get_allocated_width() for x in cards):
         yield "NO CHOSEN DISK in view"
-    if any(x.get_allocated_width() > 240 for x in cards):       # 200, or a little more for a long number in another language
+    if any(x.get_allocated_width() > 280 for x in cards):       # 200, or more for the last line in another language: 259 in French
         yield f"DISKS too wide: {[x.get_allocated_width() for x in cards]}"
 
 
@@ -317,7 +342,7 @@ def check():
             if isinstance(x, Gtk.Label) and x.get_text().strip():
                 if x.get_layout().get_unknown_glyphs_count():
                     out.append(f"NO LETTERS for {what}")
-                if x.get_layout().is_ellipsized() and not any(x.get_text() in (y.get_tooltip_text() or "") for y in (x, x.get_ancestor(AnacondaWidgets.DiskOverview)) if y):
+                if x.get_layout().is_ellipsized() and not any(x.get_text() in (y.get_tooltip_text() or "") for y in (x, x.get_ancestor(AnacondaWidgets.DiskOverview), x.get_ancestor(AnacondaWidgets.SpokeSelector)) if y):
                     out.append(f"CUT {what}")
                 need = x.get_layout().get_pixel_size()
                 if need[0] > a.width + 1 or need[1] > a.height + 1:

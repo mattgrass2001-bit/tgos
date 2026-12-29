@@ -4,6 +4,7 @@ Anaconda itself has drawn every page with it (lab/installer-pages); here is what
 that lost the installer's own %s or its warning, a color without a name, a text that can't be read on its ground, and a fault in the look that would end the installer."""
 import gettext
 import importlib.util
+import itertools
 import json
 import re
 import subprocess
@@ -64,8 +65,8 @@ def test_every_text_can_be_read(c):
 
 
 def test_our_english_words_are_the_ones_that_anaconda_finds(product):
-    for language in "en", "en_GB":
-        with (product / f"usr/share/locale/{language}/LC_MESSAGES/anaconda.mo").open("rb") as f:
+    for language, program in itertools.product(("en", "en_GB"), ("anaconda", "blivet-gui")):
+        with (product / f"usr/share/locale/{language}/LC_MESSAGES/{program}.mo").open("rb") as f:
             found = gettext.GNUTranslations(f)              # what the installer reads it with: a broken file would end it before the look can say anything
         for old, new in WORDS.items():
             assert found.gettext(old) == new
@@ -156,13 +157,18 @@ def test_a_walk_that_lost_a_text_is_noticed(tmp_path, capsys):
     """lab/installer-pages/same_words.py compares every text of the plain installer with the pages in the look."""
     walk = program(REPO / "lab/installer-pages/same_words.py")
     plain = {"disk": ["INSTALLATION DESTINATION", "Encryption", "All data on this disk will be erased!"], "main": ["TGOS 45 INSTALLATION", "_Begin".strip("_")]}
-    look = {"disk": ["Disk", "All data on this disk will be erased!"], "main": ["Begin"]}
+    look = {"disk": ["Disk", "All data on this disk will be erased!", "Encrypt my data."], "main": ["Begin", "Install TGOS"]}
     for name, texts in ("plain", plain), ("look", look), ("lost", look | {"disk": ["Disk", "All data on this"]}):
         (tmp_path / name).mkdir()
         (tmp_path / name / "texts.json").write_text(json.dumps(texts))
     assert walk.main([str(tmp_path / "plain"), str(tmp_path / "look")]) == 0
     capsys.readouterr()
     assert walk.main([str(tmp_path / "plain"), str(tmp_path / "lost")]) == 1 and "All data on this disk will be erased!" in capsys.readouterr().out
+    # a text that the look leaves out needs the one that says the same, on the same page
+    note = "Note:  The settings you make on this screen will not be applied until you click on the main menu's 'Begin Installation' button."
+    for name, texts in ("plain", {"custom": [note]}), ("look", {"custom": ["Nothing is written to your disks until you press Install TGOS."]}), ("lost", {"custom": ["Custom partitioning"]}):
+        (tmp_path / name / "texts.json").write_text(json.dumps(texts))
+    assert [walk.main([str(tmp_path / "plain"), str(tmp_path / name)]) for name in ("look", "lost")] == [0, 1]
     # what is put into a text counts, and a walk that ended early is no result
     for name, texts in ("plain", {"main": ["America/New York timezone"]}), ("look", {"main": ["New York"]}), ("lost", {"main": ["Time and date"]}), ("short", {}):
         (tmp_path / name).mkdir(exist_ok=True)
@@ -184,6 +190,29 @@ def test_a_walk_says_when_the_look_has_a_fault_or_is_not_there(tmp_path, monkeyp
         def do(self, code, helpers=False): return faults if "check()" in code else '["words"]' if "texts()" in code else looked if "tgos_look" in code else ""
     monkeypatch.setattr(walk, "Installer", Stand)
     assert walk.main(["one", str(tmp_path / "out"), "main"]) == ends_with
+
+
+@pytest.mark.parametrize("step, said, ends_with", [
+    ("quit", {"asked()": "a question", "close()": "none left"}, 0),
+    ("quit", {"asked()": "none: no question, none", "close()": "none left"}, 1),                                     # no such button
+    ("quit", {"asked()": "a question", "close()": "closed"}, 1),                                                     # it does not go
+    ("keyboard", {"enter(": "entered"}, 0), ("keyboard", {"enter(": "none: still the main page"}, 1), ("network", {"enter(": "off"}, 1),
+    ("disk-passphrase", {"part('encryptionCheckbox').set_active(True)": "Traceback: StopIteration", "asked()": "a question", "close()": "none left"}, 1),
+    ("languages", {"leave()": "still SpokeWindow"}, 1)], ids=["good", "no button", "stays", "page", "no page", "page is off", "fault before the question", "the page stays"])
+def test_a_walk_says_when_a_step_did_not_come_about(tmp_path, monkeypatch, step, said, ends_with):
+    """"Nothing reported" would otherwise also be the result of a walk that never left the first page."""
+    monkeypatch.syspath_prepend(str(REPO / "lab/installer-pages"))
+    walk = program(REPO / "lab/installer-pages/tour.py")
+    good = {"enter(": "entered", "leave()": "main page", "asked()": "a question", "close()": "none left", "press(": "pressed", "SOON": "pressed", "check()": "", "texts()": '["words"]', "tgos_look": "True True"}
+
+    class Stand:
+        def __init__(self, name): pass
+        def picture(self, *a): pass
+        def log(self, name): return "TGOS: the look is on"
+        def do(self, code, helpers=False): return next((what for part, what in {**said, **{k: v for k, v in good.items() if k not in said}}.items() if part in code), "")
+    monkeypatch.setattr(walk, "Installer", Stand)
+    monkeypatch.setattr(walk.time, "sleep", lambda seconds: None)
+    assert walk.main(["one", str(tmp_path / "out"), step]) == ends_with
 
 
 def test_stopping_an_installer_leaves_another_program_with_its_number_alone(tmp_path, monkeypatch):

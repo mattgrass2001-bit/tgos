@@ -116,6 +116,11 @@ GUI|Storage|Error Dialog	_Modify Disk Selection	_Pick Another Disk
 GUI|Storage|Error Dialog	_Modify Storage Layout	_Change It
 Your %(mount)s partition size is lower than required %(size)s.	The partition %(mount)s needs at least %(size)s.
 Your %(mount)s partition is less than %(size)s which is lower than recommended for a normal %(productName)s install.	The partition %(mount)s is smaller than %(size)s, the size recommended for %(productName)s.
+# the questions of the advanced partitioning before something is deleted (blivet-gui)
+Confirm delete operation	Delete this device?
+Are you sure you want delete device {name}?	If you delete {name}, everything on it is lost once you press Install TGOS.
+Following children of {name} will be also removed by this action:\n	Also removed, because they are part of {name}:\n
+Also delete following parent devices of {name}:	Also delete the devices that {name} is part of:
 # what it does while it installs; what is not here keeps the installer's own words
 Setting up the installation environment	Getting ready
 Configuring storage	Dividing the disk

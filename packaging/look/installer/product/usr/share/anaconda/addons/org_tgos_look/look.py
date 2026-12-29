@@ -23,6 +23,7 @@ WIDTH, HEIGHT, EDGE = 1040, 760, 16     # the card, and what stays free around i
 SMALL = 1000, 700                       # on a smaller screen than this the card is the whole screen, and everything is closer together
 FADE = 200                              # ms, from page to page
 DISK = 200                              # the width of a disk's card
+DELETE = "confirmDeleteDialog", "confirm_delete_dialog"      # the questions, Anaconda's and blivet-gui's, whose main button deletes
 LONG = 80                               # letters: the longest line in a question
 NO_NOUNS = "bei der einen erkennen erstellen festlegen für hinzufügen konfigurieren mit neuen und zum".split()
 TOLD = " Nothing is written to it until you press Install TGOS."       # words.txt: without the look this is the only place on the page that says so
@@ -315,7 +316,7 @@ class Look:
                     if Gtk.Buildable.get_name(table) == "diskView":     # what is to be deleted: as many rows as the screen has room for
                         widget.set_properties(propagate_natural_height=True, max_content_height=max(200, high))
         if isinstance(dialog, Gtk.Dialog) and (answers := [w for w in walk(dialog.get_action_area()) if isinstance(w, Gtk.Button) and w.get_visible()]):
-            looks(answers[-1], "suggested-action")
+            looks(answers[-1], "destructive-action" if Gtk.Buildable.get_name(dialog) in DELETE else "suggested-action")
             parts = dialog.get_content_area()
             parts.set_spacing(max(parts.get_spacing(), 10))
             for box in {w.get_parent() for w in answers if isinstance(w.get_parent(), Gtk.ButtonBox)}:
@@ -440,6 +441,9 @@ class Look:
             elif kind == Pango.AttrType.WEIGHT:
                 if a.as_int().value >= Pango.Weight.BOLD:
                     looks(label, "tgos-head")
+            elif kind == Pango.AttrType.FOREGROUND and a.start_index:       # only a part of it: account() did that
+                keep.insert(a.copy())
+                continue
             elif kind == Pango.AttrType.FOREGROUND:
                 shade = a.as_color().color
                 looks(label, "tgos-bad" if shade.red > 2 * max(shade.green, shade.blue) else "dim-label")       # red is an error
@@ -722,12 +726,14 @@ class Look:
     @staticmethod
     @guarded
     def in_view(card):
-        """More disks than the page is wide: the first one that is chosen can be seen."""
+        """More disks than the page is wide: the first one that is chosen can be seen. The keyboard is on that one then, and not on one out of view."""
         box = card.get_parent()
         first = next((c for c in box.get_children() if isinstance(c, AnacondaWidgets.DiskOverview) and c.get_chosen()), None) if box else None
         if first == card:
             at = card.get_allocation()
             box.get_ancestor(Gtk.ScrolledWindow).get_hadjustment().clamp_page(at.x, at.x + at.width)
+            if card.get_toplevel().get_focus() in box.get_children():
+                card.grab_focus()
 
     @staticmethod
     @guarded
@@ -748,6 +754,8 @@ class Look:
             looks(strength, "tgos-head", False)
             looks(strength, "dim-label")
         for box in (w for w in walk(window) if isinstance(w, Gtk.CheckButton) and window not in self.seen):
+            for label in (w for w in walk(box) if isinstance(w, Gtk.Label) and strength):
+                label.set_line_wrap(True)           # one line of it is wider than a screen of 800 in French
             for label in (w for w in walk(box) if isinstance(w, Gtk.Label) and "\n" in w.get_text()):
                 gray = color(label, "mute")
                 quiet = Pango.attr_foreground_new(*(round(c * 65535) for c in (gray.red, gray.green, gray.blue)))
@@ -765,6 +773,8 @@ class Look:
         parts["grid4"].set_row_spacing(8)
         parts["applyButton"].set_margin_top(6)
         parts["partitionsNotebookViewport"].set_margin_end(0)
+        if small(*self.size):       # in German and French the page was wider than a screen of 800
+            parts["partitionsScrolledWindow"].set_min_content_width(230)
         gone(parts["label4"])           # what every page says below its name
         parts["partitionsViewport"].get_child().set_border_width(8)
         for name in "availableSpace", "totalSpace":
@@ -778,14 +788,16 @@ class Look:
         if waiting and window not in self.seen:
             waiting.connect("notify::label", guarded(lambda label, _: FIXED.search(label.get_label()) and Look.label(label)))
 
-    @staticmethod
-    def search(window):
-        """The search for network disks: two fields that made the window wider than a screen of 800. It has the name of the button that leads to it, not the one of the page about all disks."""
+    def search(self, window):
+        """The search for network disks: two fields that made the window wider than a screen of 800, and in Polish and Arabic one row that has to become two. It has the name of the button that leads to it,
+        not the one of the page about all disks."""
         parts = parts_of(window)
         for name in "searchTargetEntry", "searchLUNEntry":
             if name in parts:
                 parts[name].set_width_chars(14)
                 window.set_property("window-name", re.sub(r"\(_.\)|_|\.\.\.|…", "", C_("GUI|Storage", "_Add a disk...")).strip())
+        if (row := parts.get("searchParameterBox")) and row.get_preferred_width()[0] > self.get_size()[0] - 14:
+            row.set_orientation(Gtk.Orientation.VERTICAL)
 
     @staticmethod
     def clock(window):

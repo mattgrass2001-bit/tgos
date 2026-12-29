@@ -8,6 +8,7 @@ OUT_DIR/texts.json has all that could be read on each, for same_words.py. Ends w
 from __future__ import annotations
 
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -17,6 +18,7 @@ from run import Installer
 HUB = "print(leave())"
 CLOSE, ACCEPT = "print(close())\0", "answer(1)\0"         # a question goes only when the command is over
 AGAIN = "print(enter('StorageSpoke')); part('autopartRadioButton').set_active(True); print(pick('nvme0n1')); " + HUB
+DID_NOT = r"Traceback|\b(none|off|still)\b(?! left)"        # what a helper says when there was nothing to press, or the page did not change
 # name, what to do, how long until it stands, what closes it
 STEPS = [
     ("welcome", "", 2.5, "print(press('Continue')); wait_for_hub()"),
@@ -39,15 +41,18 @@ STEPS = [
     ("disk-errors", "ask(disk_errors)", 1, CLOSE + HUB),
     ("disk-add", "print(enter('StorageSpoke')); print(press('addSpecializedButton'))", 1.5, "press('Done'); settle(.6); " + HUB),
     ("custom", "print(enter('StorageSpoke'), pick('nvme0n1')); part('customRadioButton').set_active(True); print(press('Done'))", 2.5, ""),
-    ("custom-made", "ask(lambda: press('Click here to create them automatically.'))", 2.5, ""),
+    ("custom-made", "soon(lambda: press('Click here to create them automatically.'))", 2.5, ""),
     ("custom-add", "ask(lambda: press('addButton'))", .6, ""),
     ("custom-add-used", "next(x for x in walk(question()) if isinstance(x, Gtk.Entry)).set_text('/'); print(press('Add Mount Point', 'Add mount point'))", .5, CLOSE),
     ("custom-disks", "ask(lambda: press('Modify...'))", .6, CLOSE),
-    ("custom-remove", "ask(lambda: press('removeButton'))", .6, CLOSE),
     ("custom-done", "ask(lambda: press('Done'))", 1.5, ACCEPT + AGAIN),
+    ("custom-there", "print(enter('StorageSpoke'), pick('sda')); part('customRadioButton').set_active(True); print(press('Done')); settle(2); print(pick_partition('sda2'))", .6, ""),
+    ("custom-remove", "ask(lambda: press('removeButton'))", .6, CLOSE + AGAIN),
     ("advanced", "print(enter('StorageSpoke'), pick('nvme0n1')); part('blivetguiRadioButton').set_active(True); print(press('Done'))", 3, ""),
     ("advanced-new", "ask(lambda: press('button_add'))", 1, CLOSE),
-    ("advanced-done", "ask(lambda: press('Done'))", 1.5, AGAIN),
+    ("advanced-done", "soon(lambda: press('Done'))", 1.5, AGAIN),
+    ("advanced-there", "print(enter('StorageSpoke'), pick('sda')); part('blivetguiRadioButton').set_active(True); print(press('Done')); settle(2); part('treeview_logical').set_cursor(1)", 1, ""),
+    ("advanced-delete", "ask(lambda: press('button_delete'))", 1, CLOSE + AGAIN),
     ("network", "print(enter('NetworkSpoke'))", .6, ""),
     ("network-add", "ask(lambda: press('add_toolbutton'))", .6, CLOSE),
     ("network-settings", "print(press('Configure...'))", 3, "import os; os.system('pkill nm-connection'); settle(.5); " + HUB),
@@ -65,7 +70,7 @@ STEPS = [
     ("progress-done", "finished()", .5, ""),
     ("key", "kernel_key()", .8, ""),
     ("key-off", "kernel_key(off=True)", .8, ""),
-    ("crash", "GLib.idle_add(lambda: 1 / 0)", 2.5, ""),
+    ("crash", "ask(lambda: 1 / 0)", 2.5, ""),
 ]
 
 
@@ -79,24 +84,30 @@ def main(argv: list[str]) -> int:
         if name.partition("-")[0] not in pages:
             continue
         said = one.do(code) if code else ""
+        time.sleep(settle)
+        if way := re.search(r"\b(ask|soon)\(", code):
+            said += one.do("print(asked())" if way[1] == "ask" else "print(SOON)")
+        came = not re.search(DID_NOT, said)
         if not only or name in only:
-            one.picture(out / f"{name}.png", settle)
-            faults = one.do("print(*check(), sep='\\n')").strip()
+            one.picture(out / f"{name}.png")
+            faults = ("" if came else "DID NOT COME ABOUT\n") + one.do("print(*check(), sep='\\n')").strip()
             texts[name] = json.loads(one.do("print(texts())"))
-            wrong += [name] * bool(faults)
             print(f"{name:18} {said.strip()[:60]!r:40} {faults or 'fine'}".replace("\n", "\n" + " " * 20), flush=True)
-        else:
-            time.sleep(settle)
+            wrong += [name] * bool(faults)
+        elif not came:
+            wrong.append(name)
+            print(f"{name}: {said}")
         first, _, then = after.rpartition("\0")
+        said = ""
         for _ in range(5 if first else 0):
             said = one.do(first)
             time.sleep(.5)
             if "closed" not in said:
                 break
         said += one.do(then) if then else ""
-        if "Traceback" in said or "still" in said:
+        if re.search(DID_NOT + "|closed", said):
             wrong.append(name)
-            print(f"{name}: {said}")
+            print(f"{name}: what closes it did not: {said}")
     (out / "texts.json").write_text(json.dumps(texts, indent=1, ensure_ascii=False))
     # the plain installer has faults of its own, and they are Fedora's
     looked = one.do("print(hasattr(main(), 'tgos_look'), os.path.exists('/usr/share/anaconda/addons/org_tgos_look/look.py') and 'tgos.plain' not in open('/proc/cmdline').read())").split()

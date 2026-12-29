@@ -77,6 +77,9 @@ button:active, button:checked { background: alpha(@text, .17); color: @text; tra
 button.suggested-action { background: @select; color: #ffffff; outline-color: #ffffff; outline-offset: -4px; -gtk-outline-radius: 5px; }
 button.suggested-action:hover { background: shade(@select, .92); color: #ffffff; }
 button.suggested-action:active { background: shade(@select, .84); color: #ffffff; }
+button.destructive-action { background: @delete; color: #ffffff; outline-color: #ffffff; outline-offset: -4px; -gtk-outline-radius: 5px; }
+button.destructive-action:hover { background: shade(@delete, .92); color: #ffffff; }
+button.destructive-action:active { background: shade(@delete, .84); color: #ffffff; }
 button:disabled { background: alpha(@text, .05); color: alpha(@text, .45); }
 button.suggested-action:disabled { background: alpha(@select, .45); color: alpha(#ffffff, .6); }
 button label, button label.dim-label { color: inherit; }

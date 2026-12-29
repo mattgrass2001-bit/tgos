@@ -16,23 +16,22 @@ LOOK = Path(__file__).resolve().parents[2] / "packaging/look"
 sys.path.insert(0, str(LOOK / "draw"))
 from installer import words     # noqa: E402
 
-# What the look leaves out on purpose, and where the same is said
+# The page about the disk says this below its name, so the look doesn't say it again one line further down (look.py, TOLD)
+TOLD, SAID = "nothing is written to it until you press install tgos.", "nothing is written to your disks until you press install tgos."
+# What the look leaves out on purpose, and what says the same in its place: one of these has to stand on the same page
 TWICE = {
-    "DISTRIBUTION INSTALLATION": "Fedora's line in the corner; the page's name says TGOS",
-    "TGOS 45 INSTALLATION": "the same line with the name of the product",
-    "PRE-RELEASE / TESTING": "is about Fedora's version, not about TGOS",
-    "Encryption": "the check box below it says Encrypt my data",
-    "Device Selection": "the page's name says Disk, and the first line Pick the disk for TGOS",
-    "Note:  The settings you make on this screen will not be applied until you click on the main menu's 'Begin Installation' button.":
-        "every page says below its name that nothing is written until Install TGOS is pressed",
-    "Copying TGOS to the disk": "the last step, which goes when the installation is done",
-    "INSTALLATION PROGRESS": "at the end the page says TGOS is installed",
-    "us": "the keyboard's layout, by its whole name: English (US); nobody needs it while it installs",
+    "DISTRIBUTION INSTALLATION": ["tgos"],                       # Fedora's line in the corner
+    "TGOS 45 INSTALLATION": ["tgos"],                            # the same line with the name of the product
+    "PRE-RELEASE / TESTING": [""],                               # is about Fedora's version, not about TGOS
+    "Encryption": ["encrypt my data"],                           # the check box below it
+    "Device Selection": ["pick the disk for tgos"],              # the first line; the page's name is Disk
+    "Note:  The settings you make on this screen will not be applied until you click on the main menu's 'Begin Installation' button.": [SAID],
+    "Copying TGOS to the disk": ["tgos is installed"],           # the last step, which goes when the installation is done
+    "INSTALLATION PROGRESS": ["tgos is installed"],
+    "us": ["english (us)", "installing tgos", "tgos is installed"],         # the keyboard's layout, by its whole name; nobody needs it while it installs
 }
 # What a text brings along and ours leaves out: Fedora's number, and the part of the world before a city
 DROPPED = re.compile(r"^45$|^\w+/")
-# The page about the disk says this below its name, so the look doesn't say it again one line further down (look.py, TOLD)
-TOLD, SAID = "nothing is written to it until you press install tgos.", "nothing is written to your disks until you press install tgos."
 # A page has the name that it has on the main page
 NAMES = {"ROOT ACCOUNT": "System account", "TIME & DATE": "Time and date", "INSTALLATION DESTINATION": "Disk", "NETWORK & HOST NAME": "Network"}
 
@@ -57,7 +56,7 @@ def main(argv: list[str]) -> int:
         for text in dict.fromkeys(texts):
             if re.fullmatch(r"\d\d", text):      # the clock
                 continue
-            if same(NAMES.get(text, text)) in there or text in TWICE:
+            if same(NAMES.get(text, text)) in there or any(instead in there for instead in TWICE.get(text, [])):
                 continue
             new, put_in = next(((parts, found.groups()) for old, parts in ours.items() if (found := re.fullmatch(old, text.strip(), re.S))), (None, ()))
             new = new and new + [same(DROPPED.sub("", p)) for p in put_in]

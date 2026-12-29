@@ -14,7 +14,7 @@ More pictures: [the question before a disk is emptied](pictures/disk-reclaim-dar
 ## How it was tried
 
 `lab/installer-pages` starts the installer that came with the 0.1.10 ISO, with this branch's files laid over it as `images/product.img` does. `tour.py` goes through 47 pages and questions, from the choice of the language to the last page, takes a picture of each and reports a word that is cut, a part outside its
-window, a window larger than the screen, a letter that no font has, a button in small letters, and in a part that scrolls a hidden line of an error, column of a table, check box or chosen disk.
+window, a window larger than the screen, a letter that no font has, a button in small letters, a step that did not come about, and in a part that scrolls a hidden line of an error, column of a table, check box or chosen disk.
 
 | Walk | Result |
 |---|---|
@@ -49,6 +49,19 @@ A second review tried to break the look on 2026-12-29 and found 27 faults, each 
 
 Nine more were in the lab case that installs by hand and in the programs around it. It could not have passed: it looked at a button that was darker under its own pointer, and its login never reached the installed system. `tour.py` ended well when the look had fallen off completely. Tests hold what a test without the
 installer can hold.
+
+A third review looked at these repairs only, and found eleven faults:
+
+| Found | Now |
+|---|---|
+| With six or more disks, the keyboard was on the first disk, out of view, when the page was opened again and scrolled to the chosen one. The space bar then chose a disk that nobody saw | the keyboard is on the chosen disk |
+| At 800x600 the custom partitioning in German and French and the account in French made the window wider than the screen, and it stayed so on every later page. Fedora's own pages do the same | the list of partitions is narrower there, and the words of a check box go on in a second line |
+| "Administrator" was as gray as the line that explains it | only the explanation is gray |
+| `tour.py` said "fine" when a press found no button or a question did not open. So nobody had seen the question before a partition is deleted: the step for it removed one that did not exist yet | a step that does not come about is a fault. Three steps are new: partitions that are on the disk, in both ways of dividing it by hand, and the questions before one is deleted |
+| `same_words.py` let a text go that is left out on purpose, without a look at whether the page says the same elsewhere | the other text has to be there |
+| Two checks of the lab cases could not fail: "no disk is chosen yet", and "the welcome is open", which found its own command | the first looks at the edges of the disks, the second leaves itself out |
+
+The rest was in these pages and in the walk's limits. With the two questions in view, their main button became red, as on the desktop, where a button that deletes is red; and blivet-gui's sentence "Are you sure you want delete device sda2?" now says what is lost and when.
 
 ## With faults in it
 

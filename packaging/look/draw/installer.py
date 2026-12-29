@@ -6,6 +6,7 @@ into the message file from which Anaconda takes its English words. The other lan
 unless the second word says otherwise. FONT is the desktop's letters (Adwaita Sans) and those of languages that the installer offers without having a letter of them;
 without the first the installer keeps its own, Noto Sans.
 """
+import itertools
 import shutil
 import struct
 import sys
@@ -91,7 +92,7 @@ def main(out: Path, mode="dark", *fonts):
     ours = out / "usr/share/anaconda/pixmaps/tgos"
     shutil.copyfile(HERE / "grounds" / f"{mode}.jpg", ours / "ground.jpg")
     # a card on the page is lighter than the page in both; what floats throws a stronger shadow in dark
-    names = {**{k: "#" + v for k, v in c.items() if k != "name"}, "card": "#" + c["window2" if mode == "dark" else "view"], "shade": "rgba(0,0,0,%s)" % (".26" if mode == "dark" else ".18")}
+    names = {"delete": "#" + LIGHT["bad"], **{k: "#" + v for k, v in c.items() if k != "name"}, "card": "#" + c["window2" if mode == "dark" else "view"], "shade": "rgba(0,0,0,%s)" % (".26" if mode == "dark" else ".18")}
     (ours / "look.css").write_text(f"/* {mode} */\n" + "".join(f"@define-color {name} {value};\n" for name, value in names.items()) + (HERE / "look.css").read_text())
     signs(out / "usr/share/icons/TGOS", c)
     # what the programs that Anaconda starts beside itself (the settings of a network connection, the report of an error) read as a person's own style
@@ -101,9 +102,9 @@ def main(out: Path, mode="dark", *fonts):
     for font in fonts:
         (out / "usr/share/fonts/tgos").mkdir(parents=True, exist_ok=True)
         shutil.copyfile(font, out / "usr/share/fonts/tgos" / Path(font).name)
-    # British English has its own message file, which would win
-    for language in "en", "en_GB":
-        mo = out / "usr/share/locale" / language / "LC_MESSAGES/anaconda.mo"
+    # British English has its own message file, which would win. blivet-gui is the page for the advanced partitioning
+    for language, program in itertools.product(("en", "en_GB"), ("anaconda", "blivet-gui")):
+        mo = out / "usr/share/locale" / language / f"LC_MESSAGES/{program}.mo"
         mo.parent.mkdir(parents=True, exist_ok=True)
         mo.write_bytes(message_file(words((HERE / "words.txt").read_text())))
 
