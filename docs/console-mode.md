@@ -117,6 +117,7 @@ Step 5 decides the most. Linux tells every program every button, and from Proton
 ## What to know about it
 
 - **The page Security is as trustworthy as the person's own session.** A program that already runs as the same person can take the place of the console's other half and answer for it ([KI-527](known-issues.md)). The check by a server is the one that counts, as everywhere in TGOS.
+- **It stays open behind the game** and holds about 250 MB of memory there, 160 MB of it its own (UNIT, drawn by the processor, which keeps the pictures in that memory too).
 - **The console's own window belongs to the desktop.** When something else asks KDE to end the session, it closes like every other program.
 
 ## What still needs a keyboard
