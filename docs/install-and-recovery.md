@@ -938,6 +938,8 @@ What stays, and why:
 
 - TGOS remains in the boot menu as the previous version (`ostree:1`) until a later Bazzite update replaces it. Until then
   `sudo bootc rollback` and a restart bring you back, into Protected Gaming Mode and with the General entries.
+  If TGOS ran in General mode because the PC's security chip (TPM) doesn't answer, turn the TPM off in the BIOS settings before that start: TGOS needs one start to write its General
+  entries again (**[UNTESTED]**). If this PC also has Windows, have its BitLocker recovery key ready. With the TPM on, TGOS can't start there, and the boot menu stands for a minute so that you can choose Bazzite.
 - Kernel parameters you added yourself stay. `rpm-ostree kargs` shows them.
 - The Universal Blue key stays enrolled. Bazzite needs it.
 - The file `TGOS-KERNEL-KEY.cer` on the EFI partition (since 0.1.8). It is the public certificate of the same key; you can

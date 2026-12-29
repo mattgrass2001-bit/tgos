@@ -113,7 +113,7 @@ class PC(sb.PC):
                 setattr(old, name, getattr(self.fu, name))
         self.fu.GRUBENV = Environment("/boot/grub2/grubenv")
         self.fu.GRUBENV.pc = self
-        self.said, self.general = "", self.fresh()
+        self.said, self.general, self.shown = "", self.fresh(), None
 
     def fresh(self) -> list:
         return [(v, self.folder) for v in self.menu]
@@ -152,6 +152,7 @@ class PC(sb.PC):
 
     def chosen_by_grub(self) -> tuple[int, str]:
         kind, asked = self.initramfs.grub, self.env.get("next_entry", "")
+        self.shown = self.env.pop("menu_show_once_timeout", None)                         # how long this menu stands, for once (the base's 14_menu_show_once)
         if kind == "mkconfig" and asked:
             self.set(next_entry="")
         entry = 0 if kind == "nocount" else self.grub()
@@ -171,10 +172,11 @@ class PC(sb.PC):
         entry, self.mode = self.chosen_by_grub()
         if choice is not None:
             entry, self.mode = (0, "general") if choice == "general" else (choice, "protected")
-        if entry >= len(self.menu):
-            return "firmware"
-        self.booted = self.menu[entry]
-        if self.mode == "general":
+        if self.mode != "general":
+            if entry >= len(self.menu):
+                return "firmware"
+            self.booted = self.menu[entry]
+        else:                                                                             # by its place among the General entries: after a power loss there may be more of them than versions
             self.booted, folder = self.general[entry]
             if folder != self.folder or self.booted not in self.menu:
                 return "leads nowhere"                                                    # the emergency shell: ostree has no such folder anymore

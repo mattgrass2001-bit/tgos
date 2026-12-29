@@ -24,6 +24,7 @@ SCRIPT = PIN / "tgos-cannot-measure.sh"
 UUID = "3f0c9a52-6c1e-4a57-9d0e-5a3a2f0b7c11"
 OSTREE = "ostree=/ostree/boot.1/default/{}/0"
 A, B, C = "a" * 64, "b" * 64, "c" * 64
+A_MINUTE = {"menu_show_once_timeout": "60"}                            # the base's 14_menu_show_once: the next menu stands that long, for once
 SYSTEM, LOCKED = "7be1d5de-0f7c-4a5e-8a35-1f2a77c0d9e4", "c2a4b8f0-3a57-4d5e-9a6c-0b6d0f3e1a27"
 OTHER_LOCKED = "5d0e6f3a-88c1-4b7e-b1a9-2f4c9e7d6b50"
 SILENT = "The BIOS says this PC has a security chip (TPM), but it isn't answering."
@@ -279,8 +280,8 @@ def test_its_own_boot_is_known_by_its_menu_also_where_general_mode_is_not_in_it(
     """Second review of D-460: at the very first start after an installation from the ISO, no General mode entry is written yet. The message sent the player to one."""
     installed_from_the_iso(pc)
     pc.menu.unlink()
-    before = pc.env.read_bytes()
-    assert pc.run() == "" and pc.env.read_bytes() == before and "Then choose another entry in the boot menu." in pc.read("screen")
+    before = md.read_grubenv(pc.env)
+    assert pc.run() == "" and md.read_grubenv(pc.env) == before | A_MINUTE and "Then choose another entry in the boot menu." in pc.read("screen")
 
 
 @pytest.mark.parametrize("program", ["blockdev", "umount"])
@@ -547,10 +548,26 @@ def test_what_cannot_be_chosen_is_asked_for(pc, how):
     spoil(pc, how)
     before = pc.env.read_bytes() if pc.env.exists() else None
     pc.run()
-    if how != "no umount":                                             # there nobody knows whether it reached the disk
+    none = how in ("no entry", "another version's entry", "a longer word", "a strange id")                                               # the menu has none for this version
+    if none:
+        assert pc.env.read_bytes() == md.render_grubenv(dict(line.split("=", 1) for line in before.decode().splitlines() if "=" in line and line[0] != "#") | A_MINUTE)
+    elif how != "no umount":                                           # there nobody knows whether it reached the disk
         assert (pc.env.read_bytes() if pc.env.exists() else None) == before
-    other = "another entry" if how in ("no entry", "another version's entry", "a longer word", "a strange id") else "General mode"       # the menu has none for this version
+    other = "another entry" if none else "General mode"
     assert pc.read("screen") == f"\n{SILENT}\nProtected Gaming Mode can't start without it.\nThe PC restarts in 30 seconds. Then choose {other} in the boot menu.\n"
+
+
+@pytest.mark.parametrize("env", [{}, {"next_entry": "windows", "saved_entry": "1"}, {"boot_counter": "2", "boot_success": "0", "tgos_counted": f"sha256:{A}", "tgos_start_measured": f"again:{A}", "tgos_count_seen": f"{A}:3", "tgos_left": "x"},
+                                 {"menu_show_once_timeout": "5", "boot_success": "1"}], ids=["nothing in it", "another system is chosen", "in a count", "a shorter time"])
+def test_a_menu_without_general_mode_stands_for_a_minute(pc, env):
+    """The attack on the joined state: TGOS in General mode with a chip that fails, `bootc switch` to Bazzite, and `bootc rollback`. TGOS had taken its General entry out of the menu when the PC went down into Bazzite. So every start
+    ended here, wrote nothing, and the menu with the other system stood for one second. Everything that was in the environment stays."""
+    pc.menu.unlink()
+    pc.env.write_bytes(md.render_grubenv(env))
+    for _ in range(3):
+        assert pc.run() == env.get("next_entry", "") and "choose another entry in the boot menu" in pc.read("screen")
+        assert md.read_grubenv(pc.env) == env | A_MINUTE and pc.env.stat().st_size == 1024
+        pc.env.write_bytes(md.render_grubenv(env))                     # GRUB takes the word away
 
 
 @pytest.mark.parametrize("damage, stays", [(lambda b: b"", False), (lambda b: bytes(1024), False), (lambda b: b[:900], True), (lambda b: b[:30], False), (lambda b: b"x" + b[1:], False), (lambda b: b"\xff" * 5000, False),

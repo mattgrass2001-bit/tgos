@@ -255,11 +255,12 @@ recorded() {
 #                 version finds the same number, GRUB does something else on this PC, and nothing would ever end this: then it is one of the others
 #   again         this version's Protected Gaming Mode starts were recorded before, so the next one tries once more
 #   general       $entry
-#   none          this version has no entry in the menu
+#   none          this version has no General entry in the menu, so a person has to choose. Everything in the environment stays, and the next menu stands for a minute
+#                 (menu_show_once_timeout, which GRUB takes away then): bootupd's own menu, without TGOS's part, stands for one second
 # Empty: it could not be written. tgos_start_measured tells the next start and the system (`tgos mode status`, the notice at the login) what happened here: "again:" before the versions, or $state.
 # This start's one goes back into GRUB's count, except where the version may be the reason (other, count).
 choose() {
-    local env="$BOOT/grub2/grubenv" old line size anew="" rest="" counter=none counted="" going="" measured="" known="" seen="" once=1 left="" chosen="" what menu
+    local env="$BOOT/grub2/grubenv" old line size anew="" rest="" counter=none counted="" going="" measured="" known="" seen="" once=1 left="" chosen="" all="" what menu
     [ -f "$env" ] && ! [ -L "$env" ] || return
     { old=$(< "$env"); } 2> /dev/null || return
     size=${#old}
@@ -269,6 +270,7 @@ choose() {
         size=1024 anew=1
     fi
     while IFS= read -r line; do
+        case "$line" in ""|"#"*|menu_show_once_timeout=*) ;; *) all=$all$line$'\n' ;; esac
         case "$line" in
             ""|"#"*|next_entry=*) ;;
             tgos_start_measured=*) measured=${line#*=} ;;
@@ -311,6 +313,7 @@ choose() {
         fi
     else
         next=none
+        put "${all}menu_show_once_timeout=60"$'\n' || true
         return
     fi
     [ "$counter" = none ] || rest="${rest}boot_counter=$counter"$'\n'

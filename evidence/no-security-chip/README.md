@@ -39,7 +39,7 @@ Four independent reviews, and a search for edge cases that attacked the change, 
 ## 5. Every order of starts, updates and choices (E-904, UNIT)
 
 [`tests/chipboot.py`](../../tests/chipboot.py) puts a PC together from the real programs (`tgos-cannot-measure.sh`, `tgos mode`, `tgos-failed-updates`) and models of GRUB, greenboot and ostree's menu. From a healthy start on it goes through everything that can happen next: the chip refuses, is silent or works again; the PC is restarted, with an update, with General mode chosen, with the
-other version chosen in the menu; the power goes before any single write. Each state that is reached is started by itself until the PC runs. The outputs: [simulation.txt](simulation.txt). They are of 2026-12-28, together with the rule for a version that somebody starts once from the third line ([D-430](../../docs/decisions.md#d-430)). The first nine gave the same numbers on 2026-12-24, before that rule.
+other version chosen in the menu; the power goes before a single write, at all of them but the ones named below. Each state that is reached is started by itself until the PC runs. The outputs: [simulation.txt](simulation.txt). They are of 2026-12-28, together with the rule for a version that somebody starts once from the third line ([D-430](../../docs/decisions.md#d-430)). The first nine gave the same numbers on 2026-12-24, before that rule.
 
 | Boot menu | An update that can use the chip, with power losses | One that cannot, with power losses | The same and the way back, without power losses | A third version in the menu, without power losses |
 |---|---|---|---|---|
@@ -48,6 +48,7 @@ other version chosen in the menu; the power goes before any single write. Each s
 | one that does not count starts | 12,134, 31 do | 7,492, 14 do | 7,808, **none** | 20,289, **none** |
 
 - The PC is at rest after seven starts at most.
-- The 45 states that restart without end need three things at once: a menu that does not count, no answer from the chip, and a power loss in the seconds between ostree's writing of the menu and TGOS's. The screen then says to choose another entry of the boot menu.
+- The 45 states that restart without end need three things at once: a menu that does not count, no answer from the chip, and a power loss in the seconds between ostree's writing of the menu and TGOS's. The screen then says to choose another entry of the boot menu, and the menu stands for a minute.
+- Left out: a power loss in the seconds after greenboot has noted a good start and before TGOS's own notes of it. In a second search for edge cases, a walk with these too had no endless restarts, but an update that cannot use the chip can then stay in General mode ([D-460](../../docs/decisions.md#d-460), "What is left", g).
 - With the program as it was before the last repairs, 126 of 878 states with `grub2-mkconfig`'s menu and 54 of 598 where nothing counts restarted without end, already without power losses. The simulation sees such a program (`tests/test_chip_starts.py` runs it with three broken ones).
 - A PC with a working chip came back to Protected Gaming Mode by itself in all states with an update that can use the chip. With one that cannot, it stays in General mode where nothing counts the starts, and where the person chose that version (with the way back, or twice in a row in the boot menu) or no Protected Gaming Mode start of the other one was ever recorded ([D-460](../../docs/decisions.md#d-460), "What is left").
