@@ -40,6 +40,8 @@ constexpr qreal TitlePadding = 16;      // beside the title
 constexpr qreal Line = 1.75 * 16 / 24;  // the line of all signs, at 16 points
 constexpr qreal StandardLetters = 13.3; // pixels of 10 points: with larger letters the whole bar grows
 constexpr qreal ResizeReach = 8;        // how far outside the window its edge can still be taken
+constexpr qreal TiledReach = 4;         // the same for a window in a tile, whose neighbor begins there: more would take away the neighbor's scroll bar
+constexpr qreal NarrowButton = 10;      // less room than this shows no button
 constexpr int ShortDuration = 100;      // Kirigami.Units.shortDuration at normal speed
 constexpr qreal PressedSign = 0.92;     // a sign gets a little smaller while it is pressed
 
@@ -74,7 +76,7 @@ public:
     void paint(QPainter *painter, const QRectF &repaintArea) override;
     // The geometry also takes the room up to the edge of the screen, so that a press in the very corner still counts; the ground is drawn inside the padding.
     void place(const QRectF &ground, const QMarginsF &reach);
-    // A window can be narrower than its buttons: those that find no room are left out, the close button last
+    // A window can be narrower than its buttons: those that find no room are left out, the close button last, after it has become narrower
     void leaveOut();
     bool stands() const { return isVisible() && !geometry().isEmpty(); }
 
@@ -437,15 +439,22 @@ bool Frame::init()
     connect(this, &Decoration::bordersChanged, this, &Frame::placeButtons);
     connect(w, &DecoratedWindow::activeChanged, this, [this](bool active) {
         recalculate();
-        m_shadow.stop();
         const int duration = animated(ShortDuration);
         if (duration <= 0) {
+            m_shadow.stop();
             updateShadow();
             return;
         }
-        m_shadow.setDuration(duration);
+        // On its way it turns around where it is. Started again, it would jump to its end first: the shadow of a window that is without the keyboard for a moment blinked.
+        // At rest it gets its length before its direction: a new length moves the time, and with the new direction that would already be the other shadow.
+        const bool rests = m_shadow.state() != QAbstractAnimation::Running;
+        if (rests) {
+            m_shadow.setDuration(duration);
+        }
         m_shadow.setDirection(active ? QAbstractAnimation::Forward : QAbstractAnimation::Backward);
-        m_shadow.start();
+        if (rests) {
+            m_shadow.start();
+        }
     });
 
     recalculate();
@@ -539,9 +548,11 @@ void Frame::recalculate()
         state->setBorderOutline(edge);
     });
 
-    // the edge can also be taken a little outside of the window, where it has no border of its own
-    const qreal reach = snap(ResizeReach);
-    setResizeOnlyBorders(QMarginsF(across || left > 0 ? 0 : reach, upright ? 0 : reach, across || right > 0 ? 0 : reach, upright || bottom > 0 ? 0 : reach));
+    // The edge can also be taken a little outside of the window, where it has no border of its own. At the edge of the screen not: what lies outside there is a window on
+    // the next screen, and a press on its close button would be lost. Only a window in a tile without a gap has such edges, and its other sides stand beside other tiles.
+    const qreal reach = snap(edges ? TiledReach : ResizeReach);
+    const auto outside = [&](Qt::Edge edge, bool filled, qreal border) { return filled || edges & edge || border > 0 ? 0 : reach; };
+    setResizeOnlyBorders(QMarginsF(outside(Qt::LeftEdge, across, left), outside(Qt::TopEdge, upright, 0), outside(Qt::RightEdge, across, right), outside(Qt::BottomEdge, upright, bottom)));
     setOpaque(corner == 0 && ground().alpha() == 255);
     updateTitleBar();
     m_place.start();
@@ -610,9 +621,12 @@ void Frame::placeButtons()
         const bool atEdge = window()->isMaximizedHorizontally() || edges & (left ? Qt::LeftEdge : Qt::RightEdge);
         qreal inset = side + (left ? borderLeft() : borderRight());
         for (Button *b : std::as_const(inwards)) {
-            const qreal here = b->type() == DecorationButtonType::Spacer ? snap(button / 2) : button;
+            qreal here = b->type() == DecorationButtonType::Spacer ? snap(button / 2) : button;
+            if (b->type() == DecorationButtonType::Close && room < here + gap && room >= snap(NarrowButton) + gap) {
+                here = snap(room - gap); // with large letters a small window has less room than one button takes: it still has a cross
+            }
             room -= here + gap;
-            if (room < 0) {
+            if (room < -0.5) { // less than half a point is what rounding to the screen's pixels leaves
                 b->leaveOut();
                 continue;
             }

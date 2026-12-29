@@ -1,4 +1,4 @@
-# The windows of TGOS's look: what was seen where (E-1010 to E-1015, 2026-12-24 and 2026-12-25)
+# The windows of TGOS's look: what was seen where (E-1010 to E-1018, 2026-12-24 to 2026-12-29)
 
 Frames, motion, Alt+Tab, the outline when a window is dragged to an edge, and the pointer. What they are: [packaging/look](../../packaging/look/README.md). Why they are made this way:
 [D-505](../../docs/decisions.md#d-505), [D-506](../../docs/decisions.md#d-506), [D-507](../../docs/decisions.md#d-507).
@@ -15,7 +15,7 @@ The base is unpacked and gets this folder's files with its own `install.sh`. Its
 |---|---|
 | The lab case `the-windows-of-the-look` (`lab/edge-cases.py`) | its own steps ran against that KWin, all but the last, a second start without the frame's file, for which a session was opened by hand; [the output](the-lab-case-without-a-vm.txt). In a VM all of it ran: [below](#in-a-vm-e-1014) |
 | `packaging/look/try-windows.py` | opens, moves, maximizes and closes windows in the KWin of an image. The image build runs it, and a build whose windows fail stops. `lab/release_judge.py` refuses an image in which no window was opened, a developer build too. Ten faults were planted in the frame, the motions, Alt+Tab and the outline, among them a frame that paints nothing, one without buttons and one that is missing: each stopped it. On GitHub it ran in the builds of both editions |
-| The unit tests | `tests/test_look_windows.py` (measures, names, places, colors, and the frame compiled where a compiler is), the class `Windows` of `tests/test_edge_cases_lab.py`: 14 planted faults, each found by the lab case |
+| The unit tests | `tests/test_look_windows.py` (measures, names, places, colors, and the frame compiled where a compiler is), the class `Windows` of `tests/test_edge_cases_lab.py`: 21 planted faults, each found by the lab case |
 
 ## Protected Gaming Mode, the proof of a start, and games
 
@@ -90,10 +90,44 @@ screen is drawn anew and cannot show such a fault: KWin was stopped in the middl
 
 The test `test_a_window_that_gets_smaller_is_seen_once` fails with the old motion. The way back from full screen, which has a motion of its own, had no ghost in 42 pictures. The repair has not been seen on a PC yet.
 
+## A trail behind a window that is dragged out of its place beside others (E-1016)
+
+On the development PC (developer builds since 2026-12-25) a window that is dragged out of a half or a column of the screen leaves copies of itself over the windows beside it, also after a restart. That is a report without a record. **The cause is not known yet**
+([KI-621](../../docs/known-issues.md)). It is another fault than the ghost above, which only a maximized window had.
+
+- **The lab case** `a-dragged-window-leaves-no-trail` was written for it: three windows of one color each fill a screen of 3840 by 2160 at 175 %, as halves, as quarters and in KDE's three columns, and the red one is dragged over the others, with the system's frame and as a program without
+  one has it. Red that is not the window is a trail. At rest the screen is compared with a picture drawn anew. It has not run in a VM yet. The unit tests plant a trail in motion, a strip that stays, a window that never moves, a screen of the wrong size and one without the color profile, and it finds each.
+- **On the development PC's graphics card (PHYSICAL)** the base's KWin drew the same drags into a screen without a monitor, 60 pictures a second, and its buffers were read: no trail in 62 pictures in motion and in 72 at rest. When KWin was told a wrong age of its buffers on purpose, 31 of 32 and
+  27 of 36 had one, so the test sees it ([the output](on-the-graphics-card.txt)). Later the same buffers were made as the real screen's are: with more colors, compressed,
+  and as many pictures a second as the monitor shows. No trail in 108 pictures in motion and in 36 at rest, and none either in as many with every picture drawn whole while a window moves ([the numbers](on-the-graphics-card.txt)). So the layout of the buffers and the use of older pictures do not cause it alone.
+  What a screen without a monitor does not have, and what this record does not cover: HDR and wide color with the card's own color table, the change of pictures on a real monitor, and the pointer's own layer.
+- **In the container (UNIT)** there was none either: with the frame, the motions and the blur of the look, with programs that answer late, and with a browser's own title bar.
+- **Read for a cause:** KWin 6.8.4, Mesa 26.3.2 and Linux 7.3.9, from the window's move to the buffer on the monitor. No fault was found that fits. Two faults of KWin do leave old copies in a container ([the numbers](old-pictures-in-kwin.txt)), but not such a trail. A window that says it is solid and is not
+  lets old pictures through, never stronger than it is transparent; beside Konsole, Dolphin, KWrite, System Settings, windows of GTK 3 and GTK 4 and Chromium there were none. The blur behind a glass part takes them in as soft smears, which KDE has repaired in its newest source and not in 6.8.
+  [KDE's bug 530192](https://bugs.kde.org/show_bug.cgi?id=530192) reports leftovers on the panel of another Radeon with KWin 6.8.4, gone when KWin doesn't build on older pictures; it names no cause.
+
+## Odd situations (E-1017, E-1018)
+
+Tried in the container with the KWin of the base (UNIT), [the output](odd-situations.txt). Each repair has a test in `tests/test_look_windows.py` that fails without it. For the frame these tests read its source: only the harness runs it.
+
+| Situation | Before | Now |
+|---|---|---|
+| A window loses the keyboard for less than its shadow takes to change (100 ms) | its shadow jumped to the faint one and back, a blink | it turns around where it is |
+| A window that can't be resized is maximized, snapped, minimized, brought to full screen, dragged to an edge or a corner, double-clicked | nothing makes it larger but full screen, it has no button for it, and nothing of it stays on the screen | the same |
+| Two windows side by side, the right one used last: a press on the last points of the left one, where its scroll bar is | the last 8 points belonged to the right one | the last 4, and none at the edge between two screens. The line between the two can still be dragged from both sides. In KDE's own three columns, which leave 4 points free around each window, it is 4 points as before |
+| A window is closed with its cross in Alt+Tab | the choice went to another window when the closed one was the chosen one or stood before it: in 3 of 6 cases Alt opened the wrong one. KWin keeps the number of the chosen window and not the window | the choice stays with its window; when that one closes, it goes on to the next that is still there |
+| Title letters of 18 points and a window 60 points wide | no button at all, so no cross | the cross takes the room that is there, down to 10 points ([18 and 28 points](narrow-windows.png)) |
+| A window of 1 by 1 point in Alt+Tab | a card with a thin line | [the program's icon](small-windows-in-alt-tab.png) |
+
+An independent review ([what a review is here](../../docs/overview.md#method)) ran the repairs too. It found that the first repair of the shadow brought a new blink: a window that had just come back from full screen and then lost the keyboard showed the faint shadow at once and faded again, in 9 of 9
+tries. It is gone, in 9 of 9 tries as well. It also found two checks of the lab cases that could pass without the drag or the press they are about, and both are repaired.
+
+Left as KDE has them: two quick presses on the cross close two maximized windows that lie on top of each other; a window that is kept above others lies behind a full-screen game; a program that starts full screen and then becomes a window stands in the corner of the screen.
+
 ## Runs that are still to be made
 
-1. `the-windows-of-the-look` and `the-look-on-the-desktop` on a build in which the floating bar, the notices and the frame are together, with the repaired step for the left edge.
-2. The rest of the odd situations: a window that cannot be resized in the lab case, a window that loses the keyboard for less than 100 ms (its shadow blinks).
+1. `the-windows-of-the-look` and `the-look-on-the-desktop` on a build in which the floating bar, the notices and the frame are together, with the repaired step for the left edge and the new one for two windows side by side.
+2. `a-dragged-window-leaves-no-trail` in a VM, and the drags by hand on the development PC's real screen: as it is, with every picture drawn whole while a window moves, and with HDR and wide color off.
 3. On a PC with a graphics card: how even the motion is, and two screens.
 
 ## The pointer (E-1012)
