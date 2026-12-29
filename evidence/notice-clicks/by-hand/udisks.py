@@ -26,14 +26,21 @@ WORLD = {
         PART: dict(Number=V("u", 1), Type=V("s", "0x07"), Flags=V("t", 0), Offset=V("t", 1 << 20), Size=V("t", 32 << 30), Name=V("s", ""), UUID=V("s", ""), Table=o(f"{P}/block_devices/sdz"), IsContainer=V("b", False), IsContained=V("b", False)),
         FS: dict(MountPoints=V("aay", []), Size=V("t", 0))},
 }
+if os.environ.get("TWO"):
+    second = {k: dict(v) for k, v in WORLD[f"{P}/block_devices/sdz1"].items()}
+    second[BLOCK] = block("sdz2", IdUsage=V("s", "filesystem"), IdType=V("s", "exfat"), IdLabel=V("s", "WORK"), IdUUID=V("s", "1234-ABCE"), DeviceNumber=V("t", 65002))
+    second[PART]["Number"] = V("u", 2); WORLD[f"{P}/block_devices/sdz2"] = second
+    WORLD[f"{P}/block_devices/sdz"][TABLE]["Partitions"] = V("ao", [f"{P}/block_devices/sdz1", f"{P}/block_devices/sdz2"])
 METHODS = {DRIVE: '<method name="Eject"><arg type="a{sv}" direction="in"/></method><method name="PowerOff"><arg type="a{sv}" direction="in"/></method>', FS: '<method name="Mount"><arg type="a{sv}" direction="in"/><arg type="s" direction="out"/></method><method name="Unmount"><arg type="a{sv}" direction="in"/></method><method name="Check"><arg type="a{sv}" direction="in"/><arg type="b" direction="out"/></method><method name="Repair"><arg type="a{sv}" direction="in"/><arg type="b" direction="out"/></method>'}
 bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
 there = False; ids = []
 def called(_b, _s, path, face, name, args, inv):
     print(f"{time.monotonic():.2f}", path.rsplit("/", 1)[1], name, args.print_(False), flush=True)
-    if name == "Mount":
+    if name == "Mount" and os.path.exists("/tmp/fail"):
+        inv.return_dbus_error("org.freedesktop.UDisks2.Error.Failed", "Error mounting /dev/sdz1: wrong fs type, bad option, bad superblock")
+    elif name == "Mount":
         def done():
-            at = "/run/media/player/HOLIDAY"; WORLD[path][FS]["MountPoints"] = V("aay", [at.encode() + b"\0"])
+            at = "/run/media/player/" + WORLD[path][BLOCK]["IdLabel"].unpack(); WORLD[path][FS]["MountPoints"] = V("aay", [at.encode() + b"\0"])
             bus.emit_signal(None, path, "org.freedesktop.DBus.Properties", "PropertiesChanged", V("(sa{sv}as)", (FS, {"MountPoints": WORLD[path][FS]["MountPoints"]}, [])))
             print(f"{time.monotonic():.2f} mounted", flush=True); inv.return_value(V("(s)", (at,))); return False
         GLib.timeout_add(int(SLOW * 1000), done)
