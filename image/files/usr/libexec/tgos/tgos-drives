@@ -663,7 +663,13 @@ def ready(bus, drive: Drive) -> Drive:
 def set_up(bus, drive: Drive) -> str:
     """Deletes all of the drive and gives it one empty partition that every system reads. Returns its folder. Raises Kept, GLib.Error or ValueError, with what to tell the person."""
     now = ready(bus, drive)
+
+    def still_it():                                                  # udisks can wait for 20 seconds, and the next stick gets the name of one that was taken out meanwhile
+        if turn_of(now.device) != now.turn:
+            raise ValueError("It was taken out.")
+
     for again in False, True:
+        still_it()
         try:                                                         # not with "tear-down": it closes nothing that is mounted, and asks for an administrator's password
             call(bus, now.path, "Block", "Format", "(sa{sv})", "dos" if now.size < 2 * TB else "gpt", {})
             break
@@ -672,6 +678,7 @@ def set_up(bus, drive: Drive) -> str:
                 raise (ValueError if again else Kept)(why(e.message, still_used(now))) from e
             if again or "Timed out waiting for object" not in e.message:       # what an old RAID left behind comes to light when the table over it is gone
                 raise
+    still_it()
     true = GLib.Variant("b", True)
     new = call(bus, now.path, "PartitionTable", "CreatePartitionAndFormat", "(ttssa{sv}sa{sv})", 2**20, 0, "", "", {}, "exfat", {"update-partition-type": true}, answer="(o)")[0]
     return mount(bus, now, Volume(new, "", now.words, "", False, now.size, [], new))
@@ -684,7 +691,7 @@ def format_(bus, drive: Drive) -> tuple[str, str]:
     except Kept as e:
         return "kept", str(e)
     except GLib.Error as e:
-        return "not done", why(e.message, "It didn't take what was written to it, and may be worn out.")
+        return "not done", "It was taken out." if turn_of(drive.device) != drive.turn else why(e.message, "It didn't take what was written to it, and may be worn out.")
     except ValueError as e:
         return "not done", str(e)
     subprocess.run(["kde-open", folder], check=False)

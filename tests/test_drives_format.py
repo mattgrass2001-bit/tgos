@@ -164,6 +164,28 @@ def test_an_old_raid_behind_the_table_needs_no_second_press(m, udisks, monkeypat
     assert page == "not done" and "still uses it" in reason, "the first try has written already"
 
 
+@pytest.mark.parametrize("ends", ["Error synchronizing after initial wipe: Timed out waiting for object", "Error wiping device: No such device", ""])
+def test_a_stick_that_takes_the_place_of_another_while_udisks_waits_is_left_alone(m, udisks, monkeypatch, ends):
+    system = Sys(m)
+    system.disk("sdb")
+    udisks.disk("sdb")
+    asked_about = udisks.all()["sdb"]
+
+    def call(*args, **more):
+        out = None
+        if args[3] == "Format":
+            system.turn("sdb")
+            udisks.fails["Format"] = [ends] * bool(ends)
+        try:
+            out = Udisks.call(udisks, *args, **more)
+        finally:
+            udisks.fails.clear()
+        return out
+    monkeypatch.setattr(m, "call", call)
+    assert m.format_(None, asked_about) == ("not done", "It was taken out.")
+    assert [x[0] for x in udisks.asked] == ["Format"], "that one was for the stick of the question, and nothing follows for the next one"
+
+
 def test_a_drive_that_was_not_touched_is_not_said_to_be_lost(m, udisks):
     Sys(m).disk("sdb")
     udisks.disk("sdb")

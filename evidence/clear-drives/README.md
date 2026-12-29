@@ -14,7 +14,7 @@ What it is: [packaging/look](../../packaging/look/README.md) (the list) and [ima
 |---|---|---|
 | Unit tests: `tests/test_drive_names.py`, `tests/test_drives_on_the_desktop.py`, `tests/test_drives_format.py`, `tests/test_look_devices.py`, `tests/test_look_build.py` | the names from a made-up `/sys`; what `tgos-drives` puts on the desktop, asks udisks and refuses. 25 faults were planted one by one in an earlier state of it, and each one made a test fail | UNIT |
 | A container | the pinned base's own files (Bazzite 45.20261221) with the look and the compiled parts, KWin 6.8.4 with a virtual screen, `plasmashell` and Files as an ordinary account, automated input. The drives are made up: [`tools/udisks.py`](tools/udisks.py) answers in the place of udisks | UNIT: nothing started, no drive, no graphics card |
-| A container | the base's own udisks 2.12, udev, polkit and `solid-hardware6`, and `tgos-drives` as an ordinary account, on files that stand for drives (loop devices). [16 checks](udisks-2.12.txt): opening, ejecting while files are still being written, a drive that another program or another account has open, one Btrfs on two drives, files that are dropped on an icon, and [45 more](udisks-2.12-format.txt) of formatting. The kernel there has no FAT and no exFAT: a folder stands in for those | UNIT |
+| A container | the base's own udisks 2.12, udev, polkit and `solid-hardware6`, and `tgos-drives` as an ordinary account, on files that stand for drives (loop devices). [16 checks](udisks-2.12.txt): opening, ejecting while files are still being written, a drive that another program or another account has open, one Btrfs on two drives, files that are dropped on an icon, and [66 more](udisks-2.12-format.txt) of formatting. The kernel there has no FAT and no exFAT: a folder stands in for those | UNIT |
 | A whole virtual PC | not yet. The cases are `drives-that-come-and-go` and `a-drive-is-formatted` in `lab/edge-cases.py`, with real udisks, udev and file systems on made-up sticks, a card and disks | |
 | A real PC with real drives | not yet | |
 
@@ -77,11 +77,12 @@ Left: a partition that Windows named in another language than English ([KI-744](
 | A drive with the folder that `tools/update-keys.py` makes | the question is "Format the drive with the TGOS update key?". The folder is not opened |
 | A program has a file on it open, also while the question is there | nothing is written, and the window names the program |
 | Another stick in its place, or a new partition on it, while the question is there | nothing is written |
+| Another stick in its place while udisks waits during formatting, as it does for 20 seconds with a stick that was once part of a RAID | the second stick stays as it is, and the window says that the first was taken out |
 | The second disk of a Btrfs that something uses, swap, a line in `/etc/fstab`, a mount of the administrator or of another account | refused, with the reason |
 | A volume of a hard disk | Disks opens with its dialog for this partition. Its last page says that all data on the volume will be lost |
 | A disk with Windows or a start partition, built in | refused |
 
-Reviews of earlier versions, which were in no build, found four faults that could have deleted files without a clear question. They are repaired, and each repair has a unit test.
+Reviews of earlier versions, which were in no build, found five faults that could have deleted files without a clear question. They are repaired, and each repair has a unit test.
 
 ## Not shown
 

@@ -1,10 +1,28 @@
 The checks of tgos-drives against udisks 2.12 with loop devices, 2026-12-29 (E-1132). Their names say "erase", the first name of "Format".
+== 16 37 an ordinary account erases, without a password
+ok    one that is not open: erased
+ok    a blank stick, by an account that is no administrator: erased
+ok    an account that is not at the screen: refused, and nothing was written
+== 17 38 what is open is closed first
+ok    two partitions that are open: erased
+ok    a drive without partitions that is open: erased
+ok    GPT with three partitions, one of them open: erased
+== 17 38 a program that has a file open is named
+ok    kept, and the program has its name
+ok    the partitions are as they were
+ok    the program is closed, Try Again: erased
 == 19 the question is about another drive
 ok    (1) the third cheap stick takes the place of the first: refused, and nothing was written
 ok    (2) a card is changed for one of the same size, and udisks sees no empty slot: refused, and nothing was written
 ok    (3) the first of two windows: erased
 ok    (3) the second window with the same question, after files were saved: refused, and nothing was written
 ok    (4) another program made a new file system on the same partition: refused, and nothing was written
+== 20 taken out and put back
+ok    out: Erase
+ok    out: Try Again
+ok    back in the same port, the old question: refused, and nothing was written
+ok    Try Again asks anew, about the drive that is there now
+ok    udisksd was started anew while the question was open: erased
 == 21 43 LVM or RAID that is active
 ok    held by an active volume: refused, and nothing was written
 ok    Eject says the same, and the icon stays
@@ -22,6 +40,9 @@ ok    open: refused with the reason
 ok    open, erase: refused, and nothing was written
 ok    one LVM member: not called empty, and the question warns
 ok    one RAID member: not called empty, and the question warns
+== 24 a folder with a name in an old character set
+ok    the question comes as usual
+ok    and nothing keeps it from being erased
 == 36 Eject while it is still written
 ok    both presses still wait, and the icon is there
 ok    Erase waits as well, or says why not
@@ -32,6 +53,10 @@ ok    another program writes to the stick itself: the icon stays
 ok    and it goes afterward
 ok    another program writes to the hard disk itself: the icon stays
 ok    and it goes afterward
+== 39 files dropped on the icon
+ok    a new file is copied
+ok    a name that is taken: KDE asks and waits, and the old file is as it was
+ok    no room: a window says so
 == 40 44 a drive that can't be read
 ok    NTFS without its first sector: it isn't called empty, and nothing offers to erase it
 ok    APFS: a plain sentence
@@ -60,4 +85,7 @@ ok    how much is on it is in the question
 ok    closed again
 ok    the key is named, and nobody can look into its folder
 ok    what was open stays open
-45 checks, 0 failed
+== SWAP another stick takes the place of one while udisks waits
+ok    the second stick is as it was, and the window says why
+ok    a stick with an old RAID mark that stays in: erased
+66 checks, 0 failed

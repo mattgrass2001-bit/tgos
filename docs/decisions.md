@@ -11046,6 +11046,7 @@ does (2026-12-22)**
     is no note, and Files shows the entry only with it.
   - `tgos-drives` looks at everything anew before the question and again before the first write, whatever the note says. It has to be the drive that the question was about: the kernel's count of plugged-in drives (`diskseq`), the size, and each partition with
     its UUID. Nothing of the running system may be on it: no mount outside of the person's own, no swap, no joined volume in use, no line in `fstab` or `crypttab`.
+  - `diskseq` is looked at again before each further step, because udisks can wait for 20 seconds in between, and another stick gets the name of one that was taken out.
   - It closes what is on the drive itself and waits until udisks is through with writing. A drive with a file open is not formatted, and the window names the program.
   - "Format" can be pressed only 0.7 seconds after the question is there: the second half of a double click must not answer it.
   - A drive with the folder that [`tools/update-keys.py`](../tools/update-keys.py) makes gets a question of its own. The program reads the names at the top of the drive for that, and never what is in the folder.

@@ -251,7 +251,7 @@ From version 0.9 on, each USB drive and card has an icon on the desktop while it
 - **"No files on this 32 GB USB drive"**: it only has partitions that a PC starts from or repairs itself with. **Format…** deletes them and makes all of it usable for files.
 - **The drive opens, but most of its size is missing**: it was made for starting a PC, for example as an installer, and only a small part of it holds files. To use all of it, save what you need from it and choose **Format…**: it deletes everything on the drive.
 - **"can't be opened"**: the drive is damaged, or its format is one that TGOS does not read, such as a Mac's. Try another port and another PC before you format it, because your files may still be on it.
-- **"can't be formatted"**: the window says what uses the drive. A disk that TGOS runs from has no **Format…**, and one with Windows or another system on it is refused. If you don't need that system anymore, format it in **Disks**.
+- **"can't be formatted"**: the window says what uses the drive. A disk that TGOS runs from has no **Format…**, and one with Windows or another system on it is refused. If you don't need that Windows anymore, format its partitions in **Disks**.
 - **"wasn't formatted"**: nothing on it was changed. The window names what kept it, such as a program that has files on it open.
 - **"didn't take every file"**: some of what was copied to it did not arrive. Check the last files on the drive before you delete the originals, and copy them again to another one.
 - **A window about "KDE Wallet" comes with an encrypted drive**: it can keep the passwords of drives. Press **Cancel** if you'd rather type the password each time; the question for it comes next.
