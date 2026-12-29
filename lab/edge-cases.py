@@ -4048,7 +4048,8 @@ def a_dock_comes_back_at_a_locked_pc(v: Edge):
         said = v.answer("cd /sys/bus/usb/devices; for d in *-1 *-1.[1-8]; do [ -e $d/idVendor ] && echo \"${d#*-} $(for i in $d/$d:*; do basename $(readlink $i/driver) 2>/dev/null || echo waits; done | sort -u | xargs)\"; done; echo end").splitlines()
         if said[-1:] != ["end"]:
             raise Failed(f"/sys names no devices: {said}")
-        return dict(x.split(" ", 1) for x in said[:-1] if " " in x)
+        # Three drivers know QEMU's network adapter (0525:a4a2). The kernel's first pick depends on which module is loaded sooner, and cdc_subset takes only one of its two parts.
+        return dict(x.replace("cdc_subset waits", "cdc_ether").split(" ", 1) for x in said[:-1] if " " in x)
 
     def check(want: dict[str, str], says: str, looks: int = 20) -> None:
         for _ in range(looks):
@@ -4133,7 +4134,7 @@ def a_new_sd_card_waits_until_the_pc_is_unlocked(v: Edge):
 
     def slot(wanted: str, seconds: int = 20) -> str:
         """The size in MB of the disk in the slot, "-" for a card without a disk, or nothing."""
-        return v.answer(f"for i in $(seq {seconds}); do said=$(ls /sys/bus/mmc/devices | grep -q . && echo -); for d in /sys/block/mmcblk*; do [ -e $d/size ] && said=$(($(cat $d/size) / 2048)); done; "
+        return v.answer(f"for i in $(seq {seconds}); do said=$(ls /sys/bus/mmc/devices | grep -q . && echo -); for d in /sys/block/mmcblk*; do n=$(cat $d/size 2>/dev/null) && said=$((n / 2048)); done; "
                      f"[ \"$said\" = '{wanted}' ] && break; sleep 1; done; echo $said").strip()
 
     def check(wanted: str, says: str) -> None:
@@ -4700,6 +4701,52 @@ def a_virtual_display_is_not_on_the_network(v: Edge):
     v.verdict()
 
 
+CARD_SCRIPT_ENDS = "sudo udevadm settle; for i in $(seq 20); do pgrep -f 'block-device-event[.]sh' >/dev/null || break; sleep 1; done"   # else the base skips a card that comes: see the case below
+
+
+@case("KI-255", 20)
+def a_card_that_comes_back_at_once(v: Edge):
+    """The base's script for SD cards runs once when a card goes and once when one comes, and the one that finds the other still at work ends without a word on the screen: `flock -n` in its `create_lock_file`. A hand is not that fast,
+    but QEMU is. Each round takes the card out and puts it in again: first at once, then after two seconds. A card that stays closed for another reason than that lock is a fault."""
+    v.off()
+    path = v.dir / "edge-back.raw"
+    with path.open("wb") as f:
+        f.truncate(256 << 20)
+    run("mkfs.ext4", "-q", "-F", "-L", "labback", path, check=True)
+    v.start(f"-device sdhci-pci -drive if=none,id=slot -device sd-card,id=card,drive=slot -blockdev driver=raw,node-name=back,file.driver=file,file.filename={path}")
+    v.out("sudo systemctl unmask plasmalogin.service")
+    v.out("printf '[Autologin]\nUser=tgos\nSession=plasma.desktop\n' | sudo tee /etc/plasmalogin.conf.d/90-lab.conf")
+    v.restart()
+    v.r.check(v.ssh("for i in $(seq 180); do pgrep -u $USER -x plasmashell >/dev/null && exit 0; sleep 1; done; exit 1")[0] == 0 and shown(v) == "Class=user LockedHint=no", f"somebody has logged in: {shown(v)}")
+    skipped = lambda: int(v.answer("journalctl -b --no-pager -o cat | grep -c 'Failed to obtain lock for /dev/mmcblk0$'") or 0)
+
+    def rounds(pause: str) -> tuple[int, int, int]:
+        """(rounds in which the card opened, in which it stayed closed because of the lock, in which it stayed closed without a word of that)"""
+        opened = by_lock = silent = 0
+        for _ in range(v.rounds):
+            before = skipped()
+            v.qmp("blockdev-insert-medium", id="card", **{"node-name": "back"})
+            if v.answer("for i in $(seq 20); do findmnt -nro TARGET -S LABEL=labback && break; sleep 1; done").strip():
+                opened += 1
+            elif skipped() > before:
+                by_lock += 1
+            else:
+                silent += 1
+            v.out(CARD_SCRIPT_ENDS + "; sudo umount /dev/mmcblk0; sync; true")
+            v.qmp("blockdev-remove-medium", id="card")
+            v.out("for i in $(seq 200); do [ -e /sys/block/mmcblk0 ] || break; sleep 0.1; done" + pause)
+        return opened, by_lock, silent
+    opened, by_lock, silent = rounds("")
+    v.r.check(not silent, f"put in again at once, the card opened in {opened} of {v.rounds} rounds, and in {by_lock} the base's script skipped it because the one for the card that went was still at work; without a reason: {silent}")
+    v.out(CARD_SCRIPT_ENDS)
+    opened, by_lock, silent = rounds("; sleep 2")
+    v.r.check(opened == v.rounds, f"put in again after two seconds, it opened in {opened} of {v.rounds} rounds (skipped: {by_lock}, without a reason: {silent})")
+    v.verdict()
+    v.off()
+    path.unlink()
+    v.start()
+
+
 @case("KI-345", 15)
 def steams_folders_are_made_on_an_sd_card(v: Edge):
     """An SD card with btrfs, the file system that Bazzite gives a card for games. When it is mounted, root makes two folders for Steam on it. TGOS does that with a program of its own, which follows no link (D-300), and this is the check that
@@ -4716,7 +4763,7 @@ def steams_folders_are_made_on_an_sd_card(v: Edge):
     def take_out(first: str = "sudo umount /dev/mmcblk0") -> None:
         v.out(f"{first}; sync")
         v.qmp("blockdev-remove-medium", id="card")
-        v.out("for i in $(seq 20); do [ -e /sys/block/mmcblk0 ] || break; sleep 1; done")
+        v.out("for i in $(seq 20); do [ -e /sys/block/mmcblk0 ] || break; sleep 1; done; " + CARD_SCRIPT_ENDS)
 
     def mounted(label: str) -> str:
         """Where the card is mounted, as soon as the base's program is done with it."""

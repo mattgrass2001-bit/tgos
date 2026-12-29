@@ -2131,7 +2131,7 @@ class Dock:
 
 
 @pytest.mark.parametrize("change, says", [
-    ({}, None), ({"adapter": "rndis_host"}, None), ({"forgets": True}, "with the screen locked it comes back whole"), ({"lets_disks": True}, "those two wait"), ({"lets_networks": True}, "those two wait"),
+    ({}, None), ({"adapter": "rndis_host"}, None), ({"adapter": "cdc_subset waits"}, None), ({"forgets": True}, "with the screen locked it comes back whole"), ({"lets_disks": True}, "those two wait"), ({"lets_networks": True}, "those two wait"),
     ({"keyboard_waits": True, "forgets": True}, "with the screen locked it comes back whole"), ({"kill_opens": True}, "one more disk, which came right after that, waits too"),
     ({"stays_dead": True}, "the program that holds them back was killed"), ({"not_killed": True}, "the program that holds them back was killed"), ({"stays_shut": True}, "once the PC is unlocked all of it works"),
     ({"reads": True}, "the PC has read nothing"), ({"stays": True}, "the dock is pulled out"), ({"other_keyboard": True}, "typed on its keyboard, unlocks the PC"), ({"wrong_word": True}, "typed on its keyboard, unlocks the PC"), ({"no_disks": True}, "both disks can be read"), ({"no_lock": True}, "`loginctl lock-sessions`")])
@@ -5534,7 +5534,7 @@ def healthy(name, tmp_path, monkeypatch):
     v = Dry(tmp_path)
     if ec.CASES[name][4]:
         v.now = v.next = v.last = "before"
-    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
+    v.disks = {"settings-in-the-start-proof": Changes, "settings-in-the-start-proof-after-an-update": ChangesOfAnUpdate, "an-older-version-does-not-come-by-itself": lambda: OlderUpdate(v), "the-older-version-once-and-the-daily-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-after-the-days-update": lambda: PickedOnce(v, monkeypatch), "the-older-version-once-with-an-added-package": lambda: PickedOnce(v, monkeypatch), "the-older-version-from-the-third-line": lambda: PickedOnce(v, monkeypatch), "a-keyboard-at-a-locked-pc-is-named-after-the-unlocking": lambda: NewKeyboard(v), "steams-folders-are-made-on-an-sd-card": lambda: SteamCard(v), "a-card-that-comes-back-at-once": lambda: QuickCard(v), "a-virtual-display-is-not-on-the-network": VirtualDisplay, "input-remappers-window-and-its-helper-of-root": Remapper, "a-usb-device-waits-until-the-pc-is-unlocked": lambda: Usb(v), "a-pci-device-waits-until-the-pc-is-unlocked": lambda: Slots(v), "a-new-sd-card-waits-until-the-pc-is-unlocked": lambda: CardSlot(v), "a-card-in-a-usb-reader-waits-until-the-pc-is-unlocked": lambda: UsbReader(v), "homebrews-folder-is-run-only-for-its-owner": lambda: Homebrew(v), "an-encrypted-disk-and-the-security-chip": lambda: Secret(v), "a-new-passphrase-with-the-pin": lambda: Secret(v), "a-forgotten-login-password": lambda: Forgotten(v), "a-card-waits-until-the-pc-is-unlocked": lambda: Cards(v), "disks-that-a-person-or-a-program-brings": Disks, "settings-of-the-kernel-that-the-base-leaves-open": Settings, "the-mainboards-bus": Bus, "what-root-does-without-a-password": Asks,
                "services-of-root-that-ask-nobody": OpenServices, "androids-driver-and-programs": Android, "kernel-parts-that-no-game-needs": KernelDoors, "what-another-computer-reaches": Ports, "a-driver-that-hands-out-the-processor": lambda: Driver(v), "a-players-own-start-options": lambda: StartOptions(v),
                "a-restart-past-a-lock": lambda: Lock(v), "a-restored-backup-is-older-than-the-withdrawal": lambda: Restored(v, monkeypatch),
                OWN: lambda: OwnPackages(v, monkeypatch),
@@ -8874,6 +8874,59 @@ def test_the_case_of_steams_folders_sees_what_is_wrong(change, says, tmp_path, m
     v.r.file.flush()
     failed = [line for line in (tmp_path / "case.txt").read_text().splitlines() if line.startswith("+++ FAILED")]
     assert not failed if says is None else failed and says in failed[0], failed
+    assert not list(tmp_path.glob("edge-*"))
+
+
+class QuickCard:
+    """A PC whose script for SD cards skips a card that comes while the script for the last one still runs."""
+
+    def __init__(self, v, **change):
+        self.v, self.login, self.inside, self.on, self.skipped, self.goes = v, False, False, False, 0, 0
+        self.slow = self.silent = self.always = False
+        self.__dict__.update(change)
+        v.qmp = self.qmp
+
+    def restarted(self):
+        pass
+
+    def qmp(self, command, **a):
+        assert self.inside == (command == "blockdev-remove-medium") and a["id"] == "card"
+        self.inside = not self.inside
+        if self.inside:
+            self.on = not (self.always or self.goes and self.slow)
+            self.skipped += not self.on and not self.silent
+        else:
+            assert not self.on
+            self.goes += 1
+
+    def ssh(self, command):
+        if "90-lab.conf" in command:
+            self.login = True
+        if "umount /dev/mmcblk0" in command:
+            self.on = False
+        if "sleep 2" in command or command == ec.CARD_SCRIPT_ENDS:
+            self.goes = 0
+        if "loginctl show-session" in command:
+            return 0, f"LockedHint=no\nClass={'user' if self.login else 'greeter'}"
+        if "LABEL=labback" in command:
+            return 0, "/run/media/tgos/labback" if self.on else ""
+        if "Failed to obtain lock" in command:
+            return 0, str(self.skipped)
+        return None
+
+
+@pytest.mark.parametrize("change, says", [({}, None), ({"slow": True}, None), ({"slow": True, "silent": True}, "without a reason: 2"), ({"always": True}, "it opened in 0 of 3 rounds")], ids=["healthy", "the lock", "no reason", "never"])
+def test_the_case_of_a_card_that_comes_back_at_once(change, says, tmp_path, monkeypatch):
+    monkeypatch.setattr(ec.time, "sleep", lambda s: None)
+    v = Dry(tmp_path)
+    v.disks = QuickCard(v, **change)
+    v.rounds = 3
+    ec.a_card_that_comes_back_at_once(v)
+    v.r.file.flush()
+    text = (tmp_path / "case.txt").read_text()
+    failed = [line for line in text.splitlines() if line.startswith("+++ FAILED")]
+    assert not failed if says is None else failed and says in failed[0], failed
+    assert change != {"slow": True} or "the card opened in 1 of 3 rounds, and in 2 the base's script skipped it" in text
     assert not list(tmp_path.glob("edge-*"))
 
 
