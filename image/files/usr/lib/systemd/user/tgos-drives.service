@@ -1,0 +1,29 @@
+[Unit]
+Description=TGOS: an icon on the desktop for each drive that can be taken out
+Documentation=file:///usr/share/doc/tgos/image-README.md
+# D-591. Starts with the session, and when such a drive is plugged in (85-tgos-drives.rules). It ends by itself when none is there, so a PC without one has no process of it.
+# It writes and removes its own icons in the Desktop folder, and mounts, opens and changes no drive. Console mode has no desktop.
+# Static user unit: pulled in by /usr/lib/systemd/user/graphical-session.target.wants/ (part of the immutable image).
+# To switch it off for one user: systemctl --user mask --now tgos-drives.service
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=XDG_CURRENT_DESKTOP=KDE
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/tgos/tgos-drives watch
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictSUIDSGID=yes
+CPUQuota=20%
+TasksMax=8
+MemoryMax=96M

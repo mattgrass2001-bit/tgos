@@ -2,7 +2,7 @@
 #
 # Files and the desktop take their list of drives from udisks. Without a name of its own a drive was "931.5 GiB Internal Drive" there, the system's start partition stood beside
 # the drives, and a stick that holds nothing but a start partition was not listed at all. /usr/libexec/tgos/tgos-drive-names says what each one is. It opens no drive, and it
-# sets words for lists, nothing else: no drive is mounted, checked or changed because of this file. Programs for partitions show everything, as before.
+# sets words for lists. No drive is mounted, checked or changed because of this file. Programs for partitions show everything, as before.
 # Read after 80-udisks2.rules, which hides the start, reserved and recovery partitions of Windows and others. They stay hidden.
 ACTION=="remove", GOTO="tgos_drives_end"
 SUBSYSTEM!="block", GOTO="tgos_drives_end"
@@ -13,5 +13,8 @@ KERNEL=="dm-*", ENV{DM_UUID}=="CRYPT-LUKS*|CRYPT-BITLK*", ENV{UDISKS_IGNORE}="1"
 KERNEL!="sd*|nvme*|mmcblk*|vd*", GOTO="tgos_drives_end"
 KERNEL=="mmcblk*boot*|mmcblk*rpmb*|nvme*c*n*", GOTO="tgos_drives_end"
 IMPORT{program}="/usr/libexec/tgos/tgos-drive-names %k"
+
+# A drive that can be taken out gets an icon on the desktop of the person who is signed in
+ENV{TGOS_DRIVE_EXTERNAL}=="1", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="tgos-drives.service"
 
 LABEL="tgos_drives_end"

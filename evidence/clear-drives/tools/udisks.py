@@ -3,7 +3,8 @@
 It answers what KDE and tgos-drives ask. Mounting only notes it down: the folders are there before the session starts (drives.pre). Every call that would change a drive is printed.
 
 usage: udisks.py [NAME...]      the drives that are there from the start, of DRIVES below (default: those that are built in)
-What only a test calls: org.tgos.Lab.Do WORD NAME at /lab: plug NAME, pull NAME, or fail METHOD (the next call of it ends with an error, "busy")."""
+What only a test calls: org.tgos.Lab.Do WORD NAME at /lab: plug NAME, pull NAME, or fail METHOD:TEXT (the next call of it ends with that error)."""
+import subprocess
 import sys
 
 import gi
@@ -57,7 +58,7 @@ def as_xml(face: str, fields: str = "", methods: dict | None = None) -> str:
 bus = Gio.bus_get_sync(Gio.BusType.SYSTEM)
 things: dict[str, dict[str, dict]] = {}
 numbers: dict[str, list[int]] = {}
-fails: set[str] = set()
+fails: dict[str, str] = {}
 
 
 def raw(text: str) -> bytes:
@@ -119,9 +120,9 @@ def plug(name: str) -> None:
     how, size, turns, parts = DRIVES[name]
     out = bool(how)
     add(f"{TOP}/drives/{name}", Drive={
-        "Vendor": "Lab", "Model": f"Drive {name}", "Revision": "1", "Serial": "", "WWN": "", "Id": f"Lab-{name}", "Media": "flash_sd" if how == "sdio" else "", "MediaCompatibility": [], "MediaRemovable": out,
+        "Vendor": "Lab", "Model": f"Drive {name}", "Revision": "1", "Serial": "", "WWN": "", "Id": f"Lab-{name}", "Media": "flash_sd" if how == "sdio" else "", "MediaCompatibility": [], "MediaRemovable": out and not turns,
         "MediaAvailable": True, "MediaChangeDetected": True, "Size": size, "TimeDetected": 0, "TimeMediaDetected": 0, "Optical": False, "OpticalBlank": False, "RotationRate": turns, "ConnectionBus": how,
-        "Seat": "seat0", "Removable": out, "Ejectable": out, "SortKey": name, "CanPowerOff": how == "usb", "SiblingId": ""})
+        "Seat": "seat0", "Removable": out, "Ejectable": out and not turns, "SortKey": name, "CanPowerOff": how == "usb", "SiblingId": ""})
     names = [(name + ("p" if name[-1].isdigit() else "") + str(p[0]), p) for p in parts]
     table = {"PartitionTable": {"Type": "gpt", "Partitions": [f"{TOP}/block_devices/{n}" for n, _ in names]}} if parts else {}
     add(f"{TOP}/block_devices/{name}", Block=block(name, name, size, internal=not out), **table)
@@ -148,8 +149,8 @@ def called(_bus, _sender, path, face, method, args, call) -> None:
     if method not in ("GetManagedObjects", "CanCheck", "CanRepair", "CanFormat"):
         print(method, name, *given, flush=True)
     if method in fails:
-        fails.discard(method)
-        call.return_dbus_error(f"{NAME}.Error.DeviceBusy", "target is busy")
+        text = fails.pop(method)
+        call.return_dbus_error(f"{NAME}.Error." + ("DeviceBusy" if "busy" in text else "Failed"), text)
         return
     answer = None
     if method == "GetManagedObjects":
@@ -157,7 +158,7 @@ def called(_bus, _sender, path, face, method, args, call) -> None:
     elif method.startswith("Can"):
         answer = V("((bs))", ((True, ""),))
     elif method == "Do":
-        {"plug": plug, "pull": pull, "fail": fails.add}[given[0]](given[1])
+        {"plug": plug, "pull": pull, "fail": lambda x: fails.update([x.split(":", 1)])}[given[0]](given[1])
     elif method == "Mount":
         at = AT[things[path]["Block"]["IdUUID"]]
         tell(path, face, MountPoints=[raw(at)])
@@ -174,6 +175,10 @@ def called(_bus, _sender, path, face, method, args, call) -> None:
         add(path, **old, PartitionTable={"Type": given[0], "Partitions": []})
     elif method == "CreatePartitionAndFormat":
         n = name + ("p1" if name[-1].isdigit() else "1")
+        said = subprocess.run(["bash", "/usr/libexec/tgos/tgos-drive-names", n], capture_output=True, text=True, check=True, env={
+            "PATH": "/usr/bin", "SYS": "/tmp/fakesys", "ETC": "/tmp/fakeetc", "ID_FS_USAGE": "filesystem", "ID_FS_TYPE": given[5], "ID_FS_UUID": "X", "ID_PART_ENTRY_TYPE": "0x7"}).stdout
+        with open(f"/run/udev/data/b{number_of(n) >> 8}:{number_of(n) & 255}", "w") as f:
+            f.write("".join(f"E:{line}\n" for line in said.splitlines()))
         DRIVES[name][3][:] = [(1, things[path]["Block"]["Size"] - MB, given[5], given[6].get("label", ""), "X", "0x07", "", None)]
         partition(n, name, DRIVES[name][3][0], False)
         answer = V("(o)", (f"{TOP}/block_devices/{n}",))

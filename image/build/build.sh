@@ -130,6 +130,7 @@ ln -sfn ../tgos-controller-activity.service /usr/lib/systemd/user/graphical-sess
 ln -sfn ../tgos-desktop-vram.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-desktop-vram.service
 ln -sfn ../tgos-game-watch.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-game-watch.service
 ln -sfn ../tgos-crash-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-crash-notice.service
+ln -sfn ../tgos-drives.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-drives.service
 ln -sfn ../tgos-keyboard-notice.path /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.path
 ln -sfn ../tgos-keyboard-notice.service /usr/lib/systemd/user/graphical-session.target.wants/tgos-keyboard-notice.service
 # Steam also starts from Bazzite's entry "Steam Big Picture Mode", and KDE names an app's unit after its desktop file. The file name has a backslash, which a checkout on Windows cannot hold.
