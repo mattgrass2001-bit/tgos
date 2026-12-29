@@ -9,7 +9,7 @@
 **To install TGOS, read sections 1 to 3. Section 7 is for problems; section 8 holds the records of the update
 tests.** A PC with Bazzite can switch instead of installing: [§2.1](#21-from-an-installed-bazzite-instead-of-the-iso).
 Read section 2 to its end before you begin,
-and keep this guide open on another device, because the PC itself is busy then. The links called "picture" show the real
+and keep this guide open on another device. The links called "picture" show the real
 screens of versions 0.1.4, 0.1.5 and 0.1.6. What is different from 0.1.8 on is marked "since 0.1.8", from 0.1.9 on
 "since 0.1.9".
 
@@ -33,7 +33,7 @@ dark screen: PRIME B350-PLUS, PRIME A320M-K, PRIME A320I-K and a "PRIME 450-PLUS
 it has another kernel. The [release page](https://github.com/mattgrass2001-bit/tgos/releases/tag/v0.1.10) says what to do instead. Windows names the board in its program
 "System Information" (`msinfo32`), in the line "BaseBoard Product".
 
-Most of this is set in the **firmware setup**, the PC's own settings program, often called BIOS. It looks different on every
+Most of this is set in the **firmware setup**, often called BIOS. It looks different on every
 PC, and the names in it vary.
 
 - **Opening it from Windows:** hold the Shift key while you click **Restart** in the Start menu, then choose
@@ -59,7 +59,7 @@ nothing.
    `tgos-main` in it, open that one too, until you see the folders `src`, `tools` and `data`. Only these three are needed for
    this check.
 3. Click into the address bar at the top, type `powershell` and press Enter.
-4. In the window that opens, type `python tools\check-windows-pc.py` and press Enter.
+4. In the window that opens, run `python tools\check-windows-pc.py`.
 
 Each line with `[FIX ]` names something to change. The program also compares the firmware's measurement log with the TPM,
 which is what TGOS's most important check depends on. It names your TPM (for example "AMD fTPM") and its firmware version, and
@@ -218,7 +218,7 @@ Set up the firmware (§1) first.
      45" checks the stick first (about a minute, longer with a slow stick). "Supported ISO: no" on the screen
      is normal.
    - The installer is Fedora's own (Microsoft-signed shim, Fedora-signed GRUB and kernel) and shows Fedora's logo. TGOS
-     itself will show Bazzite's. That is normal.
+     itself will show Bazzite's.
 4. **Install.** The names below are the English ones. To leave without installing, press **Quit** on the overview page and
    then **Yes**. The PC restarts, and nothing on its disks has been changed.
    - **Language:** choose it and press **Continue** ([picture](../evidence/M5/0.1.5/by-hand/03-language.png)). The desktop uses the same language; TGOS's own windows and messages are in English. With a
@@ -294,8 +294,8 @@ Set up the firmware (§1) first.
        **Done**.
    - **User Creation:** enter your name and a password. Choose a long password, a few words in a row for example: it also opens
      the way to change the whole system. Leave "Add administrative privileges" on, because every `sudo`
-     command below needs it. Leave "Require a password to use this account" on as well: without a password everybody at the PC
-     could log in and change everything. Since 0.1.8 this switch cannot be turned off
+     command below needs it. Leave "Require a password to use this account" on as well.
+     Since 0.1.8 this switch cannot be turned off
      ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)).
    - Leave **Root Account** and **Network & Host Name** alone. A root account is not needed, and its orange sign goes away
      when you have created your user. The TGOS image is inside the ISO, so no network is needed.
@@ -313,7 +313,7 @@ Set up the firmware (§1) first.
      **[UNTESTED]** in a real installer. That page is longer than the screen: from version 0.9 on, scroll it to its end.
    - Remove the stick when the screen goes dark. **Stay at the PC: the next screen needs you.**
 5. **Confirm the key. Do not just press Enter here.** The restart shows a blue screen
-   ([picture](../evidence/M5/0.1.4/by-hand/07-mokmanager.png)) and waits. This is not a crash: it asks whether the PC may
+   ([picture](../evidence/M5/0.1.4/by-hand/07-mokmanager.png)) and waits. It asks whether the PC may
    trust the key with which TGOS's kernel is signed. On the first three screens the wrong answer is preselected: **press the
    down arrow once, then Enter.**
 
@@ -353,7 +353,7 @@ Set up the firmware (§1) first.
    - Log in with your password ([picture](../evidence/M5/0.1.4/by-hand/11-login-screen.png)). Two small messages may come up at
      the lower right ([picture](../evidence/M5/0.1.5/by-hand/18-desktop-and-its-messages.png)): "Announcements" tells
      about a change in the system. If "Some System Updates Failed" comes up, see §6. Close both. For Wi-Fi, click the network icon at the right end of the bar at the bottom.
-   - **From 0.9 on** a window greets each new account: pick light or dark, install Heroic if you want it, and see where the rest is. Close it whenever you like. Then
+   - **From 0.9 on** a window greets each new account: pick light or dark, install Heroic if you want it, and see where the rest is. Once it is closed,
      Steam downloads its client (about 480 MB) and asks you to sign in. Setup Portal is in the start menu. Up to 0.1.10 the Portal ("Bazzite Portal") and Steam open by
      themselves.
    - **Since 0.1.9:** if this start does not meet the anti-cheat requirements,
@@ -425,8 +425,8 @@ Secure Boot was on then. To drop the switch before the restart: `sudo rpm-ostree
 
 ## 3. Check what you got
 
-**With the mouse,** after the login: click the first icon in the bar at the bottom, type `TGOS` and open **TGOS
-Security**. The button with the two arrows at the top left checks again. What you see depends on the version:
+**With the mouse,** after the login: open **TGOS
+Security** from the start menu. The button with the two arrows at the top left checks again. What you see depends on the version:
 
 - **After 0.1.10,** the app opens in a simple view ([D-325](decisions.md#d-325), [pictures](../evidence/simple-dashboard/README.md)). It says at
   the top whether this PC meets the security requirements. If not, "What needs your attention" says what is wrong and what to do. The switch
@@ -436,10 +436,10 @@ Security**. The button with the two arrows at the top left checks again. What yo
   to do ("Remediation"). The app also says where each answer comes from: *measured* (the TPM-backed boot log), *runtime* (the running
   system) or a verifier's signed result.
 
-**With commands:** you type them in a **terminal**. Here it is the program Terminal (Konsole up to 0.1.10): open the start menu at the bottom left,
-type `terminal` and press Enter ([picture](../evidence/M5/0.1.4/by-hand/13-ujust-enroll-secure-boot-key.png)).
+**With commands:** you type them in a **terminal**. Here it is the program Terminal (Konsole up to 0.1.10), in the start menu at the bottom left
+([picture](../evidence/M5/0.1.4/by-hand/13-ujust-enroll-secure-boot-key.png)).
 
-- Type one command at a time and press Enter. What follows a `#` is only an explanation. To paste, use the button **Paste**
+- Run one command at a time. What follows a `#` is only an explanation. To paste, use the button **Paste**
   of the window; Ctrl+V does not work there.
 - `sudo` runs a command with administrator rights. It asks for the password you log in with. Each character shows as a star
   (`ujust password-feedback off` hides them).
@@ -508,12 +508,12 @@ the anti-cheat, such as GTA V's story mode. "SteamOS only" (since 0.1.9) means t
 anti-cheat was seen to let the game run on Valve's SteamOS and to refuse other Linux systems, TGOS among them ([D-150](decisions.md#d-150)).
 `ujust tgos-status` shows what your PC proves. The dashboard's Games page shows the
 same list, your games first; since 0.1.9 it also puts your PC's own Secure Boot, TPM and measured-boot checks next to each such
-statement (E-108; from 0.9 on with **Advanced** on). Nothing is sent anywhere, but `tgos games --json` contains your game names: think before you share it.
+statement (E-108; from 0.9 on with **Advanced** on). Nothing is sent anywhere, but `tgos games --json` contains your game names.
 
 **Your programs.** From version 0.9 on, a new TGOS opens photos, videos, music, PDF files and notes, and has a calculator. **Firefox** comes by itself as soon as the PC is online: up to about 700 MB, or 1.1 GB with an NVIDIA graphics card, once. Over a connection
 that is marked as metered it waits until you press its button in the bar. If you remove Firefox, it stays away.
 
-- **More programs are in the Store,** in the bar and in the start menu. Search, press **Install**, and the program is in the start menu. It updates by itself, and you remove it in the same place.
+- **More programs are in the Store,** in the bar and in the start menu. What you install there updates by itself, and you remove it in the same place.
 - **An `.exe` or `.msi` is for Windows.** Many of these programs have a version in the Store: open the file, and TGOS shows you where to look. Games come through Steam, Heroic (Epic and GOG) or Lutris (Battle.net, EA, Ubisoft).
 - **A `.deb` or `.rpm` is for another Linux.** Look for the same program in the Store.
 - **Word, Excel and PowerPoint files** open in LibreOffice, which is in the Store.
@@ -587,7 +587,7 @@ start: the following one is protected again. There are three ways:
 | TGOS (Bazzite-based) (ostree:0) - General (developer) mode | **General mode** |
 | TGOS (Bazzite-based) (ostree:1), with and without "General" | The same two modes of the previous version. These entries appear after the first change, such as an update or a new kernel parameter |
 | TGOS (Bazzite-based) (ostree:2), with and without "General" | An older version that stays because `(ostree:1)` is the same version as `(ostree:0)`, for example after you installed a package (since 0.1.9; §6), or one that you pinned |
-| TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel | Not a system: the way back to the blue screen about the kernel's key ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). Since 0.1.8, only with Secure Boot on. Opened by mistake it does no harm: "Continue boot" on the blue screen restarts the PC |
+| TGOS does not start: bad shim signature? Let this PC trust the TGOS kernel | Not a system: the way back to the blue screen about the kernel's key ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). Since 0.1.8, only with Secure Boot on. If it is opened by mistake, "Continue boot" on the blue screen restarts the PC |
 | UEFI Firmware Settings | The firmware setup of the PC (§1) |
 
 A switch always takes a restart: the TPM measures the new kernel parameters at boot
@@ -854,7 +854,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Since 0.1.9 (E-258) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)). Since 0.1.9 (E-273) the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)). A frozen start counts once you switch the PC off and on. Since 0.1.9 a kernel panic between the initramfs and that check restarts the PC by itself after 30 seconds ([D-130](decisions.md#d-130)). Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A black screen with `grub>` | **TGOS's start program found no boot menu:** TGOS's partitions are gone, their disk is not connected, or TGOS's boot partition is damaged. If you deleted them to get rid of TGOS, finish with [§7.5](#75-removing-tgos-and-keeping-windows). Otherwise check the disk's cable and see "Nothing boots" below. |
-| A blue screen about "MOK management" | **This is not a crash: do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
+| A blue screen about "MOK management" | **Do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
 | An update broke something | **Run `ujust tgos-updates back` and restart**, or press "Go back to TGOS ..." on the dashboard's page Updates (both since 0.1.9): the previous version starts, and updates skip only the version you left (§6). If the new version does not start properly, **choose the previous version** (the previous deployment, `ostree:1`) in the boot menu first and run `ujust tgos-updates back` there. In 0.1.8 and older: choose the previous version in the boot menu, run `ujust tgos-updates hold`, and restart (E-203); run `ujust tgos-updates` to follow new versions again only once a version newer than the bad one is published: run earlier, it would load the bad one again (§6). |
 | The firmware's settings open at every start instead of TGOS, on a PC with a single version (0.1.8 and older) | **Choose `TGOS (Bazzite-based) (ostree:0)` in the boot menu** (§5), at every start until TGOS's start-up check passes again. greenboot's check failed four starts in a row and ended its count in the boot menu's second entry, which is "UEFI Firmware Settings" when there is no previous version ([KI-227](known-issues.md)). `journalctl -b -u greenboot-healthcheck.service` names the check that fails. `sudo mount -o remount,rw /boot` and then `sudo grub2-editenv - set boot_counter=-2` make TGOS start by itself again **[UNTESTED]**. |
 | A kernel parameter you added | **Choose the previous entry** (`ostree:1`) in the boot menu, then run `sudo bootc rollback` and restart. Here that lasts, because both entries are the same version; `hold` would also stop all updates. Or remove the parameter: `sudo rpm-ostree kargs --delete=NAME=VALUE`. If you do neither, every restart tries the new entry four times before the fifth start works ([KI-417](known-issues.md)). |

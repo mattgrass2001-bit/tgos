@@ -28,17 +28,17 @@ AGAIN = "Check now"
 TO_PROTECTED = "Restart into Protected Gaming Mode..."
 BITLOCKER = "If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too."
 BITLOCKER_AGAIN = "If this PC also has Windows, get its BitLocker recovery key first here too, and keep an encrypted disk's passphrase ready."
-BIOS_HELP = ("The BIOS settings", "These are the PC's own settings (also called firmware setup). Restart the PC and keep tapping Del or F2 as soon as it starts. "
+BIOS_HELP = ("The BIOS settings", "Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. "
                                   "Some PCs use a different key: check the manual.")
-BLUE_HELP = ("The blue screen", "It shows up once, right after the restart, and it's not a crash. Take a photo of these lines before you restart. On each of its first three screens, press the down "
+BLUE_HELP = ("The blue screen", "It's the key setup screen, and it shows up once, right after the restart. Take a photo of these lines before you restart. On each of its first three screens, press the down "
                                 "arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for "
                                 "Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is "
                                 "usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.")
-BLUE_CHECKS = ("The blue screen", "It shows up once, right after the restart, and it's not a crash. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the "
+BLUE_CHECKS = ("The blue screen", "It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the "
                                   "blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
                                   "characters of your password by their numbers: type each one and press Enter. When it asks \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
                                   "Enter once more for Reboot. The keys are those of a US keyboard.")
-TERMINAL_HELP = ("The commands", "Terminal is the program for commands: open the start menu at the bottom left, type terminal and press Enter. Then type the command and press Enter. If it asks for your "
+TERMINAL_HELP = ("The commands", "Run them in Terminal, which is in the start menu. If it asks for your "
                                 "password, each character shows as a star. "
                                 "If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.")
 REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.")
@@ -278,7 +278,7 @@ FWUPD, FWUPD_KEK = FWUPD.format("most"), FWUPD.format("many")
 CHECKS = {
     ("SB-4", "warn"): ("The PC's list of withdrawn boot programs is old", "Boot programs with known flaws may still run.", "Install TGOS updates, and run `fwupdmgr update` in Terminal."),
     ("IO-2", "warn"): ("The memory protection isn't in its strictest setting", "For a brief moment, a device could still reach memory that it already gave back.", ""),
-    ("K-7", "fail"): ("SELinux, the guard between programs, isn't active", "Someone switched it off. If a program gets taken over, it could do more harm.",
+    ("K-7", "fail"): ("SELinux isn't active", "SELinux limits what each program can access, and someone switched it off. If a program gets taken over, it could do more harm.",
                       "If the start option selinux=0 or enforcing=0 was added to TGOS, `sudo rpm-ostree kargs --delete=NAME` in Terminal removes it. If not, write "
                       "`SELINUX=enforcing` in the file /etc/selinux/config. Then restart. Files that were written while it was off may need new labels."),
     ("K-8", "fail"): ("Programs sit in predictable places in memory", "That makes them easier to attack.",
@@ -900,7 +900,7 @@ BLOCKED = ("The PC didn't restart: another program won't allow it right now, for
 WHY_NOT = {                                                          # actions.Outcome.why
     "cancelled": "You closed the password prompt, so nothing was changed.",
     "not here": "The system didn't allow it. Only someone signed in at this PC itself can do this.",
-    "password": "The system didn't allow it. It needs the password of an administrator on this PC. Try again, and type it carefully.",
+    "password": "The system didn't allow it. It needs the password of an administrator on this PC. Try again.",
     "blocked": f"{BLOCKED} Nothing was changed.",
     "lost": RESTORE,
     "other": "The next start of this PC is another system, not TGOS. To go back to TGOS, run `sudo bootc rollback` in Terminal. Then restart.",

@@ -105,7 +105,7 @@ PLAIN = {
     "K-2": ("Only signed drivers can be loaded", "Unsigned drivers can be loaded, or one is loaded"),
     "K-3": ("The kernel is locked against changes from the start (lockdown)", "The start options don't lock the kernel against changes (lockdown)"),
     "K-4": ("The kernel can't be swapped while the PC runs (kexec is off from the start)", "The start options don't forbid swapping the kernel while the PC runs (kexec)"),
-    "K-5": ("The guard for small kernel programs is active (BPF LSM)", "The guard for small kernel programs isn't active (BPF LSM)"),
+    "K-5": ("The BPF security module is active (BPF LSM)", "The BPF security module isn't active (BPF LSM)"),
     "IO-1": ("Devices can't read the PC's memory freely (IOMMU)", "Devices could read the PC's memory freely (the IOMMU is off or passes everything through)"),
     "K-6": ("No start option weakens the protection", "A start option weakens the protection"),
     "PM-2": ("Protected Gaming Mode is in force", "Protected Gaming Mode isn't fully in force"),
@@ -120,8 +120,8 @@ NO_LIST = "The list of accepted boot programs is missing, so the start couldn't 
 FILES_UNKNOWN = "The system's start files aren't on the list of TGOS versions that they were compared with"
 FILES_NOT_REACHED = "The system's start files weren't compared, because this PC started in another way than TGOS's own"
 # In a few words, in the order in which a notice names them: first what a player can know and change.
-SHORT = {"SB-1": "Secure Boot", "TPM-1": "the security chip (TPM)", "IO-1": "the memory protection (IOMMU)", "PM-2": "a part of Protected Gaming Mode", "K-3": "the system lock",
-         "K-4": "the lock against swapping the system", "K-2": "the lock against unsigned drivers", "K-5": "the guard for system programs", "SB-3": "the added Secure Boot keys",
+SHORT = {"SB-1": "Secure Boot", "TPM-1": "the security chip (TPM)", "IO-1": "the memory protection (IOMMU)", "PM-2": "a part of Protected Gaming Mode", "K-3": "the system lockdown",
+         "K-4": "the protection against swapping the system (kexec)", "K-2": "the protection against unsigned drivers", "K-5": "the BPF security module", "SB-3": "the added Secure Boot keys",
          "SB-2": "the signatures of the start", "K-1": "the signature of the system", "MB-1": "the record of the start", "MB-2": "a complete record of the start", "K-6": "the start options",
          "K-10": "the start files"}
 SWITCHES = ("SB-1", "TPM-1", "IO-1")                                                         # those that the BIOS settings have a switch for
@@ -743,7 +743,7 @@ def _desktop(f: Facts, else_: str = "", use: list[str] = ()) -> Why:
     x11, g = f.desktop == "Xwayland", f.graphics
     what = "the part of the desktop that shows Steam and most games (Xwayland)" if x11 else "the program that draws all windows (KWin)"
     do = (f"The graphics card had stopped responding, and {graphics.how(g)}. {graphics.RESTART.split('. ', 1)[0]}." if g and not g.fine else
-          "The desktop starts it again by itself." if else_ else "The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.")
+          "The desktop restarts it by itself." if else_ else "The desktop restarts it by itself, so you can start the game again. If it keeps happening, restart the PC.")
     do = f"{do} {else_} {use[0]}" if else_ else do
     return Why("desktop", "recorded", closed(f, "a part of the desktop crashed" if x11 else "the desktop crashed"),
                f"{before_that(f, f.desktop_at)}, {what} crashed, and the game lost its window. {do}",

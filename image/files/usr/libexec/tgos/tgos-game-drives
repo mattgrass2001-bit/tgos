@@ -476,7 +476,7 @@ def check(raw: str, home: str, mounts: list[Mount], end: float = float("inf")) -
             use = shutil.disk_usage(raw)
             look += f"; {gib(use.free)} free of {gib(use.total)}"
             if use.free < GIB:
-                out.append(Finding("problem", "Almost no space is left here, so Steam may not be able to update games. Delete a game that you don't play, or move it to another drive in Steam's Storage settings."))
+                out.append(Finding("problem", "Almost no space is left here, so Steam may not be able to update games. Free some space, or move a game to another drive in Steam's Storage settings."))
             elif use.free < LOW_SPACE:
                 out.append(Finding("note", f"Less than {gib(LOW_SPACE)} free: a new game may not fit."))
         except OSError:

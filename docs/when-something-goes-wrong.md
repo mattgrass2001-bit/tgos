@@ -15,11 +15,11 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 | Lines with `(ostree:1)` | The one before, in either mode. It appears after the first change, such as an update |
 | Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
-**A terminal** is a window where you type commands. TGOS's is called Terminal: open the start menu at the bottom left,
-type `terminal` and press Enter. Type a command and press Enter. To paste, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
+**Commands** on this page go into Terminal (Konsole up to 0.1.10), which is in the start menu.
+To paste there, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
 password, each character shows as a star.
 
-**The BIOS settings** are the PC's own settings, also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
+**The BIOS settings** are also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
 <https://aka.ms/myrecoverykey> ([where else it can be](install-and-recovery.md#11-windows-recovery-key)): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
 
 **Going back a version keeps your home folder:** your files, and the games and saves in it. System settings changed since the
@@ -31,7 +31,7 @@ one come back too, if you restart within a week. In 0.1.10 and older ones the da
 
 ## "A game (or something else) stopped working after an update"
 
-1. Open **TGOS Security** (click the first icon in the bottom bar and type `TGOS`) and choose **Updates** at the top.
+1. Open **TGOS Security** from the start menu (listed as **Security** from version 0.9 on) and choose **Updates** at the top.
 2. Press **Go back to TGOS ...**. It names both versions and asks before it changes anything, then asks for your
    password. The previous version is then the one that starts, and updates skip only the version you left.
 3. Restart. Later updates arrive as usual, starting with the next version that is published. If one is loaded before you restart, that
@@ -98,7 +98,7 @@ The graphics card hung, and the system restarted it. That can happen on any PC o
 From version 0.9 on a notice tells you, also over the game. It comes about ten seconds after the stop, or up to about a minute later if the card is still restarting.
 
 1. **The game is frozen:** close it with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
-   **The game or Steam is gone:** start it again. **The game goes on:** keep playing.
+   **The game or Steam is gone:** start it again. **The game goes on:** nothing to do.
 2. **The notice says to restart the PC,** or the picture does not come back: save what you can and restart. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
 3. **It happens again and again:** try these one after the other.
@@ -115,9 +115,9 @@ The page **Problems** of TGOS Security keeps the report, with the driver's own w
 The PC's memory (RAM) was full: the picture stood still for some seconds, and then a program was gone. The system closed it to keep the rest running.
 The notice "Memory Shortage Avoided" names the program. If it was a game from Steam, TGOS says so from version 0.9 on: "... closed after 2 hours: the PC ran out of memory".
 
-1. **It was another program:** play on. Start the program again after the game.
+1. **It was another program:** start it again after the game.
 2. **It was your game:** close what you do not need, web browsers with many pages first. Then start the game again.
-3. **It happens again:** open **System Monitor** from the app menu before you play. It lists the programs by how much memory they use. If it is the game itself, turn down
+3. **It happens again:** open **System Monitor** from the app menu before you play, to see what takes the memory. If it is the game itself, turn down
    the texture quality in its settings.
 4. If the same program takes more and more each time, it has a fault. Look for an update of it.
 
@@ -167,7 +167,7 @@ On battery a laptop goes to sleep as always. "Sleep" in the menu works at any ti
 
 ## "bad shim signature", or a blue screen about MOK
 
-This is not a crash. The PC is asking whether to trust the key that TGOS's system is signed with. Do not switch it off.
+The PC is asking whether to trust the key that TGOS's system is signed with. Do not switch it off.
 
 **Right after installing:** follow [step 5 of the installation](install-and-recovery.md#2-install-from-the-iso).
 
@@ -207,7 +207,7 @@ From version 0.9 on, a notice tells you when a program that you opened crashes: 
 Steam updates itself in your home folder, apart from TGOS. Going back a version of TGOS leaves that update as it is, so try these first.
 
 1. Restart the PC, open Steam once and wait five minutes: it may still be installing its own update.
-2. Reset Steam. Open Terminal, type `ujust fix-reset-steam`, press Enter, read what it says and press Enter once more. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
+2. Reset Steam. In Terminal, run `ujust fix-reset-steam`, read what it says and press Enter to continue. It deletes Steam's own files, downloads them again and opens Steam. You sign in again.
    Your games, saves, controller layouts, music and added Proton versions stay. Anything else that you put into Steam's folder (`~/.local/share/Steam`) yourself is deleted. It is
    [the step in Bazzite's handbook](https://docs.bazzite.gg/Installing_and_Managing_Software/ujust/) too.
 3. If it still does not open, type `steam` in the terminal. The last lines often name the reason: send them along when you [ask for help](#what-to-send-when-you-ask-for-help).
@@ -253,7 +253,7 @@ Steam and `tgos games` see the games on a drive only while the drive is open. A 
 
 ## "A game says my PC does not meet the requirements" or TGOS says NOT MET
 
-Click the first icon in the bottom bar, type `TGOS` and open **TGOS Security**. It says at the top whether this PC meets the
+Open **TGOS Security**. It says at the top whether this PC meets the
 security requirements, and under "What needs your attention" what to do. Up to version 0.1.10 it shows MET or NOT MET instead, and what to
 do stands under "Failed and warning checks".
 
@@ -417,7 +417,7 @@ Passwords that KDE Wallet saved stay locked with the old password. If your boot 
 ## "A black screen says grub>", or you want only Windows again
 
 **`grub>` means that TGOS's start program found no boot menu.** Mostly TGOS's partitions were deleted, or their disk is not
-connected; a damaged TGOS boot partition shows the same screen. To start Windows, type `fwsetup` and press Enter, or restart and
+connected; a damaged TGOS boot partition shows the same screen. To start Windows, type `fwsetup`, or restart and
 choose Windows in the one-time boot menu (often F8, F11 or F12).
 
 - **You want only Windows again:** do not only delete TGOS's partitions. Follow [Removing TGOS and keeping
@@ -477,7 +477,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 - **"TGOS started without your last change to it"** (from version 0.9 on): the PC runs without a package or a kernel setting that you added. Either the start with it did not work, or you picked the
   other line in the boot menu. If you still need the change, make it again.
 - **"TGOS couldn't install the last update"** ("could not" up to 0.1.10): TGOS works as before, but newer versions do not arrive. If it says that something is
-  full, make room: for "the disk", delete a game you no longer play; for "the boot partition", see the page Updates, which names the older version that takes up the room and the command that
+  full, make room. For "the boot partition", see the page Updates, which names the older version that takes up the room and the command that
   lets it go, or [Recovery](install-and-recovery.md#7-recovery). The daily update then tries again.
 - **"TGOS didn't install an older version"** (from version 0.9 on): nothing to do. The update offered a lower number than the one you run, so TGOS skipped it. Only if the
   [page of releases](https://github.com/mattgrass2001-bit/tgos/releases) says that your version was withdrawn, go back as described above.
@@ -494,7 +494,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
 | The PC was saving its battery | Plug it in, then run `ujust update` |
 | The update was not finished when the PC was switched off | Run `ujust update` and leave the PC on until it is done |
 | The update server could not be reached | Check the internet connection. TGOS tries again every day; `ujust update` tries now |
-| The disk is full | Delete something big, for example a game, then run `ujust update` |
+| The disk is full | Free some space, then run `ujust update` |
 | TGOS's signature could not be verified | Restart the PC. If it comes again, see [Updates](install-and-recovery.md#6-updates). The PC refused the update to protect you, so do not turn that check off |
 | A package that you added does not fit | `sudo rpm-ostree uninstall NAME`, then `ujust update` |
 | A newer version is out, but the update server didn't offer it at the last update | Run `ujust update` and restart. If the page Updates still says it, load the version by its number. [Updates](install-and-recovery.md#6-updates) has the steps, and says how to get back to daily updates |
@@ -514,7 +514,7 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   3. As long as a damaged file is still there, the notice comes again, once a week at most. If it comes although you have repaired your games and replaced the files that don't open, have the memory tested.
      If the memory is fine, replace the disk.
 - **"TGOS can't save your files right now"** or, after the next start, **"The disk stopped saving files"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files.
-  Copy your important files to another disk **now**, then restart the PC if you haven't yet. With two disks in the PC, the second message says which one to copy from. If the disk was almost full, delete something big. A disk with a cable: shut down and press the cable in firmly at both ends. If it
+  Copy your important files to another disk **now**, then restart the PC if you haven't yet. With two disks in the PC, the second message says which one to copy from. If the disk was almost full, make room. A disk with a cable: shut down and press the cable in firmly at both ends. If it
   comes again, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still comes, have the memory tested. If the memory is fine, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.

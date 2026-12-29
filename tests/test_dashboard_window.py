@@ -448,7 +448,7 @@ WRONG = "Error executing command as another user: Not authorized\n\nThis inciden
 
 @pytest.mark.parametrize("rc, out, err, heading, says, exactly", [
     (126, "", "", "Nothing was changed", "You closed the password prompt, so nothing was changed.", "Authorization was canceled."), (127, "", "", "Nothing was changed", "polkit", "polkit"),
-    (127, "", WRONG, "Nothing was changed", "It needs the password of an administrator on this PC. Try again, and type it carefully.", "Not authorized by polkit"),
+    (127, "", WRONG, "Nothing was changed", "It needs the password of an administrator on this PC. Try again.", "Not authorized by polkit"),
     (1, "0.1.8 starts next, but the list of skipped versions couldn't be written.", "", "Going back didn't finish", "0.1.8 starts next, but the list", "0.1.8 starts next, but the list")])
 def test_what_went_wrong_is_said_and_no_restart_offered(screen, rc, out, err, heading, says, exactly):
     """The simple view says it as on the page Overview, the Advanced view exactly."""
@@ -802,7 +802,7 @@ def test_a_folder_that_cannot_be_opened_and_a_full_disk_are_said_with_the_step(a
     (folder / next(p.name for p in folder.iterdir() if p.suffix == ".json")).unlink()
     monkeypatch.setattr(app.shutil, "disk_usage", lambda path: types.SimpleNamespace(free=4096 if path == home else 10**12))
     text = problems_text(screen("--page", "problems"))
-    assert text.startswith("The disk is full, so TGOS can't save new reports. Make some room") and "Nothing here" not in text
+    assert text.startswith("The disk is full, so TGOS can't save new reports. Free some space") and "Nothing here" not in text
 
 
 def test_a_stop_of_the_graphics_card_before_the_last_restart_is_over(app, screen, home, monkeypatch):
@@ -845,7 +845,7 @@ def test_a_report_is_copied_and_nothing_else_happens(screen, home):
         b.handlers["clicked"](b)
     found = problems.read_all(home)[0]
     assert got == [problems.as_text(p) for p in found] and "Why <this>." in got[0] and "12:00 a line" in got[0] and "Old closed" in got[1]
-    assert s.toasts == ["Copied. You can paste it into a message or a post now."] * 2 and s.ran == ran and s.dialog is None
+    assert s.toasts == ["Copied."] * 2 and s.ran == ran and s.dialog is None
     assert problems_text(s).count("Read it before you post it.") == 2
 
 

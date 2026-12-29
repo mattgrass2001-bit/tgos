@@ -83,7 +83,7 @@ def test_an_unverified_check_counts_and_a_long_list_is_cut():
     assert n.body.startswith("Not met: Secure Boot. ")
     many = status("not_met", ["SB-1", "IO-1", "K-3", "X-9", "K-5", "MB-2"])
     n = notice.notice_for(many)
-    assert n.body.startswith("Not met: Secure Boot, the memory protection (IOMMU), the system lock, X-9 and more. ")      # an id without words is named as it is
+    assert n.body.startswith("Not met: Secure Boot, the memory protection (IOMMU), the system lockdown, X-9 and more. ")      # an id without words is named as it is
     assert "more" not in notice.notice_for(status("not_met", ["SB-1", "IO-1", "K-3", "K-4"])).body
     assert notice.notice_for(status("not_met", ["MB-2", "K-6"])).body.startswith("Not met: a complete record of the start and the start options. ")      # what is missing, not what is there
     assert notice.notice_for({"verdict": {"state": "not_met"}, "checks": "garbage"}).body.startswith("Games with")
@@ -127,7 +127,7 @@ def test_general_mode_is_told_that_a_restart_brings_protected_gaming_mode_back()
     n = notice.notice_for(status("not_met", ["IO-1"], mode="general"))
     assert n.title == "This PC is in General (developer) mode" and "restart the PC" in n.body
     unmarked = json.loads((FIX / "status-fc45-generic-general.json").read_text())     # a Fedora without TGOS's marker
-    assert notice.notice_for(unmarked).body.startswith("Not met: the system lock, ")
+    assert notice.notice_for(unmarked).body.startswith("Not met: the system lockdown, ")
 
 
 # --- whose result, and when -------------------------------------------------------------------------------------------

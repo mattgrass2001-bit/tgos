@@ -377,6 +377,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT | 2026-12-28 |
 | [D-552](#d-552) | Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT | 2026-12-28 |
 | [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
+| [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
 
 ## Records
 
@@ -10429,3 +10430,19 @@ does (2026-12-22)**
 - **Rejected:** (1) Everything on that helps most people: a flicker or a missing microphone on the other PCs looks like a fault of the system, and nobody would look for a switch. (2) A question at the first sign-in for each: a list of 190.
 - **Consequences:** Num Lock from the start failed the third point (some keyboards type digits with letter keys, and then no password can be typed at the sign-in), and `low_latency_layer` waits for a version that cannot hang a Radeon card, and then for a measurement. A new switch of the base is read against these four points when the base changes.
 - **Evidence:** E-1090, [every entry](../evidence/fixes/tweaks-on-by-default/settings.md).
+
+### D-555
+
+**Every text is written for adults who use computers (2026-12-28)**
+
+- **Status:** accepted; UNIT. It replaces the rule of 2026-12-23 that the README is written like the introduction of a Mac or of Windows. It adds to [D-390](#d-390).
+- **Context:** the README began by saying what an operating system is, and compared an anti-cheat with a guard. Other pages and some of the system's own texts explained what a terminal is, how to type a command, or soothed a reader who needed a fact. A player with a gaming PC knows these things, and the explanations read as talking down. On 2026-12-28 we decided that no text does that.
+- **Decision:**
+  1. No text explains computing basics: an operating system, a program, a terminal, a password, a USB stick.
+  2. No text soothes, praises or compares where a plain fact says it: no "simply", no "don't worry", no "You're set", no guard or lock as a picture.
+  3. What differs from Windows is said. A term of TGOS, Linux or platform security is explained in a few words where the reader has to decide something with it.
+  4. Every warning about data loss and every real limit stays ([D-390](#d-390), rule 2). Words stay short and everyday, and casual is fine.
+  5. The README stays readable for someone who has not used Linux.
+- **Rejected:** (1) To keep the README as it was and change only the other pages: the README was the clearest case. (2) A technical front page: the README keeps its short sentences and everyday words. (3) A check that judges tone by itself: it cannot tell an explanation that a reader needs from one that talks down. A short list of phrases catches the clearest ones.
+- **Consequences:** `tests/test_player_texts.py` fails on the clearest phrases; the rest needs a reader. The release pages of 0.1.8 to 0.1.10 on GitHub keep their old words until somebody with the right to edit them pastes the new ones.
+- **Evidence:** E-1095, `tests/test_player_texts.py`, a second review of every part.

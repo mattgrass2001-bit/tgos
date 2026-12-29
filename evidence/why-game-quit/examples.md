@@ -29,7 +29,7 @@ Details
   ✔ Passed: Only signed drivers can be loaded (K-2)
   ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
   ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
-  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: The BPF security module is active (BPF LSM) (K-5)
   ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
   ✔ Passed: No start option weakens the protection (K-6)
   ✔ Passed: Protected Gaming Mode is in force (PM-2)
@@ -69,7 +69,7 @@ Details
   ✔ Passed: Only signed drivers can be loaded (K-2)
   ✔ Passed: The kernel is locked against changes from the start (lockdown) (K-3)
   ✔ Passed: The kernel can't be swapped while the PC runs (kexec is off from the start) (K-4)
-  ✔ Passed: The guard for small kernel programs is active (BPF LSM) (K-5)
+  ✔ Passed: The BPF security module is active (BPF LSM) (K-5)
   ✔ Passed: Devices can't read the PC's memory freely (IOMMU) (IO-1)
   ✔ Passed: No start option weakens the protection (K-6)
   ✔ Passed: Protected Gaming Mode is in force (PM-2)
@@ -140,7 +140,7 @@ General mode switches off protections that Easy Anti-Cheat needs. That's most li
 Details
 -------
   The game didn't say why it closed. Epic's launcher had checked this PC just before, and wrote: Lockdown, KexecEnabled, BpfLsm, IommuPassthrough.
-  TGOS's own check of the guard for system programs passed.
+  TGOS's own check of the BPF security module passed.
   It ran from 05:03:44 to 05:03:58.
   These are TGOS's own security checks of this PC, not the game's. One that failed is only the reason if the text above says so.
   ✘ Failed: The start options don't lock the kernel against changes (lockdown) (K-3).
@@ -1514,7 +1514,7 @@ Game X closed after 50 minutes: a part of the desktop crashed
 =============================================================
 2026-12-16 05:53
 
-2 seconds before that, the part of the desktop that shows Steam and most games (Xwayland) crashed, and the game lost its window. The desktop starts it again by itself, so just start the game again. If it keeps happening, restart the PC.
+2 seconds before that, the part of the desktop that shows Steam and most games (Xwayland) crashed, and the game lost its window. The desktop restarts it by itself, so you can start the game again. If it keeps happening, restart the PC.
 
 What you can do
 ---------------
@@ -1640,7 +1640,7 @@ The graphics card stopped responding
 ====================================
 2026-12-16 05:08
 
-That was at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. If the game is frozen, close it with Alt+F4 and start it again. Otherwise just keep playing.
+That was at 05:08, while Game X was running, and the driver restarted the part of it that had stopped. If the game is frozen, close it with Alt+F4 and start it again. Otherwise keep playing.
 
 What happened
 -------------
@@ -1698,7 +1698,7 @@ The graphics card stopped responding before this login
 ======================================================
 2026-12-16 05:08
 
-That was at 05:08, and the driver restarted it. That can be why the desktop closed. It's working again, so just open your programs again.
+That was at 05:08, and the driver restarted it. That can be why the desktop closed. The card is working again, so you can reopen your programs.
 
 What happened
 -------------
@@ -1727,7 +1727,7 @@ The graphics card stopped responding before the PC was restarted
 ================================================================
 2026-12-16 05:08
 
-That was on December 16 at 05:08. The restart gave the card a fresh start, so just play on. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
+That was on December 16 at 05:08. The restart gave the card a fresh start, so keep playing. If the screen ever stays black, hold the left Ctrl, left Alt and Delete keys down together for five seconds, once. The PC should restart within two minutes.
 
 What happened
 -------------
@@ -1904,7 +1904,7 @@ Kate crashed right after the PC woke up
 =======================================
 2026-12-16 05:04
 
-Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again.
+Some programs can't go on after the PC has slept. That's most likely why it crashed. Start it again.
 
 What you can do
 ---------------
@@ -1925,7 +1925,7 @@ Kate crashed: the disk is full
 ==============================
 2026-12-16 05:04
 
-There's no room left on the disk. That's most likely why it crashed. Make some room, for example by uninstalling a game you don't play. Then start it again.
+There's no room left on the disk. That's most likely why it crashed. Free some space, then start it again.
 
 Details
 -------
@@ -1985,7 +1985,7 @@ A part of the desktop crashed: Steam and games may have closed
 ==============================================================
 2026-12-16 05:04
 
-The part that shows Steam, most games and some other programs (Xwayland) crashed at 05:04. Programs that use it close with it. Just start them again.
+The part that shows Steam, most games and some other programs (Xwayland) crashed at 05:04. Programs that use it close with it. Start them again.
 
 What you can do
 ---------------

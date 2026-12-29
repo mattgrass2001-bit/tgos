@@ -1008,7 +1008,7 @@ def test_while_a_game_runs_only_the_card_itself_is_told(firefox):
     ([kernel(FULL.format(uid=4242))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
     ([kernel(FULL.format(uid=os.getuid()).replace("chrome", "GameThread"))], "Firefox crashed: the PC's memory was full", "the system had to close another program because"),
     ([kernel(FULL.format(uid=4242), NOW - 200)], "Firefox crashed", "It hit an error at"),
-    ([kernel("PM: suspend exit")], "Firefox crashed right after the PC woke up", "Some programs can't go on after the PC has slept. That's most likely why it crashed. Just start it again."),
+    ([kernel("PM: suspend exit")], "Firefox crashed right after the PC woke up", "Some programs can't go on after the PC has slept. That's most likely why it crashed. Start it again."),
     ([kernel("PM: suspend exit", NOW - 100)], "Firefox crashed", "It hit an error at"),
 ])
 def test_what_went_wrong_on_the_pc_just_before(firefox, rows, title, words):
@@ -1019,7 +1019,7 @@ def test_what_went_wrong_on_the_pc_just_before(firefox, rows, title, words):
 def test_a_full_disk(firefox, monkeypatch):
     monkeypatch.setattr(X.shutil, "disk_usage", lambda _p: types.SimpleNamespace(free=1000))
     p = firefox.check(dump(sig=7))[0]
-    assert p.title == "Firefox crashed: the disk is full" and "Make some room" in p.summary
+    assert p.title == "Firefox crashed: the disk is full" and "Free some space" in p.summary
 
 
 def test_where_the_crash_was_and_what_the_program_said(firefox):
@@ -1068,7 +1068,7 @@ def test_programs_that_crash_together_are_one_message(pc):
 @pytest.mark.parametrize("comm,state,title,words", [
     ("kwin_wayland", "active", "The desktop crashed and came back", "The program that draws all windows (KWin) crashed at {at}, and the system started it again. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Start them again, and check that your last changes were saved."),
     ("kwin_wayland", "failed", "The desktop crashed", "The program that draws all windows (KWin) crashed at {at}. "),
-    ("Xwayland", "active", "A part of the desktop crashed: Steam and games may have closed", "The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Just start them again."),
+    ("Xwayland", "active", "A part of the desktop crashed: Steam and games may have closed", "The part that shows Steam, most games and some other programs (Xwayland) crashed at {at}. \"Alpha\", \"Beta\" and \"Gamma\" went with it. Start them again."),
 ])
 def test_the_desktop_leads(pc, comm, state, title, words):
     unit = X.DESKTOP[comm]
