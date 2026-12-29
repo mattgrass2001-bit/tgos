@@ -144,9 +144,10 @@ one. Automated input pressed on the notice. In the second case the stick's only 
 |---|---|---|
 | "then it can go, and the line says so" | The line "This device can now be safely removed." stands for about five seconds, and the check read it after seven. In the container it stood from the press until between 3.8 and 4.9 seconds after it ([`k16`](logs/k16.log)) | It reads right after the press |
 | "the message goes by itself" | The notice had gone. The icon of the drive on the desktop, which is new, has the same name | It looks for a notice with the name |
-| "a keyboard was plugged in" | No notice came. By reading, KDE tells only of a device at a port that the kernel calls removable, which the firmware of a PC says | The case sends the notice with KDE's words and hints, and prints what the kernel says of the ports |
+| "a keyboard was plugged in" | No notice came. By reading, KDE tells only of a device at a port that the kernel calls removable, which the firmware of a PC says. In the virtual PC it calls none so, as the second run printed | The case sends the notice with KDE's words and hints, and prints what the kernel says of the ports |
 | "a warning of TGOS opens the page that it is about" | The page was in front. Its window is called "Security" since #421, and the check wanted "TGOS Security" | It wants "Security" |
 
-The next run of the repaired cases is owed. Each of the four checks passes against stand-ins that behave as the image did, and the old cases fail against them (`tests/test_edge_cases_lab.py`).
+**The repaired cases passed with all 28 checks** on the same build (run 52469694020, [output](vm/a-stick-that-is-plugged-in.txt) and [output](vm/a-press-on-a-notice.txt)). The line after ejecting said "This device can now be safely removed.", and
+the kernel says "unknown" of the ports of all six USB devices in the virtual PC, and "removable" of none. Each of the four checks also passes against stand-ins that behave as the image did, and the old cases fail against them (`tests/test_edge_cases_lab.py`).
 
 **Not shown:** "USB Device Detected" and how it makes room for the drive's own notice, which only the container showed (E-1135), because the virtual PC has no such port; a real drive and a real PC (KI-749).
