@@ -246,9 +246,12 @@ You do not want these notices? `ujust tgos-why notices-off`, or the button at th
 
 From version 0.9 on, each USB drive and card has an icon on the desktop while it is plugged in. It opens the drive, and a right click has **Eject** and **Erase…**.
 
-- **"No files on this 32 GB USB drive"**: the drive is empty, or it was set up for another system. **Erase and Set Up…** deletes everything on it and makes all of it usable for files in TGOS, Windows and macOS.
+- **"TGOS finds nothing on this 32 GB USB drive"**: a new drive that nobody has set up looks like this. **Erase and Set Up…** makes all of it usable for files in TGOS, Windows and macOS. If files should be on it, it is damaged or has a format that
+  TGOS cannot read: try it in another PC first.
+- **"No files on this 32 GB USB drive"**: it only has partitions that a PC starts from. **Erase and Set Up…** deletes them and makes all of it usable for files.
 - **The drive opens, but most of its size is missing**: it was made for starting a PC, for example as an installer. Only a small part of it holds files until you erase it.
 - **"can't be opened"**: the drive is damaged, or its format is one that TGOS does not read, such as a Mac's. Try another port and another PC before you erase it, because your files may still be on it.
+- **"is still in use"**: the window names the program that has files on the drive open. Close it, then press **Eject** again. A copy that looks finished can still be on its way to the drive: leave it plugged in while the window says **Ejecting…**.
 - **No icon at all**: plug it into another port. Drives plugged in while the PC is locked appear when you unlock it.
 
 ## "The games on my other drive are gone"

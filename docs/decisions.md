@@ -10570,10 +10570,14 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9; UNIT.
 - **Context:** the card of KDE that comes with a drive goes after a few seconds. After that, nothing in sight said that a drive is there or how to open it.
 - **Decision:** `tgos-drives watch`, a service of the signed-in person, puts a file for each such drive into the Desktop folder and takes it away with the drive. The icon opens the drive, takes files that are dropped on it, and has
-  "Eject" and "Erase…" in its menu. A drive without anything that opens has an icon too, and a press on it says why. Showing an icon mounts nothing. The service ends when no such drive is there, and udev starts it with the next one.
-- **Consequences:** the icons are in the Desktop folder in Files as well. An icon that was thrown away stays away until the drive is plugged in again, and the drive itself is untouched. Icons that a power loss left behind go at the next sign-in. Console
-  mode has none. The name of a drive comes from whoever made it: it stands in the file as a name only, and the program refuses to write through a link.
+  "Eject" and "Erase…" in its menu. A drive without anything that opens has an icon too, and a press on it says why. Showing an icon mounts nothing. The service ends a minute after the last such drive is gone, and udev starts it with the next one.
+  - Each icon carries a mark, made from the PC and from the UUID of what is on the drive. A press on it means this drive only: `/dev/sdb` is the next one's name as soon as the first is gone.
+  - The icons stay when the person signs out or the service ends, because Plasma forgets the place of an icon as soon as its file is gone. What was taken out meanwhile goes at the next sign-in.
+  - Copies of an icon and renamed ones go with the drive. An icon that was thrown away stays away until the drive is plugged in again; a folder in `~/.local/state/tgos/drives` keeps count of that.
+- **Consequences:** the icons are in the Desktop folder in Files as well. Icons that a power loss left behind go at the next sign-in. Console mode has none. The name of a drive comes from whoever made it: it stands in the file as a name only, and the
+  program replaces a link in the file's place and never writes through it. Whoever switches the service off deletes the icons that are there by hand.
 - **Rejected:** (1) A widget on the desktop: it lies above the icons, and one more part of Plasma runs all the time. (2) A folder link to the place where the drive is mounted: every drive would have to be mounted when it comes, also one that nobody trusts.
+  (3) To take the icons away at each sign-out: they would lose their places, and a program that is killed leaves them anyway.
 - **Evidence:** E-1129, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
 
 ### D-592
@@ -10583,11 +10587,15 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9; UNIT.
 - **Context:** a flash drive that was made for starting a PC has room for files only in a small part of it. To use all of it, somebody needed a program for partitions, in which the PC's own drives stand beside the flash drive.
 - **Decision:** "Erase…" in the menu of such a drive opens a window that names the drive, says that everything on it goes and how much that is as far as it is known, and has Cancel under the Enter key. Then udisks writes a new partition table and one
-  exFAT partition over the whole drive, which TGOS, Windows and macOS read, and the empty drive opens. Before the first write the program looks at everything anew: the drive has to be the one that the question was about (the same time
-  of plugging in, the same size), be on USB or be a card, and nothing of the running system may be on it: no mount outside of the person's own, no swap, no encrypted or joined volume in use, no line in `fstab` or `crypttab`. In doubt it refuses. A drive
-  with a file open is not erased, and the window names the program.
-- **Consequences:** built-in drives cannot be erased this way; the program for partitions is still there for that. It never asks for the administrator's password: what needs one is refused. A drive that cannot be read is not offered to be erased, because somebody's files may still be on it.
-- **Rejected:** (1) To propose erasing as soon as a drive cannot be read, as Windows does. (2) FAT32: no file above 4 GB. NTFS: a Mac only reads it.
+  exFAT partition over the whole drive, which TGOS, Windows and macOS read, and the empty drive opens.
+  - "Erase" can be pressed only 0.7 seconds after the question is there: the second half of a double click on the button before it must not answer it.
+  - Before the first write the program looks at everything anew, and again after it has closed the drive. It has to be the one that the question was about: the kernel's count of plugged-in drives (`diskseq`), its size, and every partition on it with its UUID.
+    It has to be on USB or be a card, and nothing of the running system may be on it: no mount outside of the person's own, no swap, no joined volume in use, no line in `fstab` or `crypttab`. In doubt it refuses.
+  - The program unmounts and locks what is on the drive itself, one by one, and waits until udisks is through with writing. A drive with a file open is not erased, and the window names the program.
+- **Consequences:** built-in drives cannot be erased this way; the program for partitions is still there for that. It never asks for the administrator's password: what needs one is refused. A drive that cannot be read is not offered to be erased, because
+  somebody's files may still be on it; "Erase…" in its icon's menu still does it, after the question.
+- **Rejected:** (1) To propose erasing as soon as a drive cannot be read, as Windows does. (2) FAT32: no file above 4 GB. NTFS: a Mac only reads it. (3) udisks' own option `tear-down` for closing the drive before it is erased: udisks 2.12.0 asks for an
+  administrator's password for it and unmounts nothing. (4) The time at which udisks first saw the drive as its identity: udisks has one object for two equal sticks without a serial number, and the time stays the first one's.
 - **Evidence:** E-1129, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
 
 ### D-595

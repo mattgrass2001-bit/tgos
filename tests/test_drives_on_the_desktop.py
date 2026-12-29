@@ -1145,7 +1145,7 @@ def test_a_question_whose_page_is_gone_is_never_answered_by_an_old_timer(m, stic
 
 
 def test_the_question_is_about_what_is_plugged_in_now(m, stick, screen):
-    """After the drive was taken out and put back, “Try Again” asked about the old one for ever."""
+    """After the drive was taken out and put back, “Try Again” asked about the old one forever."""
     def script():
         stick.system.turn("sdb")                                     # taken out and put back
         screen.pass_()
