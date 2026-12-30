@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""Ends the program behind a window at once: "End Task" in the menu of a program on the taskbar (D-583).
+"""Ends the program behind a window at once: "End Task" in the menu of a program on the taskbar (D-583, D-624).
 Usage: end-task PID[,PID...] [PID,...]     the processes of the windows to end, and those of the windows of all other programs
 
 A window that hangs can't answer "Close", so nothing is asked and nothing is saved: the processes of the program get SIGKILL, its helpers too, or they would go on without a window. What belongs to
@@ -12,8 +12,18 @@ Where others share the unit, the tree of the processes counts instead, and it is
 - The program was started in a terminal. Then it ends with what it started itself: the text editor or the shell that it came from goes on.
 - The program is a terminal, or has one in it. What runs there is told by the kernel that its terminal is gone, as when the window is closed, so a shell can still write its history.
 
-Never a process of the desktop, of the system or of another account. A process that waits in the kernel for a drive or a graphics card can't be ended by anybody before that answers: the exit code is 1
-when something is left after PATIENCE seconds. The line in the journal tells `tgos why` that it was no crash.
+Never a process of the desktop or of a service of the system. A program with a window can also run outside of the units that KDE gives to programs: one that `sudo`, `pkexec` or `run0` has started for the
+administrator, or a browser that a part of the desktop has opened. Then the tree counts, and nothing of the desktop's own is in it.
+
+This program has the rights of the person and no others. What they may not end is asked for in one line, and the bar lets KDE's own program do it, the one that System Monitor uses, which asks for the
+administrator's password (menus/endtask.cpp). It says there, one word a line:
+
+  password PID...    these need it. The answer comes on the standard input: "yes" when they were told to end, anything else when not
+  held               HIDE seconds later something is still there: the kernel holds it, for a drive or a graphics card that doesn't answer, and nobody can end it before that. Its window is in the way
+  waiting, stuck     the same after WAITING and after STUCK seconds
+
+The exit code is 0 when all is gone, 1 when something is left after LIMIT seconds or can't be ended, 3 when the password was needed and not given. The line in the journal tells `tgos why` that it was
+no crash.
 """
 import contextlib
 import os
@@ -29,9 +39,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 PROC = Path("/proc")
-PATIENCE = 5.0                       # seconds
+HIDE, WAITING, STUCK, LIMIT = 1.0, 3.0, 30.0, 3600.0       # seconds after the end
 # menus.cpp asks the same before it shows the entry. Dolphin's own unit, for "Show in folder" of a browser, is in the background slice
 UNIT = re.compile(r"^0::(/.*/user@(\d+)\.service/(app|user|background)\.slice/(?:[^/]+\.slice/)*([^/]+\.(?:service|scope)))(?:/|$)", re.M)
+# where a program can be, too, but not only what belongs to it: the desktop's own units, sessions, units of another account, and what `run0` starts
+SHARED = re.compile(r"^0::((?:/.*)?(?:/user-\d+\.slice/(?:session-[^/]+\.scope|user@\d+\.service/(?:[^/]+\.slice/)*[^/]+\.(?:service|scope))|/system\.slice/run-[^/]+\.(?:service|scope)))(?:/|$)", re.M)
+# the desktop's own processes there, by the 15 letters that the kernel keeps of a name
+DESKTOP = re.compile(r"plasmashell|kwin_|Xwayland|kded|kiod|ksmserver|startplasma|plasma_|plasmalogin|sddm|org_kde_powerde|kactivitymanage|kglobalaccel|krunner|kaccess|ksecretd|kwalletd|ksplash|ksystemstats|kscreen|polkit-|xdg-|gmenudbusmenu|"
+                     r"xembedsni|baloo|tgos-|end-task|systemd|\(sd-pam|dbus-|at-spi|pipewire|wireplumber|ssh-agent|gpg-agent|login|sshd")
 OF_THE_DESKTOP = re.compile(r"plasma-(?!dolphin\.)|tgos-|xdg-|dbus-broker|dbus\.service|dbus-.*org\.(?:freedesktop\.impl\.|kde\.(?:kwalletd|secret|ksecret|kded|kiod|kioexecd|kssld|kmtpd|kpasswd|LogoutPrompt|KSplash|Shutdown|plasma))")
 CONTAINER = re.compile(r"/(?:libpod-|docker-|crun-|lxc)")      # many programs in one, and none of them may end it
 TERMINAL = re.compile(r"ptyxis|konsole|yakuake|kitty|alacritty|ghostty|wezterm|terminal|\.console", re.I)
@@ -51,23 +66,34 @@ class Process:
     first: bool                      # the first process of a container or a sandbox: with it, the kernel ends all of that
     gone: bool = False
     box: bool = False                # in a container
+    whole: bool = True               # the unit was made for this program, and all in it belongs to it
 
 
 def process(pid: int) -> Process | None:
-    """What the kernel says about it to everybody; None if it is gone, not ours or of the desktop."""
+    """What the kernel says about it to everybody; None if it is gone or of the system."""
     try:
         here = PROC / str(pid)
         state, group, stat = ((here / name).read_text(errors="replace") for name in ("status", "cgroup", "stat"))
     except OSError:
         return None
-    unit, owner = UNIT.search(group), re.search(r"^Uid:\s+(\d+)\s+\d+\s+(\d+)", state, re.M)
-    if not unit or int(unit[2]) != os.getuid() or not owner or str(os.getuid()) not in owner.groups():
-        return None
-    if OF_THE_DESKTOP.match(unit[4]) or unit[3] == "background" and not unit[4].startswith("plasma-dolphin."):
+    unit = UNIT.search(group)
+    whole = bool(unit and int(unit[2]) == os.getuid() and not OF_THE_DESKTOP.match(unit[4]) and (unit[3] != "background" or unit[4].startswith("plasma-dolphin.")))
+    if not whole and not (unit := SHARED.search(group)):
         return None
     name, _, rest = stat.partition("(")[2].rpartition(")")
-    f = rest.split()
-    return Process(pid, int(f[19]), int(f[1]), int(f[3]), int(f[4]), name, unit[1], bool(re.search(r"^NSpid:.*\t1$", state, re.M)), f[0] in "ZXx", bool(CONTAINER.search(group)))
+    f, threads = rest.split(), re.search(r"^Threads:\s+(\d+)", state, re.M)
+    # A game that hangs while it closes: its first thread is through, and the kernel calls the whole process a zombie, while another thread still waits for the graphics card
+    gone = f[0] in "ZXx" and not (threads and int(threads[1]) > 1)
+    return Process(pid, int(f[19]), int(f[1]), int(f[3]), int(f[4]), name, unit[1], bool(re.search(r"^NSpid:.*\t1$", state, re.M)), gone, bool(CONTAINER.search(group)), whole)
+
+
+def of_the_desktop(all_: dict[int, Process]) -> set[int]:
+    """The desktop's own processes: by their names, and the one that such a unit was made for, which came first. canEnd in menus/endtask.cpp asks the same."""
+    first: dict[str, Process] = {}
+    for p in all_.values():
+        if not p.whole and f"/user-{os.getuid()}.slice/" in p.unit and (p.unit not in first or (p.began, p.pid) < (first[p.unit].began, first[p.unit].pid)):
+            first[p.unit] = p
+    return {p.pid for p in all_.values() if p.unit in first and (p is first[p.unit] or DESKTOP.match(p.name))}
 
 
 def room(pid: int) -> int | None:
@@ -91,6 +117,8 @@ def belongs(windows: list[int], others: list[int]) -> dict[int, Process]:
     while pid in all_:                                         # whoever stops itself, or the bar that waits for it, ends nothing from then on
         mine.add(all_[pid].unit)
         pid = all_.pop(pid).parent
+    for pid in of_the_desktop(all_):
+        del all_[pid]
     children: dict[int, list[int]] = {}
     for p in all_.values():
         children.setdefault(p.parent, []).append(p.pid)
@@ -127,7 +155,7 @@ def belongs(windows: list[int], others: list[int]) -> dict[int, Process]:
                 break
             if same or not shell:                              # between Steam and its window stands what Steam runs it in, and beyond Steam the shell
                 top = p
-        if not over and not shell and not w.box and w.unit not in mine and not TERMINAL.search(w.unit.rpartition("/")[2]) and top.pid == [w.pid, *line][-1] and top.began <= min(p.began for p in its.values()) and all(p.terminal in (0, w.terminal) for p in its.values()):
+        if w.whole and not over and not shell and not w.box and w.unit not in mine and not TERMINAL.search(w.unit.rpartition("/")[2]) and top.pid == [w.pid, *line][-1] and top.began <= min(p.began for p in its.values()) and all(p.terminal in (0, w.terminal) for p in its.values()):
             # sent off for good: systemd has adopted it, and the one whose session it was in is gone
             found = set(its).difference(*(below(p.pid, {top.pid}) for p in its.values() if p.parent not in its and p.session != w.session and not (PROC / str(p.session)).exists()))
         else:
@@ -144,41 +172,95 @@ def belongs(windows: list[int], others: list[int]) -> dict[int, Process]:
     return out
 
 
-def end(windows: list[int], others: list[int], patience: float = PATIENCE) -> tuple[dict[int, Process], list[str]]:
-    """(what was ended, the names of what is left)"""
+def end(windows: list[int], others: list[int], ask, say) -> tuple[dict[int, Process], int]:
+    """(what was ended, the exit code). ASK for the password for these processes, and SAY how it goes."""
     most = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
     resource.setrlimit(resource.RLIMIT_NOFILE, (most, most))   # a browser can have more processes than the usual 1024
-    held: dict[int, int] = {}
+    held: dict[int, int] = {}                                  # a descriptor stays with its process, also when the number has another owner later
     ended: dict[int, Process] = {}
-    try:
-        for _ in range(20):                                    # first everything stands still, so that no process starts another one meanwhile
-            fresh = {pid: p for pid, p in belongs(windows, others).items() if pid not in held}
-            if not fresh:
-                break
-            for pid, p in fresh.items():
-                try:
-                    fd = os.pidfd_open(pid)
-                except OSError:
-                    continue
-                held[pid] = fd
-                if (now := process(pid)) and now.began == p.began:          # else the number has another owner by now
-                    ended[pid] = p
-                    tell(fd, signal.SIGSTOP)
-    finally:
-        for pid in ended:                                      # whatever went wrong: nothing stays there that stands still
-            tell(held[pid], signal.SIGKILL)
-    try:
-        until, left, wait = time.monotonic() + patience, {held[pid]: pid for pid in ended}, select.poll()
-        for fd in left:
+    theirs: dict[int, Process] = {}
+
+    def hold(found: dict[int, Process]) -> dict[int, Process]:
+        """Those that are new and still the same, but for the ones that this account may not end."""
+        fresh = {}
+        for pid, p in found.items():
+            if pid in held:
+                continue
+            try:
+                held[pid] = os.pidfd_open(pid)
+            except OSError:
+                continue
+            if (now := process(pid)) and now.began == p.began:
+                (fresh if may_end(held[pid]) else theirs)[pid] = p
+        return fresh
+
+    def left(seconds: float, among: dict[int, Process]) -> set[int]:
+        """Those that are still there then."""
+        until, there, wait = time.monotonic() + seconds, {held[pid]: pid for pid in among}, select.poll()
+        for fd in there:
             wait.register(fd, select.POLLIN)
-        while left and (rest := until - time.monotonic()) > 0:
-            for fd, _ in wait.poll(rest * 1000):
+        while there and (now := wait.poll(max(0, until - time.monotonic()) * 1000)):
+            for fd, _ in now:
                 wait.unregister(fd)
-                del left[fd]
-        return ended, sorted({ended[pid].name for pid in left.values()})
+                del there[fd]
+        return set(there.values())
+
+    try:
+        fresh, asked = hold(belongs(windows, others)), False
+        if theirs.keys() & set(windows):                       # else nothing of it has ended yet when somebody says no
+            if not ask(sorted(theirs)):
+                return {}, 3
+            asked = True
+            ended |= theirs
+        try:
+            for _ in range(20):                                # first everything stands still, so that no process starts another one meanwhile
+                for pid, p in fresh.items():
+                    ended[pid] = p
+                    tell(held[pid], signal.SIGSTOP)
+                if not (fresh := hold(belongs(windows, others))):
+                    break
+        finally:
+            for pid in ended:                                  # whatever went wrong: nothing stays there that stands still
+                tell(held[pid], signal.SIGKILL)
+        note(ended)
+        began, there = time.monotonic(), left(HIDE, {**ended, **theirs})
+        if not asked and (more := {pid: p for pid, p in theirs.items() if pid in there}):       # a helper with more rights, which does not end by itself with the rest
+            if not ask(sorted(more)):
+                return ended, 3
+            note(more)
+            ended |= more
+            began, there = time.monotonic(), left(HIDE, ended)
+        late = {pid: ended[pid] for pid in there}
+        for after, word in (WAITING, "held"), (STUCK, "waiting"), (LIMIT, "stuck"):
+            if there:
+                say(word)
+                there = left(began + after - time.monotonic(), {pid: ended[pid] for pid in there})
+        if (took := time.monotonic() - began) > WAITING:
+            syslog.syslog(syslog.LOG_WARNING, f"the kernel held {' '.join(sorted({p.name for p in late.values()}))[:500]} for {took:.0f} seconds{', and still does' * bool(there)}")
+            note(late)                                         # for `tgos why`: only now has the launcher seen the game end
+        return ended, 1 if there else 0
     finally:
         for fd in held.values():
             os.close(fd)
+
+
+def may_end(fd: int) -> bool:
+    try:
+        signal.pidfd_send_signal(fd, 0)
+    except PermissionError:
+        return False
+    except OSError:
+        pass                                                   # it has just ended
+    return True
+
+
+def note(ended: dict[int, Process]) -> None:
+    if ended:
+        syslog.syslog(syslog.LOG_INFO, f"ended {len(ended)} processes of {' '.join(units(ended))}: {' '.join(map(str, sorted(ended)))}"[:4000])
+
+
+def units(ended: dict[int, Process]) -> list[str]:
+    return sorted({p.unit.rpartition("/")[2] for p in ended.values()})
 
 
 def tell(fd: int, what: signal.Signals) -> None:
@@ -192,19 +274,24 @@ def numbers(text: str) -> list[int]:
     return [int(x) for x in text.split(",") if x.isascii() and x.isdigit() and 1 < int(x) < 1 << 31]
 
 
+def say(*words: object) -> None:
+    with contextlib.suppress(OSError):                         # the bar has just started anew
+        print(*words, flush=True)
+
+
+def ask(processes: list[int]) -> bool:
+    say("password", *processes)
+    return sys.stdin.readline().strip() == "yes"
+
+
 def main(argv: list[str]) -> int:
     windows, others = (numbers(x) for x in [*argv, "", ""][:2])
     syslog.openlog("tgos-end-task", 0, syslog.LOG_USER)
-    ended, left = end(windows, others)
-    units = sorted({p.unit.rpartition("/")[2] for p in ended.values()})
-    if ended:
-        syslog.syslog(syslog.LOG_INFO, f"ended {len(ended)} processes of {' '.join(units)}: {' '.join(map(str, sorted(ended)))}"[:4000])
-    if left:
-        syslog.syslog(syslog.LOG_WARNING, f"still there after {PATIENCE:.0f} seconds, waiting in the kernel: {' '.join(left)}"[:1000])
-    if services := [x for x in units if x.endswith(".service")]:
+    ended, code = end(windows, others, ask, say)
+    if services := [x for x in units({pid: p for pid, p in ended.items() if p.whole}) if x.endswith(".service")]:
         with contextlib.suppress(OSError, subprocess.SubprocessError):
             subprocess.run(["systemctl", "--user", "reset-failed", "--", *services], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, check=False)      # it was no failure
-    return 1 if left or any((p := process(pid)) and not p.gone for pid in windows) else 0          # nothing to say about one that has just ended by itself
+    return code or int(any((p := process(pid)) and not p.gone for pid in windows))          # nothing to say about one that has just ended by itself
 
 
 if __name__ == "__main__":
