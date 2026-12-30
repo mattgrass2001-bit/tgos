@@ -1,0 +1,757 @@
+--- OLD/etc/bpfrag/bpfrag.toml
++++ NEW/etc/bpfrag/bpfrag.toml
+@@ -35,7 +35,11 @@
+ # per launch with BPFRAG_GAME=1 in the environment (e.g. Steam launch
+ # options: BPFRAG_GAME=1 %command%).
+-# allow = ["mynativegame", "Moonlight"]
++# allow = ["mynativegame"]
+ # deny = ["some-voip-thing*"]
+ # launchers = ["my-launcher"]
++# Game streaming apps, besides chiaki-ng, Moonlight, Steam Link, Parsec
++# (clients) and Sunshine (host): tuned like a game while they stream.
++# stream_clients = ["my-stream-client"]
++# stream_hosts = ["my-stream-host"]
+ 
+ [dscp]
+--- OLD/etc/default/cec-control
++++ NEW/etc/default/cec-control
+@@ -5,2 +5,3 @@
+ CEC_ONPOWEROFF_STANDBY=true
+ CEC_ONSLEEP_STANDBY=false
++CEC_ONSTANDBY_SUSPEND=true
+--- OLD/usr/bin/cec-control
++++ NEW/usr/bin/cec-control
+@@ -17,21 +17,36 @@
+ CEC_ONPOWEROFF_STANDBY=${CEC_ONPOWEROFF_STANDBY:-true}
+ CEC_ONSLEEP_STANDBY=${CEC_ONSLEEP_STANDBY:-false}
++CEC_ONSTANDBY_SUSPEND=${CEC_ONSTANDBY_SUSPEND:-true}
+ CEC_OSD_NAME=${CEC_OSD_NAME:-$(hostname)}
+ CEC_CLIENT_TIMEOUT=${CEC_CLIENT_TIMEOUT:-30}
+ 
+ # Auto-detect which CEC backend to use
+-# If /dev/cec* exists -> kernel CEC (GPU native) -> use cec-ctl
+-# If no /dev/cec* -> Pulse-Eight USB adapter -> use libcec
++# If /dev/cec* exists -> kernel CEC (GPU native, or a USB adapter via inputattach) -> cec-ctl
++# If no /dev/cec* -> Pulse-Eight USB adapter without inputattach -> libcec
+ USE_KERNEL_CEC=false
+ CEC_DEVICE=""
+ 
+-# Check for kernel CEC devices
+-for cec_dev in /dev/cec*; do
+-    if [[ -e "$cec_dev" ]]; then
+-        USE_KERNEL_CEC=true
+-        CEC_DEVICE="$cec_dev"
+-        break
+-    fi
+-done
++function find_cec_device {
++    local cec_dev
++    for cec_dev in /dev/cec*; do
++        if [[ -e "$cec_dev" ]]; then
++            USE_KERNEL_CEC=true
++            CEC_DEVICE="$cec_dev"
++            return 0
++        fi
++    done
++    return 1
++}
++
++# inputattach creates the kernel CEC device a moment after the adapter's tty appears, so a boot
++# hook can run before it exists. Wait for it rather than falling back to libcec, which cannot
++# open the tty while inputattach holds it.
++if ! find_cec_device && compgen -G "/dev/ttyACM*" >/dev/null; then
++    deadline=$(( SECONDS + 10 ))
++    while (( SECONDS < deadline )); do
++        sleep 0.5
++        find_cec_device && break
++    done
++fi
+ 
+ args=()
+@@ -49,6 +64,6 @@
+     if [ "$USE_KERNEL_CEC" = true ]; then
+         # Kernel CEC path
+-        cec-ctl -d "$CEC_DEVICE" --playback --osd-name "$CEC_OSD_NAME" 2>/dev/null || true
+-        
++        claim_logical_address "$CEC_DEVICE" || true
++
+         for id in ${CEC_TVID[@]}; do
+             cec-ctl -d "$CEC_DEVICE" --to "$id" --standby 2>/dev/null || \
+@@ -70,6 +85,6 @@
+     if [ "$USE_KERNEL_CEC" = true ]; then
+         # Kernel CEC path
+-        cec-ctl -d "$CEC_DEVICE" --playback --osd-name "$CEC_OSD_NAME" 2>/dev/null || true
+-        
++        claim_logical_address "$CEC_DEVICE" || true
++
+         for id in ${CEC_TVID[@]}; do
+             cec-ctl -d "$CEC_DEVICE" --to "$id" --image-view-on 2>/dev/null || \
+@@ -98,6 +113,159 @@
+ }
+ 
++# --- CEC bus monitor -------------------------------------------------------------------
++#
++# The actions above only transmit. This is the receive side: the TV going to standby, the TV
++# asking where the active source is, and re-claiming the logical address when the adapter
++# re-registers, which is what a resume looks like on a Pulse-Eight.
++
++CEC_MONITOR_POLL=5
++CEC_ANNOUNCE_INTERVAL=5
++CEC_STANDBY_COOLDOWN=60
++CEC_STANDBY_STAMP="/run/cec-monitor.standby"
++
++# Reads one property out of cec-ctl's driver info, e.g. "Physical Address" -> 1.0.0.0
++function cec_property {
++    cec-ctl -d "$1" 2>/dev/null | sed -n "s/.*$2 *: //p" | tail -n1
++}
++
++# A Pulse-Eight takes its physical address from the EDID it read over HDMI and latches f.f.f.f
++# when the display goes away (TV off, or a resume). The kernel then refuses every logical address
++# and the adapter stays disabled, so put the address the display advertises back first.
++function restore_physical_address {
++    [[ "$(cec_property "$1" "Physical Address")" == "f.f.f.f" ]] || return 0
++    local connector
++    for connector in /sys/class/drm/card*-HDMI-A-*/ /sys/class/drm/card*-DP-*/; do
++        [[ "$(cat "${connector}status" 2>/dev/null)" == "connected" ]] || continue
++        cec-ctl -d "$1" --phys-addr-from-edid "${connector}edid" >/dev/null 2>&1 || continue
++        if [[ "$(cec_property "$1" "Physical Address")" != "f.f.f.f" ]]; then
++            logger -t cec-monitor "physical address was invalid, restored from ${connector}"
++            return 0
++        fi
++    done
++    return 1
++}
++
++# A claim lives in the adapter rather than in the process that made it, so it survives cec-ctl
++# exiting but not the adapter re-registering. Claim only when there is none, which is why this
++# never fights the one-shots. Returns success only when it claimed just now.
++function claim_logical_address {
++    restore_physical_address "$1"
++    [[ "$(cec_property "$1" "Physical Address")" != "f.f.f.f" ]] || return 1
++    [[ "$(cec_property "$1" "Logical Address Mask")" == "0x0000" ]] || return 1
++    logger -t cec-monitor "no logical address claimed, claiming one"
++    cec-ctl -d "$1" --playback --osd-name "$CEC_OSD_NAME" >/dev/null 2>&1 || return 1
++}
++
++function ensure_logical_address {
++    claim_logical_address "$1" || return 0
++    perform_activate
++}
++
++function tv_went_to_standby {
++    local now last=0
++    now=$(date +%s)
++    [ -f "$CEC_STANDBY_STAMP" ] && last=$(cat "$CEC_STANDBY_STAMP" 2>/dev/null || echo 0)
++    # Covers a TV that repeats the message, and the echo of a standby we sent ourselves.
++    (( now - last >= CEC_STANDBY_COOLDOWN )) || return 0
++    echo "$now" > "$CEC_STANDBY_STAMP"
++    logger -t cec-monitor "TV went to standby"
++    [ "$CEC_ONSTANDBY_SUSPEND" = true ] || return 0
++    logger -t cec-monitor "suspending"
++    systemctl suspend
++}
++
++CEC_MON_DIRECTION=""
++CEC_MON_LAST_ANNOUNCE=0
++
++# A poweroff tears the adapter down before poweroff.target is reached, so the one-shot for that
++# target transmits into a dead bus and gets NACKed. Catch the request instead, while the adapter
++# is still there, and only for a poweroff: a reboot is supposed to leave the TV on.
++function watch_for_poweroff {
++    local device="$1"
++    local line
++    gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null |
++        while IFS= read -r line; do
++            [[ "$line" == *PrepareForShutdownWithMetadata* ]] || continue
++            [[ "$line" == *poweroff* ]] || continue
++            logger -t cec-monitor "poweroff requested, sending standby to the TV"
++            date +%s > "$CEC_STANDBY_STAMP"
++            cec-ctl -d "$device" --to 0 --standby >/dev/null 2>&1
++        done
++}
++
++# cec-ctl prints each message's fields, then a Raw: line with the bytes on the wire. The
++# direction line in front of it is the only way to tell ours from the TV's, and the raw opcode
++# is stable across cec-ctl versions in a way the message names are not.
++function handle_cec_line {
++    local line="$1"
++    local bytes=() initiator opcode now
++
++    case "$line" in
++        "Received from"*) CEC_MON_DIRECTION=rx ;;
++        "Transmitted by"*) CEC_MON_DIRECTION=tx ;;
++        *"Raw: "*)
++            [ "$CEC_MON_DIRECTION" = rx ] || return 0
++            read -r -a bytes <<< "${line#*Raw: }"
++            [[ "${bytes[0]:-}" =~ ^0x[0-9a-f][0-9a-f]$ && "${bytes[1]:-}" =~ ^0x[0-9a-f][0-9a-f]$ ]] || return 0
++            initiator=$(( bytes[0] >> 4 ))
++            opcode=$(( bytes[1] ))
++            if (( initiator == 0 && opcode == 0x36 )); then
++                tv_went_to_standby
++            elif (( initiator == 0 && opcode == 0x85 )); then
++                now=$(date +%s)
++                if (( now - CEC_MON_LAST_ANNOUNCE >= CEC_ANNOUNCE_INTERVAL )); then
++                    CEC_MON_LAST_ANNOUNCE=$now
++                    logger -t cec-monitor "TV asked for the active source, answering"
++                    perform_activate
++                fi
++            fi
++            ;;
++    esac
++}
++
++function monitor_bus {
++    local device="$1"
++
++    if [ "$USE_KERNEL_CEC" != true ] || [ ! -e "$device" ]; then
++        # Nothing to watch yet. udev starts this unit when an adapter appears.
++        echo "No kernel CEC device found, nothing to monitor" >&2
++        exit 0
++    fi
++
++    logger -t cec-monitor "watching ${device}, TV standby suspends: ${CEC_ONSTANDBY_SUSPEND}"
++    ensure_logical_address "$device"
++
++    ( while true; do
++          sleep "$CEC_MONITOR_POLL"
++          ensure_logical_address "$device"
++      done ) &
++    local watchdog=$!
++    watch_for_poweroff "$device" &
++    local poweroff_watcher=$!
++    trap 'kill "$watchdog" "$poweroff_watcher" 2>/dev/null' EXIT
++
++    # Monitor-all keeps the adapter enabled while no logical address is configured, so a standby is
++    # still seen when the claim is gone. Not every adapter reports the capability.
++    local monitor_mode=-m capabilities
++    capabilities=$(cec_property "$device" "Capabilities")
++    (( ${capabilities:-0} & 0x20 )) && monitor_mode=-M
++
++    # -r prints the bytes on the wire, which is what the parser keys on. stdbuf: cec-ctl
++    # block-buffers when stdout is not a terminal, which would leave this loop reading nothing
++    # until the buffer fills.
++    while IFS= read -r line; do
++        handle_cec_line "$line"
++    done < <(stdbuf -oL -eL cec-ctl -d "$device" "$monitor_mode" -r 2>&1)
++
++    # cec-ctl only exits when the adapter goes away, which on a Pulse-Eight means a resume.
++    # Fail so systemd restarts us; the udev rule covers the case where we were stopped instead.
++    logger -t cec-monitor "cec-ctl exited, restarting"
++    exit 1
++}
++
+ # Run specified actions
+-if [ "${ACTION}" = "onboot" ] && [ "$CEC_WAKE" = true ]; then
++if [ "${ACTION}" = "monitor" ]; then
++    monitor_bus "$CEC_DEVICE"
++elif [ "${ACTION}" = "onboot" ] && [ "$CEC_WAKE" = true ]; then
+     perform_activate
+ elif [ "${ACTION}" = "onpoweroff" ] && [ "$CEC_ONPOWEROFF_STANDBY" = true ]; then
+--- OLD/usr/lib/bootupd/updates/BIOS.json
++++ NEW/usr/lib/bootupd/updates/BIOS.json
+@@ -1 +1 @@
+-{"timestamp":"2026-10-14T16:23:02Z","version":"grub2-tools-1:2.12-83.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"}],"default-bootloader":null}
+\ No newline at end of file
++{"timestamp":"2026-12-18T23:54:33Z","version":"grub2-tools-1:2.12-84.fc45.x86_64","versions":[{"name":"grub2","rpm_evr":"1:2.12-84.fc45"}],"default-bootloader":null}
+\ No newline at end of file
+--- OLD/usr/lib/bootupd/updates/EFI.json
++++ NEW/usr/lib/bootupd/updates/EFI.json
+@@ -1 +1 @@
+-{"timestamp":"2026-12-21T01:19:59.002792868Z","version":"grub2-1:2.12-83.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-83.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
++{"timestamp":"2026-12-22T02:00:17.706727949Z","version":"grub2-1:2.12-84.fc45,shim-16.1-7","versions":[{"name":"grub2","rpm_evr":"1:2.12-84.fc45"},{"name":"shim","rpm_evr":"16.1-7"}],"default-bootloader":null}
+\ No newline at end of file
+--- OLD/usr/lib/os-release
++++ NEW/usr/lib/os-release
+@@ -1,4 +1,4 @@
+ NAME="Bazzite"
+-VERSION="45.20261221 (Kinoite)"
++VERSION="testing-45.20261229 (Kinoite)"
+ RELEASE_TYPE=stable
+ ID=bazzite
+@@ -18,6 +18,6 @@
+ VARIANT="KDE"
+ VARIANT_ID=bazzite
+-OSTREE_VERSION='45.20261221'
+-BUILD_ID="Stable (F45.20261221)"
+-BOOTLOADER_NAME="Bazzite Stable (F45.20261221)"
+-IMAGE_ID="bazzite-45.20261221"
++OSTREE_VERSION='testing-45.20261229'
++BUILD_ID="Testing (F45.20261229, #e4f85a4)"
++BOOTLOADER_NAME="Bazzite Testing (F45.20261229, #e4f85a4)"
++IMAGE_ID="bazzite-testing-45.20261229"
+--- OLD/usr/lib/systemd/system/bpfrag.service
++++ NEW/usr/lib/systemd/system/bpfrag.service
+@@ -33,4 +33,14 @@
+ ProtectKernelLogs=yes
+ ProtectControlGroups=yes
++# Nor open devices, map memory that's both writable and executable, or talk
++# to anything but D-Bus (unix), the kernel (netlink) and the network card's
++# settings (an ioctl on an inet socket).
++PrivateDevices=yes
++MemoryDenyWriteExecute=yes
++RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET
++# The usual calls of a system service, and bpf(). Anything else fails with
++# an error bpfrag reports, rather than killing it mid-match.
++SystemCallFilter=@system-service bpf
++SystemCallErrorNumber=EPERM
+ ProtectSystem=full
+ ProtectHome=read-only
+--- OLD/usr/lib/systemd/system/cec-monitor.service
++++ NEW/usr/lib/systemd/system/cec-monitor.service
+@@ -0,0 +1,12 @@
++[Unit]
++Description=Watch the CEC bus for TV standby, active source requests and adapter changes
++Documentation=man:cec-ctl(1)
++
++[Service]
++Type=simple
++ExecStart=/usr/bin/cec-control monitor
++Restart=on-failure
++RestartSec=2
++
++[Install]
++WantedBy=multi-user.target
+--- OLD/usr/lib/systemd/system/pulse8-cec-inputattach@.service.d/10-restart.conf
++++ NEW/usr/lib/systemd/system/pulse8-cec-inputattach@.service.d/10-restart.conf
+@@ -0,0 +1,7 @@
++# inputattach exits on tty hangup (every suspend) and udev only starts it on device add.
++[Unit]
++StartLimitIntervalSec=0
++
++[Service]
++Restart=always
++RestartSec=1
+--- OLD/usr/lib/udev/rules.d/70-logitech-trueforce.rules
++++ NEW/usr/lib/udev/rules.d/70-logitech-trueforce.rules
+@@ -75,4 +75,8 @@
+ SUBSYSTEM!="hidraw", GOTO="trueforce_end"
+ 
++# Standalone RS Shifter & Handbrake: only interface 1 carries the HID++
++# settings protocol. Give the active desktop user access to that node.
++ENV{ID_VENDOR_ID}=="046d", ENV{ID_MODEL_ID}=="c278", ENV{ID_USB_INTERFACE_NUM}=="01", TAG+="uaccess", MODE="0660"
++
+ # One alternation instead of a GOTO per PID: adding a wheel is a
+ # five-character diff that cannot forget the GOTO.
+--- OLD/usr/lib/udev/rules.d/99-cec-monitor.rules
++++ NEW/usr/lib/udev/rules.d/99-cec-monitor.rules
+@@ -0,0 +1,4 @@
++# A Pulse-Eight's CEC adapter re-registers on every resume, which renumbers its serio device and
++# kills the monitor's cec-ctl. Nothing in userspace notices except udev, so restart the monitor
++# whenever an adapter appears.
++SUBSYSTEM=="cec", ACTION=="add", TAG+="systemd", ENV{SYSTEMD_WANTS}="cec-monitor.service"
+--- OLD/usr/lib/udev/rules.d/99-hori-wheel.rules
++++ NEW/usr/lib/udev/rules.d/99-hori-wheel.rules
+@@ -27,5 +27,5 @@
+ 
+ # Let users change the wheel settings (range, sensitivities, FFB strength...)
+-SUBSYSTEM=="hid", DRIVER=="hid-hori-control-systems", ATTRS{idVendor}=="0f0d", ATTRS{idProduct}=="017a", RUN+="/bin/sh -c 'cd /sys%p && chmod 666 range wheel_deadzone wheel_sensitivity throttle_sensitivity brake_sensitivity clutch_sensitivity ffb_strength ffb_vibration stick_level swap keymap virtu
++SUBSYSTEM=="hid", DRIVER=="hid-hori-control-systems", ATTRS{idVendor}=="0f0d", ATTRS{idProduct}=="017a", RUN+="/bin/sh -c 'cd /sys%p && chmod 666 range wheel_deadzone wheel_sensitivity throttle_sensitivity brake_sensitivity clutch_sensitivity ffb_strength ffb_vibration stick_level swap keymap virtu
+ 
+ SUBSYSTEM=="input", ATTRS{idVendor}=="0f0d", ATTRS{name}=="*Keyboard", ENV{ID_INPUT_JOYSTICK}="", ENV{ID_INPUT_KEYBOARD}="1"
+--- OLD/usr/lib/udev/rules.d/99-pulse8-wakeup.rules
++++ NEW/usr/lib/udev/rules.d/99-pulse8-wakeup.rules
+@@ -0,0 +1,2 @@
++# Allow the Pulse-Eight's HID interface to wake the host on CEC power-on or Set Stream Path.
++SUBSYSTEM=="usb", ATTR{idVendor}=="2548", ATTR{idProduct}=="100[12]", ATTR{power/wakeup}="enabled"
+--- OLD/usr/lib/udev/rules.d/99-steamframe-wakeup.rules
++++ NEW/usr/lib/udev/rules.d/99-steamframe-wakeup.rules
+@@ -0,0 +1,2 @@
++# Disable wakeup from the Steam Frame wireless adapter
++ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="28de", ATTR{idProduct}=="2432", ATTR{power/wakeup}="disabled"
+--- OLD/usr/libexec/bazzite-hardware-setup
++++ NEW/usr/libexec/bazzite-hardware-setup
+@@ -7,5 +7,5 @@
+ 
+ # SCRIPT VERSION
+-HWS_VER=93
++HWS_VER=95
+ HWS_VER_FILE="/etc/bazzite/hws_version"
+ HWS_VER_RAN=$(cat $HWS_VER_FILE)
+@@ -142,4 +142,8 @@
+ fi
+ 
++# dgpu mode drives USB CEC adapters through the kernel CEC device that inputattach creates.
++# Native mode uses cecd and does not need it.
++CEC_MODE=$(sed -n 's/^CEC_MODE=//p' /etc/default/cec-control 2>/dev/null)
++
+ if [[ $IMAGE_NAME =~ "deck" ]]; then
+   if /usr/libexec/hwsupport/handheld-hardware || /usr/libexec/hwsupport/powerstation-htpc-hardware; then
+@@ -192,6 +196,9 @@
+       systemctl disable --now jupiter-biosupdate.service
+       systemctl disable --now jupiter-controller-update.service
+-      systemctl mask pulse8-cec-inputattach@.service
+-      systemctl mask rainshadow-cec-inputattach@.service
++      if [[ "$CEC_MODE" == "native" ]]; then
++        systemctl mask pulse8-cec-inputattach@.service
++      else
++        systemctl unmask pulse8-cec-inputattach@.service
++      fi
+     fi
+   else
+@@ -204,6 +211,9 @@
+     systemctl stop powerstation.service
+     systemctl mask powerstation.service
+-    systemctl mask pulse8-cec-inputattach@.service
+-    systemctl mask rainshadow-cec-inputattach@.service
++    if [[ "$CEC_MODE" == "native" ]]; then
++      systemctl mask pulse8-cec-inputattach@.service
++    else
++      systemctl unmask pulse8-cec-inputattach@.service
++    fi
+   fi
+ fi
+--- OLD/usr/libexec/bazzite-user-setup
++++ NEW/usr/libexec/bazzite-user-setup
+@@ -19,5 +19,5 @@
+ 
+ # SCRIPT VERSION
+-USER_SETUP_VER=58
++USER_SETUP_VER=59
+ USER_SETUP_VER_FILE="$BAZZITE_CONFIG_DIR/version"
+ USER_SETUP_FEDORA_VER_FILE="$BAZZITE_CONFIG_DIR/fedora_version"
+@@ -197,7 +197,12 @@
+   fi
+ 
++  # Native CEC mode needs cecd; dgpu mode uses cec-control instead.
++  CEC_MODE=$(sed -n 's/^CEC_MODE=//p' /etc/default/cec-control 2>/dev/null)
++
+   if ! /usr/libexec/hwsupport/handheld-hardware; then
+-    systemctl --user mask cecd.service
+-    systemctl --user mask steamos-manager-configure-cecd.service
++    if [[ "$CEC_MODE" != "native" ]]; then
++      systemctl --user mask cecd.service
++      systemctl --user mask steamos-manager-configure-cecd.service
++    fi
+   fi
+ 
+--- OLD/usr/share/bazzite-updater/config.ini
++++ NEW/usr/share/bazzite-updater/config.ini
+@@ -13,7 +13,4 @@
+ systemUpdateCommand=/usr/libexec/uupd-update
+ systemRollbackCommand=bazzite-rollback-helper rollback -y
+-automaticUpdateTimer=uupd.timer
+-# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
+-disableAutoUpdateNotification=false
+ 
+ [Rebase]
+@@ -21,3 +18,10 @@
+ enabled=true
+ 
++[AutomaticUpdates]
++# gives the ability to toggle on/off automatic updates within the GUI
++allowChangingAutoUpdates=false
++automaticUpdateTimer=uupd.timer
++# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
++disableAutoUpdateNotification=false
++
+ # modify the KAboutData object for the OS in ./KAboutData_OS.json
+--- OLD/usr/share/dnf/plugins/copr.vendor.conf
++++ NEW/usr/share/dnf/plugins/copr.vendor.conf
+@@ -1,19 +1,2 @@
+-# This override is to handle the default behavior of dnf5 using ID at /etc/os-release
+-# to select which chroot gets used to fetch the copr repo.
+-#
+-# An example of the behavior displayed without this override in Bazzite:
+-# sudo dnf5 copr enable ublue-os/bling
+-#  https://copr.fedorainfracloud.org/api_3/rpmrepo/ublue-os/bling/bazzite-41/                          100% | 946.0   B/s | 500.0   B |  00m01s
+-# Chroot not found in the given Copr project (bazzite-41-x86_64).                                                                              You can choose one of the available chroots explicitly:
+-#  fedora-38-x86_64
+-#  fedora-39-x86_64
+-#  fedora-40-x86_64
+-#  fedora-41-x86_64
+-#  fedora-rawhide-x86_64
+-#
+-# See:
+-#   https://github.com/rpm-software-management/dnf5/blob/01d4df824ff4a94ae1fc288f81923d02ba71173a/dnf5-plugins/copr_plugin/copr_config.cpp#L79-L81
+-#   https://github.com/rpm-software-management/dnf5/blob/01d4df824ff4a94ae1fc288f81923d02ba71173a/dnf5-plugins/copr_plugin/copr_repo.cpp#L146
+-
+ [main]
+ distribution = fedora
+--- OLD/usr/share/ublue-os/image-info.json
++++ NEW/usr/share/ublue-os/image-info.json
+@@ -4,8 +4,8 @@
+   "image-ref": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite",
+   "image-tag": "stable",
+-  "image-branch": "stable",
++  "image-branch": "testing",
+   "base-image-name": "kinoite",
+   "fedora-version": "45",
+-  "version": "45.20261221",
+-  "version-pretty": "Stable (F45.20261221)"
++  "version": "testing-45.20261229",
++  "version-pretty": "Testing (F45.20261229, #e4f85a4)"
+ }
+--- OLD/usr/share/ublue-os/just/81-bazzite-fixes.just
++++ NEW/usr/share/ublue-os/just/81-bazzite-fixes.just
+@@ -515,5 +515,5 @@
+ alias cec-backend := cec-mode
+ 
+-# Select the HDMI-CEC implementation. dGPU mode keeps the libcec/cec-ctl event services for external adapters. Native mode uses Valve's cecd backend for devices with native kernel CEC.
++# Select the HDMI-CEC implementation. Options: status | dgpu | native | disabled
+ cec-mode ACTION="":
+     #!/usr/bin/bash
+@@ -522,7 +522,7 @@
+     CONFIG_FILE="/etc/default/cec-control"
+     CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+-    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service)
++    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service cec-monitor.service)
+     NATIVE_UNITS=(cecd.service steamos-manager-configure-cecd.service)
+-    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service rainshadow-cec-inputattach@.service)
++    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service)
+ 
+     set_cec_mode() {
+@@ -535,16 +535,4 @@
+     }
+ 
+-    write_cecd_native_config() {
+-      mkdir -p "$(dirname "$CECD_NATIVE_CONFIG")"
+-      printf '%s\n' \
+-        '# Bazzite CEC Native mode defaults.' \
+-        '# SteamOS Manager writes wake_tv/uinput state to 99-steamos-manager.toml.' \
+-        '# Keep suspend_tv here because SteamOS Manager does not currently expose it.' \
+-        'logical_address = "playback"' \
+-        'suspend_tv = true' \
+-        'allow_standby = false' \
+-        > "$CECD_NATIVE_CONFIG"
+-    }
+-
+     remove_cecd_native_config() {
+       rm -f "$CECD_NATIVE_CONFIG"
+@@ -576,11 +564,11 @@
+       case "$(get_status_token)" in
+         native)
+-          echo "Native"
++          echo "native - CECd, for Valve hardware and handhelds"
+           ;;
+         dgpu)
+-          echo "dGPU"
++          echo "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices"
+           ;;
+         *)
+-          echo "Disabled"
++          echo "disabled"
+           ;;
+       esac
+@@ -592,12 +580,14 @@
+       systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+       systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+-      sudo systemctl stop 'pulse8-cec-inputattach@*.service' 'rainshadow-cec-inputattach@*.service' >/dev/null 2>&1 || true
+-      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
++      # dgpu mode reaches a USB adapter through the kernel CEC device that inputattach creates
++      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
++      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+       remove_cecd_native_config
+       set_cec_mode dgpu
++      set_sleep_standby true
+       sudo systemctl unmask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+       sudo systemctl daemon-reload
+       sudo systemctl enable "${DGPU_UNITS[@]}"
+-      sudo systemctl start cec-onboot.service || true
++      sudo systemctl start cec-onboot.service cec-monitor.service || true
+       echo -e "HDMI-CEC is now using ${green}${bold}dGPU mode${normal}."
+       echo "This uses /usr/bin/cec-control with libcec or cec-ctl for external/dGPU CEC adapters."
+@@ -618,11 +608,11 @@
+       sudo -v || exit 1
+       echo "Switching HDMI-CEC to Native mode..."
+-      write_cecd_native_config
+       set_cec_mode native
++      set_sleep_standby true
+       sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+       sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+-      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+-      sudo udevadm control --reload-rules >/dev/null 2>&1 || true
+-      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
++      # cecd owns the adapter in native mode, so the kernel attach has to stay out of the way
++      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
++      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+       systemctl --user daemon-reload
+       systemctl --user unmask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+@@ -634,45 +624,17 @@
+     }
+ 
+-    OPTION="{{ ACTION }}"
+-
+-    if [ "$OPTION" == "help" ]; then
+-      echo "Usage: ujust cec-mode <option>"
+-      echo "  status   Print dgpu, native, or disabled"
+-      echo "  dgpu     Use restored cec-control services for dGPU/external CEC adapters"
+-      echo "  native   Use Valve linux-cec/cecd through SteamOS Manager"
+-      exit 0
+-    elif [ "$OPTION" == "status" ]; then
+-      get_status_token
+-      exit $?
+-    elif [ -z "$OPTION" ]; then
+-      echo -e "${bold}CEC Mode:${normal} $(print_status)"
+-      echo ""
+-      echo "dGPU mode uses the restored cec-control services for external adapters and dGPU paths."
+-      echo "Native mode uses Valve's linux-cec/cecd backend through SteamOS Manager."
+-      echo "Only one mode should be active at a time."
+-      echo ""
+-      OPTION=$(ugum choose "dGPU" "Native" "Exit without saving")
+-    fi
+-
+-    case "$OPTION" in
+-      dGPU|dgpu|legacy|Legacy)
+-        enable_dgpu_mode
+-        ;;
+-      Native|native|cecd|CECD)
+-        enable_native_mode
+-        ;;
+-      "Exit without saving"|*)
+-        echo "No changes made."
+-        ;;
+-    esac
+-
+-alias toggle-cec-sleep := cec-sleep
+-
+-# Manage CEC_ONSLEEP_STANDBY - Controls whether TV goes to standby when system sleeps. Options: status | enable | disable
+-cec-sleep ACTION="":
+-    #!/usr/bin/bash
+-    source /usr/lib/ujust/ujust.sh
+-    CONFIG_FILE="/etc/default/cec-control"
+-    CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
++    disable_cec() {
++      sudo -v || exit 1
++      echo "Turning HDMI-CEC off..."
++      systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
++      systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
++      sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
++      sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
++      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
++      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
++      systemctl --user daemon-reload
++      sudo systemctl daemon-reload
++      echo -e "HDMI-CEC is now ${red}${bold}disabled${normal}."
++    }
+ 
+     get_cec_mode() {
+@@ -708,77 +670,66 @@
+     }
+ 
+-    get_status_token() {
+-      local current_value="false"
++    set_sleep_standby() {
+       if [[ "$(get_cec_mode)" == "native" ]]; then
+-        current_value=$(get_native_suspend_tv)
+-      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" 2>/dev/null; then
+-        current_value=$(grep '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" | cut -d= -f2)
+-      fi
+-      if [[ "$current_value" == "true" ]]; then
+-        echo "enable"
++        set_native_suspend_tv "$1"
++      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
++        sudo sed -i "s/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=$1/" "$CONFIG_FILE"
+       else
+-        echo "disable"
+-      fi
+-    }
+-    get_current_status() {
+-      if [[ "$(get_status_token)" == "enable" ]]; then
+-        echo "Enabled"
+-      else
+-        echo "Disabled"
++        echo "CEC_ONSLEEP_STANDBY=$1" | sudo tee -a "$CONFIG_FILE" > /dev/null
+       fi
+     }
+ 
+-    # Check if config file exists
+-    if [[ ! -f "$CONFIG_FILE" ]]; then
+-      echo -e "${red}${bold}Error:${normal} CEC config file not found at $CONFIG_FILE"
+-      echo "CEC control may not be installed or configured on this system."
+-      exit 1
+-    fi
++    usage() {
++      echo "Usage: ujust cec-mode <option>"
++      echo "  status        Print dgpu, native, or disabled"
++      echo "  dgpu          cec-control, for USB adapters and DisplayPort/HDMI adapter dongles"
++      echo "  native        CECd, for Valve hardware (Deck, Machine) and handhelds"
++      echo "  disabled      Turn HDMI-CEC off"
++    }
+ 
+     OPTION="{{ ACTION }}"
+ 
+-    if [ "$OPTION" == "help" ]; then
+-      echo "Usage: ujust cec-sleep <option>"
+-      echo "  <option>: Specify the option to skip the interactive prompt"
+-      echo "  Use 'enable' to make TV standby when system sleeps"
+-      echo "  Use 'disable' to prevent TV standby when system sleeps"
+-      exit 0
+-    elif [ "$OPTION" == "status" ]; then
+-      get_status_token
+-      exit $?
+-    elif [ -z "$OPTION" ]; then
+-      echo -e "${bold}CEC On-Sleep Standby:${normal} $(get_current_status)"
+-      echo ""
+-      echo "When enabled, your TV will go to standby when the system sleeps."
+-      echo "When disabled, your TV will remain on when the system sleeps."
+-      echo ""
+-      OPTION=$(ugum choose "Enable" "Disable" "Exit without saving")
+-    fi
+-
+     case "$OPTION" in
+-      Enable|enable)
+-        echo "Enabling CEC on-sleep standby..."
+-        if [[ "$(get_cec_mode)" == "native" ]]; then
+-          set_native_suspend_tv true
+-        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+-          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=true/' "$CONFIG_FILE"
+-        else
+-          echo 'CEC_ONSLEEP_STANDBY=true' | sudo tee -a "$CONFIG_FILE" > /dev/null
+-        fi
+-        echo -e "CEC on-sleep standby is now ${green}${bold}Enabled${normal}."
++      status)
++        get_status_token
+         ;;
+-      Disable|disable)
+-        echo "Disabling CEC on-sleep standby..."
+-        if [[ "$(get_cec_mode)" == "native" ]]; then
+-          set_native_suspend_tv false
+-        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+-          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=false/' "$CONFIG_FILE"
+-        else
+-          echo 'CEC_ONSLEEP_STANDBY=false' | sudo tee -a "$CONFIG_FILE" > /dev/null
+-        fi
+-        echo -e "CEC on-sleep standby is now ${red}${bold}Disabled${normal}."
++      dGPU|dgpu|legacy|Legacy)
++        enable_dgpu_mode
+         ;;
+-      "Exit without saving"|*)
+-        echo "No changes made."
++      Native|native|cecd|CECD)
++        enable_native_mode
++        ;;
++      Disabled|disabled|off)
++        disable_cec
++        ;;
++      help)
++        usage
++        ;;
++      "")
++        echo -e "${bold}HDMI-CEC:${normal} $(print_status)"
++        echo ""
++        OPTION=$(ugum choose \
++          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices" \
++          "native - CECd, for Valve hardware and handhelds" \
++          "disabled" \
++          "Exit without saving")
++        case "$OPTION" in
++          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices")
++            enable_dgpu_mode
++            ;;
++          "native - CECd, for Valve hardware and handhelds")
++            enable_native_mode
++            ;;
++          "disabled")
++            disable_cec
++            ;;
++          *)
++            echo "No changes made."
++            ;;
++        esac
++        ;;
++      *)
++        usage
++        exit 1
+         ;;
+     esac
