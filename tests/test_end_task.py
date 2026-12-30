@@ -316,6 +316,18 @@ def alone(program, monkeypatch, *processes, unit="/app.slice/app-x@1.service"):
     return told, said
 
 
+def opens(program, monkeypatch):
+    """The process behind each descriptor that is opened from now on."""
+    its, open_ = {}, os.pidfd_open
+
+    def opened(pid, *flags):                                   # Popen.wait of Python 3.15 asks for one, too, with flags
+        fd = open_(pid, *flags)
+        its[fd] = pid
+        return fd
+    monkeypatch.setattr(program.os, "pidfd_open", opened)
+    return its
+
+
 CLOSES = """
 import ctypes, threading, time
 def other():
@@ -352,15 +364,8 @@ def test_what_the_kernel_holds_is_told(monkeypatch):
     try:
         told, said = alone(program, monkeypatch, p, helper, unit="/app.slice/app-steam-app1-2.scope")
         real = program.tell
-        monkeypatch.setattr(program, "tell", lambda fd, what: None if fd == held[0] else real(fd, what))          # as when it waits for a graphics card
-        held, open_ = [], os.pidfd_open
-
-        def opened(pid):
-            fd = open_(pid)
-            if pid == p.pid:
-                held.append(fd)
-            return fd
-        monkeypatch.setattr(program.os, "pidfd_open", opened)
+        monkeypatch.setattr(program, "tell", lambda fd, what: None if its[fd] == p.pid else real(fd, what))       # as when it waits for a graphics card
+        its = opens(program, monkeypatch)
         monkeypatch.setattr(program, "HIDE", 0.2)
         monkeypatch.setattr(program, "WAITING", 0.4)
         monkeypatch.setattr(program, "STUCK", 0.6)
@@ -369,7 +374,6 @@ def test_what_the_kernel_holds_is_told(monkeypatch):
         assert sorted(ended) == sorted([p.pid, helper.pid]) and code == 1 and said == ["held", "waiting", "stuck"]
         assert f"the kernel held x{p.pid} for 1 seconds, and still does" in told and told[-1] == f"ended 1 processes of app-steam-app1-2.scope: {p.pid}", "`tgos why` looks at the end of the game, which is only now"
         said.clear()
-        held.clear()
         monkeypatch.setattr(program, "LIMIT", 60.0)
 
         def then(word):
@@ -388,9 +392,7 @@ def test_the_password_comes_before_the_end(monkeypatch):
     window, helper = (subprocess.Popen(["sleep", "60"]) for _ in range(2))
     try:
         told, said = alone(program, monkeypatch, window, helper)
-        its, asked = {}, []
-        open_ = os.pidfd_open
-        monkeypatch.setattr(program.os, "pidfd_open", lambda pid: its.setdefault(open_(pid), pid) and max(its, key=lambda fd: (its[fd] == pid, fd)))
+        its, asked = opens(program, monkeypatch), []
         root = {window.pid}
         monkeypatch.setattr(program, "may_end", lambda fd: its[fd] not in root)
         monkeypatch.setattr(program, "tell", lambda fd, what, real=program.tell: None if its[fd] in root else real(fd, what))
@@ -406,7 +408,6 @@ def test_the_password_comes_before_the_end(monkeypatch):
             return True
         assert program.end([window.pid], [], no, said.append) == ({}, 3) and asked == [[window.pid]]
         assert window.poll() is None and helper.poll() is None and not told, "nothing has ended when somebody says no"
-        its.clear()
         ended, code = program.end([window.pid], [], yes, said.append)
         assert sorted(ended) == sorted([window.pid, helper.pid]) and code == 0 and len(asked) == 2 and not said
         assert window.wait(5) == helper.wait(5) == -signal.SIGKILL
@@ -471,13 +472,7 @@ def test_a_helper_with_more_rights_is_asked_for_only_when_it_stays(monkeypatch, 
     window, helper = (subprocess.Popen(["sleep", "60"]) for _ in range(2))
     try:
         told, said = alone(program, monkeypatch, window, helper)
-        its, open_ = {}, os.pidfd_open
-
-        def opened(pid):
-            fd = open_(pid)
-            its[fd] = pid
-            return fd
-        monkeypatch.setattr(program.os, "pidfd_open", opened)
+        its = opens(program, monkeypatch)
         monkeypatch.setattr(program, "may_end", lambda fd: its[fd] != helper.pid)
         monkeypatch.setattr(program, "tell", lambda fd, what, real=program.tell: None if its[fd] == helper.pid else real(fd, what))
         monkeypatch.setattr(program, "HIDE", 0.2)
