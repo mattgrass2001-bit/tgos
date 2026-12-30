@@ -76,7 +76,7 @@ KWIN = r"""#!/bin/bash
 # libkwin.so.6
 [[ $0 == */kwin_wayland ]] || { echo "Could not load the Qt platform plugin"; exit 134; }
 case "$*" in
-  --version) [[ -z ${DEAD:-} ]] || exit 134; echo "kwin $SAYS" ;;
+  --version) [[ -z ${DEAD:-} ]] || exit 134; [[ -z ${FIRST:-} ]] || echo "$FIRST" >&2; [[ ${SILENT:-} ]] || echo "kwin $SAYS" ;;
   *--virtual*) [[ -z ${CRASHES:-} ]] || { echo "a crash"; exit 139; }; bash -c "${*: -1}" ;;
 esac
 """
@@ -125,6 +125,13 @@ def test_the_library_of_this_build_comes_into_the_image(tmp_path):
     assert f"kwin-check: kwin {VERSION} with the library ours of {OURS}, sha256 {hashlib.sha256(image.made.read_bytes()).hexdigest()}. 2 files" in done.stdout
 
 
+def test_a_build_container_without_real_time_is_no_fault_of_kwin(tmp_path):
+    """dev's image build of 2026-12-30 stopped here: KWin wrote a warning before its version, and both were compared with the package's number."""
+    done = Image(tmp_path).run(FIRST="Failed to gain real time thread priority (See CAP_SYS_NICE in the capabilities(7) man page). error: Operation not permitted")
+    assert done.returncode == 0, done.stderr
+    assert f"kwin-check: kwin {VERSION} with the library" in done.stdout
+
+
 def test_a_second_run_over_a_finished_image_exchanges_our_own_library(tmp_path):
     """lab/github/this-checkout.sh lays a change over a developer build. Its library has the repair and is ours, so it is no reason to leave out the new one."""
     image = Image(tmp_path, library=f"our library of yesterday {MARK}")
@@ -142,6 +149,7 @@ def test_a_second_run_over_a_finished_image_exchanges_our_own_library(tmp_path):
     (lambda i: i.env.update(LACKS="kwin_wayland"), "kwin_wayland does not find what it needs"),
     (lambda i: i.env.update(LACKS="kwin_wayland", ODD="Symbol `_ZTVN4KWin11OutputLayerE' has different size in shared object, consider re-linking"), "kwin_wayland does not find what it needs: Symbol"),
     (lambda i: i.env.update(DEAD="1"), "KWin does not start"),
+    (lambda i: i.env.update(FIRST="a warning", SILENT="1"), "KWin does not say its version: a warning"),
     (lambda i: i.env.update(CRASHES="1"), "KWin does not run without a screen: a crash"),
     (lambda i: (i.folder / "bin/wayland-info").write_text("#!/bin/sh\nexit 0\n"), "a program does not find KWin"),
     (lambda i: i.env.update(KWIN="6.8.5-1.fc45"), f"the base has KWin 6.8.5-1.fc45, and packaging/kwin was made for {OURS}"),
