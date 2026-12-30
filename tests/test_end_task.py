@@ -64,9 +64,9 @@ def test_a_game_of_steams_is_a_unit_and_steam_another(program, tmp_path):
 
 
 def test_a_game_that_hangs_while_it_closes(program, tmp_path):
-    """As on a real PC, where the game was the only one that was not ended (E-1185): Proton gives each Windows program a session of its own, and the first thread of the game was through while another one waited."""
-    put(tmp_path, "app-steam-app2483190-30.scope", "30 29 reaper sid=29", "31 30 srt-bwrap sid=29", "32 31 pv-adverb first", "33 32 python3 sid=32", "34 33 steam.exe sid=32", "35 32 wineserver", "36 32 services.exe", "37 32 xalia.exe",
-        "38 32 forzahorizon6.e gone threads=9", "39 32 tabtip.exe gone")
+    """As on the development PC, where the game was the only one that was not ended (E-1185): Proton gives each Windows program a session of its own, and the first thread of the game was through while another one waited."""
+    put(tmp_path, "app-steam-app400-30.scope", "30 29 reaper sid=29", "31 30 srt-bwrap sid=29", "32 31 pv-adverb first", "33 32 python3 sid=32", "34 33 steam.exe sid=32", "35 32 wineserver", "36 32 services.exe", "37 32 xalia.exe",
+        "38 32 game.exe gone threads=9", "39 32 tabtip.exe gone")
     assert ends(program, 38) == [30, 31, 32, 33, 34, 35, 36, 37, 38], "a zombie with living threads is no zombie, and one without any is"
 
 

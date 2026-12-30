@@ -414,6 +414,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-583](#d-583) | "End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-624](#d-624) | "End Task" can end what System Monitor can end: KDE's own program does it, with the administrator's password, and somebody sees that a program is still closing | accepted, for version 0.9, adds to [D-583](#d-583); UNIT | 2026-12-30 |
 | [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-29 |
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
@@ -11199,7 +11200,7 @@ does (2026-12-22)**
 
 **"End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; UNIT. [D-624](#d-624) adds programs of the administrator's and of other accounts, and programs in units of the desktop.
 - **Context:** "Close" asks a program to close. One that hangs does not answer, and KDE's own question whether to end it comes only after a wait and ends one process. Windows 11 has "End Task" in the same menu.
 - **Decision:** the entry stands above "Close", which keeps its place. A press ends the program with SIGKILL, without a question, as the word says. What ends is the unit that systemd has for the program: KDE, Flatpak and Steam give each program or game one, so
   helper processes, a sandbox and Proton with its Wine go too, but not what the program has sent off for good (`nohup`, a daemon). First all of it is stopped (SIGSTOP), so that nothing starts anew meanwhile. The tree of the processes decides where others share the unit,
@@ -11215,6 +11216,27 @@ does (2026-12-22)**
   a program from a terminal the terminal. (4) To read which Wine a process belongs to from its environment: that reads the memory of a game, which nothing in TGOS does ([INV-22](security-invariants.md)).
 - **Consequences:** what is not saved is lost. Programs that share a process end together: all windows of one browser, and a web page that was installed as an app with them.
 - **Evidence:** E-1118, [record](../evidence/right-click-menus/README.md#end-task-e-1118), `tests/test_end_task.py`.
+
+### D-624
+
+**"End Task" can end what System Monitor can end: KDE's own program does it, with the administrator's password, and somebody sees that a program is still closing (2026-12-30)**
+
+- **Status:** accepted, for version 0.9, adds to [D-583](#d-583); UNIT.
+- **Context:** three things that System Monitor could do and "End Task" could not. (1) On the development PC a game hung, "End Task" ended the processes around it and not the game itself: it was closing already, its first thread was through, and for such a process
+  the kernel says "zombie", though another thread still waits for the graphics card. It was gone some twenty seconds after the press, and in that time nothing said so. (2) A program with the administrator's rights, such as a partition editor, had no "End Task". (3) Neither had a program that runs in a unit of the
+  desktop, such as a browser that a link in a Flatpak has started.
+- **Decision:**
+  1. A process with living threads counts as alive, whatever the kernel calls it.
+  2. The entry is there for every program with a window but the desktop's own. `end-task` keeps the rights of the person. What they may not end goes to KDE's own program, `org.kde.ksysguard.processlisthelper`, which is in the base: System Monitor and KWin use the same one, and polkit asks for the
+     administrator's password each time. The question names the program. It comes before anything has ended when the window's own process needs it, and after the rest when only a helper is left that does not end by itself.
+  3. Outside of the units that KDE gives to programs only the tree of the processes counts, never the unit. What a unit of the desktop was made for, which is its first process, and a list of the desktop's names stay out of it.
+  4. Nobody can end a process that waits in the kernel. After one second its window goes down to its button on the bar, because it can lie over the whole screen. After three seconds a notice says that the program is still closing, after 30 that restarting the PC helps if it stays, and the notice goes
+     when the program is gone.
+- **No new rights:** no program of ours runs as root for this, and no rule of polkit changes. A name that a program gives itself is cut to 60 characters and loses its markup before it stands in the question ([KI-415](known-issues.md)).
+- **Rejected:** (1) A program of our own that ends processes as root: one more way to root, for something that KDE has. (2) `pkexec kill`: its question names a command and not the program. (3) To take the window away from its program in KWin: KWin offers that only with a click on the window, and a window that is
+  gone would look as if the program were. (4) "End Task" for the bar, KWin and the rest of the desktop, as in System Monitor: a wrong click would end the session. System Monitor still can.
+- **Consequences:** the program that the password was typed for loses what is not saved, also in the middle of work on a disk.
+- **Evidence:** E-1185, [record](../evidence/right-click-menus/README.md#what-system-monitor-can-end-e-1185), `tests/test_end_task.py`.
 
 ### D-585
 

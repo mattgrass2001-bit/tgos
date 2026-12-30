@@ -14460,10 +14460,20 @@ def menu_of(v: Edge, start_of_its_name: str) -> None:
     wait(2)
 
 
-@case("D-580", 25)
+# a program of root's with a window on this desktop, as pkexec, sudo or run0 leave one
+OF_ROOTS = """import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+open("/proc/self/comm", "w").write("lab-of-roots")
+window = Gtk.Window(title="Of root's")
+window.show_all()
+Gtk.main()"""
+
+
+@case("D-580", 26)
 def the_menus_of_a_right_click(v: Edge):
     """The menus with Windows' entries, by the keyboard and by the right button: shortcuts to files, programs, games and on a drive that holds no links, their way back, a path as text, the desktop without its icons,
-    the end of a program that hangs, the start button's restart. What an entry does is read from the disk, not from the screen."""
+    the end of a program that hangs and of one with the administrator's rights, the start button's restart. What an entry does is read from the disk, not from the screen."""
     monitor, = a_desktop_to_look_at(v)
     stick = "/var/mnt/lab-stick"
     script = "printf '#!/bin/sh\\ntouch ~/lab-ran\\n'"
@@ -14570,6 +14580,19 @@ def the_menus_of_a_right_click(v: Edge):
     v.r.check(v.answer("pgrep -u tgos -x kwrite || echo gone") == "gone", "End Task ends it")
     v.r.check(v.answer("systemctl --user list-units --failed --plain --no-legend 'app-*'") == "", "its unit doesn't stand among what has failed")
     v.r.check("app-org.kde.kwrite" in v.answer("sudo journalctl -b -q -o cat -t tgos-end-task || true"), "the journal says who ended it")
+
+    v.out(f'echo "$USER:{PASSWORD}" | sudo chpasswd')
+    v.out(f"sudo systemd-run -q --collect --setenv=WAYLAND_DISPLAY=$XDG_RUNTIME_DIR/$(ls $XDG_RUNTIME_DIR | grep -m1 -x 'wayland-[0-9]*') --setenv=XDG_RUNTIME_DIR=/tmp python3 -c {shlex.quote(OF_ROOTS)}")
+    wait(6)
+    v.r.check(v.answer("pgrep -u 0 -x lab-of-roots >/dev/null && echo open") == "open", "a program of the administrator's is open")
+    right_click(v, 1139, 1046)
+    on_the_keys(v, "up*2", "ret")
+    wait(4)
+    v.picture("menus-08-password")
+    v.r.check(v.answer("pgrep -u 0 -x lab-of-roots >/dev/null && echo open") == "open", "End Task asks for the password first")
+    typed(v, PASSWORD)
+    wait(3)
+    v.r.check(v.answer("pgrep -u 0 -x lab-of-roots || echo gone") == "gone", "and with the password it ends that, too")
 
     old = v.out(BOOT_ID)
     right_click(v, 38, 1046)
