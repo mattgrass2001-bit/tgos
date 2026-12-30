@@ -4719,6 +4719,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     [evidence/fixes/boot-counting/sources](../evidence/fixes/boot-counting/sources/).
   - Where `kernel.panic` still has the noted value, the end unit sets it to 0 and then applies the system's own sysctl.d
     setting again (`systemd-sysctl --prefix=kernel.panic`). A value that something else set since is left alone.
+  - The note stays until the PC restarts, with the word "ended" in it. Until `dev-g00708f6` the end unit deleted it, and a sandboxed service that
+    started in that moment failed ([KI-757](known-issues.md)).
 - **Why:**
   - A panic before the check is a start that failed, and only a restart lets the count end it.
   - After a passed check, a panic is there for the person at the PC to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
