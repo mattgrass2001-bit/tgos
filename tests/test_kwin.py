@@ -57,6 +57,13 @@ def test_the_color_hardware_is_on_unless_somebody_switches_it_off():
     assert "KWIN_DRM_USE_COLOR_PIPELINE=0" in (HERE / "README.md").read_text()
 
 
+def test_the_color_hardware_is_on_by_itself_for_radeon_cards_only():
+    """D-620, point 3: the colors were compared with a model of a Radeon's display hardware and with nothing else, so NVIDIA and Intel cards stay as KWin 6.8.4 has them."""
+    text = "".join(p.read_text() for p in PATCHES)
+    added = [x for x in text.splitlines() if x.startswith("+") and "s_colorPipelineEnv" in x]
+    assert len(added) == 1 and "s_colorPipelineEnv.value_or(m_drmDevice->isAmdgpu()) &&" in added[0]
+
+
 def test_the_library_leaves_out_nothing_of_kwin():
     """Constants of the C++ standard library may be missing, which each program has from the compiler. A function of KWin's (_ZN4KWin...) never."""
     names = [x for x, in lines(PART / "lacks.txt")]

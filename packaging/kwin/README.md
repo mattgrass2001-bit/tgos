@@ -1,13 +1,14 @@
 # KWin with the color repair
 
 KWin draws the desktop. While HDR is on, KWin 6.8.4 draws every picture of a full-screen game once more to convert its colors, and on a card that the game keeps busy this short drawing waits, up to 30 ms: games stutter
-([KI-695](../../docs/known-issues.md)). The display hardware of a Radeon card can do the conversion itself, and then KWin hands the game's picture straight to the screen. This folder makes KWin 6.8.4 do that, with a series of
+([KI-695](../../docs/known-issues.md)). The display hardware of a Radeon card can do the conversion itself, and then KWin hands the game's picture straight to the screen. The same holds for any other window that fills the screen, such as a browser or a video player. This folder makes KWin 6.8.4 do that, with a series of
 patches ([D-620](../../docs/decisions.md)). It needs a kernel whose Radeon planes have the kernel's color pipeline, as 7.3.9-ogc2.1 has; with another kernel, KWin draws as before.
 
 KWin 6.8.4 has the code for it, but switched off, because colors were wrong with it ([KDE bug 525839](https://bugs.kde.org/show_bug.cgi?id=525839), [521803](https://bugs.kde.org/show_bug.cgi?id=521803)). The patches use the
 hardware only where it can do the whole conversion exactly enough. Everything else is drawn by KWin, as before, with right colors.
 
-**Level: UNIT, and one start of the patched KWin without a screen in the unpacked base** (E-1180). Colors, smoothness, the pointer and tearing on a real card: not shown ([KI-777](../../docs/known-issues.md)).
+**Level: UNIT, with one start of the patched KWin without a screen in the unpacked base** (E-1180). GitHub's image build of both editions opens, moves and closes windows with the image's own KWin, on a computer without a graphics card
+([run 52668310352](https://github.com/mattgrass2001-bit/tgos/actions/runs/52668310352), the check of [D-505](../../docs/decisions.md#d-505)). Colors, smoothness, the pointer and tearing on a real card: not shown ([KI-777](../../docs/known-issues.md)).
 
 | Part | What it does |
 |---|---|
@@ -29,16 +30,21 @@ hardware only where it can do the whole conversion exactly enough. Everything el
 | `0007-backends-drm-don-t-move-the-encoding-to-GAMMA_LUT-by.patch` | ours: no half conversion in the table behind the planes, which is what bug 525839 shows. `KWIN_DRM_POST_BLEND_OFFLOAD=1` brings it back for tests | when KWin no longer falls back to that table by itself (bug 525839) |
 | `0008-backends-drm-enable-color-pipelines-by-default-on-am.patch` | ours: on by default on cards with the driver `amdgpu`. KWin 6.8 has it off since `01222b41cb` | when the base's KWin has it on for `amdgpu` itself, or at once if colors are wrong on a real card |
 
-NVIDIA and Intel cards stay as they are in KWin 6.8.4. The matching was compared only with a model of the display hardware of a Radeon RX 9000.
+NVIDIA and Intel cards stay as they are in KWin 6.8.4. The matching was compared only with two models of the display hardware of a Radeon RX 9000 ([the models and their output](../../evidence/fixes/kwin-color-repair/README.md)).
 
 The parts belong together. Merge request 10567 alone does not give right colors, and 0002 with 0008 alone would show the wrong colors of bug 525839. So do not take one out without the others.
 
-What the series can do, by the model of the hardware:
+What the series can do, by the models of the hardware:
 
 - **A game with normal colors on an HDR desktop** goes straight to the screen, and the colors differ by 0.16 steps of 1023 on average. Without merge request 9477 it was 12.
-- **A game with HDR of its own through Proton, up to 1000 nits**, goes straight to the screen, 2.3 steps off on average.
-- **Most other games with HDR of their own** are drawn by KWin as before: ones that name no brightness or up to 4000 nits, a screen with another peak than the game's, and everything while Night Light changes the colors.
-  The colors are right there and nothing is gained.
+- **A game with HDR of its own through Proton, up to 1000 nits**, goes straight to the screen, 2.3 steps off on average, when the screen's peak is 1000 nits too.
+- **Most other games with HDR of their own** are drawn by KWin as before: ones that name no brightness or up to 4000 nits, and a screen with another peak than the game's. The colors are right there and nothing is gained.
+- **Night Light changes none of this.** The first form of this page said that KWin draws everything while Night Light is on. A review computed it again: a game with normal colors goes to the screen with Night Light too, and so
+  does a game with HDR of its own whose maximum is the screen's peak. By the model the colors are right there, 0.02 to 0.10 steps off on average, with one nearly black blue 31.6 steps off. It is the case of the one report to KDE in which
+  white was very dark (merge request 9477), so it is the first thing to look at on a real card.
+- **Not only games.** KWin hands on any window that fills the screen and is opaque, or that draws more than 20 times a second. A browser in full screen is converted like a game with normal colors. A video that its player hands over
+  as YUV goes through the hardware's fixed matrix in two cases: with HDR off when it has the sRGB curve, and with HDR on when it is HDR10 up to the screen's peak. The colors of such a video were not computed. Whether the lock screen,
+  the sign-in page and console mode take the path was not looked at.
 
 ## To switch it off
 
@@ -48,7 +54,8 @@ Without a new image, for one account: a file `~/.config/environment.d/60-kwin.co
 KWIN_DRM_USE_COLOR_PIPELINE=0
 ```
 
-Then sign out, wait 20 seconds, and sign in again, or restart the PC. For all accounts and the sign-in screen the file goes to `/etc/environment.d/`. `KWIN_DRM_USE_COLOR_PIPELINE=1` switches it on for a card of another maker.
+Then sign out, wait 20 seconds, and sign in again, or restart the PC. The value must be the digit `0`: KWin reads a number, and an empty value or a word such as `off` or `false` counts as not set, which leaves it on for a Radeon card.
+For all accounts and the sign-in screen the file goes to `/etc/environment.d/`; check K-14 then shows it as a changed local setting, which is not counted. `KWIN_DRM_USE_COLOR_PIPELINE=1` switches it on for a card of another maker.
 **[UNTESTED]** on a real card. If the desktop does not come up at all, the previous version in the boot menu has the old KWin.
 
 ## What is exchanged in the image, and why that is enough
@@ -62,6 +69,10 @@ One file: `/usr/lib64/libkwin.so.6.8.4`. `/usr/bin/kwin_wayland`, which has the 
 - In the base only programs and plugins of the package `kwin` load the library. We looked through every program and library of Bazzite testing-45.20261229.
 
 rpm's list still has Fedora's checksum for this file, as for `libKF6KIOFileWidgets.so` ([D-590](../../docs/decisions.md#d-590)). No check of the build or the lab compares KWin's files with their package, so none needed an exception.
+
+Two things the library lacks ([KI-778](../../docs/known-issues.md)). It is linked without the names of its functions, and no package with them fits it, so a crash inside the patched code leaves a trace of bare addresses. And it does not
+come out the same byte for byte: three builds of the same patches gave three checksums for a file of the same size, the try below and GitHub's two editions of commit `96623f2b` (`ef3145d1...` and `965be839...`). Nothing compares the file
+between builds. We did not look for the cause.
 
 ## When the base has another KWin
 
@@ -94,9 +105,10 @@ kwin-check: kwin 6.8.4 with the library ours of 6.8.4-3, sha256 90846d56df58bab6
 
 If the time becomes a problem: compile the library once for both editions, which have the same KWin, in a job of its own.
 
-Of KWin's own tests, `testColorspaces` passes with the patched color code (50 cases, built before patch 0002 got its present form). It does not test the matching with the display hardware. `testMockDrm` needs a graphics device, which that computer lacks: no result.
+Of KWin's own tests, `testColorspaces` passed with the patched color code (50 cases, built before patch 0002 got its present form): reported, not recorded, because its output was not kept. It does not test the matching with the
+display hardware. `testMockDrm` needs a graphics device, which that computer lacks: no result.
 
 ## License
 
 KWin is under GPL-2.0-or-later and other licenses (`LICENSES/` in its archive). Each patch is under the license of the files that it changes. `library/sources.txt` names the source, `patches/` has every change, and `library/build.sh`
-has the commands, so anybody can build the same file.
+has the commands, so anybody can build the library again from the same source.

@@ -7418,7 +7418,7 @@ does (2026-12-22)**
   comes from KDE's source and these patches, it would need a signature or a checksum of ours to be trusted, and each new base would need a new one from somewhere outside the build. (3) `KWIN_DRM_USE_COLOR_PIPELINE=1` on Fedora's KWin: it has the wrong colors of bug 525839.
   (4) Merge request 10567 alone: in the model white loses about 4.5 % of its green, 12 steps of 1023 on average instead of 0.16.
 - **Consequences:** the image build of both editions takes about 13 minutes longer, by the try. Each new KWin in the base needs a look at `packaging/kwin/README.md`. rpm's list has Fedora's checksum for the library, as for the one of [D-590](#d-590). TGOS has the pipelines on before KDE has: what goes wrong with them is ours to find ([KI-777](known-issues.md)).
-- **Evidence:** E-1180, [packaging/kwin](../packaging/kwin/README.md), `tests/test_kwin.py`, `tests/test_look_build.py`.
+- **Evidence:** E-1180, [packaging/kwin](../packaging/kwin/README.md), [the color models and their output](../evidence/fixes/kwin-color-repair/README.md), `tests/test_kwin.py`, `tests/test_look_build.py`.
 
 ### D-266
 
