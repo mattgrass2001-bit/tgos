@@ -122,6 +122,15 @@ def test_two_pages_of_bazzites_updater_are_off(change):
         us.without_rebase(change(UPDATER))
 
 
+def test_the_switch_for_automatic_updates_stays_in_the_updaters_settings():
+    """Bazzite's testing-45.20261229 brings `allowChangingAutoUpdates=false`: the switch is gone, while the updater's page says "You can turn them on in Settings" (E-1179)."""
+    newer = "\n[AutomaticUpdates]\n# gives the ability to toggle on/off automatic updates within the GUI\nallowChangingAutoUpdates=%s\nautomaticUpdateTimer=uupd.timer\n"
+    assert us.without_rebase(UPDATER + newer % "false") == us.without_rebase(UPDATER + newer % "true") == UPDATER_TGOS + newer % "true"
+    for other in (newer.replace("Updates=%s", "Updates = %s"), newer + newer):                  # another way to write it, or two of them
+        with pytest.raises(SystemExit):
+            us.without_rebase(UPDATER + other.replace("%s", "false"))
+
+
 @pytest.mark.parametrize("change", [lambda d: d.update(desktop="ghcr.io/mattgrass2001-bit/tgos"), lambda d: d.update({"nvidia-open": "ghcr.io/mattgrass2001-bit/tgos-nvidia"}),
                                     lambda d: d.update(desktop="ghcr.io/someone-else/tgos-dev"), lambda d: d.update({"nvidia-open": d["desktop"]}), lambda d: d.update(tag="")])
 def test_the_developer_builds_have_addresses_of_their_own(tmp_path, change):

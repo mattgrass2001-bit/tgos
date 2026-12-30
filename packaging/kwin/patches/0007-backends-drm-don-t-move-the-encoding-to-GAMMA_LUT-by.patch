@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: TGOS <tgos@localhost>
+Date: Wed, 30 Dec 2026 01:29:50 +0000
+Subject: [PATCH 7/8] backends/drm: don't move the encoding to GAMMA_LUT by
+ default
+
+With an evenly spaced table over linear light, dark shades are wrong (BUG 525839).
+If the plane can't do the whole conversion, composite. KWIN_DRM_POST_BLEND_OFFLOAD=1
+brings the offload back for tests.
+
+TGOS patch, not upstream.
+---
+ src/backends/drm/drm_output.cpp | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/src/backends/drm/drm_output.cpp b/src/backends/drm/drm_output.cpp
+index 5e8cf94423..eb48e9249c 100644
+--- a/src/backends/drm/drm_output.cpp
++++ b/src/backends/drm/drm_output.cpp
+@@ -848,8 +848,15 @@ void DrmOutput::tryKmsColorOffloading(State &next)
+         || !colorPipeline.isIdentity();
+ }
+ 
++static const bool s_postBlendOffload = environmentVariableBoolValue("KWIN_DRM_POST_BLEND_OFFLOAD").value_or(false);
++
+ bool DrmOutput::setPostBlendPipeline(const ColorPipeline &pipeline, const std::shared_ptr<ColorDescription> &newLayerBlendColor)
+ {
++    // The entries of GAMMA_LUT are evenly spaced over linear light with this offload,
++    // which makes dark shades visibly wrong. Compositing is better than wrong colors
++    if (!s_postBlendOffload) {
++        return false;
++    }
+     // like in tryKmsColorOffloading, and additionally only when we're doing color management
+     // on the CRTC, instead of in the shadow buffer
+     if (!m_pipeline->activePending()

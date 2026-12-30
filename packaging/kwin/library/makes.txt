@@ -1,0 +1,1 @@
+usr/lib64/libkwin.so.6.8.4

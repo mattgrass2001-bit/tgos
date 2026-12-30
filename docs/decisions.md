@@ -227,6 +227,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-340](#d-340) | A judge sees which published repairs the started kernel lacks: K-15, shown and not counted; `--require-fixes DAYS` is a relying party's own limit | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-341](#d-341) | Network parts that programs reach in networks of their own (tunnels in routes, queues of the firewall, more kinds of devices) are closed there by the guards | accepted, for the version after 0.1.10; VIRTUAL | 2026-12-23 |
 | [D-342](#d-342) | A newer Bazzite is noticed the same day by a program, put under TGOS in one step, and can be released alone with a short test plan; TGOS builds no kernel of its own | accepted; UNIT | 2026-12-23 |
+| [D-571](#d-571) | A new base whose kernel the list of boot files holds gets no entry: the initramfs that Bazzite made is never listed as a version of TGOS | accepted; UNIT | 2026-12-29 |
+| [D-572](#d-572) | The kernel of a new base is named beside the list of boot files, for the build alone, until a version of TGOS with it is listed | accepted; UNIT | 2026-12-29 |
+| [D-619](#d-619) | `dev` takes Bazzite testing-45.20261229 for its kernel, which gives the planes of a Radeon card a color pipeline; a released version still needs a base from Bazzite's `stable` or the full tests | accepted, for `dev`'s developer builds; UNIT | 2026-12-30 |
+| [D-620](#d-620) | KWin's library is compiled in the image build with the color repair, and the display hardware's colors are on for Radeon cards | accepted, for a developer build; UNIT | 2026-12-30 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
@@ -3512,6 +3516,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Status:** accepted. It amends [D-009](#d-009) (a fifteenth counted check) and gives threat-model R10's planned
   remedy its first part.
 - **Decided:** 2026-12-15 (E-211, roadmap task 6).
+- **Changed by** [D-571](#d-571) and [D-572](#d-572): a new base adds no entry with Bazzite's initramfs anymore; a kernel that is new is named in `data/reference/base-kernels.json`, for the build alone.
 - **Context:** GRUB measures the kernel file and every initrd file into PCR 9 and shim measures the kernel's Authenticode
   digest into PCR 4, but nothing compared them: root could rebuild the initramfs, keep the measured line, and keep `met`
   (R10). TGOS boots its Bazzite base's kernel and initramfs unchanged (`image/build/build.sh` stops when the boot payload
@@ -3758,6 +3763,7 @@ Open decisions that only the maintainer can take are not recorded here until the
   digest, one per image. Not shown: a physical PC, GitHub's runners building the same initramfs. K-11 stays
   shown and not counted ([D-121](#d-121)), and `pins_deployment` stays false until a lab run of a release build.
 - **Decided:** 2026-12-15 (E-230), to find a way around the upstream gaps of R10.
+- **Changed by** [D-572](#d-572): the build names its own initramfs also for a kernel that `data/reference/base-kernels.json` names for the edition, not only for one that the list holds.
 - **Context:** K-10 pins the kernel and the initrd on TGOS protected boots ([D-106](#d-106)), but not what the initrd
   mounts. The 0.1.8 initrd mounts composefs without fs-verity, and the command line cannot switch verity on
   ([note](../research/deployment-pinning.md), [evidence](../evidence/pinning/README.md)).
@@ -7298,6 +7304,121 @@ does (2026-12-22)**
   5. *A program that changes the base and publishes by itself.* The change logs and new programs with root's rights need a reader ([D-231](#d-231)).
 - **Consequences:** one more scheduled run on GitHub, which reads the registry for some seconds a day and may write issues, nothing else. A gap at Bazzite stays: on 2026-12-23 no Bazzite has Linux 7.3.10 or 7.3.11.
 - **Evidence:** E-663, [record](../evidence/fixes/kernel-in-time/README.md), `tests/test_new_base.py`, `tests/test_base_news.py`.
+
+### D-571
+
+**A new base whose kernel the list of boot files holds gets no entry: the initramfs that Bazzite made is never listed as a version of TGOS (2026-12-29)**
+
+- **Status:** accepted. UNIT: `tests/test_boot_files.py`. It was made for a move to Bazzite 45.20261228, which `dev` did not take ([D-619](#d-619)); the record of that move is in pull request 418 and not in this tree. No base with a listed kernel was taken with it yet.
+- **Context:** `data/reference/boot-files.json` names, for K-10, the kernel and the initramfs of each version. Since 0.1.9 TGOS builds its own initramfs ([D-115](#d-115)), and since [D-331](#d-331) each entry says whether its initramfs records the PC's security state.
+  At a change of base `tools/new-base.py` ([D-342](#d-342)) still listed the new base's kernel with the initramfs that Bazzite made, under the name of the next version, so that the build finds the kernel; the version's own initramfs replaced it at the release.
+  The tried move to Bazzite 45.20261228 was the first after D-331. Its two entries failed `tests/test_own_report.py`, which lets only 0.1.6 to 0.1.8 have an initramfs that records nothing, and a second review found what they would mean until the release:
+  K-10 takes a start of plain Bazzite, with Bazzite's kernel and initramfs, for TGOS 0.9.0. That holds for 45.20261228 and for 45.20261221 alike: the newer base carries the initramfs of the older one, byte for byte, in both editions.
+  At a remote verifier only D-331's rule still refuses such a PC: IO-1 and K-5 are unknown, because the entry has neither mark. The PC's own `tgos status` does not refuse it (UNIT: the vectors of `tests/test_own_report.py` with such an entry
+  give `not_met` remotely and `met` locally; that is the judge's rule on a recorded start of TGOS with the entry's marks changed, not a recorded start of plain Bazzite, whose other measurements nobody compared).
+  Two unit tests asked for opposite things: one for an entry of each pinned base, the other for none of this kind.
+- **Decision:** `tools/bootfiles.py add --only-a-new-kernel`, which `tools/new-base.py` now uses, adds nothing when the list holds the base's kernel for that image (same version, file and Authenticode digest). The build needs no more:
+  `own_initramfs_entries()` looks for the kernel and names the initramfs that the build made (`image/build/build.sh`, section 8b). With the option the tool refuses a kernel that an entry of the list withdraws, in either edition and
+  by any of the kernel's three names, as the build does: it says why and writes nothing. The unit test for the pinned bases asks for the kernel of each pinned base by its version, as `kernel-modules.json` names it;
+  that the file is the listed one is compared by the tool when the base is taken and by the build, not by this test. The test that it replaces asked for an entry with the pinned base's reference, which only the tool writes; that part is given up with the entries.
+  A second test repeats, under this decision's name, the rule that `tests/test_own_report.py` holds already: no entry of a version after 0.1.8 has an initramfs that does not record the security state, which is how the list
+  tells an initramfs of TGOS from one of a base. The list holds no entry with an initramfs of 45.20261228.
+- **Rejected alternatives and why:**
+  1. *Let `tests/test_own_report.py` pass entries of a version that is not published yet.* It keeps the entries that make K-10 match plain Bazzite, in every developer build and its verifier, and weakens what the list may hold.
+  2. *Give the entries a name that is no version, as the build does with `image build VERSION`.* K-10 matches by the files, not by the name.
+  3. *An entry form for a kernel without an initramfs, also for the same kernel.* It is what a base with a new kernel needs ([KI-725](known-issues.md)), but it changes the reader of the list in the policy and deserves its own change. The same kernel needs no entry at all.
+- **Consequences:** A base with the same kernel changes `lab/bases.sh` and the list of modules, and nothing in the list of boot files. A base with a new kernel still gets the entry with Bazzite's initramfs from the tool and still fails `tests/test_own_report.py`:
+  that is open as KI-725. The step alone cannot bring such a base through the unit tests; KI-725 names a way by hand, which nobody has tried. For a base whose kernel is listed, `releases` of the list of boot files no longer names the
+  next version with Bazzite's initramfs. A version's own entries, read from a lab build, are still added before its release run ([Publishing a version](build-and-test.md#publishing-a-version)); the list of modules still names the next version at once.
+- **Evidence:** `tests/test_boot_files.py` (`test_a_new_base_with_a_kernel_that_is_listed_adds_nothing`, `test_no_entry_gives_the_initramfs_of_a_base_as_a_version_of_tgos`,
+  `test_the_kernels_of_the_bases_that_the_next_build_uses_are_listed`; the first two fail on the code and the list as they were), `tests/test_new_base.py`. A third review found that a step which went by the edition and the version alone,
+  or which passed over a withdrawn kernel, met every test: `test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition` fails on such a step, and
+  `test_the_step_for_a_new_base_refuses_a_kernel_that_the_list_withdraws` fails on the step as it first was.
+- **Changed by** [D-572](#d-572): a base with a new kernel no longer gets an entry with Bazzite's initramfs. Its kernel is named in `base-kernels.json`, which only the build and two tools read, so the third rejected alternative and the second and third
+  sentences of the consequences describe the state before it.
+
+### D-572
+
+**The kernel of a new base is named beside the list of boot files, for the build alone, until a version of TGOS with it is listed (2026-12-29)**
+
+- **Status:** accepted (E-1107). UNIT: `tests/test_boot_files.py`, `tests/test_kernel_fixes.py`, the step tried on Bazzite's `testing` of 2026-12-29, whose kernel 7.3.9-ogc2.1 no version of TGOS has had, with the step's guard for two editions of different build numbers set aside for the try
+  ([record](../evidence/fixes/base-kernels/README.md)), and the step as it is on testing-45.20261229 (E-1179, [record](../evidence/fixes/base-testing-45.20261229/README.md)). No image was built on such a base on GitHub yet, and no VM started one.
+- **Context:** The image build stops unless the repository names the kernel that the image holds ([D-106](#d-106), `image/build/build.sh` section 8b): it then adds the initramfs that it built itself to the image's own copy of the list ([D-115](#d-115)).
+  Until now the only place for a kernel was an entry of `data/reference/boot-files.json`, and an entry needs an initramfs. So the step for a new base listed the base's kernel with the initramfs that Bazzite made.
+  [D-571](#d-571) ended that for a base whose kernel is listed. A base with a new kernel still got such an entry, K-10 would have taken a start of the plain base for the next version of TGOS, and `tests/test_own_report.py` refused it,
+  so the step could not bring such a base through the unit tests ([KI-725](known-issues.md)). The next base that [roadmap task 10](roadmap.md#10-the-base-after-0110) waits for has a new kernel.
+- **Decision:** `data/reference/base-kernels.json` (format `tgos-base-kernels/1`) names, for each edition, the kernel of its pinned base while the list of boot files holds no version of TGOS with that kernel: the edition, the kernel's version,
+  the file's SHA-256 and Authenticode digest, its size and the base's reference. It names no initramfs and no version.
+  - *Who reads it.* The image build (`own_initramfs_entries(..., base_kernels=...)`), `tools/bootfiles.py` and `tools/kernel-fixes.py`. No check of a PC or of a verifier reads it: K-10 and the other checks read the list of boot files as before, and a unit
+    test fails when a file under `src/` other than the list's own module names the file or its loader. It has its own file and its own format name so that no released reader of the list ever meets a form it does not know.
+  - *What the build does with it.* For a kernel that the file names for the image's edition, with the same version, file and Authenticode digest as the image's kernel, the build adds the entry `image build VERSION` with its own initramfs to the image's copy of the list,
+    as it does for a listed kernel. A kernel that an entry of the list withdraws, by any of its three names, gets none wherever it is named. A file that cannot be read in full gives no kernel at all, and the build's gate names the fault and stops.
+  - *Who writes it.* `tools/bootfiles.py add --only-a-new-kernel`, which `tools/new-base.py` runs: a kernel that the list holds for the edition adds nothing and takes the edition's name out of the file; a new kernel puts its name in the place of the edition's
+    earlier one. `add` without the option, which lists a version's own files before its release run, takes the name out when the list gets that kernel. The tool stages both files, checks them together and replaces them only when both hold.
+  - *What `verify` refuses.* A named kernel that the list withdraws; one that shares one of the three names with a listed kernel and not all three (a version is one kernel, and a file has one of each digest); two kernels for one edition; a file of another form.
+  - `tools/kernel-fixes.py` counts the published flaws for a named kernel too, so the list of missing repairs is ready before the first version with that kernel, and `tests/test_kernel_fixes.py` asks for it.
+- **Rejected alternatives and why:**
+  1. *An entry of `boot-files.json` without an initramfs.* It changes the form that every judge reads for something that only the build needs. The readers of 0.1.9 and 0.1.10 skip such an entry as a part that cannot be read
+     ("'initrd' must list 1 to 8 files") without a word in K-10's result; the reader of `dev` names it in every result that reads the list, and a judge would have to learn an entry that must never match a start.
+  2. *An entry with Bazzite's initramfs and a new key that marks it as no version.* Released readers pass over a key they do not know, so for them the entry is a version of TGOS, which is the fault of [D-571](#d-571) again.
+  3. *Let the build take whatever kernel the pinned base has.* The gate exists so that an image's kernel is one that a commit named after it was read; the base's reference alone is not compared inside the build.
+  4. *The way by hand that KI-725 named:* one lab build on the new base with the tool's entry in the working copy, then that build's own files as the entry. It takes a build before the base can land, lists the initramfs of a developer build
+     under the next version's name, and nobody had tried it.
+- **Consequences:** A base with a new kernel changes `lab/bases.sh`, the list of modules, the kernel's tables, `base-kernels.json` and, with the CVE records, the list of missing repairs, which the unit tests ask for. It adds nothing to the list of boot files;
+  entries that only the next version names, from an earlier lab build, still go.
+  - *It changes [INV-17](security-invariants.md#inv-17)'s rule for the image's own copy of the list:* the build adds its initramfs there for a kernel that the list holds, and now also for one that `base-kernels.json` names for the edition. Compared with the step before D-571
+    nothing is added that a judge accepts: the kernel's three values came from the pinned base before as well, with an initramfs that is now left out. Compared with INV-17 as it stood, the image's own check accepts one more kernel, the one of the pinned base.
+  - Until the release run lists the version's own files, a remote verifier does not know a developer build on such a base, as it does not know any developer build's initramfs; the PC's own check reads the image's copy of the list, which holds the build's entry.
+  - The tool leaves the file without a kernel when both pinned bases have a kernel that the list holds. The file stays in the repository, and a copy of it is in the image with the rest of `data/`; no program of the image opens it after the build.
+  - *Refusing a kernel that only developer builds have had.* It has no entry whose `withdrawn` could be set, and a new form for one was not made. A kernel that neither file names stops the build, so taking its name out of `base-kernels.json` refuses it, and so does another base.
+    A PC that has such a developer build installed keeps that build's own entry, and its own K-10 goes on passing until the PC gets another version; a remote verifier never knew it.
+  - A fault in one edition's name stops the step for the other edition too. The message names the edition to run first; deleting the file and running the step for both also repairs it.
+  - A version that only brings a newer kernel on top of 0.1.10 needs this change of the build and of the list's module too ([the steps](build-and-test.md#a-version-that-only-brings-a-newer-kernel)).
+- **Evidence:** E-1107, [record](../evidence/fixes/base-kernels/README.md). `tests/test_boot_files.py`: `test_a_new_base_with_a_new_kernel_is_named_beside_the_list`, `test_each_edition_has_one_base_kernel_and_a_newer_base_takes_its_place`,
+  `test_a_kernel_that_the_list_withdraws_is_no_kernel_of_a_base`, `test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all`, `test_the_tool_checks_the_base_kernels_with_the_list`,
+  `test_no_check_of_a_pc_or_of_a_verifier_reads_the_base_kernels`, and the cases "names" and "refuses" of `test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition`; `tests/test_kernel_fixes.py`:
+  `test_the_tool_counts_for_the_kernel_of_a_new_base_too`, `test_the_tool_writes_nothing_when_the_kernels_of_the_bases_cannot_be_read`.
+
+### D-619
+
+**`dev` takes Bazzite testing-45.20261229 for its kernel, which gives the planes of a Radeon card a color pipeline (2026-12-30)**
+
+- **Status:** accepted by the maintainer, for the developer builds of `dev` only (E-1179). UNIT: the step, the comparison of the two bases and the steps of the image build on the unpacked desktop base ([record](../evidence/fixes/base-testing-45.20261229/README.md)). No image was built on GitHub, no VM
+  and no PC started it when this was written. THEORETICAL for what it does to games.
+- **Context:** with HDR on, nearly every game stutters on the development PC: KWin draws each picture of the game again to change its colors, on the card that the game fills ([KI-695](known-issues.md)). The display hardware of a Radeon RX 6000 or newer can change the colors itself while it shows
+  the picture. For that KWin needs a kernel that offers this for the planes. The one in Bazzite's `stable`, 7.3.9-ogc1.1, is built with `CONFIG_DRM_AMD_COLOR_STEAMDECK=y`, which offers gamescope's private properties in place of it. Bazzite's `testing` has 7.3.9-ogc2.1, built without that line: its `amdgpu.ko` holds
+  `dm_plane_init_colorops` and no `AMD_PLANE_LUT3D`. KWin's half is a change of its own.
+- **Decision:**
+  1. `lab/bases.sh` pins the two editions of testing-45.20261229, taken with `tools/new-base.py 0.9.0 --tag testing-45.20261229`. The desktop edition has a later build of the same day, testing-45.20261229.1; NVIDIA's has none, and both editions stay the same Bazzite.
+  2. This lifts a refusal for developer builds only: a move that `dev` did not take (to 45.20261228, pull request 418) had refused `testing`, because it is what Bazzite does not want on every PC yet.
+  3. A released version still stands on Bazzite's `stable`, or passes the full tests of [D-342](#d-342) on this base before it is one. 0.9.0 is not released on it by this decision. The working default for 0.9.0 ([release criteria](release-criteria-0.9.md#what-is-left)): it waits until Bazzite's `stable` has this kernel, or it goes out on `stable` without the HDR repair. A release with this kernel needs the version's own entries in the list of boot files ([D-572](#d-572)), and 0.9.1 a new image.
+- **What `testing` brings besides the kernel:** 49 of 2,451 packages differ in the desktop edition, 50 of 2,483 in NVIDIA's; one went (`perl-AutoLoader`), none came. Mesa 26.3.3, which repairs the driver's frame pacing with Anti-Lag ([KI-696](known-issues.md)); drivers for controllers and wheels;
+  `selinux-policy` 45.34; Bazzite's updater 1.5.2, whose changed page our look had to follow; a new set of programs for HDMI-CEC ([KI-776](known-issues.md)). KWin, Plasma, Qt, Xwayland, gamescope, the firmware, systemd, dracut, GRUB, shim, bootupd, bootc, rpm-ostree and PipeWire are the same builds.
+- **Rejected alternatives and why:**
+  1. *Wait for Bazzite's `stable` with this kernel.* The stutter is there now, the day is not known, and a developer build is what such a thing is tried in.
+  2. *Build the kernel, or only `amdgpu`, ourselves.* It would need a key of our own in the boot chain ([INV-17](security-invariants.md#inv-17), [D-342](#d-342)).
+  3. *Turn HDR off.* It works (E-1087), and it takes away what the screen was bought for.
+- **Consequences:** the planes' private color properties are gone from the driver. gamescope of the base used them for HDR on a Radeon; by its source it uses the new pipeline when that has the Fixed Matrix operation, which this kernel brings; that was not tried. Cards before the RX 6000 series lose the old way and get no new one. Two later repairs of the planes' pipeline are not in this kernel ([KI-776](known-issues.md)).
+  A revert of the commit of E-1179 that changes the base, with `packaging/apps/rpms.txt` and System Updater's patch, brings back 45.20261221; `IMAGE_DATE_FLOOR` in `lab/bases.sh` then needs this base's date for PCs with added packages ([D-088](#d-088)). A PC goes back through the boot menu ([what that rests on](../evidence/fixes/base-testing-45.20261229/README.md#the-way-back)).
+- **Evidence:** E-1179, [record](../evidence/fixes/base-testing-45.20261229/README.md), `data/reference/base-kernels.json`.
+
+### D-620
+
+**KWin's library is compiled in the image build with the color repair, and the display hardware's colors are on for Radeon cards (2026-12-30)**
+
+- **Status:** accepted, for a developer build; UNIT. Colors were compared with a model of the display hardware, on no card.
+- **Context:** while HDR is on, KWin 6.8.4 draws every picture of a full-screen game once more, on the card that the game fills, and that drawing waits up to 30 ms ([KI-695](known-issues.md)). The planes of a Radeon can convert the colors
+  themselves. The kernel 7.3.9-ogc2.1 gives them the kernel's color pipeline, and KWin 6.8.4 has code for it, switched off because the colors were wrong (KDE bugs 525839 and 521803). KWin's merge requests 10567 and 9477 repair that and are not merged.
+- **Decision:**
+  1. `packaging/kwin` compiles `libkwin.so.6.8.4` from KDE's archive with eight patches, in the stage "compiled" of the image build: Fedora's own one, merge requests 10567 and 9477, and three of ours. The planes are used only where they can do the whole conversion. Everything else is drawn by KWin as before.
+  2. Only that library is exchanged. `kwin_wayland`, which has the right `cap_sys_nice`, and the plugins stay Fedora's. Merge request 10567 adds a virtual function to the class `OutputLayer`, of which Fedora's `kwin_wayland` holds a copy; our form of the patch leaves the class as it is, and the build stops if a program was built for another form of a class.
+  3. It is on by default for the driver `amdgpu` alone. `KWIN_DRM_USE_COLOR_PIPELINE=0` switches it off, without another image.
+  4. The build stops at a base with another KWin than 6.8.4-3, unless that KWin has merge request 10567 itself. Then its own library stays and the build prints a `NOTE`.
+- **Rejected:** (1) To wait for KWin 6.9: it is planned for later, the merge requests may move again, and KDE expects to keep the pipelines off for `amdgpu` there too. (2) A finished package of our own, or a library in the repository: nobody could see from the build that it
+  comes from KDE's source and these patches, it would need a signature or a checksum of ours to be trusted, and each new base would need a new one from somewhere outside the build. (3) `KWIN_DRM_USE_COLOR_PIPELINE=1` on Fedora's KWin: it has the wrong colors of bug 525839.
+  (4) Merge request 10567 alone: in the model white loses about 4.5 % of its green, 12 steps of 1023 on average instead of 0.16.
+- **Consequences:** the image build of both editions takes about 13 minutes longer, by the try. Each new KWin in the base needs a look at `packaging/kwin/README.md`. rpm's list has Fedora's checksum for the library, as for the one of [D-590](#d-590). TGOS has the pipelines on before KDE has: what goes wrong with them is ours to find ([KI-777](known-issues.md)).
+- **Evidence:** E-1180, [packaging/kwin](../packaging/kwin/README.md), `tests/test_kwin.py`, `tests/test_look_build.py`.
 
 ### D-266
 

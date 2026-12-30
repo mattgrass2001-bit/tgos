@@ -1,0 +1,16 @@
+== clone of the CVE records
+e4c0ecd483e8866ed1f82e9bd7e5e3dc6aeec649 2026-12-24
+== tools/kernel-fixes.py
+7.3.5-ogc3.1.fc45.x86_64: 2491 flaws repaired since, first in Linux 7.3.6 of 2026-11-23, last in 7.4 of 2026-12-21; 3 that no finished version repairs yet
+7.3.6-ogc4.1.fc45.x86_64: 1664 flaws repaired since, first in Linux 7.3.7 of 2026-11-30, last in 7.4 of 2026-12-21; 3 that no finished version repairs yet
+7.3.9-ogc1.1.fc45.x86_64: 549 flaws repaired since, first in Linux 7.3.10 of 2026-12-19, last in 7.4 of 2026-12-21; 3 that no finished version repairs yet
+7.3.9-ogc2.1.fc45.x86_64: 549 flaws repaired since, first in Linux 7.3.10 of 2026-12-19, last in 7.4 of 2026-12-21; 3 that no finished version repairs yet
+exit 0
+ M data/reference/kernel-fixes.json
+ M data/reference/kernel-modules.json
+ M lab/bases.sh
+ M tests/test_kernel_fixes.py
+ M tools/kernel-fixes.py
+?? data/reference/base-kernels.json
+?? tests/fixtures/kernel/early-words-7.3.9-ogc2.1.fc45.x86_64.tsv
+?? tests/fixtures/kernel/initcalls-7.3.9-ogc2.1.fc45.x86_64.tsv

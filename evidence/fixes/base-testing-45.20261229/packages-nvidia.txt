@@ -1,0 +1,71 @@
+packages: old 2483, new 2482; added 0, removed 1, changed 50, same 2432
+
+--- security-relevant or TGOS-relevant (name matches SECURITY in rpmdiff.py)
+  changed  bazzite-updater.x86_64 0:1.5.1-1.fc45 -> 0:1.5.2-1.fc45
+  changed  kernel-core.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-devel-matched.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-devel.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-modules.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-tools-libs.x86_64 0:7.3.9-300.fc45 -> 0:7.3.11-300.fc45
+  changed  kernel-tools.x86_64 0:7.3.9-300.fc45 -> 0:7.3.11-300.fc45
+  changed  kernel.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kmod-hid-hori.x86_64 0:1.1.3-1.fc45 -> 0:1.1.5-1.fc45
+  changed  kmod-hid-tmff2.x86_64 0:0.83^20261128git.de19c2c-1.fc45 -> 0:0.83^20261223git.431d0b6-1.fc45
+  changed  kmod-logitech-trueforce.x86_64 0:0.43.6-2.fc45 -> 0:0.43.7-1.fc45
+  changed  kmod-nvidia.x86_64 3:620.85.02-2.fc45 -> 3:620.85.02-3.fc45
+  changed  kmod-sc0710.x86_64 0:0^20261208git.73fbf2e-1.fc45 -> 0:0^20261224git.f41a279-1.fc45
+  changed  selinux-policy-targeted.noarch 0:45.33-1.fc45 -> 0:45.34-1.fc45
+  changed  selinux-policy.noarch 0:45.33-1.fc45 -> 0:45.34-1.fc45
+
+--- every change
+  removed  perl-AutoLoader.noarch 0:5.74-527.fc45
+  changed  apr.x86_64 0:1.7.6-6.fc45 -> 0:1.7.6-8.fc45
+  changed  bazzite-updater.x86_64 0:1.5.1-1.fc45 -> 0:1.5.2-1.fc45
+  changed  bpfrag.x86_64 0:0.19.1-1.fc45 -> 0:0.20.0-1.fc45
+  changed  cardwire-gui.x86_64 0:0.12.4-1.fc45 -> 0:0.12.5-1.fc45
+  changed  cardwire.x86_64 0:0.12.4-1.fc45 -> 0:0.12.5-1.fc45
+  changed  cockpit-podman.noarch 0:134-1.fc45 -> 0:135-1.fc45
+  changed  fzf.x86_64 0:0.75.0-2.fc45 -> 0:0.76.0-1.fc45
+  changed  hid-hori-akmod-modules.noarch 0:1.1.3-1.fc45 -> 0:1.1.5-1.fc45
+  changed  hid-hori.noarch 0:1.1.3-1.fc45 -> 0:1.1.5-1.fc45
+  changed  hid-tmff2-akmod-modules.noarch 0:0.83^20261128git.de19c2c-1.fc45 -> 0:0.83^20261223git.431d0b6-1.fc45
+  changed  hid-tmff2.noarch 0:0.83^20261128git.de19c2c-1.fc45 -> 0:0.83^20261223git.431d0b6-1.fc45
+  changed  kernel-core.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-devel-matched.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-devel.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-modules.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kernel-tools-libs.x86_64 0:7.3.9-300.fc45 -> 0:7.3.11-300.fc45
+  changed  kernel-tools.x86_64 0:7.3.9-300.fc45 -> 0:7.3.11-300.fc45
+  changed  kernel.x86_64 0:7.3.9-ogc1.1.fc45 -> 0:7.3.9-ogc2.1.fc45
+  changed  kmod-hid-hori.x86_64 0:1.1.3-1.fc45 -> 0:1.1.5-1.fc45
+  changed  kmod-hid-tmff2.x86_64 0:0.83^20261128git.de19c2c-1.fc45 -> 0:0.83^20261223git.431d0b6-1.fc45
+  changed  kmod-logitech-trueforce.x86_64 0:0.43.6-2.fc45 -> 0:0.43.7-1.fc45
+  changed  kmod-nvidia.x86_64 3:620.85.02-2.fc45 -> 3:620.85.02-3.fc45
+  changed  kmod-sc0710.x86_64 0:0^20261208git.73fbf2e-1.fc45 -> 0:0^20261224git.f41a279-1.fc45
+  changed  logitech-trueforce.noarch 0:0.43.6-2.fc45 -> 0:0.43.7-1.fc45
+  changed  mesa-dri-drivers.i686 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-dri-drivers.x86_64 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-filesystem.i686 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-filesystem.x86_64 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-libEGL.i686 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-libEGL.x86_64 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-libGL.i686 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-libGL.x86_64 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-libgbm.i686 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-libgbm.x86_64 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-vulkan-drivers.i686 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  mesa-vulkan-drivers.x86_64 1:26.3.2-1.fc45 -> 1:26.3.3-1.fc45
+  changed  onnxruntime.x86_64 0:1.26.0-13.fc45 -> 0:1.26.0-14.fc45
+  changed  perl-Clone.x86_64 0:0.51-1.fc45 -> 0:0.53-1.fc45
+  changed  perl-File-Path.noarch 0:2.23-1.fc45 -> 0:2.24-1.fc45
+  changed  perl-Net-SSLeay.x86_64 0:1.96-5.fc45 -> 0:2.00-1.fc45
+  changed  perl-TimeDate.noarch 1:2.38-1.fc45 -> 1:2.40-1.fc45
+  changed  python3-configobj.noarch 0:5.0.9-11.fc45 -> 0:5.0.9-12.fc45
+  changed  sc0710.noarch 0:0^20261208git.73fbf2e-1.fc45 -> 0:0^20261224git.f41a279-1.fc45
+  changed  selinux-policy-targeted.noarch 0:45.33-1.fc45 -> 0:45.34-1.fc45
+  changed  selinux-policy.noarch 0:45.33-1.fc45 -> 0:45.34-1.fc45
+  changed  sos.noarch 0:4.12.1-1.fc45 -> 0:4.12.2-1.fc45
+  changed  stress-ng.x86_64 0:0.22.02-1.fc45 -> 0:0.22.03-1.fc45
+  changed  tesseract-common.noarch 0:5.5.5-1.fc45 -> 0:5.5.6-1.fc45
+  changed  tesseract-devel.x86_64 0:5.5.5-1.fc45 -> 0:5.5.6-1.fc45
+  changed  tesseract-libs.x86_64 0:5.5.5-1.fc45 -> 0:5.5.6-1.fc45
