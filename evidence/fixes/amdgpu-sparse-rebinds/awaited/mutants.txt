@@ -1,0 +1,214 @@
+# Do the tests of tools/awaited-repairs.py notice a wrong tool? 53 changes to the tool, one at a time, and the tests of tests/test_awaited_repairs.py that fail with each.
+# 2026-12-30, in the cloud, Python 3.13.18, pytest 9.1.1, with the program zstd and without a zstd module of Python. mutants.py has the text of each change.
+# Changes 1 to 25 are those of the first run. 26 to 47 are faults and gaps that a second review found in the tool, each with the test that came of it, and 48 to 53 came of a last
+# reading: three more corrections of the tool (48 to 50) and three lines of the reader of drirc files that no change had touched (51 to 53). Change 40 keeps the tool busy for
+# about two minutes with the file of its test, and the test stops it after 30 seconds.
+# Command, from the repository's root: python3 evidence/fixes/amdgpu-sparse-rebinds/awaited/mutants.py; echo "exit status $?"
+
+MUTANT 1 follows links on the way to a file: 14 failed
+    test_no_symbolic_link_is_followed [12: the module-outside the base; the module-inside the base; the library-outside the base; the library-inside the base; ...]
+    test_a_name_that_does_not_print_reaches_no_terminal
+    test_drirc_files_that_are_links_too_large_or_not_there
+MUTANT 2 takes a link in a folder for what it leads to: 3 failed
+    test_a_link_next_to_the_kernel_folder_is_no_second_kernel
+    test_the_kernel_folder_is_listed_within_limits
+    test_drirc_files_that_are_links_too_large_or_not_there
+MUTANT 3 searches each piece alone (no overlap): 25 failed
+    test_a_mark_that_lies_across_pieces_is_found [20: 1-; 1-.xz; 1-.gz; 1-.zst; ...]
+    test_a_mark_across_the_border_of_a_real_piece [4: 1; 10; 19; 20]
+    test_the_search_however_the_stream_is_cut
+MUTANT 4 keeps one byte too few of the last piece: 10 failed
+    test_a_mark_that_lies_across_pieces_is_found [8: 1-; 1-.xz; 1-.gz; 1-.zst; ...]
+    test_a_mark_across_the_border_of_a_real_piece [1: 20]
+    test_the_search_however_the_stream_is_cut
+MUTANT 5 says NOT THERE or LOOK AGAIN where one part is there: 17 failed
+    test_each_answer_and_its_exit_status [3: kernel only; RADV only; RADV only, newer kernel]
+    test_partly_names_the_part_that_is_there_and_the_one_that_is_not
+    test_partly_does_not_say_more_than_the_marks_show
+    test_the_module_in_each_form_that_a_kernel_ships [4: without-; without-.xz; without-.gz; without-.zst]
+    test_a_second_module_of_the_name_anywhere_below_the_kernel_folder [5: extra/amdgpu/amdgpu.ko.xz-the second one has the repair; updates/amdgpu.ko-the second one has the repair; updates/dkms/amdgpu.ko.zst-the second one has the repair; weak-updates/amdgpu.ko.gz-the second one has the repair; ...]
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
+    test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
+MUTANT 6 says ARRIVED where one part is there: 16 failed
+    test_each_answer_and_its_exit_status [3: kernel only; RADV only; RADV only, newer kernel]
+    test_partly_names_the_part_that_is_there_and_the_one_that_is_not
+    test_partly_does_not_say_more_than_the_marks_show
+    test_the_module_in_each_form_that_a_kernel_ships [4: without-; without-.xz; without-.gz; without-.zst]
+    test_a_second_module_of_the_name_anywhere_below_the_kernel_folder [5: extra/amdgpu/amdgpu.ko.xz-the second one has the repair; updates/amdgpu.ko-the second one has the repair; updates/dkms/amdgpu.ko.zst-the second one has the repair; weak-updates/amdgpu.ko.gz-the second one has the repair; ...]
+    test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
+MUTANT 7 never looks at `looked`: 6 failed
+    test_each_answer_and_its_exit_status [3: nothing, a newer series; nothing, the next major; nothing, 7.10 is after 7.4]
+    test_what_the_other_answers_tell_a_person
+    test_a_drirc_entry_alone_is_a_sign_too [1: 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
+    test_the_command_as_the_guide_gives_it
+MUTANT 8 compares the series as text (7.10 before 7.4): 1 failed
+    test_each_answer_and_its_exit_status [1: nothing, 7.10 is after 7.4]
+MUTANT 9 no limit on what a file unpacks to: 3 failed
+    test_a_file_that_holds_more_than_the_limit [3: .xz; .gz; .zst]
+MUTANT 10 no limit on a file's size: 1 failed
+    test_a_file_larger_than_the_limit_is_not_read
+MUTANT 11 no limit on the memory of xz: 1 failed
+    test_an_xz_file_may_not_ask_for_much_memory
+MUTANT 12 stops reading at the first find: 3 failed
+    test_the_search_however_the_stream_is_cut
+    test_a_compressed_module_that_is_broken [2: cut off-.xz; cut off-.zst]
+MUTANT 13 reads a drirc file that declares an entity: 7 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [1: an entity]
+    test_arrived_claims_nothing_about_drirc_files_that_were_not_read [1: an entity]
+    test_a_drirc_file_with_an_entity_is_not_read [5: a file; an address; inside the file; a parameter; ...]
+MUTANT 14 takes the first of two kernel folders: 1 failed
+    test_the_kernel_folder_must_be_one_and_have_a_version [1: two]
+MUTANT 15 exit status 1 where it could not be found out: 69 failed
+    test_zstd_by_the_program_where_python_has_no_module
+    test_a_file_that_holds_more_than_the_limit [4: ; .xz; .gz; .zst]
+    test_an_xz_file_may_not_ask_for_much_memory
+    test_a_compressed_module_that_is_broken [6: cut off-.xz; cut off-.gz; cut off-.zst; not that format-.xz; ...]
+    test_no_symbolic_link_is_followed [14: the module-outside the base; the module-inside the base; the library-outside the base; the library-inside the base; ...]
+    test_the_kernel_folder_must_be_one_and_have_a_version [5: none; two; no version; a number too long for a series; ...]
+    test_a_base_without_the_folder_of_the_kernels
+    test_what_cannot_be_read_is_not_an_answer [10: no module; no folder of the driver; the module twice; a folder as the module; ...]
+    test_a_second_module_of_the_name_anywhere_below_the_kernel_folder [10: extra/amdgpu/amdgpu.ko.xz-the second one has the repair; extra/amdgpu/amdgpu.ko.xz-the kernel's own has the repair; updates/amdgpu.ko-the second one has the repair; updates/amdgpu.ko-the kernel's own has the repair; ...]
+    test_whatever_has_the_name_of_the_module_counts_as_a_second_one [3: a link; a folder; a pipe]
+    test_a_module_that_is_only_in_another_folder_is_not_read
+    test_the_kernel_folder_is_listed_within_limits
+    test_many_entries_in_a_folder_are_not_listed
+    test_a_file_that_cannot_be_read_to_its_end_is_not_an_answer [4: the module, when its SHA-256 is taken; the module, when it is searched; the library, when its SHA-256 is taken; the library, when it is searched]
+    test_a_file_larger_than_the_limit_is_not_read
+    test_a_name_that_does_not_print_reaches_no_terminal
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [4: a link; an entity; an encoding that Python does not read; no folder]
+    test_the_command_as_the_guide_gives_it
+MUTANT 16 exit status 0 for ARRIVED, PARTLY and LOOK AGAIN: 107 failed
+    test_each_answer_and_its_exit_status [8: both parts; both parts, newer kernel; kernel only; RADV only; ...]
+    test_partly_does_not_say_more_than_the_marks_show
+    test_the_module_in_each_form_that_a_kernel_ships [8: with the mark-; with the mark-.xz; with the mark-.gz; with the mark-.zst; ...]
+    test_zstd_by_the_program_where_python_has_no_module
+    test_a_mark_that_lies_across_pieces_is_found [24: 1-; 1-.xz; 1-.gz; 1-.zst; ...]
+    test_a_mark_across_the_border_of_a_real_piece [4: 1; 10; 19; 20]
+    test_a_file_that_holds_more_than_the_limit [4: ; .xz; .gz; .zst]
+    test_an_xz_file_may_not_ask_for_much_memory
+    test_two_streams_in_one_xz_file
+    test_no_symbolic_link_is_followed [14: the module-outside the base; the module-inside the base; the library-outside the base; the library-inside the base; ...]
+    test_a_link_next_to_the_kernel_folder_is_no_second_kernel
+    test_a_second_module_of_the_name_anywhere_below_the_kernel_folder [10: extra/amdgpu/amdgpu.ko.xz-the second one has the repair; extra/amdgpu/amdgpu.ko.xz-the kernel's own has the repair; updates/amdgpu.ko-the second one has the repair; updates/amdgpu.ko-the kernel's own has the repair; ...]
+    test_the_kernel_folder_is_listed_within_limits
+    test_many_entries_in_a_folder_are_not_listed
+    test_a_file_that_cannot_be_read_to_its_end_is_not_an_answer [1: the drirc file]
+    test_a_file_larger_than_the_limit_is_not_read
+    test_a_name_that_does_not_print_reaches_no_terminal
+    test_the_programs_for_which_the_option_is_on
+    test_the_drirc_rules_as_mesa_has_them
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
+    test_a_drirc_file_of_many_elements_inside_each_other
+    test_many_lines_about_drirc_files_are_counted_and_not_printed
+    test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
+    test_arrived_claims_nothing_about_drirc_files_that_were_not_read [5: a link; a pipe; an entity; too large; ...]
+    test_both_parts_and_no_entry_that_turns_the_option_on
+    test_a_drirc_file_that_is_not_xml_is_named_and_stops_nothing [3: cut off; no text; empty]
+    test_what_stands_before_the_fault_of_a_drirc_file_is_listed
+    test_a_drirc_file_with_an_entity_is_not_read [5: a file; an address; inside the file; a parameter; ...]
+    test_drirc_files_that_are_links_too_large_or_not_there
+    test_the_command_as_the_guide_gives_it
+    test_the_section_of_the_comparison_on_made_up_mounts
+MUTANT 17 a missing library counts as a library without the mark: 2 failed
+    test_what_cannot_be_read_is_not_an_answer [1: no library]
+    test_the_command_as_the_guide_gives_it
+MUTANT 18 counts an entry for another driver: 2 failed
+    test_the_programs_for_which_the_option_is_on
+    test_the_drirc_rules_as_mesa_has_them
+MUTANT 19 counts an option that is set to false as on: 3 failed
+    test_the_programs_for_which_the_option_is_on
+    test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
+MUTANT 20 drops what stands before the fault of a drirc file: 1 failed
+    test_what_stands_before_the_fault_of_a_drirc_file_is_listed
+MUTANT 21 takes an xz file of zeros for an empty module: 1 failed
+    test_what_cannot_be_read_is_not_an_answer [1: an xz module of zeros]
+MUTANT 22 prints names of the base as they are: 1 failed
+    test_a_name_that_does_not_print_reaches_no_terminal
+MUTANT 23 reads the module in the first form it finds: 14 failed
+    test_what_cannot_be_read_is_not_an_answer [1: the module twice]
+    test_a_second_module_of_the_name_anywhere_below_the_kernel_folder [10: extra/amdgpu/amdgpu.ko.xz-the second one has the repair; extra/amdgpu/amdgpu.ko.xz-the kernel's own has the repair; updates/amdgpu.ko-the second one has the repair; updates/amdgpu.ko-the kernel's own has the repair; ...]
+    test_whatever_has_the_name_of_the_module_counts_as_a_second_one [3: a link; a folder; a pipe]
+MUTANT 24 no limit on the drirc files: 2 failed
+    test_arrived_claims_nothing_about_drirc_files_that_were_not_read [1: too large]
+    test_drirc_files_that_are_links_too_large_or_not_there
+MUTANT 25 a limit for each drirc file and none for all: 1 failed
+    test_drirc_files_that_are_links_too_large_or_not_there
+MUTANT 26 reads the kernel's own module and passes over a second one elsewhere: 14 failed
+    test_a_second_module_of_the_name_anywhere_below_the_kernel_folder [10: extra/amdgpu/amdgpu.ko.xz-the second one has the repair; extra/amdgpu/amdgpu.ko.xz-the kernel's own has the repair; updates/amdgpu.ko-the second one has the repair; updates/amdgpu.ko-the kernel's own has the repair; ...]
+    test_whatever_has_the_name_of_the_module_counts_as_a_second_one [3: a link; a folder; a pipe]
+    test_a_module_that_is_only_in_another_folder_is_not_read
+MUTANT 27 reads a module that is only in another folder: 1 failed
+    test_a_module_that_is_only_in_another_folder_is_not_read
+MUTANT 28 no limit on the entries below a kernel folder: 1 failed
+    test_the_kernel_folder_is_listed_within_limits
+MUTANT 29 no limit on how deep the folders below a kernel folder go: 1 failed
+    test_the_kernel_folder_is_listed_within_limits
+MUTANT 30 no limit on the entries of one folder: 2 failed
+    test_the_kernel_folder_is_listed_within_limits
+    test_many_entries_in_a_folder_are_not_listed
+MUTANT 31 a read error while the SHA-256 is taken is not caught: 2 failed
+    test_a_file_that_cannot_be_read_to_its_end_is_not_an_answer [2: the module, when its SHA-256 is taken; the library, when its SHA-256 is taken]
+MUTANT 32 a read error in a drirc file is not caught: 1 failed
+    test_a_file_that_cannot_be_read_to_its_end_is_not_an_answer [1: the drirc file]
+MUTANT 33 a fault of the tool itself ends it as Python does, with 1: 1 failed
+    test_a_fault_of_the_tool_itself_is_not_an_answer
+MUTANT 34 exit status 1 after a fault of the tool itself: 1 failed
+    test_a_fault_of_the_tool_itself_is_not_an_answer
+MUTANT 35 a drirc entry alone is no sign (NOT THERE, nothing to do): 4 failed
+    test_partly_does_not_say_more_than_the_marks_show
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
+    test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
+MUTANT 36 says that no drirc file turns the option on, also when one was not read: 6 failed
+    test_a_file_that_cannot_be_read_to_its_end_is_not_an_answer [1: the drirc file]
+    test_arrived_claims_nothing_about_drirc_files_that_were_not_read [5: a link; a pipe; an entity; too large; ...]
+MUTANT 37 passes over an option outside an entry: 2 failed
+    test_the_drirc_rules_as_mesa_has_them
+    test_a_drirc_file_of_many_elements_inside_each_other
+MUTANT 38 counts an option in a <shader>: 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+MUTANT 39 does not know by what a newer Mesa names a program (blake3, versions): 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+MUTANT 40 searches the open elements for each option, as the first form did: 1 failed
+    test_a_drirc_file_of_many_elements_inside_each_other
+MUTANT 41 prints every line about drirc files, however many: 2 failed
+    test_a_drirc_file_of_many_elements_inside_each_other
+    test_many_lines_about_drirc_files_are_counted_and_not_printed
+MUTANT 42 takes the kernel's series out of a longer number or a name with letters: 2 failed
+    test_the_kernel_folder_must_be_one_and_have_a_version [2: a number too long for a series; a letter after the series]
+MUTANT 43 prints the target of a link as it is: 1 failed
+    test_a_name_that_does_not_print_reaches_no_terminal
+MUTANT 44 says nothing when the list is empty: 1 failed
+    test_a_list_without_an_entry
+MUTANT 45 passes over a link or a pipe among the drirc files: 3 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [1: a link]
+    test_arrived_claims_nothing_about_drirc_files_that_were_not_read [2: a link; a pipe]
+MUTANT 46 PARTLY says nothing about a kernel of a series that nobody has read: 1 failed
+    test_partly_does_not_say_more_than_the_marks_show
+MUTANT 47 PARTLY names the newer series also where the kernel's part was found: 1 failed
+    test_partly_does_not_say_more_than_the_marks_show
+MUTANT 48 says NOT THERE, nothing to do, although a drirc file was not read: 4 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [4: a link; an entity; an encoding that Python does not read; no folder]
+MUTANT 49 a drirc file in an encoding that Python does not read ends the tool: 1 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [1: an encoding that Python does not read]
+MUTANT 50 takes white space before a value for part of the value: 1 failed
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
+MUTANT 51 a closed <device> of another driver still counts as open: 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+MUTANT 52 a closed <shader> still counts as open: 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+MUTANT 53 a closed entry stays the current one: 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+the tool as it is: 154 passed in 1.92s
+exit status 0
+
+# The same for the places where the routine for a new base names the tool, from the run of 47 (not made again for the last reading, which did not change these places). These changes
+# were made one at a time and taken back, and tests/test_awaited_repairs.py and
+# tests/test_new_base.py were run with each:
+# tools/new-base.py as it was before the change, and tools/new-base.py without COULD NOT BE FOUND OUT among the answers that it names:
+#     tests/test_new_base.py::test_a_kernel_that_was_examined_already_needs_no_second_sweep failed, both times
+# lab/compare-bases/compare.sh without `awaited` in the sections that it runs by itself:
+#     tests/test_awaited_repairs.py::test_the_comparison_of_two_bases_has_the_section_among_those_it_runs_by_itself failed
+# lab/compare-bases/compare.sh with the tool on old-desktop in place of new-desktop, with the tool on one new base only, and with the tool called without `run` and with `|| exit 1`:
+#     that test and test_the_section_of_the_comparison_on_made_up_mounts failed, each time
+# docs/build-and-test.md without COULD NOT BE FOUND OUT in its paragraph, and without the mark [UNTESTED] there:
+#     tests/test_awaited_repairs.py::test_the_guide_for_a_new_base_names_the_tool_and_its_answers failed, both times

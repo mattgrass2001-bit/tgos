@@ -20,3 +20,6 @@ protocol files are not on this machine
 userfaultfd is not for this account
 # tests/test_look_windows.py compiles the window frame. KDE's packages for that are Fedora's. Every image build compiles it, checks the result and opens windows with it (Image checks).
 packages for building KDE programs
+# bench/tests/test_vksparse.py runs its program on Mesa's software Vulkan driver (lavapipe, Debian's mesa-vulkan-drivers). Those tests run only on a machine that has the driver. Today that is
+# none of the automated places: not GitHub, not the lab. The same faults are tried everywhere on a stand-in card in Python, which runs neither the shader nor a Vulkan driver.
+Mesa's software Vulkan driver is not installed

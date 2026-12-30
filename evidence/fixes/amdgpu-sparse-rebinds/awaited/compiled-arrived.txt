@@ -1,0 +1,28 @@
+# tools/awaited-repairs.py on a made-up base of real compiled files: the driver with Valve's series, and RADV with the repair.
+# 2026-12-30, in the cloud. The tool reads files and starts nothing of them. Nothing here ran on a Radeon card.
+# The kernel part: amdgpu.o, the driver of Bazzite's kernel source v7.3.9-ogc2 with Valve's 12 commits (../port/kernel/recipe.md), compiled and linked here with gcc 13.3
+#   (../port/kernel/amdgpu-ko-patched.log). It is the linked object with its debug information, put under the name amdgpu.ko: the module itself was not made. 7.3.9+ is what that build calls its kernel.
+# The RADV part: libvulkan_radeon.so of Mesa 26.3.3 with three of the patches of the Mesa package that Bazzite uses and the port of SteamOS's RADV commits (../port/mesa/recipe.md), built here, not stripped.
+# The drirc file: src/amd/vulkan/00-radv-defaults.conf of the port's source tree, not one that a package installed.
+# Commands, from the repository's root (B is a new folder; KERNEL: the folder of objects of the kernel build; MESA: the build folder of that Mesa; SOURCE: its source tree):
+#   mkdir -p B/usr/lib/modules/7.3.9+/kernel/drivers/gpu/drm/amd/amdgpu B/usr/lib64 B/usr/share/drirc.d
+#   ln KERNEL/drivers/gpu/drm/amd/amdgpu/amdgpu.o B/usr/lib/modules/7.3.9+/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+#   ln MESA/src/amd/vulkan/libvulkan_radeon.so B/usr/lib64/libvulkan_radeon.so
+#   cp SOURCE/src/amd/vulkan/00-radv-defaults.conf B/usr/share/drirc.d/
+#   python3 -I tools/awaited-repairs.py --root B; echo "exit status $?"
+# Made before the tool's last corrections (E-1189). Since then its line about the repair says "(recorded for Forza Horizon 6)" in place of the three names below, because only that
+#   game was recorded. dev-desktop-base.txt was made again with the corrected tool and differs from its first output in that line alone.
+
+kernel: 7.3.9+, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9+/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko (857727840 bytes, SHA-256 8f5ad9925a36f55b0cfbb60f9f7a944ef64705b24f168dcd329ce6f271e99778): amdgpu_gem_va2_ioctl is in it
+  listed usr/lib/modules/7.3.9+ (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+ARRIVED: amdgpu-sparse-binding (KI-782). The base has the kernel part and the RADV part. What to do now: evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair".
+exit status 1

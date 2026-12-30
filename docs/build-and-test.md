@@ -1061,6 +1061,15 @@ build. These of its findings need a person, because the build passes with them (
 - `flaws.txt`, the published flaws of both kernels by the kernel project's CVE records: how many the new kernel repairs, which it still has, which came with it, and in which part of the kernel each one sits
   (E-541). Begin with the group "programs", and with parts that a program without root can make the kernel load. A module that few people need can be closed ([D-221](decisions.md#d-221)).
 
+`awaited.txt` says whether a new base brings a repair that TGOS waits for, so that nobody has to remember to look (KI-782, D-626). Such a repair can only come with a base, because TGOS takes the base's kernel and
+graphics drivers unchanged, and a PC may carry a workaround until it comes. `tools/awaited-repairs.py` has the list, `AWAITED`, and for each repair its marks: names that only the repair brings, of a function in a
+kernel module or of an option in a library. Each answer is a line that begins with it. NOT THERE: nothing to do. ARRIVED: every part is in the base. PARTLY: one part came without the other, which repairs nothing
+for a game. LOOK AGAIN: no mark, but the kernel is of a newer series than the last one whose source was read, and the repair may have other names there. COULD NOT BE FOUND OUT: a file is not where the tool looks,
+or is there twice, so look at the base by hand. For the one repair on the list, [its record](../evidence/fixes/amdgpu-sparse-rebinds/README.md#when-a-base-brings-the-repair) says what to do after each answer.
+By hand, on the pinned base: `python3 -I tools/unpack-base.py FOLDER`, then `python3 -I tools/awaited-repairs.py --root FOLDER`. The tool knows only its marks: it misses a repair under other names, and a mark does
+not show that a repair works. A new entry is one more `Repair` in `AWAITED`, as the comment there says, and a made-up base for each answer in `tests/test_awaited_repairs.py`. What the tool said about both bases of
+0.1.10, about the desktop base that `dev` is built on and about real compiled files is [kept](../evidence/fixes/amdgpu-sparse-rebinds/awaited/). **[UNTESTED]**: the comparison's section `awaited` has not run on one of GitHub's machines. The unit tests run it on made-up folders, with a stand-in for podman.
+
 The build also stops when a kernel guard does not fit the new kernel, when the kernel no longer has Yama's list or a parameter of Protected Gaming Mode (`image/build/kernel-check.py`, [KI-558](known-issues.md)), and when systemd's logind or KDE's lock screen no longer has a name that
 `tgos-screen-open` reads ([KI-559](known-issues.md)). `kernel-check.py` writes into the build's log what it saw of each parameter:
 

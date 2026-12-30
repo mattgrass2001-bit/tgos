@@ -1,0 +1,40 @@
+Objects built with W=1 and -j2, out of tree (O=), same list in two trees:
+  base    = tag v7.3.9-ogc2 (108021c9c), log objects-W1-base.log
+  patched = branch tgos/sparse-binding (0ebb2fd13), log objects-W1-patched.log
+
+C files the series changes (10):
+drivers/gpu/drm/amd/amdgpu/amdgpu_vm.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_gem.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_cs.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_csa.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_drv.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_seq64.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_amdkfd_gpuvm.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_userq.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_dma_buf.o
+drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_svm.o
+(include/uapi/drm/amdgpu_drm.h, amdgpu_vm.h, amdgpu_gem.h and amdgpu_object.h are headers; every object below includes them)
+
+Further users of the changed headers and functions (11):
+drivers/gpu/drm/amd/amdgpu/amdgpu_vm_sdma.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_vm_cpu.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_vm_pt.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_vm_tlb_fence.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_kms.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_ids.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_object.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_amdkfd.o
+drivers/gpu/drm/amd/amdgpu/amdgpu_ttm.o
+drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_chardev.o
+drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_process.o
+
+Total: 21 objects per tree.
+
+Whole module, patched tree only:
+  amdgpu-ko-W1-patched-FAILED-in-untouched-jpeg_v2_5.log   W=1: stops in jpeg_v2_5.c:152 (-Werror=format-truncation), a file the series does not touch
+  jpeg_v2_5-W1-base.log                                    the unpatched tree stops at the same line
+  amdgpu-ko-patched.log                                    without W=1: 1043 objects compiled, amdgpu.o linked; modpost fails for lack of vmlinux
+  amdgpu-ko-modpost-warn-patched.log                       with KBUILD_MODPOST_WARN=1 modpost passes; the final link to amdgpu.ko needs a full kernel build
+  amdgpu.ko was NOT produced.
+
+Each of the first 11 port commits on its own: per-commit/ (the same 21 objects, W=1), summary in per-commit/summary.txt

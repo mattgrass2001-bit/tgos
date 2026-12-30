@@ -1,0 +1,18 @@
+# Which functions of the page table ioctls the released amdgpu.ko of Bazzite's kernel holds. Read on 2026-12-30, in the cloud; nothing was loaded.
+# The modules are from the kernel-core packages in ghcr.io/ublue-os/akmods, tags ogc-45-7.3.9-ogc1.1.fc45.x86_64 and ogc-45-7.3.9-ogc2.1.fc45.x86_64.
+# Command: nm amdgpu.ko | grep -v __pfx_ | grep -E 'amdgpu_gem_va|update_ctx|amdgpu_vm_clear_freed'
+# With the repair there would be amdgpu_gem_va2_ioctl and amdgpu_vm_update_ctx_*: both are global functions in Valve's kernel and on the branch features/sparse-binding.
+
+== 7.3.9-ogc1.1, sha256 e131c5953da2aaf4d4e7365111ba0a1bd4d42ee549dcde24017e5333572ca287, 75428 symbols
+000000000002d0c0 T amdgpu_gem_va_ioctl
+0000000000b0bd85 t amdgpu_gem_va_ioctl.cold
+000000000002ba10 t amdgpu_gem_va_update_vm
+0000000000047bc0 T amdgpu_vm_clear_freed
+lines with va2 or update_ctx: 0
+
+== 7.3.9-ogc2.1, sha256 116a84e49dc65774833f9a1634eb79c020bd62f4ace06681eed1c08c6bcad394, 75448 symbols
+000000000002d0c0 T amdgpu_gem_va_ioctl
+0000000000b0be45 t amdgpu_gem_va_ioctl.cold
+000000000002ba10 t amdgpu_gem_va_update_vm
+0000000000047bc0 T amdgpu_vm_clear_freed
+lines with va2 or update_ctx: 0

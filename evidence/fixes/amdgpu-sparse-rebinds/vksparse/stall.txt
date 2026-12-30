@@ -1,0 +1,90 @@
+$ VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json PYTHONPATH=bench python3 -m tgosbench.vksparse stall --seconds 1 --software
+{
+ "test": "stall",
+ "setup": {
+  "card": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "kind": "software",
+  "driver_version": "25.2.8",
+  "kernel": "6.18.44-fc-v5796",
+  "queue_families": [
+   [
+    15,
+    1
+   ]
+  ],
+  "work_family": 0,
+  "bind_family": 0,
+  "page_bytes": 65536,
+  "pages": 2048
+ },
+ "one_frame_ms": 8.038,
+ "loops_per_invocation": 4,
+ "runs": [
+  {
+   "binds_per_frame": 0,
+   "frames": 157,
+   "seconds": 1.017,
+   "frames_per_second": 154.39,
+   "frame_ms_middle": 7.125,
+   "frame_ms_99": 15.636,
+   "bind_call_ms_middle": 0.0,
+   "bind_call_ms_99": 0.0,
+   "bind_alone_call_ms": 0.0,
+   "bind_alone_done_ms": 0.0,
+   "card_busy_share": null
+  },
+  {
+   "binds_per_frame": 64,
+   "frames": 176,
+   "seconds": 1.009,
+   "frames_per_second": 174.35,
+   "frame_ms_middle": 5.391,
+   "frame_ms_99": 14.177,
+   "bind_call_ms_middle": 5.259,
+   "bind_call_ms_99": 14.081,
+   "bind_alone_call_ms": 0.048,
+   "bind_alone_done_ms": 0.113,
+   "card_busy_share": null
+  },
+  {
+   "binds_per_frame": 512,
+   "frames": 151,
+   "seconds": 1.016,
+   "frames_per_second": 148.63,
+   "frame_ms_middle": 6.498,
+   "frame_ms_99": 20.747,
+   "bind_call_ms_middle": 6.266,
+   "bind_call_ms_99": 20.139,
+   "bind_alone_call_ms": 0.22,
+   "bind_alone_done_ms": 0.512,
+   "card_busy_share": null
+  },
+  {
+   "binds_per_frame": 2048,
+   "frames": 108,
+   "seconds": 1.016,
+   "frames_per_second": 106.32,
+   "frame_ms_middle": 9.269,
+   "frame_ms_99": 20.011,
+   "bind_call_ms_middle": 8.966,
+   "bind_call_ms_99": 19.701,
+   "bind_alone_call_ms": 0.921,
+   "bind_alone_done_ms": 2.338,
+   "card_busy_share": null
+  },
+  {
+   "binds_per_frame": 0,
+   "frames": 187,
+   "seconds": 1.018,
+   "frames_per_second": 183.75,
+   "frame_ms_middle": 4.766,
+   "frame_ms_99": 16.009,
+   "bind_call_ms_middle": 0.0,
+   "bind_call_ms_99": 0.0,
+   "bind_alone_call_ms": 0.0,
+   "bind_alone_done_ms": 0.0,
+   "card_busy_share": null
+  }
+ ]
+}
+exit code: 0

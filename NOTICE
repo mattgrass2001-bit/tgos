@@ -96,6 +96,13 @@ source, and the README or record next to it names that source.
   The change for Mesa is under Mesa's license, MIT, and the change for KWin
   under KWin's, GPL-2.0-or-later. The change for greenboot is under
   greenboot's, BSD-3-Clause.
+- evidence/fixes/amdgpu-sparse-rebinds/port/: the five diffs in
+  kernel/conflict-resolutions/ hold lines of the Linux kernel's amdgpu driver,
+  of Valve's series for it and of Bazzite's kernel. They are under the license
+  that each changed file carries at its top, the MIT license.
+  mesa/conflict-resolutions.diff holds lines of Mesa and of SteamOS's Mesa, and
+  mesa/shim-log.patch changes files of Mesa's drm-shim. Both are under Mesa's
+  license, MIT.
 
 TGOS's images are built on Bazzite and Fedora, and hold their software under
 its own licenses. This notice covers the repository, not those images.

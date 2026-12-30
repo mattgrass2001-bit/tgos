@@ -1,0 +1,105 @@
+diff --git a/src/amd/drm-shim/amdgpu_noop_drm_shim.c b/src/amd/drm-shim/amdgpu_noop_drm_shim.c
+index f92b5deb7..55844b173 100644
+--- a/src/amd/drm-shim/amdgpu_noop_drm_shim.c
++++ b/src/amd/drm-shim/amdgpu_noop_drm_shim.c
+@@ -234,7 +234,7 @@ drm_shim_driver_init(void)
+    shim_device.driver_ioctl_count = ARRAY_SIZE(amdgpu_ioctls);
+ 
+    shim_device.version_major = AC_AMDGPU_DRM_MAJOR;
+-   shim_device.version_minor = AC_AMDGPU_DRM_MINOR;
++   shim_device.version_minor = debug_get_num_option("SHIM_DRM_MINOR", AC_AMDGPU_DRM_MINOR);
+    shim_device.version_patchlevel = 0;
+ 
+    /* make drmGetDevices2 and drmProcessPciDevice happy */
+diff --git a/src/drm-shim/device.c b/src/drm-shim/device.c
+index 7df590027..7248444a3 100644
+--- a/src/drm-shim/device.c
++++ b/src/drm-shim/device.c
+@@ -300,6 +300,76 @@ ioctl_fn_t core_ioctls[] = {
+    [_IOC_NR(DRM_IOCTL_SYNCOBJ_QUERY)] = drm_shim_ioctl_stub,
+ };
+ 
++/* TEST ONLY: writes the VM, submission and syncobj ioctls to $SHIM_LOG. */
++struct shim_va2_map { uint32_t handle, op, flags, pad; uint64_t va, off, size; };
++struct shim_va2 { uint32_t n, pad; uint64_t maps; uint32_t nin, nout; uint64_t in, inp, out, outp; };
++struct shim_va { uint32_t handle, pad, op, flags; uint64_t va, off, size, point; uint32_t tl_out, nin; uint64_t in; };
++
++static int
++shim_log(int nr, unsigned long request, void *arg)
++{
++   static FILE *f;
++   static int init;
++   if (!init) {
++      init = 1;
++      const char *p = getenv("SHIM_LOG");
++      if (p)
++         f = fopen(p, "a");
++   }
++   if (nr == DRM_COMMAND_BASE + 0x1b) {
++      struct shim_va2 *a = arg;
++      struct shim_va2_map *m = (void *)(uintptr_t)a->maps;
++      uint32_t *in = (void *)(uintptr_t)a->in, *out = (void *)(uintptr_t)a->out;
++      uint64_t *inp = (void *)(uintptr_t)a->inp, *outp = (void *)(uintptr_t)a->outp;
++      if (f) {
++         fprintf(f, "VA2 size=%u maps=%u in=%u out=%u\n", (unsigned)_IOC_SIZE(request), a->n, a->nin, a->nout);
++         for (uint32_t i = 0; i < a->n; i++)
++            fprintf(f, "  map h=%u op=%u fl=%x va=%llx off=%llx sz=%llx\n", m[i].handle, m[i].op, m[i].flags,
++                    (long long)m[i].va, (long long)m[i].off, (long long)m[i].size);
++         for (uint32_t i = 0; i < a->nin; i++)
++            fprintf(f, "  wait s=%u p=%llu\n", in[i], (long long)inp[i]);
++         for (uint32_t i = 0; i < a->nout; i++)
++            fprintf(f, "  signal s=%u p=%llu\n", out[i], (long long)outp[i]);
++         fflush(f);
++      }
++      const char *e = getenv("SHIM_VA2_ERRNO");
++      if (e) {
++         errno = atoi(e);
++         return -1;
++      }
++      return 0;
++   }
++   if (nr == 0xC1) { /* SYNCOBJ_HANDLE_TO_FD: hand out a file that can be closed and duplicated */
++      ((struct drm_syncobj_handle *)arg)->fd = dup(2);
++      if (f)
++         fprintf(f, "SYNCOBJ_EXPORT\n");
++      return 0;
++   }
++   if (!f)
++      return 1;
++   if (nr == DRM_COMMAND_BASE + 0x08) {
++      struct shim_va *a = arg;
++      fprintf(f, "VA h=%u op=%u fl=%x va=%llx off=%llx sz=%llx tl=%d in=%u\n", a->handle, a->op, a->flags,
++              (long long)a->va, (long long)a->off, (long long)a->size, !!a->tl_out, a->nin);
++   } else if (nr == DRM_COMMAND_BASE + 0x04) {
++      fprintf(f, "CS\n");
++   } else if (nr == DRM_COMMAND_BASE + 0x09) {
++      fprintf(f, "WAIT_CS\n");
++   } else if (nr == 0xCC) {
++      fprintf(f, "SYNCOBJ_TRANSFER\n");
++   } else if (nr == 0xCD) {
++      fprintf(f, "SYNCOBJ_TIMELINE_SIGNAL\n");
++   } else if (nr == 0xC2) {
++      fprintf(f, "SYNCOBJ_IMPORT\n");
++   } else if (nr == 0xC5) {
++      fprintf(f, "SYNCOBJ_SIGNAL\n");
++   } else if (nr == 0xC3 || nr == 0xCA) {
++      fprintf(f, "SYNCOBJ_WAIT\n");
++   }
++   fflush(f);
++   return 1;
++}
++
+ /**
+  * Implements the GEM core ioctls, and calls into driver-specific ioctls.
+  */
+@@ -311,6 +381,10 @@ drm_shim_ioctl(int fd, unsigned long request, void *arg)
+ 
+    assert(type == DRM_IOCTL_BASE);
+ 
++   int logged = shim_log(nr, request, arg);
++   if (logged <= 0)
++      return logged;
++
+    if (nr >= DRM_COMMAND_BASE && nr < DRM_COMMAND_END) {
+       int driver_nr = nr - DRM_COMMAND_BASE;
+ 

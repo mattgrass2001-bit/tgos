@@ -1,0 +1,118 @@
+# tools/awaited-repairs.py on made-up bases of real compiled files, with the driver compressed in each form that the tool unpacks. The unit tests have made-up bytes in these forms.
+# 2026-12-30, in the cloud, with xz 5.4.5, zstd 1.5.5 (the program; this Python has no zstd module) and gzip 1.12. The tool reads files and starts nothing of them. Nothing here ran on a Radeon card.
+# No kernel package compressed these files: they were compressed here. `xz --check=crc32 --lzma2=dict=1MiB`, `zstd -q` and `gzip -n` are what the kernel's own build runs on a module
+#   (scripts/Makefile.modinst of Bazzite's kernel source v7.3.9-ogc2). `xz -9` asks for the most memory that plain xz asks for, a dictionary of 64 MiB.
+# SHIPPED: amdgpu.ko of Bazzite's kernel 7.3.9-ogc2.1 as shipped (the file of ../nm-check.txt, without the repair). PATCHED: amdgpu.o, the linked object of the driver with Valve's 12 commits
+#   (../port/kernel/recipe.md), 857,727,840 bytes with its debug information, under the name of a module. The RADV part and the drirc file are those of compiled-arrived.txt, with the repair.
+# Commands for each case, from the repository's root (B is a new folder, K the kernel's name, COMMAND and SUFFIX as the line of the case says):
+#   mkdir -p B/usr/lib/modules/K/kernel/drivers/gpu/drm/amd/amdgpu B/usr/lib64 B/usr/share/drirc.d
+#   COMMAND <SHIPPED or PATCHED >B/usr/lib/modules/K/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.koSUFFIX
+#   ln MESA/src/amd/vulkan/libvulkan_radeon.so B/usr/lib64/libvulkan_radeon.so; cp SOURCE/src/amd/vulkan/00-radv-defaults.conf B/usr/share/drirc.d/
+#   python3 -I tools/awaited-repairs.py --root B; echo "exit status $?"
+# Made before the tool's last corrections (E-1189). Since then its line about the repair says "(recorded for Forza Horizon 6)" in place of the three names below, because only that
+#   game was recorded. dev-desktop-base.txt was made again with the corrected tool and differs from its first output in that line alone.
+
+=== SHIPPED, SUFFIX .xz, COMMAND xz --check=crc32 --lzma2=dict=1MiB -c
+kernel: 7.3.9-ogc2.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.xz (6447056 bytes, SHA-256 32df2dfa06a2a9f63119bb65b9d70266c9fe4a73e3dea34a3203acd2bcad507a, unpacked 51573122 bytes): amdgpu_gem_va2_ioctl is not in it
+  listed usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64 (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+PARTLY: amdgpu-sparse-binding (KI-782). The base has the RADV part, and not the kernel part. One part alone repairs nothing for a game. The marks are the names of Valve's form of the repair, as SteamOS's kernel and Mesa have it: a part under other names is not seen. Read evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair" before anything is changed.
+exit status 1
+
+=== SHIPPED, SUFFIX .xz, COMMAND xz -9 -c
+kernel: 7.3.9-ogc2.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.xz (6345624 bytes, SHA-256 08f29b80514efbdde223fee7374adb3a196ef03b38f685cf02e0106266b5b1f1, unpacked 51573122 bytes): amdgpu_gem_va2_ioctl is not in it
+  listed usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64 (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+PARTLY: amdgpu-sparse-binding (KI-782). The base has the RADV part, and not the kernel part. One part alone repairs nothing for a game. The marks are the names of Valve's form of the repair, as SteamOS's kernel and Mesa have it: a part under other names is not seen. Read evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair" before anything is changed.
+exit status 1
+
+=== SHIPPED, SUFFIX .zst, COMMAND zstd -q -c
+kernel: 7.3.9-ogc2.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.zst (9043746 bytes, SHA-256 0789376995686f3657439c75304eab85efd264da3a855640168f198094f4b295, unpacked 51573122 bytes): amdgpu_gem_va2_ioctl is not in it
+  listed usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64 (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+PARTLY: amdgpu-sparse-binding (KI-782). The base has the RADV part, and not the kernel part. One part alone repairs nothing for a game. The marks are the names of Valve's form of the repair, as SteamOS's kernel and Mesa have it: a part under other names is not seen. Read evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair" before anything is changed.
+exit status 1
+
+=== SHIPPED, SUFFIX .gz, COMMAND gzip -n -c
+kernel: 7.3.9-ogc2.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.gz (10488601 bytes, SHA-256 4a7397cf88361ffc322f0bdfdcf2a5f1f040daf8649d47c5f31ab38c209e3d0a, unpacked 51573122 bytes): amdgpu_gem_va2_ioctl is not in it
+  listed usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64 (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+PARTLY: amdgpu-sparse-binding (KI-782). The base has the RADV part, and not the kernel part. One part alone repairs nothing for a game. The marks are the names of Valve's form of the repair, as SteamOS's kernel and Mesa have it: a part under other names is not seen. Read evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair" before anything is changed.
+exit status 1
+
+=== PATCHED, SUFFIX .xz, COMMAND xz -0 -c
+kernel: 7.3.9+, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9+/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.xz (175427252 bytes, SHA-256 f0c71f69103aa14acfaa37f6ee6242de08d025abe35b36ed9e342ec586a86893, unpacked 857727840 bytes): amdgpu_gem_va2_ioctl is in it
+  listed usr/lib/modules/7.3.9+ (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+ARRIVED: amdgpu-sparse-binding (KI-782). The base has the kernel part and the RADV part. What to do now: evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair".
+exit status 1
+
+=== PATCHED, SUFFIX .zst, COMMAND zstd -q -c
+kernel: 7.3.9+, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9+/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.zst (175053843 bytes, SHA-256 a2ac3ae5e606748028b5963c1c740920583e7ac0ef5db42aa36ccfbcb12bb0ef, unpacked 857727840 bytes): amdgpu_gem_va2_ioctl is in it
+  listed usr/lib/modules/7.3.9+ (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+ARRIVED: amdgpu-sparse-binding (KI-782). The base has the kernel part and the RADV part. What to do now: evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair".
+exit status 1
+
+=== PATCHED, SUFFIX .gz, COMMAND gzip -n -1 -c
+kernel: 7.3.9+, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9+/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko.gz (288353783 bytes, SHA-256 750809bd6013f4bc4a2519d9905a9d8be0115006b34a18ae6a886b5b7d0998c4, unpacked 857727840 bytes): amdgpu_gem_va2_ioctl is in it
+  listed usr/lib/modules/7.3.9+ (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130166728 bytes, SHA-256 496f724ceac854ae586b3e3d21b2c819e30aef36cf5312ce87f92d707b0069d9): radv_vm_explicit_sync is in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 4 (application_name_match "ForzaHorizon4.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 5 (application_name_match "ForzaHorizon5.exe")
+  drirc: usr/share/drirc.d/00-radv-defaults.conf sets radv_vm_explicit_sync to "true" for Forza Horizon 6 (application_name_match "forzahorizon6.exe")
+  drirc: radv_vm_explicit_sync is on for 3 programs
+ARRIVED: amdgpu-sparse-binding (KI-782). The base has the kernel part and the RADV part. What to do now: evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair".
+exit status 1

@@ -1,0 +1,155 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+index 31da1506a..2dc42ad2b 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+@@ -1127,66 +1127,6 @@ int amdgpu_vm_update_pdes(struct amdgpu_vm_update_ctx *ctx, bool immediate)
+ 	return r;
+ }
+ 
+-/**
+- * amdgpu_vm_tlb_seq_cb - make sure to increment tlb sequence
+- * @fence: unused
+- * @cb: the callback structure
+- *
+- * Increments the tlb sequence to make sure that future CS execute a VM flush.
+- */
+-static void amdgpu_vm_tlb_seq_cb(struct dma_fence *fence,
+-				 struct dma_fence_cb *cb)
+-{
+-	struct amdgpu_vm_tlb_seq_struct *tlb_cb;
+-
+-	tlb_cb = container_of(cb, typeof(*tlb_cb), cb);
+-	atomic64_inc(&tlb_cb->vm->tlb_seq);
+-	kfree(tlb_cb);
+-}
+-
+-/**
+- * amdgpu_vm_tlb_flush - prepare TLB flush
+- *
+- * @params: parameters for update
+- * @fence: input fence to sync TLB flush with
+- * @tlb_cb: the callback structure
+- *
+- * Increments the tlb sequence to make sure that future CS execute a VM flush.
+- */
+-static void
+-amdgpu_vm_tlb_flush(struct amdgpu_vm_update_params *params,
+-		    struct dma_fence **fence,
+-		    struct amdgpu_vm_tlb_seq_struct *tlb_cb)
+-{
+-	struct amdgpu_vm *vm = params->vm;
+-
+-	tlb_cb->vm = vm;
+-	if (!fence || !*fence) {
+-		amdgpu_vm_tlb_seq_cb(NULL, &tlb_cb->cb);
+-		return;
+-	}
+-
+-	if (!dma_fence_add_callback(*fence, &tlb_cb->cb,
+-				    amdgpu_vm_tlb_seq_cb)) {
+-		dma_fence_put(vm->last_tlb_flush);
+-		vm->last_tlb_flush = dma_fence_get(*fence);
+-	} else {
+-		amdgpu_vm_tlb_seq_cb(NULL, &tlb_cb->cb);
+-	}
+-
+-	/* Prepare a TLB flush fence to be attached to PTs */
+-	/* The check for need_tlb_fence should be dropped once we
+-	 * sort out the issues with KIQ/MES TLB invalidation timeouts.
+-	 */
+-	if (!params->unlocked && vm->need_tlb_fence) {
+-		amdgpu_vm_tlb_fence_create(params->adev, vm, fence);
+-
+-		/* Makes sure no PD/PT is freed before the flush */
+-		dma_resv_add_fence(vm->root.bo->tbo.base.resv, *fence,
+-				   DMA_RESV_USAGE_BOOKKEEP);
+-	}
+-}
+-
+ int amdgpu_vm_begin_prepare_update(struct amdgpu_vm_update_ctx *ctx,
+ 				   bool immediate, bool unlocked)
+ {
+@@ -1197,8 +1137,8 @@ int amdgpu_vm_begin_prepare_update(struct amdgpu_vm_update_ctx *ctx,
+ 	if (!ctx->update_params)
+ 		return -ENOMEM;
+ 
+-	ctx->tlb_cb = kmalloc_obj(*(ctx->tlb_cb));
+-	if (!ctx->tlb_cb) {
++	ctx->tlb_chain = dma_fence_chain_alloc();
++	if (!ctx->tlb_chain) {
+ 		r = -ENOMEM;
+ 		goto out_free_params;
+ 	}
+@@ -1232,7 +1172,7 @@ int amdgpu_vm_begin_prepare_update(struct amdgpu_vm_update_ctx *ctx,
+ 	return 0;
+ 
+ out_free_tlb:
+-	kfree(ctx->tlb_cb);
++	dma_fence_chain_free(ctx->tlb_chain);
+ out_free_params:
+ 	kfree(ctx->update_params);
+ 	return r;
+@@ -1409,8 +1349,25 @@ int amdgpu_vm_commit_update(struct amdgpu_vm_update_ctx *ctx,
+ 	}
+ 
+ 	if (ctx->update_params->needs_flush) {
+-		amdgpu_vm_tlb_flush(ctx->update_params, fence, ctx->tlb_cb);
+-		ctx->tlb_cb = NULL;
++		/*
++		 * In this tree amdgpu_vm_tlb_flush() links a dma_fence_chain
++		 * node into vm->last_seq_flush. That needs a fence and the
++		 * eviction lock. A context that needed no IB took no lock and
++		 * may have no fence: use the signaled stub then, which bumps
++		 * the sequence at once, as the callback version did.
++		 */
++		struct dma_fence *f = fence ? dma_fence_get(*fence) : NULL;
++		bool locked = ctx->in_critical;
++
++		if (!f)
++			f = dma_fence_get_stub();
++		if (!locked)
++			amdgpu_vm_eviction_lock(ctx->vm);
++		amdgpu_vm_tlb_flush(ctx->update_params, ctx->tlb_chain, f);
++		ctx->tlb_chain = NULL;
++		if (!locked)
++			amdgpu_vm_eviction_unlock(ctx->vm);
++		dma_fence_put(f);
+ 	}
+ 
+ 	amdgpu_vm_pt_free_list(ctx->adev, ctx->update_params);
+@@ -1420,7 +1377,7 @@ int amdgpu_vm_commit_update(struct amdgpu_vm_update_ctx *ctx,
+ 		ctx->in_critical = false;
+ 	}
+ 	drm_dev_exit(ctx->dev_enter_idx);
+-	kfree(ctx->tlb_cb);
++	dma_fence_chain_free(ctx->tlb_chain);
+ 	kfree(ctx->update_params);
+ 	ctx->update_params = NULL;
+ 
+@@ -2030,7 +1987,7 @@ void amdgpu_vm_update_ctx_fini(struct amdgpu_vm_update_ctx *ctx)
+ 		if (ctx->in_critical)
+ 			amdgpu_vm_eviction_unlock(ctx->vm);
+ 		drm_dev_exit(ctx->dev_enter_idx);
+-		kfree(ctx->tlb_cb);
++		dma_fence_chain_free(ctx->tlb_chain);
+ 		kfree(ctx->update_params);
+ 	}
+ 
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h
+index d572142c7..aed1a164a 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h
+@@ -326,10 +326,10 @@ struct amdgpu_vm_update_ctx {
+ 	struct amdgpu_vm_update_params *update_params;
+ 
+ 	/**
+-	 * @tlb_cb: TLB flush callback tracker. NULL if no PT update is in progress, or the PT
+-	 * update doesn't need to flush TLBs.
++	 * @tlb_chain: dma_fence_chain node for the TLB flush sequence. NULL if no PT update
++	 * is in progress, or the PT update doesn't need to flush TLBs.
+ 	 */
+-	struct amdgpu_vm_tlb_seq_struct *tlb_cb;
++	struct dma_fence_chain *tlb_chain;
+ 
+ 	/**
+ 	 * @dev_enter_idx: sRCU index given by drm_dev_enter to be passed to drm_dev_exit

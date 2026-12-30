@@ -59,7 +59,7 @@ def test_what_pytest_prints_is_what_the_tool_reads(tmp_path):
 
 def test_every_reason_on_the_list_belongs_to_a_test():
     source = "\n".join(p.read_text(encoding="utf-8") for d in ("tests", "bench/tests") for p in (REPO / d).glob("test_*.py") if p != Path(__file__).resolve())
-    assert len(skips.reasons()) == 11 and [r for r in skips.reasons() if r not in source] == []
+    assert len(skips.reasons()) == 12 and [r for r in skips.reasons() if r not in source] == []
 
 
 def test_the_workflow_and_the_release_run_ask_the_tool():

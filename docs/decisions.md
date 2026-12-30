@@ -355,6 +355,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-618](#d-618) | The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game | accepted, for version 0.9; UNIT, with the base's KWin. Not measured on a graphics card | 2026-12-30 |
 | [D-630](#d-630) | Console mode has an arrow of its own, one light for the mouse and the controller, and its notices open what they are about | accepted, for version 0.9; UNIT, with the base's KWin | 2026-12-30 |
 | [D-631](#d-631) | In console mode KWin hides the arrow of the mouse while a controller is used, with its own effect | accepted, for version 0.9, adds to [D-630](#d-630); UNIT, with the base's KWin | 2026-12-30 |
+| [D-625](#d-625) | The repair of the sparse-rebind stutter on Radeon cards is taken when a base brings it; until then the kernel parameter is a person's own choice | accepted; THEORETICAL | 2026-12-30 |
+| [D-626](#d-626) | Every new base is looked through for the repairs that TGOS waits for, by the names they carry | accepted; UNIT | 2026-12-30 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -10566,6 +10568,57 @@ does (2026-12-22)**
   (4) The effect on all the time: somebody at a strategy game with the mouse would lose the arrow while thinking.
 - **Consequences:** loading and taking away the effect each have KWin draw the whole screen once. The effect itself draws nothing and never keeps a game's picture from going straight to the screen (read in KWin 6.8.4's source: `isActive()` is always false). What it can't hide is in [KI-788](known-issues.md). `check.py` stops the build when a base's KWin has no such effect or other names for its settings.
 - **Evidence:** E-1198, [record](../evidence/console-mode/README.md#no-arrow-over-a-game-e-1198), `tests/test_console_pointer.py`.
+### D-625
+
+**The repair of the sparse-rebind stutter on Radeon cards is taken when a base brings it; until then the kernel parameter is a person's own choice (2026-12-30)**
+
+- **Status:** accepted on 2026-12-30. THEORETICAL: the cause and the ways were read in source. The port is UNIT: compiled, never loaded. Nothing ran on a card.
+- **Context:** Forza Horizon 6 stutters on the development PC's Radeon card when the camera turns (KI-775, one recording in E-1178; both are not on `dev` yet). SteamOS turns its repair on for
+  Forza Horizon 4, 5 and 6. The cause, as read in the source, is in the kernel's driver `amdgpu` (E-1186). Valve's kernels of SteamOS carry a repair of twelve commits, and it needs a matching part in RADV.
+  Mainline Linux and Bazzite's released kernels do not have it. The parameter `amdgpu.vm_update_mode=3` is reported to hide the stutter, through a way of the driver that one of its maintainers calls
+  a way for testing ([KI-782](known-issues.md)).
+- **Decision:**
+  1. TGOS builds no driver of its own and keeps the base's kernel and Mesa unchanged ([INV-17](security-invariants.md#inv-17), [D-342](#d-342), [D-165](#d-165)).
+  2. No request goes to Bazzite or to another project for this. The port that was made first (E-1187) stays a record.
+  3. `amdgpu.vm_update_mode=3` never becomes a default of the image. A person may set it on their own PC, and the development PC has it. [KI-782](known-issues.md) says what is known against it and how
+     to take it back. It comes off the development PC when a recording shows that it makes something worse.
+  4. The repair is taken when a base brings it. Every new base is looked through for it ([D-626](#d-626)), and when it is shown to work on the development PC, the parameter can go.
+  5. The RADV part does not go into the image before the kernel part is in the base. Alone it does nothing. With a kernel that reaches the driver's version 3.66 in another way, it would send an ioctl
+     that this kernel reads as something else.
+- **Rejected:** (1) A module built and signed by TGOS. With Secure Boot on, the kernel refuses a module that is not signed by a key it trusts ([architecture](architecture.md#21-gap-that-tgos-closes)),
+  so every PC would need a key of ours in its firmware's list of Machine Owner Keys, enrolled by hand. That list is one for all modes, so SB-3 would fail and the verdict be `not_met` in
+  Protected Gaming Mode too, and it would break [INV-17](security-invariants.md#inv-17) and `TGOS-KEY-1` ([requirements-matrix.md](requirements-matrix.md)). (2) Such a key only on the development PC, for a test. It has the same effect there, and that PC gives the project its only PHYSICAL results:
+  a release needs `met` on it before `stable` moves ([D-140](#d-140)). (3) A kernel of our own ([D-342](#d-342) rejects it, [D-019](#d-019)). (4) The parameter as a default: it acts on every game, its way is
+  not validated on most cards by a maintainer's own word, and a fault that can lose a page table update is open. (5) A repair in RADV alone: it can spare some jobs, and the wait stays in the kernel
+  ([record](../evidence/fixes/amdgpu-sparse-rebinds/README.md#what-user-space-alone-can-do)). (6) A request to Bazzite with the port. What is sent to another project is the maintainer's step
+  (rule 6 of [CONTRIBUTING.md](../CONTRIBUTING.md)), and it was decided against on 2026-12-30. The port was also never loaded, its kernel half has no second reader, and the series carries faults that are
+  open on the list. Nothing was sent.
+- **Consequences:** the stutter stays in TGOS's image until Bazzite's kernel has the repair or mainline has one; Linux 7.4 has none. A PC with the parameter runs every game on a way of the driver that
+  few people test. One hang of the card is recorded there with the parameter set (E-1200, KI-791, not on `dev` yet). That record counts no page fault in 27.2 hours of games without the parameter and one in
+  1.8 hours with it, and names a second change to the card's settings; whether the parameter had a part in it is not known
+  ([what was read](../evidence/fixes/amdgpu-sparse-rebinds/README.md#a-card-hang-with-the-parameter-set), E-1190). Whether Valve's series removes the stutter in the game is not shown: nothing
+  here ran on a card, and one player's report that it helped about as much as the parameter is reported, not recorded.
+- **Evidence:** E-1186, E-1187, E-1188, E-1190, [record](../evidence/fixes/amdgpu-sparse-rebinds/README.md).
+
+### D-626
+
+**Every new base is looked through for the repairs that TGOS waits for, by the names they carry (2026-12-30)**
+
+- **Status:** accepted; UNIT, and run on real compiled files with and without the repair. The step in the comparison of two bases has not run on GitHub's machines yet **[UNTESTED]**.
+- **Context:** some repairs can only come with a base, because TGOS takes its kernel and its graphics drivers unchanged ([D-342](#d-342), [D-165](#d-165)). The first is the repair of [KI-782](known-issues.md),
+  and a PC may carry a workaround until it comes ([D-625](#d-625)). Nothing told us when a base has it: the daily look reads only what the registry says about an image, which is its version and its kernel's version.
+- **Decision:**
+  1. `tools/awaited-repairs.py --root FOLDER` holds a short table of such repairs. For each it names the files of a base to look into and the names that a driver with the repair carries, and it answers
+     ARRIVED, PARTLY, NOT THERE or LOOK AGAIN, or COULD NOT BE FOUND OUT for a base whose files are not where it looks.
+  2. LOOK AGAIN is for a base whose Linux is newer than the last one whose source was read for this repair: a repair under other names would be missed, so a person reads the source again and raises that version.
+  3. The comparison of the old and the new base runs it on both new images (`lab/compare-bases/compare.sh`, section `awaited`), and `tools/new-base.py` tells the person to read its answer.
+  4. An entry leaves the table when its repair has arrived and the records are corrected.
+- **Rejected:** (1) A version number alone ("from Linux 7.6 on"): nobody knows the version yet, and Bazzite's kernel carries patches that no version number shows. (2) A note in the image build: it would
+  change the image for a question about the base. (3) The daily look: it would have to download a whole image each day. (4) A reminder in a document: it depends on somebody reading it at the right time.
+- **Consequences:** the tool knows only the names in its table. For this repair they are the names of Valve's form (`amdgpu_gem_va2_ioctl`, `radv_vm_explicit_sync`); LOOK AGAIN covers a form with other names
+  only by asking a person. It reads the library at one path and the drirc files of `usr/share/drirc.d` only, and it does not see a module behind a link to a folder; its output names the links that it did not
+  follow. A base is looked through when it is compared, not when Bazzite publishes it.
+- **Evidence:** E-1189, [outputs on real files](../evidence/fixes/amdgpu-sparse-rebinds/awaited/), `tests/test_awaited_repairs.py`, [what to do with each answer](../evidence/fixes/amdgpu-sparse-rebinds/README.md#when-a-base-brings-the-repair).
 
 ### D-510
 

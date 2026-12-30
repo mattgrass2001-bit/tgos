@@ -1,0 +1,682 @@
+Conflict resolutions of the port of SteamOS's sparse binding repair to Mesa 26.3.3 + OGC's three patches.
+Two kinds of section, one per commit that did not apply cleanly:
+ A) "conflicted -> resolved": the file as git left it, with conflict markers, against the file as committed in the port.
+ B) "SteamOS hunks -> ported hunks": used where git's markers are useless because 26.3.3 moved or rewrote the file.
+    It is a diff of the two commits' diffs (index lines and line numbers removed).
+This file is for reading. The A sections also apply with "patch -p1" after git stopped at that commit (recipe.md says how).
+The B sections do not apply. The exported patches of the port are not kept here.
+
+=== SteamOS eced31deec8 -> port fcf1e50f0c7: STEAMOS: uapi: Sync amdgpu_drm.h with latest upstream
+(A) conflicted -> resolved
+--- conflicted/include/drm-uapi/amdgpu_drm.h
++++ resolved/include/drm-uapi/amdgpu_drm.h
+@@ -502,16 +502,11 @@
+ 	 * @bo_write_handles.
+ 	 */
+ 	__u32	num_bo_write_handles;
+-<<<<<<< HEAD
+ 	/**
+ 	 * @syncobj_points: The list of syncobj points submitted by the user queue job
+ 	 * for the corresponding @syncobj_handles.
+ 	 */
+ 	__u64	syncobj_points;
+-||||||| parent of eced31deec8 (STEAMOS: uapi: Sync amdgpu_drm.h with latest upstream)
+-
+-=======
+->>>>>>> eced31deec8 (STEAMOS: uapi: Sync amdgpu_drm.h with latest upstream)
+ };
+ 
+ struct drm_amdgpu_userq_fence_info {
+@@ -815,11 +810,8 @@
+ 
+ #define AMDGPU_GEM_OP_GET_GEM_CREATE_INFO	0
+ #define AMDGPU_GEM_OP_SET_PLACEMENT		1
+-<<<<<<< HEAD
+-#define AMDGPU_GEM_OP_SET_PRIORITY		3
+-||||||| parent of eced31deec8 (STEAMOS: uapi: Sync amdgpu_drm.h with latest upstream)
+-=======
+ #define AMDGPU_GEM_OP_GET_MAPPING_INFO		2
++#define AMDGPU_GEM_OP_SET_PRIORITY		3
+ 
+ struct drm_amdgpu_gem_vm_entry {
+ 	/* Start of mapping (in bytes) */
+@@ -834,7 +826,6 @@
+ 	/* flags needed to recreate mapping */
+ 	__u64 flags;
+ };
+->>>>>>> eced31deec8 (STEAMOS: uapi: Sync amdgpu_drm.h with latest upstream)
+ 
+ /* Sets or returns a value associated with a buffer. */
+ struct drm_amdgpu_gem_op {
+
+=== SteamOS 7a2204c5496 -> port c2336e446e6: STEAMOS: ac: Add bit for explicit sync support in gpu info.
+(A) conflicted -> resolved
+--- conflicted/src/amd/common/ac_gpu_info.c
++++ resolved/src/amd/common/ac_gpu_info.c
+@@ -1197,18 +1197,8 @@
+     */
+    info->gfx12_supports_dcc_write_compress_disable = info->gfx_level >= GFX12 && info->drm_minor >= 60;
+ 
+-<<<<<<< HEAD
+-||||||| parent of 7a2204c5496 (STEAMOS: ac: Add bit for explicit sync support in gpu info.)
+-   /* AMDGPU 3.59+ clears VRAM on allocations by default. */
+-   info->has_default_zerovram_support = info->drm_minor >= 59;
+-
+-=======
+-   /* AMDGPU 3.59+ clears VRAM on allocations by default. */
+-   info->has_default_zerovram_support = info->drm_minor >= 59;
+-
+    info->has_explicit_sync_vm_ops = info->drm_minor >= 65;
+ 
+->>>>>>> 7a2204c5496 (STEAMOS: ac: Add bit for explicit sync support in gpu info.)
+    info->has_image_opcodes = debug_get_bool_option("AMD_IMAGE_OPCODES",
+                                                    info->has_graphics || info->family < CHIP_GFX940);
+ 
+@@ -2138,13 +2128,7 @@
+    fprintf(f, "    has_vm_always_valid = %u\n", info->has_vm_always_valid);
+    fprintf(f, "    has_eqaa_surface_allocator = %u\n", info->has_eqaa_surface_allocator);
+    fprintf(f, "    has_sparse = %u\n", info->has_sparse);
+-<<<<<<< HEAD
+-||||||| parent of 7a2204c5496 (STEAMOS: ac: Add bit for explicit sync support in gpu info.)
+-   fprintf(f, "    has_gpuvm_fault_query = %u\n", info->has_gpuvm_fault_query);
+-=======
+    fprintf(f, "    has_explicit_sync_vm_ops = %u\n", info->has_explicit_sync_vm_ops);
+-   fprintf(f, "    has_gpuvm_fault_query = %u\n", info->has_gpuvm_fault_query);
+->>>>>>> 7a2204c5496 (STEAMOS: ac: Add bit for explicit sync support in gpu info.)
+    fprintf(f, "    has_kernelq_reg_shadowing = %u\n", info->has_kernelq_reg_shadowing);
+    fprintf(f, "    has_tmz_support = %u\n", info->has_tmz_support);
+    fprintf(f, "    has_trap_handler_support = %u\n", info->has_trap_handler_support);
+--- conflicted/src/amd/common/ac_gpu_info.h
++++ resolved/src/amd/common/ac_gpu_info.h
+@@ -409,13 +409,7 @@
+    bool has_sparse_image_standard_3d;
+    /* Mip levels do not need to be aligned to the sparse block size */
+    bool has_sparse_unaligned_mip_size;
+-<<<<<<< HEAD
+-||||||| parent of 7a2204c5496 (STEAMOS: ac: Add bit for explicit sync support in gpu info.)
+-   bool has_gpuvm_fault_query;
+-=======
+-   bool has_gpuvm_fault_query;
+    bool has_explicit_sync_vm_ops;
+->>>>>>> 7a2204c5496 (STEAMOS: ac: Add bit for explicit sync support in gpu info.)
+    /* Whether SR-IOV is enabled or amdgpu.mcbp=1 was set on the kernel command line. */
+    bool has_kernelq_reg_shadowing;
+    bool has_tmz_support;
+
+=== SteamOS 9c30b88c81e -> port e9154c5d775: STEAMOS: radv: Wait for queue idle before deleting preamble buffers.
+(A) conflicted -> resolved
+--- conflicted/src/amd/vulkan/radv_queue.c
++++ resolved/src/amd/vulkan/radv_queue.c
+@@ -1083,19 +1083,9 @@
+ 
+          if (i == 0 || task_rings_bo) {
+             /* The full flush preamble should also wait for previous shader work to finish. */
+-<<<<<<< HEAD
+             flush_bits |= AC_BARRIER_SYNC_CS;
+-            if (queue->qf == RADV_QUEUE_GENERAL)
+-               flush_bits |= AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS;
+-||||||| parent of 9c30b88c81e (STEAMOS: radv: Wait for queue idle before deleting preamble buffers.)
+-            flush_bits |= RADV_CMD_FLAG_CS_PARTIAL_FLUSH;
+-            if (queue->qf == RADV_QUEUE_GENERAL)
+-               flush_bits |= RADV_CMD_FLAG_PS_PARTIAL_FLUSH;
+-=======
+-            flush_bits |= RADV_CMD_FLAG_CS_PARTIAL_FLUSH;
+             if (queue_state->qf == RADV_QUEUE_GENERAL)
+-               flush_bits |= RADV_CMD_FLAG_PS_PARTIAL_FLUSH;
+->>>>>>> 9c30b88c81e (STEAMOS: radv: Wait for queue idle before deleting preamble buffers.)
++               flush_bits |= AC_BARRIER_SYNC_VS | AC_BARRIER_SYNC_PS;
+          }
+ 
+          radv_cs_emit_cache_flush(ws, cs, gfx_level, NULL, 0, flush_bits, &rgp_flush_bits, AC_PWS_ACQUIRE_POINT_PFP, 0);
+@@ -1106,7 +1096,7 @@
+        * and that a previous submission isn't perturbing the BO.
+        */
+       if (task_rings_bo)
+-         radv_emit_task_rings(device, cs, task_rings_bo, queue->qf == RADV_QUEUE_COMPUTE);
++         radv_emit_task_rings(device, cs, task_rings_bo, queue_state->qf == RADV_QUEUE_COMPUTE);
+ 
+       result = radv_finalize_cmd_stream(device, cs);
+       if (result != VK_SUCCESS)
+@@ -1151,8 +1141,8 @@
+ 
+    if (compute_scratch_bo != queue_state->compute_scratch_bo) {
+       if (queue_state->compute_scratch_bo) {
+-         radv_bo_destroy(device, NULL, queue_state->compute_scratch_bo);
+          radv_rmv_log_command_buffer_bo_destroy(device, queue_state->compute_scratch_bo);
++         radv_bo_destroy(device, NULL, queue_state->compute_scratch_bo);
+       }
+       queue_state->compute_scratch_bo = compute_scratch_bo;
+    }
+@@ -1160,7 +1150,7 @@
+    if (esgs_ring_bo != queue_state->esgs_ring_bo) {
+       if (queue_state->esgs_ring_bo) {
+          radv_rmv_log_command_buffer_bo_destroy(device, queue_state->esgs_ring_bo);
+-         ws->buffer_destroy(ws, queue_state->esgs_ring_bo);
++         radv_bo_destroy(device, NULL, queue_state->esgs_ring_bo);
+       }
+       queue_state->esgs_ring_bo = esgs_ring_bo;
+    }
+
+=== SteamOS ee216df60e8 -> port 6eb068bec35: STEAMOS: radv: Disable implicit sync for VM ops.
+(A) conflicted -> resolved
+--- conflicted/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
++++ resolved/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c
+@@ -24,6 +24,7 @@
+ 
+ #include "util/os_drm.h"
+ #include "util/os_time.h"
++#include "util/stack_array.h"
+ #include "util/u_atomic.h"
+ #include "util/u_math.h"
+ #include "util/u_memory.h"
+@@ -76,7 +77,6 @@
+          if (waits[i].sync->type == &vk_sync_dummy_type)
+             continue;
+ 
+-         assert(waits[i].sync->type == &ws->syncobj_sync_type);
+          wait_syncobj[wait_idx] = ((struct vk_drm_syncobj *)waits[i].sync)->syncobj;
+          ++wait_idx;
+       }
+@@ -243,13 +243,7 @@
+ {
+    int r;
+ 
+-<<<<<<< HEAD
+-   r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR);
+-||||||| parent of ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
+-   r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR);
+-=======
+-   r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+->>>>>>> ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
++   r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+    if (r)
+       return r;
+ 
+@@ -257,13 +251,7 @@
+       /* Clear the "LOW" address space mapping when it's released. */
+       const uint64_t low_va = radv_amdgpu_virtual_bo_get_low_addr(ws, bo);
+ 
+-<<<<<<< HEAD
+-      r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR);
+-||||||| parent of ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
+-      r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR);
+-=======
+-      r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+->>>>>>> ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
++      r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+    }
+ 
+    return r;
+@@ -276,14 +264,8 @@
+ {
+    int r;
+ 
+-<<<<<<< HEAD
+    r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, parent->base.va + offset,
+-                            bo->flags & RADEON_FLAG_GL2_BYPASS, 0, AMDGPU_VA_OP_REPLACE);
+-||||||| parent of ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
+-   r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, parent->base.va + offset, 0, 0, AMDGPU_VA_OP_REPLACE);
+-=======
+-   r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, parent->base.va + offset, 0, 0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+->>>>>>> ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
++                            bo->flags & RADEON_FLAG_GL2_BYPASS, 0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+    if (r)
+       return r;
+ 
+@@ -291,14 +273,8 @@
+       /* Bind the "LOW" address space to the same BO. */
+       const uint64_t low_va = radv_amdgpu_virtual_bo_get_low_addr(ws, parent);
+ 
+-<<<<<<< HEAD
+       r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, low_va + offset, bo->flags & RADEON_FLAG_GL2_BYPASS,
+-                               0, AMDGPU_VA_OP_REPLACE);
+-||||||| parent of ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
+-      r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, low_va + offset, 0, 0, AMDGPU_VA_OP_REPLACE);
+-=======
+-      r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, low_va + offset, 0, 0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+->>>>>>> ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
++                               0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+       if (r)
+          return r;
+    }
+@@ -464,20 +440,14 @@
+       radv_amdgpu_global_bo_list_del(ws, bo);
+ 
+    const uint64_t va_size = radv_amdgpu_bo_va_size(bo->base.size, bo->flags);
+-<<<<<<< HEAD
+ 
+    if (bo->flags & RADEON_FLAG_VM_PAD_1PAGE) {
+       /* Unmap the VM padding separately because the ioctl can only unmap one mapping at a time. */
+       radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, 4096, bo->base.va + align64(bo->base.size, 4096), 0, 0,
+-                           AMDGPU_VA_OP_UNMAP);
++                           AMDGPU_VA_OP_UNMAP, 0, NULL);
+    }
+ 
+-   radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_UNMAP);
+-||||||| parent of ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
+-   radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_UNMAP);
+-=======
+    radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_UNMAP, 0, NULL);
+->>>>>>> ee216df60e8 (STEAMOS: radv: Disable implicit sync for VM ops.)
+    ac_drm_bo_free(ws->dev, bo->bo);
+ 
+    if (bo->base.initial_domain & RADEON_DOMAIN_VRAM) {
+
+=== SteamOS 8be8ceba5fd -> port 9bb64a4f057: STEAMOS: radv: Disable implicit sync for VM ops behind a  driconf
+(B) SteamOS hunks -> ported hunks
+--- steamos-8be8ceba5fd
++++ port-9bb64a4f057
+@@ -1,63 +1,37 @@
+-diff --git a/src/amd/vulkan/radv_instance.c b/src/amd/vulkan/radv_instance.c
+---- a/src/amd/vulkan/radv_instance.c
+-+++ b/src/amd/vulkan/radv_instance.c
+-@@
+-       DRI_CONF_RADV_NO_IMPLICIT_VARYING_SUBGROUP_SIZE(false)
+-       DRI_CONF_RADV_HIDE_REBAR_ON_DGPU(false)
+-       DRI_CONF_RADV_FORCE_64_BYTE_SAMPLED_IMAGE(false)
+-+      DRI_CONF_RADV_VM_EXPLICIT_SYNC(false)
+-    DRI_CONF_SECTION_END
+- };
+- // clang-format on
+-@@
+-    drirc->features.expose_float16_gfx8 = driQueryOptionb(&drirc->options, "radv_enable_float16_gfx8");
+-    drirc->features.vk_require_etc2 = driQueryOptionb(&drirc->options, "vk_require_etc2");
+-    drirc->features.vk_require_astc = driQueryOptionb(&drirc->options, "vk_require_astc");
+-+   drirc->features.vm_explicit_sync = driQueryOptionb(&drirc->options, "radv_vm_explicit_sync");
+- }
+- 
+- static void
+-diff --git a/src/amd/vulkan/radv_instance.h b/src/amd/vulkan/radv_instance.h
+---- a/src/amd/vulkan/radv_instance.h
+-+++ b/src/amd/vulkan/radv_instance.h
+-@@
+-       bool expose_float16_gfx8;
+-       bool vk_require_astc;
+-       bool vk_require_etc2;
+-+      bool vm_explicit_sync;
+-    } features;
+- 
+-    struct {
+-diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+---- a/src/amd/vulkan/radv_physical_device.c
+-+++ b/src/amd/vulkan/radv_physical_device.c
+-@@
+-    }
++diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
++--- a/src/amd/vulkan/radv_device.c
+++++ b/src/amd/vulkan/radv_device.c
++@@
++       pdev->drm_device_type == RADV_DRM_DEVICE_AMDGPU_VPIPE || pdev->drm_device_type == RADV_DRM_DEVICE_VIRTIO;
++ 
++    result = radv_amdgpu_winsys_create(fd, &pdev->info, instance->debug_flags, instance->perftest_flags, is_virtio,
++-                                      &device->ws);
+++                                      pdev->drirc.features.vm_explicit_sync, &device->ws);
++ 
++    if (fd != -1)
++       close(fd);
++diff --git a/src/amd/vulkan/radv_drirc_gen.py b/src/amd/vulkan/radv_drirc_gen.py
++--- a/src/amd/vulkan/radv_drirc_gen.py
+++++ b/src/amd/vulkan/radv_drirc_gen.py
++@@
++         B("radv_enable_custom_border_on_compute_queue", False,
++           "Force enable custom border color on compute queue.",
++           c_name="enable_custom_border_on_compute_queue"),
+++        B("radv_vm_explicit_sync", False,
+++          "Use explicit synchronization for VM ops if the kernel supports it.",
+++          c_name="vm_explicit_sync"),
++     ]
+  
+-    if (drm_device) {
+--      result = radv_amdgpu_winsys_create(fd, instance->debug_flags, instance->perftest_flags, is_virtio, &pdev->ws);
+-+      result = radv_amdgpu_winsys_create(fd, instance->debug_flags, instance->perftest_flags, is_virtio,
+-+                                         instance->drirc.features.vm_explicit_sync, &pdev->ws);
+- 
+-       if (result != VK_SUCCESS) {
+-          result = vk_errorf(instance, result, "failed to initialize winsys");
++     misc_options = [
+ diff --git a/src/amd/vulkan/radv_queue.c b/src/amd/vulkan/radv_queue.c
+ --- a/src/amd/vulkan/radv_queue.c
+ +++ b/src/amd/vulkan/radv_queue.c
+ @@
+- {
+-    struct radv_device *device = radv_queue_device(queue);
+-    const struct radv_physical_device *pdev = radv_device_physical(device);
+-+   const struct radv_instance *instance = radv_physical_device_instance(pdev);
+-    struct radeon_winsys *ws = device->ws;
+-    struct radeon_winsys_bo *scratch_bo = queue_state->scratch_bo;
+-    struct radeon_winsys_bo *descriptor_bo = queue_state->descriptor_bo;
+-@@
+         compute_scratch_bo != queue_state->compute_scratch_bo || esgs_ring_bo != queue_state->esgs_ring_bo ||
+         gsvs_ring_bo != queue_state->gsvs_ring_bo || descriptor_bo != queue_state->descriptor_bo) {
+  
+ -      if (radv_device_physical(device)->info.has_explicit_sync_vm_ops) {
+-+      if (radv_device_physical(device)->info.has_explicit_sync_vm_ops && instance->drirc.features.vm_explicit_sync) {
+++      if (radv_device_physical(device)->info.has_explicit_sync_vm_ops && pdev->drirc.features.vm_explicit_sync) {
+           bool success =
+              device->ws->ctx_wait_idle(queue->hw_ctx, radv_queue_ring(queue), queue->vk.index_in_family);
+           if (!success) {
+@@ -86,56 +60,45 @@
+ --- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+ +++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+ @@
+- }
+  
+  VkResult
+--radv_amdgpu_winsys_create(int fd, uint64_t debug_flags, uint64_t perftest_flags, bool is_virtio,
+-+radv_amdgpu_winsys_create(int fd, uint64_t debug_flags, uint64_t perftest_flags, bool is_virtio, bool vm_explicit_sync,
+-                           struct radeon_winsys **winsys)
++ radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const BITSET_WORD *debug_flags,
++-                          uint64_t perftest_flags, bool is_virtio, struct radeon_winsys **winsys)
+++                          uint64_t perftest_flags, bool is_virtio, bool vm_explicit_sync,
+++                          struct radeon_winsys **winsys)
+  {
+     VkResult result = VK_SUCCESS;
++ 
+ @@
+           fprintf(stderr, "radv/amdgpu: Failed to create /tmp/radv_bo_history.log.\n");
+     }
+  
+ +   ws->vm_explicit_sync = vm_explicit_sync;
+ +
+-    int num_sync_types = 0;
++    if (ac_drm_cs_create_syncobj2(ws->dev, 0, &ws->vm_timeline_syncobj))
++       goto winsys_fail;
+  
+-    ws->syncobj_sync_type = vk_drm_syncobj_get_type_from_provider(ac_drm_device_get_sync_provider(dev));
+ diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+ --- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+ +++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+ @@
++    FILE *bo_history_logfile;
+     bool chain_ib;
+-    bool zero_all_vram_allocs;
+     bool debug_vm;
+ +   bool vm_explicit_sync;
+     uint64_t perftest;
+  
+-    alignas(8) uint64_t allocated_vram;
++    struct radv_amdgpu_alloc_tracker *alloc_tracker;
+ diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h
+ --- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h
+ +++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h
+ @@
+- #define RADV_AMDGPU_WINSYS_PUBLIC_H
++ #include "vk_sync.h"
+  
+- VkResult radv_amdgpu_winsys_create(int fd, uint64_t debug_flags, uint64_t perftest_flags, bool is_virtio,
+--                                   struct radeon_winsys **winsys);
+-+                                   bool vm_explicit_sync, struct radeon_winsys **winsys);
+- 
+- #endif /* RADV_AMDGPU_WINSYS_PUBLIC_H */
+-diff --git a/src/util/driconf.h b/src/util/driconf.h
+---- a/src/util/driconf.h
+-+++ b/src/util/driconf.h
+-@@
+-    DRI_CONF_OPT_B(radv_force_64_byte_sampled_image, def, \
+-                   "Force sampled images size to 64 bytes.")
+- 
+-+#define DRI_CONF_RADV_VM_EXPLICIT_SYNC(def) \
+-+   DRI_CONF_OPT_B(radv_vm_explicit_sync, def, \
+-+                  "Use explicit synchronization for VM ops if the kernel supports it.")
+-+
+- /**
+-  * \brief ANV specific configuration options
+-  */
++ VkResult radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const BITSET_WORD *debug_flags,
++-                                   uint64_t perftest_flags, bool is_virtio, struct radeon_winsys **winsys);
+++                                   uint64_t perftest_flags, bool is_virtio, bool vm_explicit_sync,
+++                                   struct radeon_winsys **winsys);
++ 
++ struct radeon_winsys_info {
++    struct radeon_info base;
+
+=== SteamOS 70a35fb1fa6 -> port 9c1d769a70c: STEAMOS: driconf: Enable VM explicit sync for Forza Horizon 5/6
+(B) SteamOS hunks -> ported hunks
+--- steamos-70a35fb1fa6
++++ port-9c1d769a70c
+@@ -1,10 +1,10 @@
+-diff --git a/src/util/00-radv-defaults.conf b/src/util/00-radv-defaults.conf
+---- a/src/util/00-radv-defaults.conf
+-+++ b/src/util/00-radv-defaults.conf
++diff --git a/src/amd/vulkan/00-radv-defaults.conf b/src/amd/vulkan/00-radv-defaults.conf
++--- a/src/amd/vulkan/00-radv-defaults.conf
+++++ b/src/amd/vulkan/00-radv-defaults.conf
+ @@
+-             <!-- Force waiting for VM MAP updates at allocation time to
+                   workaround an use-before-alloc which causes GPU hangs. -->
+              <option name="radv_wait_for_vm_map_updates" value="true" />
++             <option name="vk_x11_override_min_image_count" value="4" />
+ +            <!-- Use explicit sync to mitigate stutters in gameplay -->
+ +            <option name="radv_vm_explicit_sync" value="true" />
+          </application>
+@@ -18,4 +18,4 @@
+ +            <option name="radv_vm_explicit_sync" value="true" />
+          </application>
+  
+-         <application name="Far Cry 2" application_name_match="FarCry2.exe">
++         <application name="No Man's Sky" application_name_match="No Man's Sky">
+
+=== SteamOS aa5766887e4 -> port 48397b1e972: fixup explicit sync ops
+(A) conflicted -> resolved
+--- conflicted/src/amd/common/ac_gpu_info.c
++++ resolved/src/amd/common/ac_gpu_info.c
+@@ -1197,19 +1197,7 @@
+     */
+    info->gfx12_supports_dcc_write_compress_disable = info->gfx_level >= GFX12 && info->drm_minor >= 60;
+ 
+-<<<<<<< HEAD
+-   info->has_explicit_sync_vm_ops = info->drm_minor >= 65;
+-||||||| parent of aa5766887e4 (fixup explicit sync ops)
+-   /* AMDGPU 3.59+ clears VRAM on allocations by default. */
+-   info->has_default_zerovram_support = info->drm_minor >= 59;
+-
+-   info->has_explicit_sync_vm_ops = info->drm_minor >= 65;
+-=======
+-   /* AMDGPU 3.59+ clears VRAM on allocations by default. */
+-   info->has_default_zerovram_support = info->drm_minor >= 59;
+-
+    info->has_explicit_sync_vm_ops = info->drm_minor >= 66;
+->>>>>>> aa5766887e4 (fixup explicit sync ops)
+ 
+    info->has_image_opcodes = debug_get_bool_option("AMD_IMAGE_OPCODES",
+                                                    info->has_graphics || info->family < CHIP_GFX940);
+
+=== SteamOS e97629e67f8 -> port 5716fdeb908: STEAMOS: radv: make sure to check radv_vm_explicit_sync everywhere
+(A) conflicted -> resolved; git merged radv_physical_device.h without a conflict, and the port changes it
+--- conflicted/src/amd/vulkan/radv_physical_device.h
++++ resolved/src/amd/vulkan/radv_physical_device.h
+@@ -320,8 +320,7 @@
+ static inline bool
+ radv_vm_explicit_sync_enabled(const struct radv_physical_device *pdev)
+ {
+-   const struct radv_instance *instance = radv_physical_device_instance(pdev);
+-   return pdev->info.has_explicit_sync_vm_ops && instance->drirc.features.vm_explicit_sync;
++   return pdev->info.has_explicit_sync_vm_ops && pdev->drirc.features.vm_explicit_sync;
+ }
+ 
+ #endif /* RADV_PHYSICAL_DEVICE_H */
+--- conflicted/src/amd/vulkan/radv_queue.c
++++ resolved/src/amd/vulkan/radv_queue.c
+@@ -1120,13 +1120,7 @@
+        compute_scratch_bo != queue_state->compute_scratch_bo || esgs_ring_bo != queue_state->esgs_ring_bo ||
+        gsvs_ring_bo != queue_state->gsvs_ring_bo || descriptor_bo != queue_state->descriptor_bo) {
+ 
+-<<<<<<< HEAD
+-      if (radv_device_physical(device)->info.has_explicit_sync_vm_ops && pdev->drirc.features.vm_explicit_sync) {
+-||||||| parent of e97629e67f8 (STEAMOS: radv: make sure to check radv_vm_explicit_sync everywhere)
+-      if (radv_device_physical(device)->info.has_explicit_sync_vm_ops && instance->drirc.features.vm_explicit_sync) {
+-=======
+       if (radv_vm_explicit_sync_enabled(pdev)) {
+->>>>>>> e97629e67f8 (STEAMOS: radv: make sure to check radv_vm_explicit_sync everywhere)
+          bool success =
+             device->ws->ctx_wait_idle(queue->hw_ctx, radv_queue_ring(queue), queue->vk.index_in_family);
+          if (!success) {
+
+=== SteamOS fa24d7a75b4 -> port 25159f12169: STEAMOS: radv: remove dead code for buffer_virtual_bind()
+(B) SteamOS hunks -> ported hunks
+--- steamos-fa24d7a75b4
++++ port-25159f12169
+@@ -10,19 +10,18 @@
+           if (result != VK_SUCCESS)
+              return i ? vk_device_set_lost(&device->vk, "Sparse binding operation partially failed") : result;
+        }
+-diff --git a/src/amd/vulkan/radv_physical_device.c b/src/amd/vulkan/radv_physical_device.c
+---- a/src/amd/vulkan/radv_physical_device.c
+-+++ b/src/amd/vulkan/radv_physical_device.c
+-@@
+-    }
++diff --git a/src/amd/vulkan/radv_device.c b/src/amd/vulkan/radv_device.c
++--- a/src/amd/vulkan/radv_device.c
+++++ b/src/amd/vulkan/radv_device.c
++@@
++       pdev->drm_device_type == RADV_DRM_DEVICE_AMDGPU_VPIPE || pdev->drm_device_type == RADV_DRM_DEVICE_VIRTIO;
++ 
++    result = radv_amdgpu_winsys_create(fd, &pdev->info, instance->debug_flags, instance->perftest_flags, is_virtio,
++-                                      pdev->drirc.features.vm_explicit_sync, &device->ws);
+++                                      &device->ws);
+  
+-    if (drm_device) {
+--      result = radv_amdgpu_winsys_create(fd, instance->debug_flags, instance->perftest_flags, is_virtio,
+--                                         instance->drirc.features.vm_explicit_sync, &pdev->ws);
+-+      result = radv_amdgpu_winsys_create(fd, instance->debug_flags, instance->perftest_flags, is_virtio, &pdev->ws);
+- 
+-       if (result != VK_SUCCESS) {
+-          result = vk_errorf(instance, result, "failed to initialize winsys");
++    if (fd != -1)
++       close(fd);
+ diff --git a/src/amd/vulkan/radv_radeon_winsys.h b/src/amd/vulkan/radv_radeon_winsys.h
+ --- a/src/amd/vulkan/radv_radeon_winsys.h
+ +++ b/src/amd/vulkan/radv_radeon_winsys.h
+@@ -59,7 +58,6 @@
+ -         if (waits[i].sync->type == &vk_sync_dummy_type)
+ -            continue;
+ -
+--         assert(waits[i].sync->type == &ws->syncobj_sync_type);
+ -         wait_syncobj[wait_idx] = ((struct vk_drm_syncobj *)waits[i].sync)->syncobj;
+ -         ++wait_idx;
+ -      }
+@@ -105,11 +103,11 @@
+        return r;
+  
+ @@
+-    const uint64_t va_size = radv_amdgpu_bo_va_size(bo->base.size, bo->flags);
++ {
+     int r;
+  
+--   r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+-+   r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR);
++-   r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+++   r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, bo->base.va, 0, 0, AMDGPU_VA_OP_CLEAR);
+     if (r)
+        return r;
+  
+@@ -117,8 +115,8 @@
+        /* Clear the "LOW" address space mapping when it's released. */
+        const uint64_t low_va = radv_amdgpu_virtual_bo_get_low_addr(ws, bo);
+  
+--      r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+-+      r = radv_amdgpu_bo_va_op(ws, 0, 0, va_size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR);
++-      r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR, 0, NULL);
+++      r = radv_amdgpu_bo_va_op(ws, 0, 0, bo->base.size, low_va, 0, 0, AMDGPU_VA_OP_CLEAR);
+     }
+  
+     return r;
+@@ -132,17 +130,18 @@
+  {
+     int r;
+  
+--   r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, parent->base.va + offset, 0, 0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+-+   r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, parent->base.va + offset, 0, 0, AMDGPU_VA_OP_REPLACE);
++    r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, parent->base.va + offset,
++-                            bo->flags & RADEON_FLAG_GL2_BYPASS, 0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+++                            bo->flags & RADEON_FLAG_GL2_BYPASS, 0, AMDGPU_VA_OP_REPLACE);
+     if (r)
+        return r;
+  
+ @@
+-       /* Bind the "LOW" address space to the same BO. */
+        const uint64_t low_va = radv_amdgpu_virtual_bo_get_low_addr(ws, parent);
+  
+--      r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, low_va + offset, 0, 0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+-+      r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, low_va + offset, 0, 0, AMDGPU_VA_OP_REPLACE);
++       r = radv_amdgpu_bo_va_op(ws, bo->bo_handle, bo_offset, size, low_va + offset, bo->flags & RADEON_FLAG_GL2_BYPASS,
++-                               0, AMDGPU_VA_OP_REPLACE, wait_count, waits);
+++                               0, AMDGPU_VA_OP_REPLACE);
+        if (r)
+           return r;
+     }
+@@ -183,9 +182,13 @@
+  
+     if (r) {
+ @@
+-       radv_amdgpu_global_bo_list_del(ws, bo);
++    if (bo->flags & RADEON_FLAG_VM_PAD_1PAGE) {
++       /* Unmap the VM padding separately because the ioctl can only unmap one mapping at a time. */
++       radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, 4096, bo->base.va + align64(bo->base.size, 4096), 0, 0,
++-                           AMDGPU_VA_OP_UNMAP, 0, NULL);
+++                           AMDGPU_VA_OP_UNMAP);
++    }
+  
+-    const uint64_t va_size = radv_amdgpu_bo_va_size(bo->base.size, bo->flags);
+ -   radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_UNMAP, 0, NULL);
+ +   radv_amdgpu_bo_va_op(ws, bo->bo_handle, 0, va_size, bo->base.va, 0, 0, AMDGPU_VA_OP_UNMAP);
+     ac_drm_bo_free(ws->dev, bo->bo);
+@@ -231,42 +234,45 @@
+ --- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+ +++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c
+ @@
+- }
+  
+  VkResult
+--radv_amdgpu_winsys_create(int fd, uint64_t debug_flags, uint64_t perftest_flags, bool is_virtio, bool vm_explicit_sync,
+-+radv_amdgpu_winsys_create(int fd, uint64_t debug_flags, uint64_t perftest_flags, bool is_virtio,
+-                           struct radeon_winsys **winsys)
++ radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const BITSET_WORD *debug_flags,
++-                          uint64_t perftest_flags, bool is_virtio, bool vm_explicit_sync,
++-                          struct radeon_winsys **winsys)
+++                          uint64_t perftest_flags, bool is_virtio, struct radeon_winsys **winsys)
+  {
+     VkResult result = VK_SUCCESS;
++ 
+ @@
+           fprintf(stderr, "radv/amdgpu: Failed to create /tmp/radv_bo_history.log.\n");
+     }
+  
+ -   ws->vm_explicit_sync = vm_explicit_sync;
+ -
+-    int num_sync_types = 0;
++    if (ac_drm_cs_create_syncobj2(ws->dev, 0, &ws->vm_timeline_syncobj))
++       goto winsys_fail;
+  
+-    ws->syncobj_sync_type = vk_drm_syncobj_get_type_from_provider(ac_drm_device_get_sync_provider(dev));
+ diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+ --- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+ +++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.h
+ @@
++    FILE *bo_history_logfile;
+     bool chain_ib;
+-    bool zero_all_vram_allocs;
+     bool debug_vm;
+ -   bool vm_explicit_sync;
+     uint64_t perftest;
+  
+-    alignas(8) uint64_t allocated_vram;
++    struct radv_amdgpu_alloc_tracker *alloc_tracker;
+ diff --git a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h
+ --- a/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h
+ +++ b/src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys_public.h
+ @@
+- #define RADV_AMDGPU_WINSYS_PUBLIC_H
++ #include "vk_sync.h"
+  
+- VkResult radv_amdgpu_winsys_create(int fd, uint64_t debug_flags, uint64_t perftest_flags, bool is_virtio,
+--                                   bool vm_explicit_sync, struct radeon_winsys **winsys);
+-+                                   struct radeon_winsys **winsys);
++ VkResult radv_amdgpu_winsys_create(int fd, const struct radeon_info *info, const BITSET_WORD *debug_flags,
++-                                   uint64_t perftest_flags, bool is_virtio, bool vm_explicit_sync,
++-                                   struct radeon_winsys **winsys);
+++                                   uint64_t perftest_flags, bool is_virtio, struct radeon_winsys **winsys);
+  
+- #endif /* RADV_AMDGPU_WINSYS_PUBLIC_H */
++ struct radeon_winsys_info {
++    struct radeon_info base;

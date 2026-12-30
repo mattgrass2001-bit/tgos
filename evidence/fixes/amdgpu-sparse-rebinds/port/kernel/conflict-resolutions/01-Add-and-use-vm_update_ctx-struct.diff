@@ -1,0 +1,143 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
+index e5b3933c8..2961dc84a 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
+@@ -805,8 +805,10 @@ amdgpu_gem_va_update_vm(struct amdgpu_vm_update_ctx *ctx,
+ 
+ 	/* Always update PDEs after we touched the mappings. */
+ 	r = amdgpu_vm_update_pdes(ctx->adev, ctx->vm, false);
+-	if (r)
+-		goto error;
++
++error:
++	if (r && r != -ERESTARTSYS)
++		DRM_ERROR("Couldn't update BO_VA (%d)\n", r);
+ 
+ 	if ((operation == AMDGPU_VA_OP_MAP ||
+ 	     operation == AMDGPU_VA_OP_REPLACE) &&
+@@ -818,23 +820,24 @@ amdgpu_gem_va_update_vm(struct amdgpu_vm_update_ctx *ctx,
+ 		 * potentially miss the PDE updates or TLB invalidation.
+ 		 */
+ 		fence = dma_fence_unwrap_merge(ctx->vm->last_update,
++					       ctx->vm->last_tlb_inv,
+ 					       bo_va->last_pt_update);
+-		if (!fence) {
+-			/* As fallback in OOM situations */
+-			dma_fence_wait(ctx->vm->last_update, false);
++		if (!fence)
+ 			dma_fence_wait(bo_va->last_pt_update, false);
+ 
+ 	} else {
+-		fence = dma_fence_get(ctx->vm->last_update);
++		fence = dma_fence_unwrap_merge(ctx->vm->last_update,
++					       ctx->vm->last_tlb_inv);
+ 	}
+ 
+-	return fence;
+-
+-error:
+-	if (r && r != -ERESTARTSYS)
+-		DRM_ERROR("Couldn't update BO_VA (%d)\n", r);
++	if (!fence) {
++		/* As fallback in OOM situations */
++		dma_fence_wait(ctx->vm->last_update, false);
++		dma_fence_wait(ctx->vm->last_tlb_inv, false);
++		fence = dma_fence_get_stub();
++	}
+ 
+-	return dma_fence_get(ctx->vm->last_update);
++	return fence;
+ }
+ 
+ int amdgpu_gem_va_ioctl(struct drm_device *dev, void *data,
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+index cd9b9b80c..996de0058 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+@@ -1315,7 +1315,6 @@ int amdgpu_vm_bo_update(struct amdgpu_vm_update_ctx *ctx,
+ 	struct dma_fence **last_update;
+ 	dma_addr_t *pages_addr = NULL;
+ 	struct ttm_resource *mem;
+-	uint32_t current_domain;
+ 	bool flush_tlb = clear;
+ 	uint64_t vram_base;
+ 	uint64_t flags;
+@@ -1423,12 +1422,10 @@ int amdgpu_vm_bo_update(struct amdgpu_vm_update_ctx *ctx,
+ 	 * next command submission.
+ 	 */
+ 	if (amdgpu_vm_is_bo_always_valid(vm, bo)) {
+-		current_domain = amdgpu_mem_type_to_domain(
+-					bo->tbo.resource->mem_type);
+-		if (amdgpu_vm_bo_needs_eviction(ctx->adev, &bo_va->base))
+-			amdgpu_vm_bo_evicted(&bo_va->base,
+-					     bo->preferred_domains &
+-					     current_domain);
++		if (bo->tbo.resource &&
++		    !(bo->preferred_domains &
++		      amdgpu_mem_type_to_domain(bo->tbo.resource->mem_type)))
++			amdgpu_vm_bo_evicted(&bo_va->base);
+ 		else
+ 			amdgpu_vm_bo_idle(&bo_va->base);
+ 	} else if (bo) {
+@@ -1747,7 +1744,6 @@ int amdgpu_vm_handle_moved(struct amdgpu_device *adev,
+ 
+ 	amdgpu_vm_update_ctx_init(&update_ctx, adev, vm);
+ 
+-retry:
+ 	list_for_each_entry_safe(bo_va, tmp, &vm->always_valid.needs_update,
+ 				 base.vm_status) {
+ 		/* Per VM BOs never need to bo cleared in the page tables */
+@@ -1800,15 +1796,6 @@ int amdgpu_vm_handle_moved(struct amdgpu_device *adev,
+ 	}
+ 	spin_unlock(&vm->individual_lock);
+ 
+-	/*
+-	 * If something new got added to the moved/invalidated lists while we
+-	 * were handling updates for the existing entries, retry. This can happen
+-	 * if PT allocation ends up evicting one of the buffers included in command
+-	 * submissions.
+-	 */
+-	if (!list_empty(&vm->always_valid.needs_update) ||
+-	    !list_empty(&vm->individual.needs_update))
+-		goto retry;
+ error:
+ 	amdgpu_vm_update_ctx_fini(&update_ctx);
+ 
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h
+index 2ed4c5f2e..f8e0af2fe 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.h
+@@ -666,33 +666,6 @@ void amdgpu_vm_update_ctx_init(struct amdgpu_vm_update_ctx *ctx,
+ void amdgpu_vm_update_ctx_fini(struct amdgpu_vm_update_ctx *ctx);
+ int amdgpu_vm_update_ctx_ensure_unmap_synced(struct amdgpu_vm_update_ctx *ctx);
+ 
+-/**
+- * amdgpu_vm_tlb_seq - return tlb flush sequence number
+- * @vm: the amdgpu_vm structure to query
+- *
+- * Returns the tlb flush sequence number which indicates that the VM TLBs needs
+- * to be invalidated whenever the sequence number change.
+- */
+-static inline uint64_t amdgpu_vm_tlb_seq(struct amdgpu_vm *vm)
+-{
+-	unsigned long flags;
+-	spinlock_t *lock;
+-
+-	/*
+-	 * Workaround to stop racing between the fence signaling and handling
+-	 * the cb. The lock is static after initially setting it up, just make
+-	 * sure that the dma_fence structure isn't freed up.
+-	 */
+-	rcu_read_lock();
+-	lock = dma_fence_spinlock(vm->last_tlb_flush);
+-	rcu_read_unlock();
+-
+-	spin_lock_irqsave(lock, flags);
+-	spin_unlock_irqrestore(lock, flags);
+-
+-	return atomic64_read(&vm->tlb_seq);
+-}
+-
+ /*
+  * vm eviction_lock can be taken in MMU notifiers. Make sure no reclaim-FS
+  * happens while holding this lock anywhere to prevent deadlocks when

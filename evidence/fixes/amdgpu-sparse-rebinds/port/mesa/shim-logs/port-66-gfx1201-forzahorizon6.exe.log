@@ -1,0 +1,74 @@
+SYNCOBJ_WAIT
+VA h=1 op=1 fl=e va=ffff800100000000 off=0 sz=1000 tl=0 in=0
+VA h=2 op=1 fl=8a va=ffff800100001000 off=0 sz=14000 tl=0 in=0
+VA h=3 op=1 fl=8a va=ffff800100015000 off=0 sz=1000 tl=0 in=0
+VA h=2 op=2 fl=e va=ffff800100001000 off=0 sz=14000 tl=0 in=0
+VA h=2 op=1 fl=a va=ffff800102200000 off=0 sz=800000 tl=0 in=0
+VA h=0 op=1 fl=10 va=ffffc00100200000 off=0 sz=2000000 tl=0 in=0
+VA h=2 op=1 fl=e va=ffff800100200000 off=0 sz=800000 tl=0 in=0
+VA h=2 op=1 fl=e va=ffff800100a00000 off=0 sz=800000 tl=0 in=0
+VA h=2 op=1 fl=e va=ffff800101200000 off=0 sz=800000 tl=0 in=0
+VA h=2 op=1 fl=e va=ffff800101a00000 off=0 sz=800000 tl=0 in=0
+VA h=0 op=1 fl=10 va=ffff800102a00000 off=0 sz=400000 tl=0 in=0
+VA h=4 op=1 fl=e va=ffff800102e00000 off=0 sz=400000 tl=1 in=0
+SYNCOBJ_WAIT
+== gfx
+SYNCOBJ_WAIT
+VA2 size=56 maps=12 in=1 out=1
+  map h=4 op=4 fl=e va=ffffc00100200000 off=0 sz=20000
+  map h=4 op=4 fl=e va=ffffc00100240000 off=80000 sz=10000
+  map h=0 op=4 fl=10 va=ffffc00100280000 off=0 sz=1400000
+  map h=4 op=4 fl=e va=ffff800102a00000 off=100000 sz=10000
+  map h=4 op=4 fl=e va=ffff800102aa0000 off=140000 sz=20000
+  map h=4 op=4 fl=e va=ffff800102b20000 off=160000 sz=20000
+  map h=0 op=4 fl=10 va=ffff800102c40000 off=0 sz=10000
+  map h=4 op=4 fl=e va=ffff800100200000 off=0 sz=20000
+  map h=4 op=4 fl=e va=ffff800100240000 off=80000 sz=10000
+  map h=2 op=4 fl=e va=ffff800100280000 off=0 sz=800000
+  map h=2 op=4 fl=e va=ffff800100a80000 off=0 sz=800000
+  map h=2 op=4 fl=e va=ffff800101280000 off=0 sz=400000
+  wait s=1 p=1
+  signal s=1 p=1
+SYNCOBJ_TRANSFER
+SYNCOBJ_WAIT
+== sparse
+SYNCOBJ_WAIT
+VA2 size=56 maps=12 in=1 out=1
+  map h=4 op=4 fl=e va=ffffc00100200000 off=0 sz=20000
+  map h=4 op=4 fl=e va=ffffc00100240000 off=80000 sz=10000
+  map h=0 op=4 fl=10 va=ffffc00100280000 off=0 sz=1400000
+  map h=4 op=4 fl=e va=ffff800102a00000 off=100000 sz=10000
+  map h=4 op=4 fl=e va=ffff800102aa0000 off=140000 sz=20000
+  map h=4 op=4 fl=e va=ffff800102b20000 off=160000 sz=20000
+  map h=0 op=4 fl=10 va=ffff800102c40000 off=0 sz=10000
+  map h=4 op=4 fl=e va=ffff800100200000 off=0 sz=20000
+  map h=4 op=4 fl=e va=ffff800100240000 off=80000 sz=10000
+  map h=2 op=4 fl=e va=ffff800100280000 off=0 sz=800000
+  map h=2 op=4 fl=e va=ffff800100a80000 off=0 sz=800000
+  map h=2 op=4 fl=e va=ffff800101280000 off=0 sz=400000
+  wait s=1 p=2
+  signal s=1 p=2
+== gfx-empty
+SYNCOBJ_WAIT
+SYNCOBJ_EXPORT
+SYNCOBJ_TRANSFER
+SYNCOBJ_EXPORT
+SYNCOBJ_IMPORT
+SYNCOBJ_TRANSFER
+SYNCOBJ_TRANSFER
+SYNCOBJ_WAIT
+== sparse-empty
+SYNCOBJ_WAIT
+VA2 size=56 maps=0 in=1 out=1
+  wait s=1 p=4
+  signal s=1 p=4
+VA h=5 op=1 fl=e va=ffff800100040000 off=0 sz=100000 tl=1 in=0
+SYNCOBJ_WAIT
+VA h=5 op=2 fl=e va=ffff800100040000 off=0 sz=100000 tl=0 in=0
+VA h=0 op=3 fl=0 va=ffffc00100200000 off=0 sz=2000000 tl=0 in=0
+VA h=0 op=3 fl=0 va=ffff800100200000 off=0 sz=2000000 tl=0 in=0
+VA h=0 op=3 fl=0 va=ffff800102a00000 off=0 sz=400000 tl=0 in=0
+VA h=4 op=2 fl=e va=ffff800102e00000 off=0 sz=400000 tl=0 in=0
+VA h=3 op=2 fl=e va=ffff800100015000 off=0 sz=1000 tl=0 in=0
+VA h=1 op=2 fl=e va=ffff800100000000 off=0 sz=1000 tl=0 in=0
+VA h=2 op=2 fl=e va=ffff800102200000 off=0 sz=800000 tl=0 in=0
