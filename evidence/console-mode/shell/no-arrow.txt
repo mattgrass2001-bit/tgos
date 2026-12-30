@@ -1,0 +1,66 @@
+# The arrow of the mouse over a game while a controller is used, with the base's real KWin 6.8.4 and Plasma in a container without a graphics card, 2026-12-30 (E-1198). Made-up controller and mouse, a stand-in for the game.
+# "POINTER": KWin takes two pictures, one with the arrow and one without. That is done three times because the game moves, and it says in how many dots of a small square around the arrow the two differ at least.
+# "effect": whether KWin has its effect Hide Cursor, and which KWin our note names.
+
+===== A game under Wayland
+[Effect-hidecursor]
+InactivityDuration=3
+HideOnTyping=false
+POINTER SHOWS (175 dots differ) on the desktop
+   effect: false note: 
+   effect: false note: 
+POINTER SHOWS (238 dots differ) in our screens, the mouse just moved
+steam_app_999|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=fals
+POINTER SHOWS (173 dots differ) a game with the mouse alone, at once
+POINTER SHOWS (178 dots differ) a game with the mouse alone, 5 s later
+   effect: false note: 
+== a controller
+   effect: true note: :1.8
+POINTER hidden (0 dots differ) 4 s after its first press
+   effect: true note: :1.8
+POINTER SHOWS (173 dots differ) the mouse moved
+POINTER SHOWS (178 dots differ) 1 s later
+POINTER hidden (0 dots differ) 4 s later
+POINTER SHOWS (173 dots differ) a click without a movement
+POINTER hidden (0 dots differ) 4 s after it
+== the service is killed
+   effect: true note: :1.8
+   effect: true note: :1.8
+POINTER hidden (0 dots differ) with the next service
+
+===== The way back to the desktop, and the settings
+   effect: true note: :1.9
+POINTER hidden (0 dots differ) home screen
+== to the desktop
+on Home
+on Desktop
+on Stay
+on Desktop
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+   effect: false note: 
+POINTER SHOWS (175 dots differ) on the desktop, 5 s after a movement
+
+===== A game under X11, and the effect switched on by hand
+steam_app_999|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=fals
+POINTER SHOWS (177 dots differ) an X11 game with the mouse alone, 4 s after it moved
+   effect: true note: :1.8
+POINTER hidden (0 dots differ) 4 s after a controller's first press
+POINTER SHOWS (181 dots differ) the mouse moved
+POINTER hidden (0 dots differ) 4 s later
+== switched on by hand, as the page Desktop Effects does
+   effect: true note: 
+   effect: true note: 
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+   effect: true note: 
+
+===== The service is killed, and then the way to the desktop
+   effect: true note: :1.9
+service: 896
+service after it was killed: 943
+   effect: true note: :1.9
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+   effect: false note: 
+POINTER SHOWS (175 dots differ) on the desktop, 5 s after a movement
+
+===== What the X server has while the game under X11 runs
+X11 window: Lab game

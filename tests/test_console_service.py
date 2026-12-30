@@ -170,7 +170,7 @@ def serving(monkeypatch):
     def end(code):
         raise Ended(code)
     monkeypatch.setattr(service.os, "_exit", end)
-    monkeypatch.setattr(service.pad, "serve", lambda bus, known: None)
+    monkeypatch.setattr(service.pad, "serve", lambda bus, known, used: None)
     monkeypatch.setattr(F, "PICTURE", F.Picture(ask=lambda: "", tell=None))
 
     def main(plan):
@@ -200,14 +200,14 @@ def test_two_questions_that_take_long_do_not_hold_up_a_third(serving, monkeypatc
 def test_when_the_service_ends_it_lets_go_of_the_controllers(serving, monkeypatch):
     """It ends without Python's own way out, so nothing else would close them in their proper way."""
     done = []
-    monkeypatch.setattr(service.pad, "serve", lambda bus, known: lambda: done.append("closed"))
+    monkeypatch.setattr(service.pad, "serve", lambda bus, known, used: lambda: done.append("closed"))
     serving(lambda bus: bus.at(1, bus.leaves, ":1.7") or bus.at(0.5, bus.call, ":1.7", service.PATH, "Ask", "quick", "{}"))
     assert done == ["closed"]
 
 
 def test_without_controllers_the_service_still_answers(serving, monkeypatch, capsys):
     """There is still a keyboard, and the games and the settings are asked for here too."""
-    def broken(bus, known):
+    def broken(bus, known, used):
         raise OSError("no such helper")
     got = []
     monkeypatch.setattr(service.pad, "serve", broken)

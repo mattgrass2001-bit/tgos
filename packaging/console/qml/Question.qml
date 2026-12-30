@@ -12,6 +12,7 @@ Item {
     property int index: 0
     readonly property var hints: [{ button: "yes", text: alone ? answers[0]?.text ?? "" : qsTr("Select") }].concat(alone ? [] : [{ button: "no", text: qsTr("Back") }])
     property bool alone: false           // it has only one answer
+    property var sign: null              // the icon of the program that says it
     signal chosen(string what)
     readonly property bool flat: true    // its answers stand side by side, for the wheel
 
@@ -44,6 +45,7 @@ Item {
             x: 50; y: 50
             width: parent.width - 100
             spacing: 34
+            Own { visible: there; anchors.horizontalCenter: parent.horizontalCenter; size: 88; icon: question.sign || null; other: "notifications" }
             Column {
                 width: parent.width
                 spacing: 12
@@ -60,7 +62,7 @@ Item {
                         required property var modelData
                         required property int index
                         tall: true
-                        width: list.count < 3 ? 422 : 250; height: 170
+                        width: list.count < 3 ? 422 : 250; height: modelData.icon ? 170 : 92
                         text: modelData.text
                         icon: modelData.icon
                         here: question.index === index

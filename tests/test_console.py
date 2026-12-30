@@ -598,7 +598,7 @@ def serving(monkeypatch):
     def end(code):
         raise Ended(code)
     monkeypatch.setattr(service.os, "_exit", end)
-    monkeypatch.setattr(service.pad, "serve", lambda bus, known: None)
+    monkeypatch.setattr(service.pad, "serve", lambda bus, known, used: None)
 
     def main(plan):
         bus = Bus(monkeypatch)
@@ -819,7 +819,7 @@ def test_the_ring_gets_what_it_draws_with():
 
 # --- the installation -----------------------------------------------------------------------------------------------------------------------------------------------------
 
-KWINS = "closeWaylandWindows cancellogout getWindowInfo clientMachine loadScript unloadScript callDBus windowActivated damaged"
+KWINS = "closeWaylandWindows cancellogout getWindowInfo clientMachine loadScript unloadScript callDBus windowActivated damaged isEffectLoaded loadEffect"
 
 
 @pytest.fixture
@@ -854,6 +854,9 @@ def base(tmp_path):
     (tmp_path / "usr/bin/qsb-qt6").write_text('#!/bin/sh\ncp "$5" "$4"\n')           # qsb-qt6 --glsl VERSIONS -o INTO FROM
     (tmp_path / "usr/bin/qsb-qt6").chmod(0o755)
     (tmp_path / "usr/bin/ksmserver").write_text("isShuttingDown")
+    (tmp_path / "usr/bin/kwin_wayland").write_text("Effect-hidecursor InactivityDuration HideOnTyping", encoding="utf-16-le")
+    (tmp_path / "usr/share/kwin/builtin-effects").mkdir(parents=True)
+    (tmp_path / "usr/share/kwin/builtin-effects/hidecursor.json").write_text("{}")
     (tmp_path / "usr/lib64/libsystemd.so.0").write_text("".join(f"{name}\0" for name in re.findall(r"sd_\w+", (CONSOLE.parents[1] / "src/tgos/console/button.py").read_text())))
     (tmp_path / "usr/lib64/libkwin.so.6").write_text(KWINS)
     lines, numbers = [f"{n:024x}00000000,Pad,a:b1,b:b2," for n in range(100)], [struct.pack("<HHI8x", n, 0x054c, 34) for n in range(0x05c4, 0x05c4 + 50)]
@@ -885,14 +888,15 @@ def test_the_installation(base):
 
 @pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service",
                                   "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver", "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes",
-                                  "usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_gpu.so", "usr/lib64/libQt6WaylandClient.so.6", "usr/lib64/libwayland-cursor.so.0"])
+                                  "usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_gpu.so", "usr/lib64/libQt6WaylandClient.so.6", "usr/lib64/libwayland-cursor.so.0",
+                                  "usr/share/kwin/builtin-effects/hidecursor.json", "usr/bin/kwin_wayland"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)
-    assert p.returncode != 0 and Path(gone).name in p.stderr and not (base / "usr/bin/tgos-console").exists()
+    assert p.returncode != 0 and (Path(gone).name in p.stderr or "Hide Cursor" in p.stderr and ("kwin" in gone)) and not (base / "usr/bin/tgos-console").exists()
 
 
-@pytest.mark.parametrize("lost, says", [("cancellogout", "KWin no longer asks"), ("clientMachine", "KWin no longer says"), ("damaged", "KWin no longer tells a script"), ("unloadScript", "KWin no longer tells a script")])
+@pytest.mark.parametrize("lost, says", [("cancellogout", "KWin no longer asks"), ("clientMachine", "KWin no longer says"), ("damaged", "KWin no longer tells a script"), ("unloadScript", "KWin no longer tells a script"), ("loadEffect", "Hide Cursor")])
 def test_a_kwin_that_asks_in_another_way_stops_the_build(base, lost, says):
     """KWin's question about programs that do not close is known by its name, and console mode puts it on the TV. And KWin says which windows are X11 ones, which it doesn't ask, and tells a script of
     ours about the pictures of a game."""

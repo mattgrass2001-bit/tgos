@@ -9807,11 +9807,12 @@ WORK = {"its size": "w.frameGeometry = {x: 60, y: 60, width: 500 + (i % 60) * 4,
 
 
 def in_kwin(v: Edge, code: str) -> list[str]:
-    """Runs CODE inside KWin, as its own scripts run, and gives what it says with say(...)."""
+    """Runs CODE inside KWin, as its own scripts run, and gives what it says with say(...). By start, not by the number that loadScript gives: that is only how many there are, so when somebody has taken a script away (the
+    console mode does after a game), the next one gets a number that is in use, and run would mean the other one."""
     mark = f"lab-{time.time_ns()}"
     code = f'const say = x => console.warn("{mark}|" + x);\n{code}'
-    said = v.answer(f"echo {base64.b64encode(code.encode()).decode()} | base64 -d > ~/{mark}.js; id=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript ~/{mark}.js {mark}); "
-                    f"qdbus-qt6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run; sleep 1; journalctl --user -b -o cat --no-pager _COMM=kwin_wayland | sed -n 's/^.*{mark}|//p'")
+    said = v.answer(f"echo {base64.b64encode(code.encode()).decode()} | base64 -d > ~/{mark}.js; qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript ~/{mark}.js {mark} >/dev/null; "
+                    f"qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.start; sleep 1; journalctl --user -b -o cat --no-pager _COMM=kwin_wayland | sed -n 's/^.*{mark}|//p'")
     return said.splitlines()
 
 
@@ -13159,6 +13160,7 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
 
 
 WHERE_THE_ARROW_IS = "timeout 90 python3 ~/lab-console/arrow.py"
+HIDES_THE_ARROW = "qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded hidecursor"          # KWin, over a game (D-631)
 
 
 def the_mouse_moves(v: Edge) -> str:
@@ -13243,6 +13245,10 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(couch.at() == "Files", f"and the same again to the other program: {couch.at()!r}")
     couch.press("A", 3)
     v.r.check(not the_games_life(v)[1], "it is in front of the game")
+    pointer(v, 860, 420)
+    wait(8)                                             # KWin hides it after three seconds
+    said, by = v.answer(WHERE_THE_ARROW_IS), v.answer(HIDES_THE_ARROW)
+    v.r.check((said, by) == ("none", "true"), f"the mouse was moved over a program, and its arrow goes again, because a controller is used: {said}, KWin hides it: {by}")
     couch.press("center", 3)
     v.picture("console-07-menu-over-another-program")
     couch.press("X", 2)
@@ -13334,6 +13340,7 @@ def the_console_mode_with_a_controller(v: Edge):
     v.picture("console-22-desktop")
     v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", f"the way to the desktop ends the console mode and its other half: {came}")
     v.r.check(bool(v.answer(THE_DESKTOP)), "and the desktop is there again")
+    v.r.check((by := v.answer(HIDES_THE_ARROW)) == "false", f"and the arrow of the mouse stays there: KWin hides it: {by}")
 
     v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
     v.off()
@@ -13459,6 +13466,18 @@ def shares_of_color(shot: tuple[int, int, bytes], top: float = 0, bottom: float 
     return tuple(round(sum(plane) / len(plane)) for plane in (part[c::3 * 7] for c in range(3)))
 
 
+THE_SWITCHERS_GROUND = 6, 7, 15          # what it adds itself at the top of the screen, where nothing of it stands
+
+
+def comes_through(which: int):
+    """Whether red (0), green (1) or blue (2) is the color behind, also below the dark ground of the switcher, where 8 of 100 parts of it are left. The pages of the console mode are a dark blue with some green in it."""
+    def is_there(color: tuple[int, int, int]) -> bool:
+        more = [c - ground for c, ground in zip(color, THE_SWITCHERS_GROUND)]
+        mine = more.pop(which)
+        return mine > max(5, 1.6 * max(more))
+    return is_there
+
+
 def a_message_over_the_game(v: Edge) -> None:
     """Something else than the console mode turns the volume: that shows over the game for some seconds, and the game stays in front."""
     messages = "for (const w of workspace.stackingOrder) if (w.onScreenDisplay) say(w.layer)"
@@ -13481,7 +13500,7 @@ def the_console_mode_over_other_programs(v: Edge):
     wait(10)
     v.out(f"{THE_SCREEN} output.1.scale.1.75; echo {base64.b64encode(THE_COLORS.encode()).decode()} | base64 -d > ~/lab-colors.py")
     wait(8)
-    green, blue, game = lambda c: min(c[1] - c[0], c[1] - c[2]) > 8, lambda c: min(c[2] - c[0], c[2] - c[1]) > 8, lambda c: min(c[0] - c[1], c[0] - c[2]) > 8
+    game, green, blue = map(comes_through, range(3))
     for title in ("Green", "Blue"):
         v.out(f"systemd-run --user -q --collect --unit=app-lab-{title.lower()} --setenv=GDK_BACKEND=wayland python3 ~/lab-colors.py {title} {COLORS[title]} system")
         wait(4)
@@ -13505,7 +13524,7 @@ def the_console_mode_over_other_programs(v: Edge):
             v.answer(f"echo '{'A' if way == 'settings' else way}' | sudo tee -a /run/lab-controller >/dev/null")
             until = time.time() + 5 * SLOWER
             while time.time() < until:
-                seen.append(shares_of_color(shot := v.screen(), 0, 0.3))
+                seen.append(shares_of_color(shot := v.screen(), 0, 0.05))
                 if not is_there(seen[-1]):
                     keep(v, f"over-{name.lower()}-{press}-not-over-it", shot)
                     break
