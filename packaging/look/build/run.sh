@@ -18,6 +18,17 @@ die() { printf '%s\n' "packaging/look/build/run.sh: $1" "${@:2}" >&2; exit 1; }
 
 source "$HERE/parts.sh"          # PACKAGING, parts, lists
 
+# --- 0. a part that repairs something in the base says itself whether this base still needs it (needed.sh): 0 is yes, 3 is no, and anything else stops the build --------------
+for part in "${parts[@]}"; do
+  folder=${part%/build.sh} answer=0
+  [[ -e $folder/needed.sh ]] || continue
+  bash "$folder/needed.sh" || answer=$?
+  (( answer == 0 )) && continue
+  (( answer == 3 )) || die "${folder#"$PACKAGING"/} does not fit this base, see above"
+  left=(); for other in "${parts[@]}"; do [[ $other == "$part" ]] || left+=("$other"); done; parts=("${left[@]}")
+  left=(); for list in "${lists[@]}"; do [[ $list == "$folder"/* ]] || left+=("$list"); done; lists=("${left[@]}")
+done
+
 # --- 1. the files, once more by their checksums -----------------------------------------------------------------------------------------
 rpms=()
 for list in "${lists[@]}"; do
