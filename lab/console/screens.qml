@@ -229,6 +229,34 @@ QtObject {
             press("dA");
             is("opened", asked("launch"), [{ id: "lutris" }]);
         },
+        "a list of stores that comes late opens over nothing that somebody has gone on to": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { launchers: { launchers: [{ id: "steam", name: "Steam", about: "" }, { id: "lutris", name: "Lutris", about: "" }] } });
+            yield* portal();
+            press("C");
+            yield ["the menu", () => at === "starting/menu" && m.active];
+            m.choose("home");
+            yield* moments();
+            const store = keys => { Pc.held = []; press(keys); const late = Pc.held; Pc.held = null; return () => late.shift()() };
+            for (let i = 0; i < 9 && m.top.row[m.top.index].page !== "store"; i++) { press("r") }
+            let comes = store("A");
+            press("C");
+            comes();
+            yield* moments();
+            is("the menu stays", [at, asked("launchers").length], ["home/menu", 1]);
+            press("B");
+            comes = store("AA");
+            inFront("steam_app_400");
+            yield ["the game", () => !m.active];
+            comes();
+            is("nothing opens behind the game", at, "home/-");
+            press("H");
+            yield ["what is open, over the game", () => at === "home/switch" && m.visiting];
+            comes();
+            yield* moments();
+            is("it stays", [at, m.visiting, asked("launchers").length], ["home/switch", true, 3]);
+            press("B");
+            yield ["the game again", () => !m.active && !m.over];
+        },
         "a program that somebody opened on the desktop can be quit from the menu": function* () {
             open("discord", 21, "app-discord@1.service");
             yield ["the program", () => !m.active];

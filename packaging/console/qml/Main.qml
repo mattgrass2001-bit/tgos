@@ -451,6 +451,7 @@ Window {
     function kept(is: bool): void { const done = host.kept; host.kept = null; over = ""; if (done) { done(is) } }
     function shop(): void {
         host.ask("launchers", {}, answer => {
+            if (over || page !== "home" || !ours) { return }          // somebody has gone on to something else before the answer came, a game or the menu over it
             const all = (answer.launchers ?? []).map(l => Object.assign({ tool: true, store: "" }, l));
             if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert"); return }
             if (!all.length) { host.desktop(null, { title: qsTr("Get Steam first"), text: qsTr("Install it on the desktop, with a mouse or keyboard.") }) }
