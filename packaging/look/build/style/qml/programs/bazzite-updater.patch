@@ -311,7 +311,7 @@
  
              checked: UserSettings.preferConsole
  
-@@ -70,11 +70,14 @@
+@@ -70,12 +70,14 @@
          FormDelegateSeparatorFixed {}
  
          FC.FormTextDelegate {
@@ -322,6 +322,7 @@
          }
          RowLayout {
              Layout.fillWidth: true
+-            Layout.margins: Kirigami.Units.smallSpacing
 +            Layout.leftMargin: Kirigami.Units.largeSpacing
 +            Layout.rightMargin: Kirigami.Units.largeSpacing
 +            Layout.bottomMargin: Kirigami.Units.largeSpacing

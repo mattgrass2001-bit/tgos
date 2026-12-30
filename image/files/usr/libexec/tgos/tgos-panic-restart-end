@@ -14,10 +14,14 @@
 #
 # `stop` runs when a shutdown begins: a panic while the PC switches off must not switch it on again. The store stays on, so that its report is kept.
 # The value tests compare ASCII digits only (review RP-9).
+#
+# The note stays, with the word ENDED in it. Flatpak puts everything that is in /run into the sandbox of a program, and a service that started while the
+# note was being deleted failed (KI-757).
 export LC_ALL=C
 set -u
 PANIC=/proc/sys/kernel/panic
 MARK=/run/tgos-panic-restart
+ENDED=ended
 SYSCTL=/usr/lib/systemd/systemd-sysctl
 ALLOW=/run/tgos-crash/allow
 OURS=/run/tgos-crash/restart
@@ -32,6 +36,7 @@ KMSG_BYTES=4096         # of a dump, compressed: the last 12 to 15 KB of the log
 ROOM=16384              # bytes; a dump took 5 to 9 KB, and the kernel's own reserve of 5 KB is not counted as free
 
 say() { echo "tgos-panic-restart-end: $*"; }
+over() { echo "$ENDED" > "$MARK" || rm -f "$MARK"; }
 value() { local v=; [ -r "$1" ] && read -r v < "$1"; echo "$v"; }
 
 own_setting() {         # kernel.panic as the kernel and the sysctl.d files have it
@@ -84,6 +89,7 @@ fi
 
 [ -f "$MARK" ] || exit 0
 noted=$(value "$MARK")
+[ "$noted" != "$ENDED" ] || exit 0           # this start is through with it
 if ! [[ $noted =~ ^[1-9][0-9]{0,3}$ ]]; then
     say "$MARK holds no value TGOS writes; kernel.panic left as it is"
     store_off
@@ -92,12 +98,12 @@ fi
 now=$(value "$PANIC")
 if [ "$now" != "$noted" ]; then
     say "kernel.panic is '$now', changed since the initramfs; left as it is"
-    rm -f "$MARK"
+    over
     store_off
     exit 0
 fi
 own_setting || { say "kernel.panic could not be set back"; store_off; exit 1; }
-rm -f "$MARK"
+over
 say "the health check passed; kernel.panic is '$(value "$PANIC")' again (the system's own setting)"
 arm || store_off
 exit 0

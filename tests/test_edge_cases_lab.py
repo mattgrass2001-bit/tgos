@@ -5324,6 +5324,8 @@ class Menus:
         monkeypatch.setattr(v, "failed_units", lambda *a: None)
         monkeypatch.setattr(v, "up", lambda *a: None)
         monkeypatch.setattr(ec, "right_click", lambda v, x, y: setattr(self, "typed", [f"right {x}"]))
+        self.of_roots = self.asked = False
+        monkeypatch.setattr(ec, "typed", lambda v, word: setattr(self, "of_roots", self.of_roots and not (self.asked and word == ec.PASSWORD and "the end with it" not in self.lacks)))
         monkeypatch.setattr(ec, "on_the_keys", lambda v, *words: self.keys(words))
 
     def size(self, width, height):
@@ -5343,6 +5345,8 @@ class Menus:
         self.clip = "/home/tgos/Lab/notes.txt" if did.endswith("up*5 ret") and "the path" not in self.lacks else self.clip
         if did == "right 1200 down right up ret" and "the icons" not in self.lacks:
             self.icons = not self.icons
+        self.asked = did == "right 1139 up*2 ret" and not self.hangs
+        self.of_roots = self.of_roots and not (self.asked and "a question for the password" in self.lacks)
         self.hangs = self.hangs and not (did == "right 1139 up*2 ret" and "End Task" not in self.lacks)
         self.asks, self.start = did == "right 38 down*11 right up*2 ret" and "Restart" not in self.lacks, "another" if did == "ret" and self.asks else self.start
 
@@ -5354,6 +5358,9 @@ class Menus:
         if "kioclient exec" in command:
             self.ran = "Lab/run - Shortcut.desktop" in self.files and "a question" not in self.lacks
         self.hangs = self.hangs or "pkill -STOP -u tgos -x kwrite" in command
+        self.of_roots = self.of_roots or "systemd-run" in command and "lab-of-roots" in command and "its window" not in self.lacks
+        if "pgrep -u 0 -x lab-of-roots" in command:
+            return 0, ("open" if "echo open" in command else "4712") if self.of_roots else "gone" if "echo gone" in command else ""
         for part, answer in {"readlink ~/Lab": ("Lab/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "readlink ~/Desktop": ("Desktop/notes - Shortcut.txt", "/home/tgos/Lab/notes.txt"), "test -L ": ("Lab/notes - Shortcut.txt", "there"),
                              "grep ^X-TGOS-Target=": ("stick/letter - Shortcut.desktop", "X-TGOS-Target=file:///var/mnt/lab-stick/letter.txt"), "test -x ~/Desktop/org.kde.konsole": ("Desktop/org.kde.konsole.desktop", "there"),
                              "'Portal (2).desktop'": ("Desktop/Portal (2).desktop", "there"), "cat ~/Desktop/Portal.desktop": ("Desktop/Portal.desktop", 'Exec=kde-open "steam://rungameid/400"')}.items():
@@ -5372,6 +5379,7 @@ class Menus:
     ("Lab/notes - Shortcut.txt", "Create Shortcut makes a link beside a file"), ("the way back", "Ctrl+Z takes the shortcut away"), ("the path", "Copy as Path copies the path"), ("Desktop/notes - Shortcut.txt", "Send To, Desktop"),
     ("Lab/run - Shortcut.desktop", "a shortcut to a program starts it"), ("a question", "a shortcut to a program starts it"), ("stick/letter - Shortcut.desktop", "the shortcut is a starter"), ("the icons", "hides the icons, and shows them again: ['0', '0']"),
     ("the start menu", "its key opens the start menu"), ("Desktop/org.kde.konsole.desktop", "puts a program of the start menu on the desktop"), ("Desktop/Portal.desktop", "and a game"), ("Desktop/Portal (2).desktop", "a second right click on the same game"), ("End Task", "End Task ends it"), ("a clean list", "among what has failed"),
+    ("its window", "a program of the administrator's is open"), ("a question for the password", "asks for the password first"), ("the end with it", "with the password it ends that, too"),
     ("a line about it", "says who ended it"), ("a quiet log", "nothing to say against these files"), ("a desktop that stays", "no program of the desktop has crashed"),
 ])
 def test_a_menu_whose_entry_does_nothing_does_not_pass(lacks, said, tmp_path, monkeypatch):

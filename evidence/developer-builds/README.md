@@ -93,6 +93,16 @@ did not come again. The service that waits for the button used 45 ms of processo
 
 One other service, which runs in a Flatpak sandbox, failed at its first try, and systemd started it again in the same second ([KI-757](../../docs/known-issues.md)).
 
+Until its next restart at 00:20 UTC that start of `dev-g07d02b7` stayed healthy: no crash and no failed unit, and the console mode was opened eight times in all. The PC slept once while it was open, for 43 minutes, and it closed cleanly afterward.
+
+`dev-g00708f6`, with the second round of the console mode, was loaded from the running `dev-g07d02b7` on 2026-12-29, 23:37:25 to 23:39:18 UTC, and the PC started it on 2026-12-30 at 00:20 UTC (E-1162), once. It had **no run in a VM before**: the change is small, touches nothing of the start, the sign-in, the disks, the updates or the
+security, and was to be tried on a real PC first. The unit tests and both image builds with their checks had passed on the same code, and both signatures were checked before the load. Digest `sha256:86f12fb80170d952071987dcc65a78f9679cc4754e032796aa6019cd5ae42f3c`. Read in the 27 minutes after the start:
+held to its digest, with the added packages, the changed file and all 30 kernel parameters; `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; the desktop opened at the first try; no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart by themselves. The start took 42.8 s.
+The sandboxed service failed at its first try again and came back within 0.2 s, so it is no single case ([KI-757](../../docs/known-issues.md), repaired after this build).
+
+The console mode opened twice with the center button held for three seconds, after 0.7 s and 0.3 s, and stayed open for eight and four and a half minutes with a real game running. Both ends were clean, and take 2.2 and 2.5 s now with the slower ring. Four shorter presses on the desktop opened nothing. Steam's logs name no press of the center button
+while the console mode was open. **One fault:** Steam's Big Picture was opened from the console mode, and after the return to the desktop with the game running Steam stayed in it for four minutes, in which its large overlay came over the game. Whether the game kept the full screen under the menu, and how the letters look, is in no log.
+
 **Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen of the candidate, how smooth games run, and a way back from a build that runs.
 
 ## The build with the finished console mode, `dev-g07d02b7` (E-1160)

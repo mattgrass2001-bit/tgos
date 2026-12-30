@@ -1,0 +1,5 @@
+# KDE's KWin 6.8.4, the version of the base's package. Lines as in packaging/look/build/packages.txt: the second address is where KDE moves a release when it is no longer the current one
+# (nothing is there yet), the third is Fedora's own copy of the same file.
+# The checksum is the one on https://kde.org/info/plasma-6.8.4/, and the file is the one in Fedora's source package kwin-6.8.4-3.fc45. We checked its signature (.sig) on 2026-12-30 with gpg:
+# it is good, from a subkey of 58743C0A93487794BC44ECE873C3D7758E7A544A, which that page names. The key came from https://invent.kde.org/sysadmin/release-keyring.
+f5aab060c861f0961b747585da631d7bd781052d5096335af2afbec535daad2b  https://download.kde.org/stable/plasma/6.8.4/kwin-6.8.4.tar.xz https://download.kde.org/Attic/plasma/6.8.4/kwin-6.8.4.tar.xz https://src.fedoraproject.org/repo/pkgs/rpms/kwin/kwin-6.8.4.tar.xz/sha512/7545bb881175839fdbe8081240f1d3144c1f14dbebcb24639bccd7171e09095a1978c4dbedfa46927d6a75c91f5f37bd575c98b91eefb06353b408953bc3d56a/kwin-6.8.4.tar.xz

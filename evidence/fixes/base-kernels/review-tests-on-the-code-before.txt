@@ -1,0 +1,27 @@
+$ python3 -m pytest -rA -q tests/test_boot_files.py tests/test_new_base.py       (the two test files of the change after the review, on the code before it; lines cut at 230 characters, and only the failed ones and the count are kept)
+FAILED tests/test_boot_files.py::test_the_builds_own_gate_takes_a_named_kernel_and_stops_on_a_fault
+FAILED tests/test_boot_files.py::test_the_build_takes_only_the_very_kernel_that_is_named[change0-1]
+FAILED tests/test_boot_files.py::test_the_build_takes_only_the_very_kernel_that_is_named[change1-0]
+FAILED tests/test_boot_files.py::test_the_build_takes_only_the_very_kernel_that_is_named[change2-0]
+FAILED tests/test_boot_files.py::test_the_build_takes_only_the_very_kernel_that_is_named[change3-0]
+FAILED tests/test_boot_files.py::test_the_build_takes_only_the_very_kernel_that_is_named[change4-0]
+FAILED tests/test_boot_files.py::test_the_build_takes_only_the_very_kernel_that_is_named[change5-0]
+FAILED tests/test_boot_files.py::test_each_edition_has_one_base_kernel_and_a_newer_base_takes_its_place
+FAILED tests/test_boot_files.py::test_the_step_leaves_nothing_behind_when_the_file_beside_the_list_has_a_fault[{]
+FAILED tests/test_boot_files.py::test_the_step_leaves_nothing_behind_when_the_file_beside_the_list_has_a_fault[]
+FAILED tests/test_boot_files.py::test_the_step_leaves_nothing_behind_when_the_file_beside_the_list_has_a_fault[{"format": "tgos-boot-files/1", "kernels": []}]
+FAILED tests/test_boot_files.py::test_the_step_leaves_nothing_behind_when_the_file_beside_the_list_has_a_fault[a link to nothing]
+FAILED tests/test_boot_files.py::test_the_step_leaves_nothing_behind_when_the_file_beside_the_list_has_a_fault[a directory]
+FAILED tests/test_boot_files.py::test_the_step_leaves_nothing_behind_when_the_file_beside_the_list_has_a_fault[a large file]
+FAILED tests/test_boot_files.py::test_the_step_refuses_an_image_with_two_kernels
+FAILED tests/test_boot_files.py::test_a_kernel_that_the_list_withdraws_is_no_kernel_of_a_base
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_the_tool_checks_the_base_kernels_with_the_list[kernels4-entry4-tgos-nvidia 7.9.9-test.fc45.x86_64 share a name of the kernel and not all three]
+FAILED tests/test_boot_files.py::test_the_tool_checks_the_base_kernels_with_the_list[kernels5-entry5-the name of tgos is left over]
+FAILED tests/test_boot_files.py::test_the_tool_checks_the_base_kernels_with_the_list[kernels7-entry7-is not pinned by digest]
+FAILED tests/test_new_base.py::test_the_whole_step - AssertionError: assert '...
+FAILED tests/test_new_base.py::test_the_step_names_the_files_that_it_changed
+FAILED tests/test_new_base.py::test_what_an_earlier_base_of_this_version_left_is_taken_out_of_both_lists
+25 failed, 261 passed in 28.05s

@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: TGOS <tgos@localhost>
+Date: Wed, 30 Dec 2026 01:32:16 +0000
+Subject: [PATCH 8/8] backends/drm: enable color pipelines by default on amdgpu
+
+KWin 6.8 turned them off (01222b41cb) because of wrong colors, bug 525839. With the
+patches before this one the plane is used only where it can do the whole conversion.
+That was compared with a model of an AMD card's hardware and with no other maker's, so
+other cards stay as they are in 6.8.4: off, and on with KWIN_DRM_USE_COLOR_PIPELINE=1.
+KWIN_DRM_USE_COLOR_PIPELINE=0 turns them off on every card.
+
+TGOS patch, not upstream.
+---
+ src/backends/drm/drm_gpu.cpp | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/backends/drm/drm_gpu.cpp b/src/backends/drm/drm_gpu.cpp
+index 9845d25480..61622dda8e 100644
+--- a/src/backends/drm/drm_gpu.cpp
++++ b/src/backends/drm/drm_gpu.cpp
+@@ -204,7 +204,7 @@ void DrmGpu::initDrmResources()
+         // set, and DrmCrtc::updateProperties() reads colorPipelineSupported() while building its
+         // (cached) post-blend pipeline. Setting it after initDrmResources() would leave it false
+         // during that setup, so the legacy CRTC CTM would wrongly stay active on capable hardware.
+-        m_colorPipelineSupported = s_colorPipelineEnv.value_or(false) && drmSetClientCap(m_fd, DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE, 1) == 0;
++        m_colorPipelineSupported = s_colorPipelineEnv.value_or(m_drmDevice->isAmdgpu()) && drmSetClientCap(m_fd, DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE, 1) == 0;
+ 
+         DrmUniquePtr<drmModePlaneRes> planeResources(drmModeGetPlaneResources(m_fd));
+         if (planeResources && !noAMS) {

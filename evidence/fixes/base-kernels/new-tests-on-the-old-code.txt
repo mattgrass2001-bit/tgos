@@ -1,0 +1,31 @@
+FAILED tests/test_boot_files.py::test_a_new_base_with_a_new_kernel_is_named_beside_the_list
+FAILED tests/test_boot_files.py::test_each_edition_has_one_base_kernel_and_a_newer_base_takes_its_place
+FAILED tests/test_boot_files.py::test_a_kernel_that_the_list_withdraws_is_no_kernel_of_a_base
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{-JSONDecodeError]
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-boot-files/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os/b
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": {}}-not a tgos-base-kernels/1 file]
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "bazzite", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "", "vmlinuz_sha2
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [{"image": "tgos", "kernel_version": "7.9.9-test.fc45.x86_64", "base": "ghcr.io/ublue-os
+FAILED tests/test_boot_files.py::test_a_list_of_base_kernels_with_a_fault_gives_no_kernel_at_all[{"format": "tgos-base-kernels/1", "kernels": [], "kernels": []}-ValueError]
+FAILED tests/test_boot_files.py::test_the_tool_checks_the_base_kernels_with_the_list[kernels0-entry0-share a name of the kernel and not all three]
+FAILED tests/test_boot_files.py::test_the_tool_checks_the_base_kernels_with_the_list[kernels1-entry1-is a kernel that the list withdraws]
+FAILED tests/test_boot_files.py::test_the_tool_checks_the_base_kernels_with_the_list[kernels2-entry2-more than one kernel for tgos]
+FAILED tests/test_boot_files.py::test_the_tool_checks_the_base_kernels_with_the_list[kernels3-entry3-an unknown key]
+FAILED tests/test_boot_files.py::test_no_check_of_a_pc_or_of_a_verifier_reads_the_base_kernels
+FAILED tests/test_boot_files.py::test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition[change0-skips]
+FAILED tests/test_boot_files.py::test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition[change1-refuses]
+FAILED tests/test_boot_files.py::test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition[change2-refuses]
+FAILED tests/test_boot_files.py::test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition[change3-refuses]
+FAILED tests/test_boot_files.py::test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition[change4-names]
+FAILED tests/test_boot_files.py::test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition[change5-names]
+FAILED tests/test_kernel_fixes.py::test_the_tool_counts_for_the_kernel_of_a_new_base_too
+FAILED tests/test_kernel_fixes.py::test_the_tool_writes_nothing_when_the_kernels_of_the_bases_cannot_be_read
+30 failed, 2 passed, 337 deselected in 4.58s

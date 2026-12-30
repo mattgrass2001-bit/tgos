@@ -3,8 +3,8 @@
 The initramfs of a build is known only once it is built, so the repository's list (data/reference/boot-files.json) can hold
 it only for a release, added before the release run builds (docs/build-and-test.md "Publishing a version"). For any other
 build (dev, a pull request's image check) image/build/build.sh section 8b gives the image's own copy an entry named
-"image build VERSION" (bootfiles.own_initramfs_entries), and only for a kernel that the list already holds for the image,
-so the gate keeps its meaning for the kernel: an image with another kernel still stops. A remote verifier never trusts a
+"image build VERSION" (bootfiles.own_initramfs_entries), and only for a kernel that the list holds or that
+base-kernels.json names for the image (D-572), so the gate keeps its meaning for the kernel: an image with another kernel still stops. A remote verifier never trusts a
 build-named entry: its list is the repository's, and no such name can enter it (test below). Section 7c keeps dracut's
 log out of the image, because it names a random folder and the image would not reproduce (E-231, VIRTUAL).
 """

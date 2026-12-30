@@ -121,7 +121,7 @@ Item {
                             opacity: key.what === "done" && !typing.fits ? 0.4 : 1
                             Accessible.role: Accessible.Button
                             Accessible.name: key.text ?? key.what
-                            Spring { id: push; target: place.here && typing.held ? 1 : 0; response: place.here && typing.held ? Look.press : Look.quick; calm: typing.calm }
+                            Spring { id: push; readonly property bool down: place.here && (typing.held || press.down); target: down ? 1 : 0; response: down ? Look.press : Look.quick; calm: typing.calm }
                             Rectangle {
                                 id: cap
                                 anchors { fill: parent; margins: 5; topMargin: 0; bottomMargin: 0 }
@@ -133,7 +133,7 @@ Item {
                                 Rectangle { visible: typing.shift === 2 && place.key.what === "shift"; anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 10 } width: 26; height: 4; radius: 2; color: place.here ? Look.ink : "white" }
                                 Sign { visible: !!place.key.button; anchors { right: parent.right; top: parent.top; rightMargin: 10; topMargin: 8 } button: place.key.button ?? ""; color: place.here ? Look.inkMute : Look.mute; inside: cap.scale; size: 20 }
                             }
-                            MouseArea { anchors.fill: parent; onClicked: { typing.line = strip.index; typing.column = place.index; typing.act() } }
+                            Press { id: press; onPointed: { typing.line = strip.index; typing.column = place.index } onClicked: typing.act() }
                         }
                     }
                 }

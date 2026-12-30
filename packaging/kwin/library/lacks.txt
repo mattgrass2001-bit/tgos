@@ -1,0 +1,21 @@
+# Names that Fedora's library gives to programs and ours does not. packaging/look/build/run.sh asks for all others.
+# They are constants of the C++ standard library (std::ranges::sort and its like), not of KWin. Every program that uses one has it from the compiler's own headers. Fedora's build with
+# link-time optimization leaves a copy of them in the library's list by accident. No program or plugin in the base asks KWin's library for one (looked up on 2026-12-30), and
+# ../install.sh stops the build if one ever does.
+_ZNSt6ranges11lower_boundE
+_ZNSt6ranges11max_elementE
+_ZNSt6ranges11min_elementE
+_ZNSt6ranges4_Cpo9iter_swapE
+_ZNSt6ranges4findE
+_ZNSt6ranges4sortE
+_ZNSt6ranges6all_ofE
+_ZNSt6ranges6any_ofE
+_ZNSt6ranges7find_ifE
+_ZNSt6ranges7none_ofE
+_ZNSt6ranges8containsE
+_ZNSt6ranges8count_ifE
+_ZNSt6ranges9make_heapE
+_ZNSt6ranges9sort_heapE
+_ZNSt6ranges9transformE
+_ZSt19piecewise_construct
+_ZTISt19_Sp_make_shared_tag

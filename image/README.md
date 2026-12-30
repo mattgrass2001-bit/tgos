@@ -37,7 +37,7 @@ after reviewing the change.
 After its own steps `build/build.sh` judges the whole image and stops on a fault: the checks of the base in the table below,
 and self-checks of the helpers, of greenboot's version and of the units that TGOS's drop-ins extend. Since 0.1.9
 it also builds TGOS's initramfs (`build/build-initramfs.sh`) and stops unless the image's kernel and initramfs are named in
-its `data/reference/boot-files.json` (for a listed kernel, the new initramfs is added to the image's own copy as
+its `data/reference/boot-files.json` (for a kernel that is listed there, or named for the edition in `data/reference/base-kernels.json` (D-572), the new initramfs is added to the image's own copy as
 `image build VERSION`; D-106), the kernel's build config holds what K-10 and the measured-parameter checks rely on (D-125,
 D-126) and is the config the kernel carries inside (D-132), and the system's init is reached by relative links only (KI-152).
 
@@ -335,7 +335,7 @@ Details that matter:
 
 ## Reproducibility
 
-* Inputs pinned by digest: the two bases in `lab/bases.sh` (Bazzite 45.20261221; who made them, and what changed: `evidence/M4/0.1.10/base`), bootc-image-builder
+* Inputs pinned by digest: the two bases in `lab/bases.sh` (Bazzite testing-45.20261229; who made them, and what changed: `evidence/fixes/base-testing-45.20261229`; those of 0.1.10: `evidence/M4/0.1.10/base`), bootc-image-builder
   `@sha256:851523884a476a8131415c07084bd73d8d7d9ed084e3d3faf210feda59b64332`.
   Use digests, never tags: `:stable` and `:latest` move.
 * No network during the image build; RPM versions are those of the pinned base. The packages for the compile stage are pinned by

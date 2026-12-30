@@ -1,0 +1,8 @@
+list: data/reference/boot-files.json, 8 entries, SHA-256 b6505ecea02ae060593854178145e0c7b5e6ccd3c0b2842acaba1d69b874a11d, skipped []
+beside it: 2 kernel(s) of a base, problems []: tgos 7.3.9-ogc2.1.fc45.x86_64, tgos-nvidia 7.3.9-ogc2.1.fc45.x86_64
+-- without the name
+step 1, own entry for tgos: none
+step 2: ["tgos 7.3.9-ogc2.1.fc45.x86_64: vmlinuz 81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b (Authenticode 0d9ca4b496f0e1d78dc955897d137b1eaf8a8ade2cf9b61ee677eb7e2bcebd83) with initramfs abbb448fa489879c1394a141c2b183bbf3e7467b3cb8e121b73f9a69711d36bb is not in the list (8 entries); add the base's values with tools/bootfiles.py"]
+-- with the name
+step 1, own entry for tgos: kernel 7.3.9-ogc2.1.fc45.x86_64, vmlinuz 81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b, releases ['image build 0.9.0'], records_state False
+step 2: []

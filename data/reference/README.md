@@ -284,11 +284,11 @@ measures the raw file (VIRTUAL). `tgos.policy.bootfiles.BootFilesList` loads it;
 nothing and K-10 fails (fail closed); a bad entry is skipped and named, and if it was there to withdraw a kernel, it refuses that kernel, or the
 whole list where no kernel can be told ([D-466](../../docs/decisions.md#d-466)). A verifier with a `boot-files.json` next to its
 shim allowlist reads only that copy. The image build checks its own files against the installed copy
-(`image/build/build.sh`, section 8b); a base change adds its entries first ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).
+(`image/build/build.sh`, section 8b); a base change names a kernel that is new in `base-kernels.json` first, see below ([build-and-test.md](../../docs/build-and-test.md#changing-the-base)).
 
 Since 0.1.9 TGOS builds its own initramfs ([D-115](../../docs/decisions.md#d-115)), which the repository's list cannot hold
 before the build. So the image build first adds it to the image's own copy of the list, only for a kernel that the list
-already holds, with `image build VERSION` as its only release name, which is no version number. A remote verifier gets the
+holds or that `base-kernels.json` names for the edition (D-572), with `image build VERSION` as its only release name, which is no version number. A remote verifier gets the
 release's entry at release step 4 ([build-and-test.md](../../docs/build-and-test.md#publishing-a-version)). The image
 build and `tools/bootfiles.py` (`read` and `add`, from `--root` or `--registry`) also refuse a kernel whose Kconfig file
 breaks what [D-125](../../docs/decisions.md#d-125) and D-126 rest on (`kernel_config_problems()`).
@@ -302,6 +302,17 @@ starts it. `tools/bootfiles.py` and the image build read that from the file itse
 K-5 needs it ([D-331](../../docs/decisions.md#d-331)). An older release's initrd writes none; its entry can carry `report_refusal`, set by hand: `from` (the first day on
 which the PC's own report no longer counts), `release` (the version that brings the record) and `stable_since` (the day it became stable, at least 30 days
 before `from`). An entry with neither is never believed on the PC's word.
+
+## `base-kernels.json`: the kernel of a new base, for the build alone (D-572)
+
+A base whose kernel no version of TGOS has had cannot stand in `boot-files.json`: an entry needs an initramfs, and the one that Bazzite made is no file of TGOS
+([D-571](../../docs/decisions.md#d-571)). So `tools/bootfiles.py add --only-a-new-kernel`, which `tools/new-base.py` runs, names such a kernel here: `image`, `kernel_version`,
+`vmlinuz_sha256`, `vmlinuz_authenticode_sha256`, `vmlinuz_size` and the `base` it was read from. The format is `tgos-base-kernels/1`. The image build reads the file
+(`load_base_kernels()`, `own_initramfs_entries()`) and may then add its own initramfs for that kernel to the image's copy of `boot-files.json`, as it does for a listed kernel.
+`tools/kernel-fixes.py` counts the kernel's missing repairs. No check of a PC or of a verifier reads the file, and it names no initramfs and no version
+([D-572](../../docs/decisions.md#d-572)). A file with any fault names no kernel, and neither does one that is absent; the build stops on the fault. Each edition has at most one
+kernel here, and `add` takes it out when the list gets a version of TGOS with that kernel. While both pinned bases have a listed kernel the tool leaves the file without a kernel; it stays in the repository.
+The image holds a copy under `/usr/lib/tgos/data/reference`, as it holds all of `data/`; no program of the image opens it after the build.
 
 ## `deployments.json`: the deployments a release published (K-11, D-121)
 

@@ -1,0 +1,25 @@
+The whole unit test suite on the scratch checkout of the try (dev with this change, lab/bases.sh on Bazzite's testing of 2026-12-29, the kernel
+7.3.9-ogc2.1 named in base-kernels.json), on a machine in the cloud:  PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/ bench/tests/
+Kept: the assertion of each failed test and the summary. The dots, the warnings and the tracebacks are left out.
+
+_____ test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error ______
+E       AssertionError: assert (['0 /dev/nul...'], False, '') == (['1 /dev/nul...'], False, '')
+E         
+E         At index 0 diff: ['0 /dev/null /dev/null /dev/null'] != ['1 /dev/null /dev/null /dev/null']
+E         Use -v to get more diff
+_________________ test_the_list_was_made_for_the_base_of_today _________________
+E       AssertionError: a new base: run packaging/apps/choose.sh in a container of it
+E       assert '45.20261228' == 'testing-45.20261229.1'
+E         
+E         - testing-45.20261229.1
+E         + 45.20261228
+_ test_a_controller_that_leaves_takes_its_activity_with_it[a call still owed] _
+E       assert (3602 + 300) <= 3900.5
+E        +  where 3900.5 = <test_together_devices.Desktop object at 0x7f8fdc1cf230>.locked_at
+E        +    where <test_together_devices.Desktop object at 0x7f8fdc1cf230> = <test_together_devices.Evening object at 0x7f8fdebd8690>.desktop
+
+=========================== short test summary info ============================
+FAILED tests/test_games_not_answering.py::test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error
+FAILED tests/test_look_apps.py::test_the_list_was_made_for_the_base_of_today
+FAILED tests/test_together_devices.py::test_a_controller_that_leaves_takes_its_activity_with_it[a call still owed]
+3 failed, 24398 passed, 444 skipped, 34 warnings in 3176.86s (0:52:56)

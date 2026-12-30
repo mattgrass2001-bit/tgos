@@ -10,6 +10,7 @@
   * "update_source" in /usr/share/tgos/image-info.json: the address of this variant. The installer writes it into the installed system (image/installer/update-source.ks).
   * Two pages of Bazzite's graphical updater are switched off. The "Rebase Helper" takes TGOS for Bazzite: "an older version" there would replace TGOS by stock Bazzite.
     "Rollback Last Update" only swaps two versions, and the updater installs the newer one again the next day; the guide says to use `ujust tgos-updates back`.
+    Its switch "Automatic updates" stays: since Bazzite testing-45.20261229 its configuration takes the switch away, and TGOS's page there says that it is in the settings (E-1179).
   * Bazzite's terminal tips (one is shown in every new terminal) that describe Bazzite's way back get TGOS's tip instead.
   * Bazzite's greeting in a new terminal named `ghcr.io/ublue-os/bazzite:stable` as the image, which is not where TGOS's updates come from: it names TGOS's version and the
     helper instead (hands-on session of 0.1.6, E-055). The words of the rest are own-name.py's.
@@ -60,10 +61,11 @@ def rules_for(src: dict) -> dict:
 
 
 def without_rebase(config: str) -> str:
-    """Bazzite's updater: no rebase page, and no "Rollback Last Update" (an empty command hides it)."""
+    """Bazzite's updater: no rebase page, no "Rollback Last Update" (an empty command hides it), and the switch for automatic updates as before."""
     out, n = re.subn(r"(?m)^(\[Rebase\]\n(?:#.*\n|\n)*)enabled=true$", r"\1enabled=false", config)
     out, m = re.subn(r"(?m)^systemRollbackCommand=.+$", "systemRollbackCommand=", out)
-    if n != 1 or m != 1:
+    out, k = re.subn(r"(?m)^allowChangingAutoUpdates=.*$", "allowChangingAutoUpdates=true", out)
+    if n != 1 or m != 1 or k != out.count("allowChangingAutoUpdates") or k > 1:
         raise SystemExit("update-source: the configuration of Bazzite's updater does not look as expected ([Rebase] enabled=true, systemRollbackCommand=...)")
     return out
 

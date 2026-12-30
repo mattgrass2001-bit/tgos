@@ -229,6 +229,22 @@ def test_a_part_from_beside_the_look_is_checked_like_the_others(tmp_path, makes,
     assert re.search(r"installed: .*sources/qt\.rpm .*sources/patch\.rpm\n", done.stdout) and re.search(r"^console-settings: \d+ s$", done.stdout, re.M)
 
 
+@pytest.mark.parametrize("answer, builds", [(0, True), (3, False), (1, None), (2, None)])
+def test_a_part_can_say_that_this_base_does_not_need_it(tmp_path, answer, builds):
+    """KWin's color repair (packaging/kwin) goes by itself with the first base that has it. Its packages may be missing or too old then, and nothing of it is promised."""
+    copy = step(tmp_path, [(SUM(b"qt"), "https://x/qt.rpm")], name="packaging/look/build")
+    part = tmp_path / "packaging/kwin/library"
+    part.mkdir(parents=True)
+    (part / "needed.sh").write_text(f"echo asked; exit {answer}\n")
+    (part / "build.sh").write_text("echo compiled; exit 1\n")
+    (part / "makes.txt").write_text("usr/lib64/a.so\n")
+    (part / "packages.txt").write_text(f"{SUM(b'patch')}  https://x/patch.rpm\n")
+    done = run(tmp_path, copy=copy)
+    assert done.stdout.startswith("asked\n"), "before anything else"
+    assert ("compiled" in done.stdout) == bool(builds) and ("sources/patch.rpm" in done.stdout) == bool(builds)
+    assert (done.returncode == 0) == (builds is False) and ("kwin/library does not fit this base" in done.stderr) == (builds is None), done.stderr
+
+
 THEIRS = next((str(p)[1:] for p in (Path("/usr/lib/x86_64-linux-gnu/libz.so.1"), Path("/usr/lib64/libz.so.1"), Path("/usr/lib/libz.so.1")) if p.exists()), "")
 
 
@@ -242,6 +258,26 @@ def test_a_library_in_the_place_of_the_bases_has_all_that_programs_take_from_it(
     done = run(tmp_path, one={"build_sh": build, "makes_txt": THEIRS + "\n"})
     assert done.returncode and f"{THEIRS} {says}" in done.stderr, done.stderr
     assert ("another name" in done.stderr) == (name != "libz.so.1") and "exports more than Qt asks for" not in done.stderr
+
+
+@pytest.mark.skipif(not THEIRS or not all(map(shutil.which, ("gcc", "nm", "readelf"))), reason="no compiler here")
+@pytest.mark.parametrize("beside", ["lacks_txt", "nothing", "other"])
+def test_a_library_may_lack_only_the_names_that_its_own_part_writes_down(tmp_path, beside):
+    """KWin's library (packaging/kwin/library/lacks.txt). One name that is not in the list still stops the step, and the list of one part is no excuse for another."""
+    names = sorted({x.split()[-1] for x in subprocess.run(["nm", "-D", "--defined-only", "--extern-only", f"/{THEIRS}"], capture_output=True, text=True, check=True).stdout.splitlines()})
+    build = f"""mkdir -p "$DESTDIR/{Path(THEIRS).parent}"
+        echo 'int one(void) {{ return 1; }}' | gcc -shared -fPIC -Wl,-z,relro,-z,now -Wl,-soname=libz.so.1 -x c - -o "$DESTDIR/{THEIRS}"
+        """
+    written = "# the reason\n" + "".join(f"{x}\n" for x in (names if beside != "nothing" else names[1:]))
+    parts = {"one": {"build_sh": build, "makes_txt": THEIRS + "\n"}}
+    if beside == "other":
+        parts["two"] = {"build_sh": MAKE, "makes_txt": "usr/lib64/a.so\n", "lacks_txt": written}
+    else:
+        parts["one"]["lacks_txt"] = written
+    done = run(tmp_path, **parts)
+    lacks = re.findall(r"lacks what the base's gives to programs: (.*)", done.stderr)
+    assert lacks == {"lacks_txt": [], "nothing": [names[0]], "other": [" ".join(names)]}[beside], done.stderr
+    assert (done.returncode == 0) == (beside == "lacks_txt"), done.stderr
 
 
 # --- the way into the image ----------------------------------------------------------------------------------------------------------------

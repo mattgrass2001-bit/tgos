@@ -1,8 +1,8 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, E-1177, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
-**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The one exception is [the first use on a real PC](#the-first-use-on-a-real-pc-e-899), and [the nineteen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
+**Almost nothing on this page was seen with a real controller, a television, a graphics card, a real launcher or a real game.** The exceptions are [the first use on a real PC](#the-first-use-on-a-real-pc-e-899) and [the evening with `dev-g00708f6`](#back-on-the-desktop-and-what-the-journal-says), and [the nineteen steps](../../docs/console-mode.md#what-only-a-real-pc-can-answer) are for the rest.
 
 ## How it was tried
 
@@ -16,7 +16,7 @@ What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [pack
 
 ## What it looks like
 
-From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [the switcher](pictures/the-switcher.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp), [the notices in the menu](pictures/notices-in-the-menu.webp), [programs in the background](pictures/programs-in-the-background.webp), [a desktop that doesn't start](pictures/the-desktop-did-not-open.webp).
+From the containers, at 1280 by 720, with made-up games that have no pictures of their own: [home](pictures/home.webp), [the menu over a game](pictures/menu-over-a-game.webp), [the performance overlay](pictures/the-performance-overlay.webp), [the switcher](pictures/the-switcher.webp), [a program that holds up a restart](pictures/a-program-does-not-close.webp), [Bluetooth](pictures/settings-bluetooth.webp), [a new picture that goes back by itself](pictures/a-picture-on-trial.webp), [the way to the desktop](pictures/the-way-to-the-desktop.webp), [a long list of networks](pictures/settings-wifi.webp), [typing with the controller](pictures/typing.webp), [the notices in the menu](pictures/notices-in-the-menu.webp), [programs in the background](pictures/programs-in-the-background.webp), [a desktop that doesn't start](pictures/the-desktop-did-not-open.webp).
 
 ## The installed system (E-890, E-1139)
 
@@ -482,6 +482,33 @@ In the unit tests: a button that is still down when the menu closes, a press bef
 
 Not shown: a real controller, a game under Proton, and sleep on a real PC. PlayStation's controllers can be read past their buttons, so they aren't held ([KI-525](../../docs/known-issues.md)).
 
+## The performance overlay (E-1177)
+
+[D-618](../../docs/decisions.md#d-618), on 2026-12-30: how many pictures a second a game hands to the screen, in a small window of console mode over the game ([picture](pictures/the-performance-overlay.webp)). KWin counts, and nothing of ours is in the game.
+
+UNIT: the base's real KWin 6.8.4 and Plasma in a container without a graphics card, with stand-ins for games ([output](shell/overlay.txt)).
+
+| Case | Result |
+|---|---|
+| A game in full screen that draws 50 pictures a second, 12 seconds each with the overlay off, on "Frame rate", on "Everything", and off again | the game's own list has 49.4, 49.5, 49.4 and 49.5 pictures a second, and 126, 126, 126 and 127 waits of more than 30 ms. KWin took 8.7, 8.5, 9.0 and 8.5 seconds of processor time, console mode 0, 0.02, 0.05 and 0 |
+| What the script counted, for the same kind of game | 49 to 50 a second. KWin takes no more processor time with the script than without, also with a program that draws 950 pictures a second |
+| An X11 game | 60 a second, as many as the screen has |
+| Console mode's service is killed | the count goes on within 9 seconds. The script of the old service has stopped |
+| The menu over the game | the overlay stays at the top left, the menu lies at the right |
+| The home screen, another program, the desktop | no overlay, and no script of ours counts |
+| 1920 by 1080, and 3840 by 2160 at 175 % | every line of the menu has room above "Power", and the letters are sharp |
+
+The case "changes once a second" of [`lab/console/screens.qml`](../../lab/console/screens.qml) gives the overlay four new seconds, and twenty new numbers of the sensors between them. It fails when the overlay draws more than five pictures then. A sensor that is shown at once, and a movement that doesn't end, both make it fail.
+
+Not shown: a graphics card, a real game, HDR, and a variable refresh rate. So nobody knows yet what the overlay costs in a game that fills the graphics card ([KI-773, KI-774](../../docs/known-issues.md)). The lines for the graphics card and its memory were tried with made-up sensors only, because the container has no card.
+
+## Back on the desktop, and what the journal says
+
+Two things came out of the first evening with `dev-g00708f6` on the development PC (reported, not recorded): the menu lay over Forza Horizon 6 without taking its full screen away, and Steam stayed in Big Picture after the way back to the desktop, where its large overlay came over a game.
+
+- Console mode tells Steam to leave Big Picture now, when it had opened it and a window of Steam's is still there. It does that with `steam://close/bigpicture`, once the desktop is there. Valve's own list of addresses doesn't have this one; [Sunshine](https://raw.githubusercontent.com/LizardByte/Sunshine/master/src_assets/linux/assets/apps.json) uses it on Linux. UNIT for what is asked of systemd; with a real Steam it is **[UNTESTED]**.
+- The journal has the size in which console mode draws, and says when the menu lies over the game with the controller held, or why it doesn't.
+
 ## The first use on a real PC (E-899)
 
 The development build of 598eb3a3 was opened on the development PC on 2026-12-29 and used with an Xbox Wireless Controller over Bluetooth (reported, not recorded). Three things were wrong on the screen. Each was then seen in a container with the same code, and is repaired (UNIT):
@@ -533,7 +560,7 @@ All 52 are repaired. On the code from before, 48 of the new tests fail and 7 can
 
 ## Not shown
 
-- With the repairs of E-1172 to E-1174: a real game under Proton and a real Steam ([KI-525](../../docs/known-issues.md), [KI-526](../../docs/known-issues.md)).
+- With the repairs of E-1172 to E-1174: a real Steam, and a record of a real game under Proton ([KI-525](../../docs/known-issues.md), [KI-526](../../docs/known-issues.md)).
 - The exchange with the desktop with a graphics card. On an installed system in a VM it was seen (E-890).
 - How smooth it is on a graphics card, at 120 Hz, and at 4K.
 - HDR and variable refresh rate: the switches were tried with a made-up TV.

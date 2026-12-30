@@ -747,8 +747,8 @@ unpacks each kernel to compare its config file with the config inside it. Withou
 
 Before the release run builds its images, the list `data/reference/boot-files.json` must name the version for both images,
 because the list is inside the image and the unit tests of step 1 check it
-(`test_every_tested_release_is_listed_for_both_images`). On a new base, the commands of [Changing the base](#changing-the-base)
-do it. On an unchanged base, run the same two `add` commands with `--release VERSION`, without `--published`. Step 4 then
+(`test_every_tested_release_is_listed_for_both_images`). The commands of [Changing the base](#changing-the-base) add nothing to it: a kernel that is new is named in `data/reference/base-kernels.json` for the build ([D-572](decisions.md#d-572)), and a kernel that is listed needs
+nothing ([D-571](decisions.md#d-571)). The version is named by the entries from a lab build, below; that `add` also takes the kernel's name out of `base-kernels.json`, so commit both files. Step 4 then
 reads the published images: "listed already" shows that they hold the listed files, and "new entry" that they do not, which
 must be explained before `stable` moves.
 
@@ -979,7 +979,8 @@ git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECO
 python3 -I tools/new-base.py NEXT_VERSION --records RECORDS
 ```
 
-It changes `lab/bases.sh`, the lists of boot files and modules, two of the new kernel's three tables and the list of missing repairs (K-15), in about ten minutes, and refuses a base that is older or whose two editions do not match. Then it prints the lines for `lab/github/request.txt` that
+It changes `lab/bases.sh`, the kernel's name beside the list of boot files when the kernel is new, the list of modules, two of the new kernel's three tables and the list of missing repairs (K-15), in about ten minutes, and refuses a base that is older or whose two editions do not match. It takes any tag of Bazzite's with `--tag`, also a dated one
+such as `testing-45.20261229`, which gives both editions of one day even when only one of them has a newer build since. Then it prints the lines for `lab/github/request.txt` that
 compare the bases and sweep the new kernel, and what a person has to read.
 
 The packages of the everyday programs are the one part that needs podman and root (D-530): the build stops, and `tests/test_look_apps.py` fails, until their list fits the new base.
@@ -994,13 +995,18 @@ The two Bazzite bases stand only in `lab/bases.sh`. TGOS boots each base's kerne
 too until D-115; since 0.1.9 it builds its own (`image/build/build-initramfs.sh`). Since 0.1.9 every image lists what it boots
 in `data/reference/boot-files.json` (K-10, [D-106](decisions.md#d-106)). The image build stops when
 the image's own kernel or initramfs is not listed for its variant (`image/build/build.sh`, section 8b, report
-`/usr/share/tgos/build/boot-files.txt`). So a base change and its entries land in the same commit:
+`/usr/share/tgos/build/boot-files.txt`). So a base change and the name of a kernel that is new land in the same commit:
 
 ```
-python3 -I tools/bootfiles.py add --image tgos --release NEXT_VERSION --base NEW_DESKTOP_BASE --registry NEW_DESKTOP_BASE
-python3 -I tools/bootfiles.py add --image tgos-nvidia --release NEXT_VERSION --base NEW_NVIDIA_BASE --registry NEW_NVIDIA_BASE
+python3 -I tools/bootfiles.py add --only-a-new-kernel --image tgos --release NEXT_VERSION --base NEW_DESKTOP_BASE --registry NEW_DESKTOP_BASE
+python3 -I tools/bootfiles.py add --only-a-new-kernel --image tgos-nvidia --release NEXT_VERSION --base NEW_NVIDIA_BASE --registry NEW_NVIDIA_BASE
 python3 -I tools/bootfiles.py verify
 ```
+
+With `--only-a-new-kernel` the command adds nothing when the list holds the base's kernel for that image already: the initramfs that Bazzite made is no file of TGOS, and an entry for it
+would let K-10 take a start of the plain base for a version of TGOS ([D-571](decisions.md#d-571)). A kernel that an entry of the list withdraws is refused. A kernel that is new gets no entry either: the command names it, with its version, its file's two digests and the base, in `data/reference/base-kernels.json` next to the list
+([D-572](decisions.md#d-572)). The image build reads that file to name its own initramfs for the kernel; no check of a PC or of a verifier reads it. Each edition has at most one name there, the kernel of its pinned base, and the name goes
+when the list gets a version of TGOS with that kernel. `verify` reads both files. By hand a name is only ever taken out. A fault in the name of one edition stops the step for the other one too: run the step for the edition that the message names first, or delete the file and run it for both.
 
 Each `NEW_..._BASE` is the pinned reference from `lab/bases.sh` (`ghcr.io/ublue-os/bazzite@sha256:...`). `--registry` streams
 only the kernel and initramfs layers, and for a TGOS image also the layers TGOS's own build added (E-257, [record](../evidence/fixes/registry-own-layers/README.md));
@@ -1027,12 +1033,12 @@ first two are read from the kernel's files without booting it (`evidence/fixes/r
 `report.py`, VIRTUAL). How the 7.3.6 tables were made: [record](../evidence/fixes/real-pc/kernel/README.md). An entry that
 names only versions not yet tested may wait for them, so a base change can land on `dev` first.
 
-Since D-115 the base's entry names the kernel that TGOS boots; the initramfs that TGOS builds on it is added from a lab
+Since D-115 the list, or `base-kernels.json`, names the kernel that TGOS boots; the initramfs that TGOS builds on it is added from a lab
 build before the release run ([Publishing a version](#publishing-a-version)). Until then every TGOS build adds its own
 initramfs to the image's copy of the list, under the name `image build VERSION`, and only for a kernel that the list
-already holds for the image.
+holds for the image or that `base-kernels.json` names for it (D-572). `tests/test_boot_files.py` checks that one of the two has the kernel of both pinned bases.
 
-Before the entries, compare the two bases: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
+Before the base is taken, compare the two: a line `NAME compare-bases VERSION` in `lab/github/request.txt` on a `wip/` branch does it on
 GitHub's machines ([the lab there](#the-lab-on-githubs-machines)), and `lab/compare-bases/compare.sh` holds the steps. It ends with an error when something would stop the
 build. These of its findings need a person, because the build passes with them (E-500):
 
@@ -1080,6 +1086,8 @@ It finds the parts by the kernel's own build files, which Bazzite's image holds 
 After the first build on the new base, look for `NOTE` in the build's lines (`image-build.txt` of the lab, the last step of the build on GitHub). `own-name: NOTE` names each text about the system that the new base words
 otherwise, and each new one that says Bazzite ([D-420](decisions.md#d-420)): change it in `EDITS` of `image/build/own-name.py`, or put it on `KEEP` with the reason. `quiet-start: NOTE` names a repair of the start's log that no longer fits.
 `packaging/xwayland: NOTE` says that the new base has a repaired Xwayland itself: then TGOS's own copy can go ([packaging/xwayland](../packaging/xwayland/README.md), [D-585](decisions.md#d-585)).
+`packaging/kwin: NOTE` says that the new base's KWin has the first half of our color repair itself, so our patches no longer fit and its own KWin stays: read there whether it has the rest, or games may stutter with HDR again.
+A base with another KWin that lacks it stops the build ([packaging/kwin](../packaging/kwin/README.md#when-the-base-has-another-kwin)).
 
 When the driver for Fanatec wheels comes back, `udev-check.py` will stop at two lines of `71-fanatec.rules`: read them, then add them to its list.
 
@@ -1089,6 +1097,8 @@ does not pass anymore. The records must not be newer than kernel.org's pages; th
 To refuse a released kernel (a vulnerable one, threat-model R10), set `withdrawn` of its entries to the reason by hand,
 run `tools/bootfiles.py verify`, and publish a version and a verifier with the changed list. One entry with a reason refuses the kernel in every release
 that has it. Since version 0.9 a withdrawal that cannot be read refuses too ([D-466](decisions.md#d-466)): the kernel that the entry names, or every kernel when no name can be told.
+A kernel that only developer builds have had has no entry, and needs none to be refused: a build with a kernel that neither the list nor `base-kernels.json` names stops, so take its name out of `base-kernels.json`, or pin another base. A remote
+verifier never knew such a build. A PC that has it installed keeps that build's own entry, so its own check goes on passing until it gets another version (D-572).
 An older version reads this file too, when a PC goes back to it. So **never change the format's name in it, and never add a key with `withdr` or `refus` in its name**: the older version would refuse its own start. Another format needs another file name.
 In `grub-allowlist.json` only `refusal` may have `refus` in its name: a verifier does not start with a list that has another such key.
 `verify` and the image build stop on such a list.
@@ -1098,7 +1108,8 @@ In `grub-allowlist.json` only `refusal` may have `refus` in its name: a verifier
 For a published flaw with which a program without root can become root or change protections, or when the next version is more than two weeks away ([D-342](decisions.md#d-342)). It is the last published version with a new base, so its tests can be few. What else came to `main` after the tag goes into the image too, such as the list of games: read `git diff vLAST origin/main -- image src packaging data` before the run. **[UNTESTED]**: no version was made this way yet.
 
 1. A branch `wip/kernel-VERSION` from `main`, once the last version is through [step 10](#publishing-a-version): that is its tag, with what came to `main` after it. On a branch from the bare tag these still speak of the version before, and the unit tests fail when the new version comes
-   into `release/`. At 0.1.10 `main` does not have the next step yet; there take it from `dev`: `git checkout origin/dev -- tools/new-base.py tools/base-news.py tools/kernel-flaws.py tools/unpack-base.py tests/test_boot_files.py`. Two tests of
+   into `release/`. At 0.1.10 `main` does not have the next step yet; there take it from `dev`: `git checkout origin/dev -- tools/new-base.py tools/base-news.py tools/kernel-flaws.py tools/unpack-base.py tools/bootfiles.py tools/kernel-fixes.py src/tgos/policy/bootfiles.py image/build/build.sh tests/test_boot_files.py tests/test_kernel_fixes.py`
+   (since D-572 the step names a new kernel in a file that 0.1.10's build does not read; `build.sh` has to be taken by its section 8b, not whole). Two tests of
    that last file fit only `dev`'s code, `test_the_genuine_protected_boot_of_the_0_1_7_base_passes` and `test_any_start_without_the_mark_leaves_k10_unknown`: take them as `main`'s file has them, the second one's name there is
    `test_control_any_distribution_without_the_protected_mode_is_judged_without_k10`; then all 61 pass. Older versions lack more (the comparison and the release run on GitHub's machines) and are no start for this.
 2. `python3 -I tools/new-base.py VERSION`, and the version raised ([above](#the-image-and-the-isos)).

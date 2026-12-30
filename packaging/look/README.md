@@ -76,6 +76,9 @@ The base has no C++ compiler and the image build has no network. So the work has
 **A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...` or `usr/lib64/qt6/qml/org/tgos/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
 what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
 Another folder of `packaging/` can bring a part along, with a `packages.txt` of its own: `packaging/console/settings` is console mode's page in Settings. Such a part is compiled and checked with the others, and is gone with its folder.
+`packaging/kwin/library` is KWin's library with a repair ([packaging/kwin](../kwin/README.md)). A part that repairs the base can bring a `needed.sh`, which `run.sh` asks before anything else: 0 is "still needed", 3 is
+"this base no longer needs it", and then the part is left out with its packages. Anything else stops the build.
+A library in the place of the base's must give programs everything that the base's gives. A `lacks.txt` beside `build.sh` names what this one may leave out, with the reason.
 
 **After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
 
@@ -170,14 +173,16 @@ They have the entries of Windows 10, in its order, with the same word for the sa
 | Empty desktop | View with "Show Desktop Icons" (for each screen by itself), Sort By, Refresh, Paste Shortcut | `desktop.py`, which changes three files of KDE's by their exact text |
 | Start button | Store, Power Management, About This PC, Wi-Fi & Networking, Disks, Terminal, Settings, Files, Search, Run (KRunner), Shut Down or Log Out | `main.qml` of the start menu |
 | Bar | Show Desktop, System Monitor, Taskbar Settings | `main.qml` of the start menu |
-| A program on the bar | End Task, above Close | `taskbar.py`, `build/menus`, `files/usr/libexec/tgos/end-task` |
+| A program on the bar | End Task, above Close | `taskbar.py`, `build/menus` (`endtask.cpp`), `files/usr/libexec/tgos/end-task` |
 | A program in the start menu | Pin to Start, Pin to Taskbar and back, Create Desktop Shortcut, Uninstall (what came from the Store) | `Actions.qml` |
 | A game in the start menu | Create Desktop Shortcut, Open File Location, Don't Show Here, Uninstall (Steam asks first) | `Menu.qml` |
 
 - **An entry that opens a program has the program's name**, in every language: it is read from the program's own entry and is in no list of words. System Monitor is also found as "task manager" and by
   the name that Windows has for that in each language. The search reads only the keywords of its own language, so `names.py` adds the words to each language's line (`SEARCHED`).
 - **"End Task" ends the program, and not only its window** ([D-583](../../docs/decisions.md#d-583)). `end-task` finds what belongs to it by the unit that systemd has for each program, and by the tree of its processes where two programs share a unit, as a launcher
-  and its game can. Programs that start others are in a list there (`STARTS`): a new launcher belongs into it. It is offered for what a person has started, and for no part of the desktop: `canEnd` in `menus.cpp` and `end-task` ask the same question, and a test compares the two.
+  and its game can. Programs that start others are in a list there (`STARTS`): a new launcher belongs into it. It is offered for what a person has started, and for no part of the desktop: `EndTask::can` in `build/menus/endtask.cpp` and `end-task` ask the same question, and a test compares the two.
+  What the person may not end goes to KDE's own program for it, with the administrator's password, as in System Monitor ([D-624](../../docs/decisions.md#d-624)). `end-task` says in single words on its output how it goes, and `endtask.cpp` makes the question and the notices of them.
+  A window whose program the kernel still holds goes down to its button.
 - **An entry that we do not know stays**, between Open and Send To: what a program or KDE Connect adds is not lost. A menu without the entries that every menu of Files and of the desktop has is left as it is.
 - **A shortcut is a link** for a folder or a document, and a starter (`.desktop`) for a program, for a file that needs the files beside it, and on a drive that cannot hold links. The starter opens the address as a double click would, and keeps it in `X-TGOS-Target`.
   The copy of a program's own entry has `DBusActivatable=false`, because KDE takes the file's name for the program's address on the bus. Ctrl+Z takes a shortcut back.

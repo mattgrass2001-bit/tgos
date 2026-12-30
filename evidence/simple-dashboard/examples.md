@@ -136,10 +136,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## Secure Boot is off
@@ -180,10 +180,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## Secure Boot and the IOMMU are off
@@ -226,10 +226,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## After a reset of the BIOS
@@ -298,8 +298,8 @@ Good to know
   ! The memory protection isn't in its strictest setting (IO-2)
       For a brief moment, a device could still reach memory that it already gave back.
       What to do: Restart into Protected Gaming Mode: it uses the strictest setting.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
 ```
 
 ## General mode, because the chip didn't record the start
@@ -329,8 +329,8 @@ Good to know
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
   ! The memory protection isn't in its strictest setting (IO-2)
       For a brief moment, a device could still reach memory that it already gave back. Protected Gaming Mode uses the strictest setting.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
 ```
 
 ## General mode, and the chip gives no answer anymore
@@ -369,8 +369,8 @@ Good to know
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
   ! The memory protection isn't in its strictest setting (IO-2)
       For a brief moment, a device could still reach memory that it already gave back. Protected Gaming Mode uses the strictest setting.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
 ```
 
 ## General mode, IOMMU off in the BIOS
@@ -408,8 +408,8 @@ Good to know
   ! The memory protection isn't in its strictest setting (IO-2)
       For a brief moment, a device could still reach memory that it already gave back.
       What to do: Restart into Protected Gaming Mode: it uses the strictest setting.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
 ```
 
 ## Start options were lost
@@ -613,10 +613,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## General mode, with a tweak for games
@@ -694,8 +694,8 @@ Good to know
   ! The memory protection isn't in its strictest setting (IO-2)
       For a brief moment, a device could still reach memory that it already gave back.
       What to do: Restart into Protected Gaming Mode: it uses the strictest setting.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
 ```
 
 ## A key was added to Secure Boot
@@ -733,10 +733,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## The added keys cannot be read
@@ -774,10 +774,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## SELinux was switched off by a start option
@@ -963,10 +963,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## Warnings about the hardware
@@ -998,6 +998,8 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ! The security chip has a weak key
       With enough computing power, someone could make software pass as this chip (ROCA), so an anti-cheat may refuse it. No update can fix a key that was made at the factory.
       What to do: Ask the maker of the PC or of the chip for a replacement.
@@ -1015,8 +1017,6 @@ Good to know
       What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. On many PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Terminal. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## Protection settings were lost
@@ -1048,13 +1048,13 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ! 2 protection settings are missing (PM-1)
       Protected Gaming Mode is on, but this start lacks: the lock on the memory of running programs (proc_mem.force_override=ptrace); the block on a driver that can change the processor's settings (module_blacklist=ryzen_smu).
       What to do: The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. Then restart.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## A second list of blocked drivers
@@ -1318,10 +1318,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## The firmware shows Secure Boot as on and checks nothing
@@ -1358,10 +1358,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## Several keys were added to Secure Boot
@@ -1399,10 +1399,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## More keys were added than TGOS reads
@@ -1440,10 +1440,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## An old result
@@ -1473,10 +1473,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## Not checked yet
@@ -1518,6 +1518,8 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ! The PC's list of blocked boot programs is out of date
       Old boot programs with known flaws can still run here with Secure Boot on, and malware could use them.
       What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. On most PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Terminal. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
@@ -1526,8 +1528,6 @@ Good to know
       What to do: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. On many PCs that also run Windows, Windows Update installs it. In TGOS, run `fwupdmgr refresh` and then `fwupdmgr update` in Terminal. If that finds nothing, there's no such update for this PC yet. A newer BIOS can include it too.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## An administrator's account has no password
@@ -1564,10 +1564,10 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```
 
 ## The account root has no password
@@ -1604,8 +1604,8 @@ Good to know
       TGOS couldn't prove from the PC's security chip (TPM) which system files were started.
   ! Security fixes of the boot loader (SB-5)
       The boot loader (GRUB) is missing published security fixes. Someone who already controls this PC, or can get at its disk, could use it to start tampered software without these checks noticing. As of January 22, 2027, a PC that starts with it won't meet the security requirements. What to do: restart the PC twice, and install any TGOS update that's waiting. If this note is still here after that, the Advanced view's details say what to check next.
+  ! Security fixes of the kernel (K-15)
+      This PC is missing security fixes for the kernel (the core of the system), and that matters: a harmful program could use one of the flaws they fix. The first of these fixes came out on November 30, 2026. What to do: install TGOS updates when they come out.
   ? 3 more checks gave no answer
       There's nothing for you to do. The Advanced view names them.
-  - Security fixes of the kernel (K-15)
-      Newer security fixes for the kernel (the core of the system) came out on November 30, 2026. You'll get them with a TGOS update.
 ```

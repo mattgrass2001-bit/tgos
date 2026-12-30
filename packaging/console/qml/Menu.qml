@@ -15,11 +15,12 @@ Item {
     property bool there: true            // and it has a window by now
     property int minutes: 0              // how long it has been running, -1: nobody saw it start
     property var sound: null
+    property var meter: null             // the performance overlay (Meter.qml)
     property string row: "top"
     property int column: 0
     readonly property var blocks: game ? [{ text: game.tool ? qsTr("Go back") : there ? qsTr("Keep playing") : qsTr("Keep waiting"), icon: "play", what: "close" }, { text: qsTr("Home"), icon: "house", what: "home" }, { text: !there ? qsTr("Stop") : game.tool ? qsTr("Quit") : qsTr("Quit game"), icon: "x", what: "quit", button: "cross" }]
         : [{ text: qsTr("Home"), icon: "house", what: "home" }, { text: qsTr("Library"), icon: "layout-grid", what: "library" }, { text: qsTr("Desktop"), icon: "monitor", what: "desktop" }]
-    readonly property var rows: ["top"].concat(sound?.there ? game && notes ? ["volume"] : ["volume", "output"] : [], notes ? ["notes"] : [], others < 0 ? [] : ["switch"], ["settings"], game ? ["desktop"] : [], ["power"])
+    readonly property var rows: ["top"].concat(sound?.there ? game && notes ? ["volume"] : ["volume", "output"] : [], notes ? ["notes"] : [], others < 0 ? [] : ["switch"], game && !game.tool && meter ? ["meter"] : [], ["settings"], game ? ["desktop"] : [], ["power"])
     readonly property var hints: (row === "volume" ? [] : [{ button: "yes", text: qsTr("Select") }]).concat([{ button: "no", text: qsTr("Back") }])
     signal chosen(string what)
 
@@ -27,12 +28,14 @@ Item {
         const next = rows.indexOf(row) + y;
         if (y && next >= 0 && next < rows.length) { row = rows[next]; return true }
         if (x && row === "volume") { return sound.louder(0.05 * x) || nudge.go(x, 0) }
+        if (x && row === "meter") { return meter.turn(x) || nudge.go(x, 0) }
         if (x && row === "top" && column + x >= 0 && column + x < blocks.length) { column += x; return true }
         return nudge.go(x, y);
     }
     function act(): void {
         if (row === "top") { chosen(blocks[column].what) }
         else if (["notes", "switch", "settings", "desktop", "power"].includes(row)) { chosen(row) }
+        else if (row === "meter") { meter.next() }
         else if (row === "output") { if (!sound.next()) { nudge.go(1, 0) } }
         else { nudge.go(1, 0) }
     }
@@ -96,22 +99,24 @@ Item {
                         here: menu.row === "top" && menu.column === index
                         pressed: here && menu.held
                         calm: menu.calm
-                        onClicked: { menu.row = "top"; menu.column = index; menu.act() }
+                        onPointed: { menu.row = "top"; menu.column = index }
+                        onClicked: menu.act()
                     }
                 }
             }
             Column {
                 width: parent.width
                 spacing: Look.gap
-                Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onClicked: menu.row = "volume" }
-                Key { visible: menu.rows.includes("output"); width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); about: menu.sound?.output ?? ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "output"; menu.act() } }
-                Key { visible: menu.notes > 0; width: parent.width; icon: "bell"; text: qsTr("Notices"); value: menu.notes; here: menu.row === "notes"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "notes"; menu.act() } }
-                Key { visible: menu.others >= 0; width: parent.width; icon: "gallery-horizontal"; text: qsTr("What’s open"); value: menu.others || ""; here: menu.row === "switch"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "switch"; menu.act() } }
-                Key { width: parent.width; icon: "sliders-horizontal"; text: qsTr("Settings"); here: menu.row === "settings"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "settings"; menu.act() } }
-                Key { visible: !!menu.game; width: parent.width; icon: "monitor"; text: qsTr("Desktop"); here: menu.row === "desktop"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "desktop"; menu.act() } }
+                Key { visible: !!menu.sound?.there; width: parent.width; icon: menu.sound?.muted ? "volume-x" : "volume-2"; text: qsTr("Volume"); level: menu.sound?.level ?? 0; here: menu.row === "volume"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "volume"; onClicked: menu.act(); onSlid: to => menu.sound.louder(to - menu.sound.level) }
+                Key { visible: menu.rows.includes("output"); width: parent.width; icon: "headphones"; text: qsTr("Play sound on"); readonly property string to: menu.sound?.output ?? ""; about: menu.game ? "" : to; value: menu.game ? to : ""; here: menu.row === "output"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "output"; onClicked: menu.act() }
+                Key { visible: menu.notes > 0; width: parent.width; icon: "bell"; text: qsTr("Notices"); value: menu.notes; here: menu.row === "notes"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "notes"; onClicked: menu.act() }
+                Key { visible: menu.others >= 0; width: parent.width; icon: "gallery-horizontal"; text: qsTr("What’s open"); value: menu.others || ""; here: menu.row === "switch"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "switch"; onClicked: menu.act() }
+                Key { visible: menu.rows.includes("meter"); width: parent.width; icon: "gauge"; text: qsTr("Performance overlay"); value: menu.meter?.word ?? ""; here: menu.row === "meter"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "meter"; onClicked: menu.act() }
+                Key { width: parent.width; icon: "sliders-horizontal"; text: qsTr("Settings"); here: menu.row === "settings"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "settings"; onClicked: menu.act() }
+                Key { visible: !!menu.game; width: parent.width; icon: "monitor"; text: qsTr("Desktop"); here: menu.row === "desktop"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "desktop"; onClicked: menu.act() }
             }
         }
-        Key { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 26 } icon: "power"; text: qsTr("Power"); here: menu.row === "power"; pressed: here && menu.held; calm: menu.calm; onClicked: { menu.row = "power"; menu.act() } }
+        Key { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 26 } icon: "power"; text: qsTr("Power"); here: menu.row === "power"; pressed: here && menu.held; calm: menu.calm; onPointed: menu.row = "power"; onClicked: menu.act() }
     }
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: menu.calm }

@@ -843,7 +843,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   K-10 accepts only the digests that the list of a release names (`data/reference/boot-files.json`, added before the
   release run builds, [build-and-test.md](build-and-test.md#publishing-a-version)). Where the list does not hold a build's
   initramfs, `image/build/build.sh` adds it to the image's own copy as `image build VERSION`, only for a kernel that the
-  list already holds. That is no release name. TGOS puts no key of its own into `db` or the MOK list: the interactive
+  repository names for that edition with its version, file and Authenticode digest: in the list, or, while no version of TGOS has had that kernel,
+  in `data/reference/base-kernels.json`, which the build and two tools read and no judge does ([D-572](decisions.md#d-572)). A kernel that the list
+  withdraws gets none. That is no release name. TGOS puts no key of its own into `db` or the MOK list: the interactive
   installer only queues Universal Blue's kernel key (`/etc/pki/akmods/certs/akmods-ublue.der`) as a MOK. TGOS's
   update keys only check container images ([INV-16](#inv-16)).
   One exception since [D-230](decisions.md#d-230): when the base's own record of its boot loader is wrong, the build has bootupd
@@ -861,7 +863,8 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   `right_records`); `image/build/bootupd-record.py` (stops the build when bootupd's command changed anything else below those paths);
   `image/installer/interactive.ks` (the MOK request).
 - **Tests:** `tests/test_release_judge.py::test_build_evidence` and the D-115 cases after it. `tests/test_own_initramfs.py`
-  (the `image build` entry). `tests/test_bootupd_record.py` (D-230, and `build.sh`'s two digests on a made-up tree). No test checks that no TGOS key is enrolled.
+  (the `image build` entry). `tests/test_boot_files.py` (D-572: the two steps of `build.sh` themselves on a kernel that is listed, named beside the list or in neither file,
+  which stops, and on a faulty file; who reads `base-kernels.json`, and what it may hold). `tests/test_bootupd_record.py` (D-230, and `build.sh`'s two digests on a made-up tree). No test checks that no TGOS key is enrolled.
 - **Level:** UNIT for the judge's rule. The lab's 0.1.7 image build logged equal digests
   ([build log](../evidence/M4/0.1.7/desktop/image-build.txt)) and the judge passed it
   ([judged](../evidence/M4/0.1.7/desktop/judged.txt)). PHYSICAL: on the real PC the measured boot authorities are
