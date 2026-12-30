@@ -15,7 +15,7 @@
 #   WORK/near-the-maximum                     near-the-maximum.out
 #
 # What is compiled, in WORK/kw (with the option: WORK/kw-without-the-clamp-rule):
-#   from this folder   night-light.cpp, near-the-maximum.cpp and everything in stand-ins/. The stand-ins take the place of
+#   from this folder   night-light.cpp, near-the-maximum.cpp (with the option it is copied and not compiled) and everything in stand-ins/. The stand-ins take the place of
 #                      KWin's headers that need a graphics device, of the header that KWin's build writes, of two
 #                      functions whose files are not compiled (stub.cpp), and of what Qt 6.4 lacks (compat.h and the
 #                      two files named Qt...).

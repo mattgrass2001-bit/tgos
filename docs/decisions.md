@@ -7342,7 +7342,7 @@ does (2026-12-22)**
 **The kernel of a new base is named beside the list of boot files, for the build alone, until a version of TGOS with it is listed (2026-12-29)**
 
 - **Status:** accepted (E-1107). UNIT: `tests/test_boot_files.py`, `tests/test_kernel_fixes.py`, the step tried on Bazzite's `testing` of 2026-12-29, whose kernel 7.3.9-ogc2.1 no version of TGOS has had, with the step's guard for two editions of different build numbers set aside for the try
-  ([record](../evidence/fixes/base-kernels/README.md)), and the step as it is on testing-45.20261229 (E-1179, [record](../evidence/fixes/base-testing-45.20261229/README.md)). VIRTUAL since 2026-12-30: GitHub built both editions on that base, and VMs started the build (the same record).
+  ([record](../evidence/fixes/base-kernels/README.md)), and the step as it is on testing-45.20261229 (E-1179, [record](../evidence/fixes/base-testing-45.20261229/README.md)). VIRTUAL since 2026-12-30: GitHub built both editions on that base, and VMs started the desktop edition's build (the same record).
 - **Context:** The image build stops unless the repository names the kernel that the image holds ([D-106](#d-106), `image/build/build.sh` section 8b): it then adds the initramfs that it built itself to the image's own copy of the list ([D-115](#d-115)).
   Until now the only place for a kernel was an entry of `data/reference/boot-files.json`, and an entry needs an initramfs. So the step for a new base listed the base's kernel with the initramfs that Bazzite made.
   [D-571](#d-571) ended that for a base whose kernel is listed. A base with a new kernel still got such an entry, K-10 would have taken a start of the plain base for the next version of TGOS, and `tests/test_own_report.py` refused it,
@@ -7384,7 +7384,7 @@ does (2026-12-22)**
 **`dev` takes Bazzite testing-45.20261229 for its kernel, which gives the planes of a Radeon card a color pipeline (2026-12-30)**
 
 - **Status:** accepted by the maintainer, for the developer builds of `dev` only (E-1179). UNIT: the step, the comparison of the two bases and the steps of the image build on the unpacked desktop base ([record](../evidence/fixes/base-testing-45.20261229/README.md)). VIRTUAL: GitHub built both editions on it, and VMs
-  on GitHub's machines started that build for the kernel's cases; one sleep that did not happen there is older than this base ([KI-779](known-issues.md)). No real PC had started it when this was written. THEORETICAL for what it does to games.
+  on GitHub's machines started the desktop edition of that build for the kernel's cases; a sleep that did not happen there in 2 of 6 runs of one case has a cause that is older than this base ([KI-779](known-issues.md)). No real PC had started it when this was written. THEORETICAL for what it does to games.
 - **Context:** with HDR on, nearly every game stutters on the development PC: KWin draws each picture of the game again to change its colors, on the card that the game fills ([KI-695](known-issues.md)). The display hardware of a Radeon RX 6000 or newer can change the colors itself while it shows
   the picture. For that KWin needs a kernel that offers this for the planes. The one in Bazzite's `stable`, 7.3.9-ogc1.1, is built with `CONFIG_DRM_AMD_COLOR_STEAMDECK=y`, which offers gamescope's private properties in place of it. Bazzite's `testing` has 7.3.9-ogc2.1, built without that line: its `amdgpu.ko` holds
   `dm_plane_init_colorops` and no `AMD_PLANE_LUT3D`. KWin's half is a change of its own.

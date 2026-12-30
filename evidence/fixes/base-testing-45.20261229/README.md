@@ -4,7 +4,7 @@
 color conversion of HDR to the display hardware of a Radeon card, and with HDR on nearly every game stutters without that ([KI-695](../../../docs/known-issues.md)).
 
 **Level.** UNIT for the comparison: files and package lists were read and compared, and the steps of the image build ran on the unpacked desktop base. VIRTUAL for the rest: GitHub built both editions on this base with every check
-([run 52668310352](https://github.com/mattgrass2001-bit/tgos/actions/runs/52668310352), the developer build `dev-g0170cc4`), and VMs on GitHub's machines started that build for the kernel's cases ([below](#the-cases-in-a-virtual-pc)).
+([run 52668310352](https://github.com/mattgrass2001-bit/tgos/actions/runs/52668310352), the developer build `dev-g0170cc4`), and VMs on GitHub's machines started the desktop edition of that build for the kernel's cases ([below](#the-cases-in-a-virtual-pc)); NVIDIA's edition was started in none.
 No real PC had started it when this was written. Whether games are smoother is not shown by anything here.
 
 | | 45.20261221 | testing-45.20261229 |
@@ -114,12 +114,13 @@ passed, and nothing was lost. To see whether the base did it, the same case ran 
 On `dev-g0170cc4`, `fifty-sleeps` passed with [all fifty sleeps](vm-cases/run-52679195433-sleeps-new-fifty-sleeps.txt) (7 of 7 checks), and `a-new-sd-card-waits-until-the-pc-is-unlocked` passed with its sleep
 ([17 of 17](vm-cases/run-52679195433-card-new-a-new-sd-card-waits-until-the-pc-is-unlocked.txt)). The records of all ten runs are in `vm-cases/`.
 
-What blocks the sleep is named by the two last failing runs, for which `lab/edge-cases.py` prints the kernel's lines about the first task that would not stop, and for the last one also the journal's lines of its program. The task is a thread (`pool-13`, `pool-17`) of a program of the session
-that waits for the answer to a write through FUSE (`request_wait_answer`, called from `fuse_direct_write_iter`). In [the run on the older build](vm-cases/run-52683328478-usb-old-3-a-usb-device-waits-until-the-pc-is-unlocked.txt) the journal names that program by its process id: `python3`, which pulls
+What blocks the sleep is named by the two last failing runs, for which `lab/edge-cases.py` prints the kernel's lines about the first task that would not stop, and for the last one also the journal's lines of its program. The task is a thread (`pool-13`, `pool-17`) of a program that waits for an answer through FUSE (`request_wait_answer`): `pool-13` for the answer to a write (called from `fuse_direct_write_iter`), `pool-17` for the answer to a rename (called from `fuse_rename_common`);
+the program of `pool-17` was started by the account's `systemd --user`. In [the run on the older build](vm-cases/run-52683328478-usb-old-3-a-usb-device-waits-until-the-pc-is-unlocked.txt) the journal names that program by its process id: `python3`, which pulls
 `app/org.mozilla.firefox/x86_64/stable` from Flathub into `/var/tmp/flatpak-cache-…`. That is the image's own first download of a browser (`/usr/libexec/tgos/web-browser --by-itself`, [D-531](../../../docs/decisions.md#d-531)), which starts after the first sign-in on a new PC.
-In that run three tasks would not stop; the record has the task line of the first alone, and the kernel's lines show a FUSE rename and two FUSE writes. A person's installation for all accounts writes through Flatpak's `revokefs-fuse`, and the kernel cannot stop a task that waits for a FUSE answer when the program that answers was stopped first.
-The case asks for its sleep between two and a half and three minutes after the new PC's start, while Firefox is still coming (in the last run its download ended 230 seconds after the start). So a sleep fails only when a write is under way at the moment the kernel stops the tasks, the count of the table is chance, one in four against two in six, and the fault is older than this base: [KI-779](../../../docs/known-issues.md).
-For [the run on the new build](vm-cases/run-52679195433-usb-new-1-a-usb-device-waits-until-the-pc-is-unlocked.txt) the program's name was not printed yet; the task's kind, its call trace and the time after the start are the same. The first failing run printed none of it.
+In that run three tasks would not stop; the record has the task line of the first alone, and the kernel's lines show a FUSE rename and two FUSE writes. A person's installation for all accounts writes through Flatpak's `revokefs-fuse` (in that run the journal shows the mount under `/var/tmp/flatpak-cache-…` go when the pull has ended; [an older record](../../M4/0.9.0/cases/a-card-that-comes-back-at-once-cards-8.txt) names such mounts as `fuse.revokefs-fuse`),
+and the kernel cannot stop a task that waits for a FUSE answer when the program that answers was stopped first.
+The case asks for its sleep between two and a half and three minutes after the new PC's start, while Firefox is still coming (in the last run its download ended 230 seconds after the start). So a sleep fails only when a request through FUSE is under way at the moment the kernel stops the tasks, the count of the table is chance, one in four against two in six, and the fault is older than this base: [KI-779](../../../docs/known-issues.md).
+For [the run on the new build](vm-cases/run-52679195433-usb-new-1-a-usb-device-waits-until-the-pc-is-unlocked.txt) the program's name was not printed yet. Its one task is of the same kind and waits in a FUSE write, with the call trace that two of the three tasks of the run on the older build have, and the kernel's lines come ten seconds earlier after the start (185 s and 206 s against 195 s and 216 s). The first failing run printed none of it.
 Whether one of the fifty sleeps or the SD card's fell into that download is not in their records.
 
 Not shown: any of this on a real PC, and a sleep during another Flatpak installation that a person starts from the Store, which writes the same way. The request for the reruns also named `sleep-with-a-loaded-update`, which a run on a published build cannot do, since it needs an update that the lab makes; its job `card-new` ended with an error for that reason, and its record is not kept.
@@ -153,6 +154,6 @@ A review read this section against the files of both bases and the sources of bo
 
 ## What was not shown
 
-- A start on a real PC, and the disk's key with a real TPM.
+- A start on a real PC, and the disk's key with a real TPM. A start of NVIDIA's edition anywhere.
 - A sleep and a wake on a real PC with this kernel. In VMs the sleeps above are the kernel's `s2idle` on emulated hardware.
 - The way back: it was read, not tried.
