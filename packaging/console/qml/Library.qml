@@ -23,9 +23,15 @@ Item {
     readonly property var hints: (game ? [{ button: "yes", text: qsTr("Open") }] : []).concat([{ button: "no", text: qsTr("Back") }])
     signal chosen(var entry)
 
-    function go(to: int): void { used = going = true; index = to; going = false }
+    property int pinned: -1              // the row at the top while the mouse is on the covers. Then they stay where they are, and no other one comes under the arrow by itself
+    property var aim: null               // the store that the mouse points at. It opens with a press, or the covers would change with every move of the mouse to the top
+    readonly property int line: Math.max(0, Math.min(pinned >= 0 ? pinned : Math.floor(Math.max(0, index) / across), Math.ceil(sheet.count / across) - 2))         // the row at the top
+    function go(to: int): void { used = going = true; pinned = -1; index = to; going = false }
+    function point(to: int): void { pinned = line; used = true; aim = null; index = to; column = to % across }
+    function pointStore(to: string): void { pinned = line; aim = to; index = -1 }
     function move(x: int, y: int): bool {
         if (!ready) { return nudge.go(x, y) }
+        if (aim !== null) { store = aim; aim = null }
         if (index < 0) {
             if (y > 0 && row.length) { go(Math.min(column, row.length - 1)); return true }
             const next = stores.indexOf(store) + x;
@@ -46,7 +52,7 @@ Item {
         go(Math.min(line * across + column, row.length - 1));
         return true;
     }
-    function act(): void { if (game) { used = true; chosen(game) } else { nudge.go(0, 1) } }
+    function act(): void { if (aim !== null) { store = aim; aim = null } else if (game) { used = true; chosen(game) } else { nudge.go(0, 1) } }
     function keep(): void {
         const to = index >= 0 && at && (used || visible) ? row.findIndex(g => g.id === at) : -1;
         if (to >= 0 && to !== index) { index = to; column = to % across }
@@ -70,7 +76,7 @@ Item {
         anchors { fill: parent; topMargin: 152; bottomMargin: 128 }
         clip: true
         transform: Translate { x: nudge.x; y: nudge.y }
-        Spring { id: slide; calm: library.calm || !library.going && !slide.running; response: Look.slow; target: -Math.max(0, Math.min(Math.floor(Math.max(0, library.index) / library.across) * sheet.cellHeight, Math.ceil(sheet.count / library.across) * sheet.cellHeight - 2 * sheet.cellHeight)) }
+        Spring { id: slide; calm: library.calm || !library.going && !slide.running; response: Look.slow; target: -library.line * sheet.cellHeight }
         GridView {
             id: sheet
             x: 96
@@ -92,9 +98,9 @@ Item {
                 image: game.tall || game.wide || ""
                 below: game.store ?? ""
                 here: library.index === index
-                pressed: here && library.held
+                pressed: here && (library.held || press.down)
                 calm: library.calm
-                MouseArea { anchors.fill: parent; onClicked: if (library.index === parent.index) { library.act() } else { library.go(parent.index); library.column = parent.index % library.across } }
+                Press { id: press; onPointed: library.point(parent.index); onClicked: library.act() }
             }
         }
         Rectangle { visible: sheet.count > 2 * library.across; readonly property real ends: Math.ceil(sheet.count / library.across) * sheet.cellHeight; readonly property real long: (port.height - 40) * port.height / ends; x: 1852; y: 20 + (port.height - 40 - height) * Math.max(0, Math.min(1, -slide.value / (ends - 2 * sheet.cellHeight))); width: 4; height: long; radius: 2; color: Look.mute; opacity: 0.5 }          // how much more there is, as in a list
@@ -131,7 +137,7 @@ Item {
                 id: tab
                 required property string modelData
                 readonly property bool on: library.store === modelData
-                readonly property bool here: on && library.index < 0
+                readonly property bool here: library.index < 0 && (library.aim ?? library.store) === modelData
                 anchors.verticalCenter: parent.verticalCenter
                 width: label.implicitWidth + 48; height: 64; radius: Look.key
                 color: here ? "white" : on ? "#2effffff" : "transparent"
@@ -141,7 +147,7 @@ Item {
                 Accessible.focusable: true
                 Accessible.focused: tab.here
                 Words { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? Look.ink : Look.text; size: Look.plain }
-                MouseArea { anchors.fill: parent; onClicked: { library.store = tab.modelData; library.index = -1 } }
+                Press { onPointed: library.pointStore(tab.modelData); onClicked: library.act() }
             }
         }
     }

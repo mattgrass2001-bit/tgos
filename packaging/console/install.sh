@@ -28,6 +28,8 @@ rm -rf "$DESTDIR/usr/share/tgos/console"
 for file in "$HERE"/qml/*; do install -D -m 0644 "$file" "$DESTDIR/usr/share/tgos/console/${file##*/}"; done
 "${QSB:-/usr/bin/qsb-qt6}" --glsl "300 es,330" -o "$DESTDIR/usr/share/tgos/console/dial.frag.qsb" "$HERE/qml/dial.frag"          # the ring, for Vulkan and OpenGL
 chmod 0644 "$DESTDIR/usr/share/tgos/console/dial.frag.qsb"
+"$PYTHON" -I -B "$HERE/arrow.py" "$DESTDIR/usr/share/tgos/console/pointer/default/cursors/left_ptr"      # the mouse's arrow
+chmod 0644 "$DESTDIR/usr/share/tgos/console/pointer/default/cursors/left_ptr"
 "$PYTHON" -I -B "$HERE/controllers.py" "${DESTDIR:-/}" "$DESTDIR/usr/share/tgos/console/controllers.txt"      # where the buttons of a controller are; stops too
 chmod 0644 "$DESTDIR/usr/share/tgos/console/controllers.txt"
 put 0755 launcher.py.in /usr/bin/tgos-console tgos.console.app

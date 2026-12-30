@@ -4,6 +4,7 @@
 //   first     where the controller comes in; else the marked line, else the first that can be pressed
 //   head      only a word above the lines that follow
 //   act()     what a press does, false when it did nothing; turn(x) what left and right do, and says whether it did something. A line without either is only read.
+//   slide(to) for a line with a level: the mouse has put it there
 import QtQuick
 
 Item {
@@ -20,7 +21,10 @@ Item {
     property string missed: ""           // the line the controller was brought to, when that went away: when it comes back soon, the controller goes back to it, unless something was pressed meanwhile
     implicitHeight: lines.height
 
-    function go(key: string): void { going = true; at = key; going = false }
+    property real pinned: -1             // the mouse is in the list. Then it stays where it is: with a list that slides, another line would come under the arrow, and so on
+    signal pointed()
+    function go(key: string): void { going = true; pinned = -1; at = key; going = false }
+    function point(i: int): void { if (can(i)) { if (pinned < 0) { pinned = wanted } at = rows[i].key; pointed() } }
     function can(i: int): bool { const r = rows[i]; return !!r && !!(r.act || r.turn) }
     function step(from: int, y: int): int { for (let i = from + y; i >= 0 && i < rows.length; i += y) { if (can(i)) { return i } } return -1 }
     function enter(): bool {
@@ -96,7 +100,9 @@ Item {
                     here: list.here && list.index === index
                     pressed: here && list.held
                     calm: list.calm
-                    onClicked: if (list.can(index)) { list.go(row.key); list.act() }
+                    onPointed: list.point(index)
+                    onClicked: if (list.can(index)) { list.act() }
+                    onSlid: to => { list.missed = ""; row.slide?.(to) }
                 }
             }
         }
@@ -104,7 +110,9 @@ Item {
     // where each line begins, as far as the list can be moved: up to the first one from which the rest fits
     readonly property var tops: { const all = []; for (let i = 0; i < each.count; i++) { const y = (each.itemAt(i)?.y ?? 0) - pad; all.push(y); if (lines.height - y <= height) { break } } return all }
     readonly property real wanted: {
-        if (!lines.focused || !more) { return 0 }
+        if (!more) { return 0 }
+        if (pinned >= 0) { return tops.reduce((best, y) => Math.abs(y - pinned) < Math.abs(best - pinned) ? y : best, 0) }
+        if (!lines.focused) { return 0 }
         const to = lines.focused.y + lines.focused.height / 2 - height / 2;
         return tops.reduce((best, y) => Math.abs(y - to) < Math.abs(best - to) ? y : best, 0);
     }

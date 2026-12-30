@@ -18,6 +18,7 @@ Item {
     readonly property var here: ready ? row[index] ?? null : null
     readonly property var game: here && !here.page ? here : null
     signal chosen(var entry)
+    readonly property bool flat: true    // they stand side by side, for the wheel
 
     function move(x: int, y: int): bool {
         const next = index + x;
@@ -75,10 +76,10 @@ Item {
                         name: place.modelData.name
                         image: place.modelData.image ?? (place.modelData.tall || place.modelData.wide || "")
                         here: home.index === place.index
-                        pressed: here && home.held
+                        pressed: here && (home.held || press.down)
                         running: home.running !== "" && place.modelData.id === home.running
                         calm: home.calm
-                        MouseArea { anchors.fill: parent; hoverEnabled: true; onClicked: if (home.index === place.index) { home.act() } else { home.index = place.index } }
+                        Press { id: press; onPointed: home.index = place.index; onClicked: home.act() }
                     }
                 }
             }

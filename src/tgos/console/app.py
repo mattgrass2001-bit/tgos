@@ -93,9 +93,18 @@ def moving(home: Path, etc: str | None) -> bool:
     return True
 
 
+def pointer(folder: Path) -> None:
+    """The mouse gets the arrow of console mode (packaging/console/arrow.py), in this program alone. Otherwise Qt has KWin draw the arrow, from the theme that all programs share. Wayland's library knows no
+    theme in this folder but the one it falls back on."""
+    if (folder / "default/cursors/left_ptr").is_file():
+        os.environ["XCURSOR_PATH"] = str(folder)
+        os.environ["QT_WAYLAND_DISABLED_INTERFACES"] = "wp_cursor_shape_manager_v1"
+
+
 def show(file: Path, arguments: list[str]) -> int:
     address = os.environ.pop("NOTIFY_SOCKET", "")           # for this process alone, and not for the programs it asks
     os.environ.pop("QT_NO_GLIB", None)
+    pointer(file.with_name("pointer"))
     call = functions()
     words = [str(a).encode() for a in (APP, *arguments)]
     argc, argv = ctypes.c_int(len(words)), (ctypes.c_char_p * (len(words) + 1))(*words, None)

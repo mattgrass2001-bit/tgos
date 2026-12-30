@@ -13,6 +13,7 @@ Item {
     readonly property var hints: [{ button: "yes", text: alone ? answers[0]?.text ?? "" : qsTr("Select") }].concat(alone ? [] : [{ button: "no", text: qsTr("Back") }])
     property bool alone: false           // it has only one answer
     signal chosen(string what)
+    readonly property bool flat: true    // its answers stand side by side, for the wheel
 
     function move(x: int, y: int): bool {
         if (!x || index + x < 0 || index + x >= answers.length) { return nudge.go(x, y) }
@@ -65,7 +66,8 @@ Item {
                         here: question.index === index
                         pressed: here && question.held
                         calm: question.calm
-                        onClicked: if (here) { question.act() } else { question.index = index }
+                        onPointed: question.index = index
+                        onClicked: question.act()
                     }
                 }
             }
