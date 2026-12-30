@@ -16,8 +16,10 @@ Each build has a file named after its commit, and a second one, with the package
 | `dev-g6a26392`, with the console mode's repairs, the right-click menus and the second reading of the look (digest `sha256:a8c727b13455...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g6a26392-after-g598eb3a.txt) | [PASS, 30 checks](dev-g6a26392-cowsay-after-g598eb3a.txt) |
 | `dev-g9a53e15`, the candidate for 0.9.0: the console mode in the desktop's place, and the first build signed with the new update keys (digest `sha256:22be61f6c772...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g9a53e15-after-g598eb3a.txt) | [PASS, 30 checks](dev-g9a53e15-cowsay-after-g598eb3a.txt) |
 | `dev-g07d02b7`, with the finished console mode, "Format…" and "End Task" (digest `sha256:689ab80aec8a...`) | `dev-g9a53e15` | [PASS, 31 checks](dev-g07d02b7-after-g9a53e15.txt) | [PASS, 31 checks](dev-g07d02b7-cowsay-after-g9a53e15.txt) |
+| `dev-gc090059`, with the third round of the console mode, "End Task" with a password and the repair of KI-757 (digest `sha256:dd6150bbdbde...`) | `dev-g00708f6` | | [PASS, 31 checks](dev-gc090059-cowsay-after-g00708f6.txt) |
+| `dev-g0170cc4`, the same with the HDR repair: Bazzite testing-45.20261229, kernel 7.3.9-ogc2.1 and KWin's own library with seven patches (digest `sha256:cbb47f3b3106...`) | `dev-g00708f6` | | [PASS, 31 checks](dev-g0170cc4-cowsay-after-g00708f6.txt) |
 
-The last four were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
+The last six were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
 opened and photographed: the bar, the start menu, Files, the window for opening a file, Settings, System Updater, the console mode and the way out of it, and the lock screen three times. The way back was not run with them.
 
 What the long run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
@@ -127,3 +129,24 @@ The changes of this build had no run on a whole image of their own before, so im
 What opened it is not known. It did not open in the other two, nor in the two runs on `dev-g07d02b7`. The case writes now when each step ended and which programs started.
 
 The same list showed a mistake of the steps: the bar has had Firefox in the first place since it has a browser at all, so "window: minimize" started Firefox and then measured its window, and "right click: an open program on the bar" was done on Firefox before it was open. Both use the window of Files now, and the build passed all 25 checks with these steps too ([run 52602424750](https://github.com/mattgrass2001-bit/tgos/actions/runs/52602424750), [output](dev-g07d02b7-speed-3.txt)). The two outputs above are from before this repair.
+
+## The builds with "End Task" and with the HDR repair, `dev-gc090059` and `dev-g0170cc4` (E-1192)
+
+Both were built on 2026-12-30 to be tried on the development PC first, with the runs in VMs beside that and not before it. What had to be right before a load: the unit tests, both image builds with their checks, and both signatures of both editions. All runs are VIRTUAL, on the published images themselves, installed or updated as a player does it.
+
+| Case | On `dev-gc090059` | On `dev-g0170cc4` |
+|---|---|---|
+| An update from 0.1.10 to `dev-g00708f6` and from there to the build, with an added package, a sign-in and `a-first-look-at-a-build` | 31 of 31, [run 52660347875](https://github.com/mattgrass2001-bit/tgos/actions/runs/52660347875) | 31 of 31, [run 52664801223](https://github.com/mattgrass2001-bit/tgos/actions/runs/52664801223) |
+| `the-menus-of-a-right-click`, with "End Task" and its password | 22 of 22, [run 52663554501](https://github.com/mattgrass2001-bit/tgos/actions/runs/52663554501) | not run |
+| `the-console-mode-in-the-desktops-place`, `the-center-button-opens-the-console-mode` | 38 of 38, 36 of 36 ([E-1199](../console-mode/README.md#the-lab-on-dev-gc090059-e-1199), with the other four cases of the console mode) | 38 of 38, 36 of 36, [run 52674281341](https://github.com/mattgrass2001-bit/tgos/actions/runs/52674281341) |
+| `the-sign-in-and-the-lock` | not run | 31 of 31, [run 52674259835](https://github.com/mattgrass2001-bit/tgos/actions/runs/52674259835) |
+| `the-look-on-the-desktop`, `the-picture-of-the-start` | not run | 38 of 38, 30 of 30, [run 52674248735](https://github.com/mattgrass2001-bit/tgos/actions/runs/52674248735) |
+| `the-look-answers-at-once`, `a-password-typed-at-once` | not run | 25 of 25, 9 of 9, [run 52674270614](https://github.com/mattgrass2001-bit/tgos/actions/runs/52674270614) |
+
+The update to `dev-g0170cc4` changes the kernel from 7.3.9-ogc1.1 to 7.3.9-ogc2.1 and moves the PC from Bazzite's stable base to its testing one. The added package and all kernel parameters came along, both older versions stayed in the boot menu, and the first start passed its check.
+
+The first image build with the HDR repair stopped in our own check of KWin, before anything was published: in GitHub's build container KWin writes a warning before its version, and the check compared both. It takes the line with the version alone since then ([run 52664740419](https://github.com/mattgrass2001-bit/tgos/actions/runs/52664740419), repaired in the next commit).
+
+`dev-gc090059` was loaded on the development PC from the running `dev-g00708f6` on 2026-12-30, 03:05:28 to 03:07:17 UTC, for the next restart (PHYSICAL, the load alone).
+
+**Not shown by these runs:** a picture in HDR, a real graphics card, or a real game. A VM has no HDR screen, so none of them says anything about the HDR repair itself; only a start of the changed KWin with an ordinary picture is seen here.
