@@ -4,5 +4,6 @@ import QtQuick
 
 QtObject {
     function string(value: string): string { return value }
+    function bool(value: bool): bool { return value }
     function uint32(value: int): int { return value }
 }

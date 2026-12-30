@@ -13,6 +13,7 @@ What [console mode](../../docs/console-mode.md) is made of. The image build runs
 | `qml/Scrim.qml`, `Panel.qml` | What the menu and the settings have in common over a program: the shade toward the panel, and its ground |
 | `qml/Over.qml` | The menu over a running game, and all that opens from it, in a window of its own that takes no keys, so the game stays the window in use ([D-616](../../docs/decisions.md#d-616)). `Main.qml` moves its contents there and back |
 | `qml/Above.qml` | The short notice once more, in a window of its own that lies over a running game for as long as the notice shows ([D-608](../../docs/decisions.md#d-608)). Loaded only while no desktop is there |
+| `qml/Meter.qml`, `Sensors.qml`, `pictures.js` | The performance overlay over a game, in a window of its own, what it reads from KDE's sensors, and the script that counts the game's pictures. The script runs in KWin ([D-618](../../docs/decisions.md#d-618)). Whatever changes in the overlay changes once a second |
 | `qml/Switcher.qml`, `Card.qml`, `Own.qml`, `Icon.qml` | What is open, side by side: holding the center button brings it. `Own.qml` is the icon of a program, sharp at every size |
 | `qml/Notices.qml` | The notices that have to be told on the television, and KWin's question about programs that do not close |
 | `qml/Settings.qml`, `*Page.qml`, `Page.qml`, `Rows.qml` | The settings, a file for each page, and the list that most of them are |

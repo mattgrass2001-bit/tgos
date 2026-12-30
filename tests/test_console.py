@@ -17,7 +17,7 @@ import pytest
 
 from consolebus import Bus
 from test_dashboard_simple import pc
-from tgos.console import app, buttons, facts as F, library as Y, service
+from tgos.console import app, buttons, facts as F, library as Y, pictures, service
 from tgos.dashboard import updates as U
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -620,7 +620,29 @@ def test_the_service_answers_and_ends_when_the_screens_are_gone(serving, monkeyp
         bus.at(70, bus.leaves, ":1.7")
     monkeypatch.setitem(F.ANSWERS, "start", lambda v: {"on": False})
     bus = serving(plan)
-    assert got == [[('{"on": false}',)], [()], "still there"] and bus.names == {service.NAME, f"org.kde.StatusNotifierHost-{os.getpid()}"} and bus.said == [("Wanted",)]
+    assert got == [[('{"on": false}',)], [()], "still there"] and bus.names == {service.NAME, pictures.NAME, f"org.kde.StatusNotifierHost-{os.getpid()}"} and bus.said == [("Wanted",)]
+
+
+def test_the_service_has_the_pictures_counted(serving, monkeypatch):
+    """KWin has the script while the overlay is over a game, and not a moment longer than the screens are there."""
+    monkeypatch.setattr(F, "PICTURE", Tv().picture)
+    said = json.dumps({"pictures": 118, "ms": 1000, "longest": 14})
+
+    def plan(bus):
+        ask = lambda second, method, value: bus.at(second, bus.call, ":1.7" if method == "Count" else ":1.2", pictures.PATH, method, value)
+        ask(1, "Say", said)                     # from a script that was left over, for example
+        ask(2, "Count", True)
+        ask(3, "Say", said)
+        ask(4, "Say", "{")
+        ask(5, "Count", False)
+        ask(6, "Say", said)                     # it was on its way
+        ask(7, "Count", True)
+        bus.at(60, lambda: bus.kwin.append("a minute"))
+        bus.at(70, bus.leaves, ":1.7")
+    bus = serving(plan)
+    name = f"tgos-pictures-{os.getpid()}-"
+    assert bus.said == [("Came", 118, 14)]
+    assert bus.kwin == [("loadScript", str(pictures.SCRIPT), name + "1"), ("start",), ("unloadScript", name + "1"), ("loadScript", str(pictures.SCRIPT), name + "2"), ("start",), "a minute", ("unloadScript", name + "2"), "sent"]
 
 
 def test_a_service_that_nobody_asks_ends(serving):
@@ -797,6 +819,9 @@ def test_the_ring_gets_what_it_draws_with():
 
 # --- the installation -----------------------------------------------------------------------------------------------------------------------------------------------------
 
+KWINS = "closeWaylandWindows cancellogout getWindowInfo clientMachine loadScript unloadScript callDBus windowActivated damaged"
+
+
 @pytest.fixture
 def base(tmp_path):
     """A folder that has what console mode takes from the base."""
@@ -804,7 +829,10 @@ def base(tmp_path):
         folder = tmp_path / "usr/lib64/qt6/qml" / module.replace(".", "/")
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "qmldir").write_text("")
-    (tmp_path / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes").write_text(" ".join(f'"{name}"' for name in re.findall(r"LayerShell\.Window\.(\w+)", (CONSOLE / "qml/Above.qml").read_text() + (CONSOLE / "qml/Over.qml").read_text())))
+    (tmp_path / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes").write_text(" ".join(f'"{name}"' for f in QML for name in re.findall(r"LayerShell\.Window\.(\w+)", f.read_text())))
+    (tmp_path / "usr/lib64/qt6/plugins/ksystemstats").mkdir(parents=True)
+    for part, names in (("gpu", "totalVram usedVram usage temperature"), ("cpu", "usage averageTemperature"), ("memory", "physical used total")):
+        (tmp_path / f"usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_{part}.so").write_text(names, encoding="utf-16-le")
     (tmp_path / "usr/lib64/libtaskmanager.so.6").write_text("StackingOrder")
     units = tmp_path / "usr/lib/systemd/user"
     units.mkdir(parents=True)
@@ -825,7 +853,7 @@ def base(tmp_path):
     (tmp_path / "usr/bin/qsb-qt6").chmod(0o755)
     (tmp_path / "usr/bin/ksmserver").write_text("isShuttingDown")
     (tmp_path / "usr/lib64/libsystemd.so.0").write_text("".join(f"{name}\0" for name in re.findall(r"sd_\w+", (CONSOLE.parents[1] / "src/tgos/console/button.py").read_text())))
-    (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout getWindowInfo clientMachine")
+    (tmp_path / "usr/lib64/libkwin.so.6").write_text(KWINS)
     lines, numbers = [f"{n:024x}00000000,Pad,a:b1,b:b2," for n in range(100)], [struct.pack("<HHI8x", n, 0x054c, 34) for n in range(0x05c4, 0x05c4 + 50)]
     (tmp_path / "usr/lib64/libSDL3.so.0").write_bytes("\0".join(["", *lines, ""]).encode() + b"".join(numbers) + bytes(16))
     return tmp_path
@@ -854,17 +882,19 @@ def test_the_installation(base):
 
 
 @pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service",
-                                  "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver", "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"])
+                                  "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver", "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes",
+                                  "usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_gpu.so"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)
     assert p.returncode != 0 and Path(gone).name in p.stderr and not (base / "usr/bin/tgos-console").exists()
 
 
-@pytest.mark.parametrize("has, says", [("closeWaylandWindows getWindowInfo clientMachine", "KWin no longer asks"), ("closeWaylandWindows cancellogout getWindowInfo", "KWin no longer says")])
-def test_a_kwin_that_asks_in_another_way_stops_the_build(base, has, says):
-    """KWin's question about programs that do not close is known by its name, and console mode puts it on the TV. And KWin says which windows are X11 ones, which it doesn't ask."""
-    (base / "usr/lib64/libkwin.so.6").write_text(has)
+@pytest.mark.parametrize("lost, says", [("cancellogout", "KWin no longer asks"), ("clientMachine", "KWin no longer says"), ("damaged", "KWin no longer tells a script"), ("unloadScript", "KWin no longer tells a script")])
+def test_a_kwin_that_asks_in_another_way_stops_the_build(base, lost, says):
+    """KWin's question about programs that do not close is known by its name, and console mode puts it on the TV. And KWin says which windows are X11 ones, which it doesn't ask, and tells a script of
+    ours about the pictures of a game."""
+    (base / "usr/lib64/libkwin.so.6").write_text(KWINS.replace(lost, ""))
     p = install(base)
     assert p.returncode != 0 and says in p.stderr
 

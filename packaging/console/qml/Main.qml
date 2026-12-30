@@ -40,7 +40,7 @@ Window {
         const list = windows.item;
         sinks.stop();
         if (floats) { return }
-        if (!active && !lifts && pad.item?.alone && lid.item && stage === 3 && visiting && under && under === list.foremost && !list.wants(under) && (under.fills || list.game(under))) { floats = true; fades = false } else { fades = false; rise() }
+        if (!active && !lifts && pad.item?.alone && lid.item && stage === 3 && visiting && under && under === list.foremost && !list.wants(under) && (under.fills || list.game(under))) { floats = true; fades = false } else { fades = false; if (!active && under) { console.info("over a program, in our own window: " + (pad.item?.alone ? "it isn't a game in full screen" : "the controller can't be held")) } rise() }
     }
     function sink(): void { fades = true; floats = false; sinks.restart() }          // back to the game, which never was away. In this order, or the window would go for a moment
     function land(): void {              // our own pages come: this window is in front now, and has everything again as soon as it is
@@ -53,7 +53,7 @@ Window {
     // Something that needs this window in front after all: a page of ours, the question before the PC turns off, a text that somebody may type on a real keyboard, and the end of the last controller, because only the keyboard is left then
     readonly property bool grounds: floats && (!visiting || over === "leaving" || over === "typing" || !pad.item?.here)
     onGroundsChanged: if (grounds) { Qt.callLater(() => { if (grounds) { land() } }) }
-    onFloatsChanged: { settle(); if (!floats) { lands.stop() } }
+    onFloatsChanged: { settle(); if (!floats) { lands.stop() } console.info(floats ? "over the game, with the controller" : "the game has the controller again") }
     Timer { id: sinks; interval: Look.quick * 1000 + 200; onTriggered: window.fades = false }
     Timer { id: lands; interval: 700; onTriggered: window.floats = false }         // KWin has let nobody in
     readonly property bool covered: !ours && !!foremost && windows.item.shows(foremost) && (page !== "starting" || foremost.whole)
@@ -376,7 +376,7 @@ Window {
         leaving.text = qsTr("Opening your desktop…");
         over = "leaving";
         notices.item?.portal(false);
-        host.ask("desktop", {}, answer => {
+        host.ask("desktop", { steam: windows.item?.still("steam") ?? false }, answer => {
             if (answer.desktop) { done(); return }
             going = "";
             notices.item?.portal(true);
@@ -418,6 +418,7 @@ Window {
         readonly property bool active: window.ours
         readonly property string controller: pad.item?.kind ?? ""
         readonly property var running: window.running
+        readonly property var meter: window.meterItem
         function ask(what: string, value: var, done: var): void { if (service.item) { service.item.ask(what, value, done) } else { done({ error: "no service" }) } }
         function choose(title: string, options: var): void { choice.request = { title: title, options: options }; window.over = "choice" }
         function type(request: var, done: var): void { typing.request = request; typing.done = done; window.over = "typing" }
@@ -517,6 +518,13 @@ Window {
     Binding { target: above.item; property: "calm"; value: window.calm; when: !!above.item }
     Binding { target: above.item; property: "ours"; value: window.ours; when: !!above.item }
     readonly property alias aboveItem: above.item
+    // The performance overlay. With the desktop there it has no place: it belongs to console mode
+    readonly property bool plays: { const list = windows.item, w = foremost; return !active && !!w && !list.nobodys(w) && !list.wants(w) && (list.game(w) || !!running && !running.tool && list.its().includes(w)) }
+    Loader { id: gauge; source: "Meter.qml"; active: window.shell && window.stage === 3; onLoaded: host.ask("overlay", {}, answer => { if (gauge.item && answer.show) { gauge.item.show = answer.show } }) }
+    Binding { target: gauge.item; property: "calm"; value: window.calm; when: !!gauge.item }
+    Binding { target: gauge.item; property: "game"; value: window.plays; when: !!gauge.item }
+    Connections { target: gauge.item; function onChosen(show: string): void { host.ask("overlay", { show: show }, answer => { if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert") } }) } }
+    readonly property alias meterItem: gauge.item
     Connections { target: sound.item; function onTurned(): void { if (window.ours ? window.over !== "menu" && window.page !== "settings" : above.item) { window.tell(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
     Loader { id: pad; source: "Pad.qml" }
     Binding { target: pad.item; property: "how"; value: window.floats ? "hold" : window.active ? "all" : "center"; when: !!pad.item }
@@ -542,6 +550,7 @@ Window {
     Timer { id: stuck; interval: 300; onTriggered: if (window.over === "quit" && windows.item?.active()?.name === "org.kde.kwin.killer") { windows.item.front() } }       // KWin's own question about a program that hangs needs a mouse, and ours is here
     Binding { target: Look; property: "scale"; value: sheet.scale }
     Binding { target: Look; property: "dense"; value: sheet.scale * (window.devicePixelRatio || Screen.devicePixelRatio) }           // the screen itself only knows the next whole number: 2 for 175 %
+    Timer { interval: 3000; running: true; onTriggered: console.info(`draws ${Math.round(window.width * Look.dense / Look.scale)} by ${Math.round(window.height * Look.dense / Look.scale)} dots, at a scale of ${Look.dense / Look.scale}`) }        // for the journal
     Binding { target: Look; property: "pad"; value: pad.item?.kind || "xbox" }
     readonly property bool weak: (pad.item?.charge ?? -1) >= 0 && pad.item.charge <= 15
     onWeakChanged: if (weak) { tell(qsTr("Your controller’s battery is low."), "battery-low") }
@@ -693,6 +702,7 @@ Window {
             there: window.there
             minutes: !window.since ? -1 : window.running ? (now.time - window.since) / 60000 : 0
             sound: sound.item
+            meter: gauge.item
             notes: notices.item?.kept.length ?? 0
             others: windows.item?.there ? windows.item.shown.length : -1
             onChosen: what => window.choose(what)
