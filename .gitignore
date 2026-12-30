@@ -8,3 +8,6 @@ __pycache__/
 packaging/look/build/fetched/
 # Fedora's packages, brought by packaging/apps/fetch.sh
 packaging/apps/rpms/
+# KWin's files and the program, which the first color model's prepare.sh and build.sh leave beside themselves
+evidence/fixes/kwin-color-repair/model/kw/
+evidence/fixes/kwin-color-repair/model/match-*

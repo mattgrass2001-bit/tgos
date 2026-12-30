@@ -91,6 +91,46 @@ def rejected(word: str) -> list[str]:
     return v["failing"]
 
 
+def _report():
+    """The tool that makes the tables from a sweep (evidence/fixes/real-pc/kernel/report.py), loaded as a module."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("kernel_report", FIX.parents[2] / "evidence/fixes/real-pc/kernel/report.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize("states", [("Vulnerable", "Mitigation: IBPB before exit to userspace"), ("Mitigation: IBPB before exit to userspace", "Vulnerable")],
+                         ids=["the first machine says Vulnerable", "the second machine says Vulnerable"])
+def test_a_state_one_machine_calls_vulnerable_is_not_hidden_by_the_other_machine(states):
+    """E-1179: the two machines of a sweep can run on different processors and then give one word two states. The table's maker
+    kept only the second machine's state, so a word was 'accepted: ... still active (not 'Vulnerable')' in the table of 7.3.9-ogc1.1
+    while the first machine said 'Vulnerable' (vmscape=force). A word without a reason of its own has to stop the run then."""
+    report, word = _report(), "a_word_nobody_knows=1"
+    sweep = lambda state: {"head": {"kernel": "0.0.0"}, "baseline": {"S": {"vuln_vmscape": "Not affected"}},  # noqa: E731
+                           "rows": [{"word": word, "origin": "made up", "diff": {"state": {"vuln_vmscape": state}}}]}
+    sweeps = {("000", "intel", "bios"): sweep(states[0]), ("000", "amd", "bios"): sweep(states[1])}
+    assert report.classify(sweeps, "000", word)[0].startswith("FINDING")
+    both_mitigated = {k: sweep("Mitigation: IBPB before exit to userspace") for k in sweeps}                # [control]
+    assert report.classify(both_mitigated, "000", word)[0] == "accepted: " + report.MITIGATION_OK
+
+
+def test_the_word_that_forces_a_flaw_the_cpu_does_not_have_has_its_own_reason():
+    """vmscape=force: 'Not affected' without the word on both machines; with it the kernel looks for the flaw anyway, and a
+    processor without IBPB is then called 'Vulnerable' to a flaw it does not have. The newest table says so and does not call it mitigated."""
+    rows = {w: (effect, decision) for w, effect, decision in _effects(FIX / "param-effects-7.3.9-ogc2.1.fc45.x86_64.tsv")}
+    effect, decision = rows["vmscape=force"]
+    assert "Not affected -> Vulnerable" in effect and decision.startswith("accepted: tells the kernel to treat a CPU that does not have the VMSCAPE flaw")
+    assert _report().MITIGATION_OK not in decision
+
+
+@pytest.mark.parametrize("effects", EFFECTS, ids=lambda p: p.name)
+def test_no_table_calls_a_word_mitigated_while_one_machine_says_vulnerable(effects):
+    """The table of 7.3.9-ogc1.1 had such a line (vmscape=force) until E-1179."""
+    wrong = [w for w, effect, decision in _effects(effects) if "still active (not 'Vulnerable')" in decision and "-> Vulnerable" in effect]
+    assert wrong == []
+
+
 @pytest.mark.parametrize("effects", EFFECTS, ids=lambda p: p.name)
 def test_every_word_that_lost_a_protection_is_rejected_or_explained(effects):
     rows = _effects(effects)

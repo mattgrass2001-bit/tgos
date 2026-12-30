@@ -11,17 +11,22 @@ python3 runs the two scripts, as in the build. For each ROOT:
  b) the Bazzite Portal: its desktop entries and the file their Exec line names;
  c) update-source.py's four changes, done on copies: the updater's config.ini (without_rebase), policy.json (with_rules),
     the terminal tips (tgos_tips) and the greeting templates (tgos_motd), with what each does on this base;
- d) rollback-check.py on a copy of the folders it reads, with TGOS's image/files laid over it and c) applied, in the order of
-    image/build/build.sh: what the build would find. On the bare base it also runs (Bazzite's own helper is still there).
+ d) rollback-check.py on a copy of the folders it reads, with TGOS's image/files laid over it, c) applied and the build's own change to
+    Bazzite's hardware setup made (build.sh step 6f, run from build.sh itself), in the order of image/build/build.sh: what the build would
+    find. On the bare base it also runs (Bazzite's own helper is still there).
 Copies go into a fresh folder under WORK, which is deleted afterward. The roots and the repo are only read. Files that
 rollback-check.py never reads (above 4 MiB, or with a NUL byte in the first 8 KiB: text_of) are not copied.
+"Only read" rests on build.sh for one part: step 6f is run as build.sh has it, and only its `setup=` line is turned to the copy. It holds as long as the
+commands of that step read and write nothing but "$setup", as they do today. That is one more reason to run this in the container.
 """
 import hashlib
 import importlib.machinery
 import importlib.util
 import json
 import re
+import shlex
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -70,6 +75,26 @@ def copy_view(root: Path, dest: Path) -> None:
             if t.is_symlink():
                 t.unlink()
             shutil.copyfile(f, t)
+
+
+SETUP = "usr/libexec/bazzite-hardware-setup"
+
+
+def build_step(mark: str, view: Path) -> str:
+    """Run one step of image/build/build.sh on the copy: the lines between its heading `# --- MARK. ` and the next heading. Returns what went wrong, or "".
+
+    The build changes Bazzite's hardware setup in step 6f before rollback-check.py reads it (D-243). Without that step here, the comparison said for every base, also the one
+    of a released version, that the build would stop (E-1179). The lines are taken from build.sh, so that this follows the build.
+
+    The step is run as build.sh has it, by bash with the caller's rights, and only `$setup` is turned to the copy: nothing here reads the step's text for other paths. So only
+    the copy is changed as long as every command of step 6f works on "$setup" alone, as today. A later line of that step with another path would be run as written, which is why
+    this tool belongs in the throwaway container of the base."""
+    found = re.search(rf"^# --- {re.escape(mark)}\. [^\n]*\n(.*?)(?=^# --- )", (REPO / "image/build/build.sh").read_text(encoding="utf-8"), re.S | re.M)
+    if not found or f"setup=/{SETUP}\n" not in found.group(1):
+        return f"image/build/build.sh has no step {mark} that names /{SETUP} anymore: change lab/compare-bases/bazzite_sim.py with it"
+    script = found.group(1).replace(f"setup=/{SETUP}\n", f"setup={shlex.quote(str(view / SETUP))}\n")
+    done = subprocess.run(["bash", "-euo", "pipefail", "-c", script], capture_output=True, text=True)
+    return "" if done.returncode == 0 else (done.stderr.strip() or f"exit status {done.returncode}")
 
 
 def commands(root: Path) -> list[str]:
@@ -150,13 +175,17 @@ def main() -> int:
                 for n, line in enumerate((motd / t).read_text().splitlines(), 1):
                     if "TGOS 0.1.8" in line or "MOTD_IMAGE" in line:
                         print(f"     {t}:{n}: {line}")
+            if (view / SETUP).is_file():
+                wrong = build_step("6f", view)
+                stops += bool(wrong)
+                print(f"   build.sh step 6f on the copy of /{SETUP}: {'FAILS: ' + wrong if wrong else 'ok'}")
             print("d) rollback-check.py:")
             raw = rc.check(root)
             print(f"   on the bare base: {len(raw)} finding(s)")
             for f in raw:
                 print(f"     {f}")
             sim = rc.check(view) + rc.nothing_read(view)
-            print(f"   on the copy with TGOS's files and update-source.py's changes (what the build checks): {len(sim)} finding(s)")
+            print(f"   on the copy with TGOS's files, update-source.py's changes and build.sh step 6f (what the build checks): {len(sim)} finding(s)")
             for f in sim:
                 print(f"     {f}")
             stops += len(sim)

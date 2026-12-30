@@ -1,0 +1,8 @@
+# The seven compiled parts of the image as the build's own check printed them, GitHub's image run 52664740419 (commit 96623f2b, December 30, 2026), job "build tgos". The lines are from the job's log, without its time stamps.
+compiled-check: usr/lib64/libKF6KIOFileWidgets.so.6.33.0 1612224 bytes, sha256 5f6178f972ca1009ac97d700836f0ccbafb91f5d80924bfcc7e5fd173240dd1b, 120 libraries, all of them in the base
+compiled-check: usr/lib64/libkwin.so.6.8.4 12096880 bytes, sha256 ef3145d1e67611ad7dffada7685d9bf5053278b9dd10cb299de576638881cf3b, 163 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/kf6/kfileitemaction/org.tgos.filemenu.so 269528 bytes, sha256 9ca88cfdabe2fae49074daf57f22ef38c54de31ee931e28f53e9d17fbec51cd4, 117 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so 93544 bytes, sha256 d336dbffb4378f787d6ed18e5b1a2efda32fd04be24f1b0e3bc41a358cbb269e, 48 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_tgos_console.so 39784 bytes, sha256 5eeb80dbb5b02ace84314d93d99bd35e3ab91b1df4a0d8e1b12054d94a3eca49, 87 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/styles/tgos6.so 3166864 bytes, sha256 d3ffbfae14e81b3bbe03a22442aeb111e82d8de5d2a31b8c8b5fa97335471565, 101 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/qml/org/tgos/menus/libtgosmenus.so 270712 bytes, sha256 67f2ea25ca0fd9c05d4c01bfffdc6b57179ca05f24b3406ebf1e0f3c7bcc0bbd, 119 libraries, all of them in the base

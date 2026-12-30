@@ -571,7 +571,15 @@ class Edge(Vm):
                 return True
             time.sleep(2)
         self.r.say(f"it did not sleep (successes before: {before}, after: {after}):\n" + self.out(
-            "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
+            "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25; "
+            # the kernel names a task that would not stop, with what it was doing, in the lines after its count of them
+            "echo '--- what would not stop, if anything:'; journalctl -b -k -o short-monotonic --no-hostname --no-pager | awk '/refusing to freeze/{n=32} n>0{print; n--}' | tail -70 | cut -c1-220; "
+            "echo '--- every task that would not stop:'; journalctl -b -k -o short-monotonic --no-hostname --no-pager | grep -E 'kernel: task:' | tail -24 | cut -c1-160; "
+            # whose task it was: the kernel gives the numbers of its program and of that program's parent. The program may have ended by now, so its own lines in the journal too
+            "echo '--- the programs of those tasks, their lines in the journal, and what the journal says about Flatpak and FUSE:'; "
+            "for p in $(journalctl -b -k -o cat --no-pager | sed -n 's/^task:.* tgid:\\([0-9]*\\) *ppid:\\([0-9]*\\) .*/\\1 \\2/p' | tr ' ' '\\n' | sort -un); do "
+            "ps -o pid=,ppid=,user=,args= -p $p | cut -c1-240; journalctl -b _PID=$p -o short-monotonic --no-hostname --no-pager -q | head -4 | cut -c1-240; done; "
+            "journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'flatpak|revokefs|fuse' | tail -20 | cut -c1-240; findmnt -rn -o FSTYPE,SOURCE,TARGET | grep -i fuse; true"))
         return False
 
     def falls_asleep(self, minutes: float) -> float | None:

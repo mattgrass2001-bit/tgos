@@ -1,0 +1,5 @@
+#pragma once
+#include <QtGlobal>
+#ifndef Q_UNREACHABLE_RETURN
+#define Q_UNREACHABLE_RETURN(x) Q_UNREACHABLE()
+#endif
