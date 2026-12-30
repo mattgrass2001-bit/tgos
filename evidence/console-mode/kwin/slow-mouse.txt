@@ -1,0 +1,46 @@
+# The mouse moved slowly and a little, with the base's real KWin 6.8.4 and Plasma in a container without a graphics card, 2026-12-30 (E-1201). Made-up mouse. The time is from the first report of a move to the moment in which console mode shows the arrow.
+# "NOT THERE": the arrow did not come within a quarter of a second after the last report.
+# In the third block the two lines of the home screen belong together: the machine was busy, and the arrow of the first move was counted for the second.
+
+== 1920 x 1080, scale 1, on the home screen
+ARROW    by KWin's picture: 323 298
+home: 1 points every 8 ms, 25 times: there after 100 ms
+home: 0.5 points every 8 ms, 50 times: there after 198 ms
+home: 2 points every 8 ms, 10 times: there after 50 ms
+home: 3 points every 8 ms, 6 times: there after 34 ms
+home: 1 points every 16 ms, 25 times: there after 196 ms
+home: 1 points every 50 ms, 25 times: there after 604 ms
+home: 1 points every 100 ms, 20 times: there after 1204 ms
+home: 1 points every 300 ms, 16 times: NOT THERE
+home: 5 points every 8 ms, 4 times: there after 18 ms
+home: 5 points every 8 ms, 3 times: there after 18 ms
+home: 2 points every 8 ms, 5 times: NOT THERE
+ARROW    by KWin's picture: 537 298
+home after a rest: 2 points every 8 ms, 10 times: there after 50 ms
+
+== 1920 x 1080, scale 1, and in the menu over a stand-in for a game
+home: 2 points every 8 ms, 10 times: there after 51 ms
+home: 5 points every 8 ms, 4 times: there after 18 ms
+menu over a game: 1 points every 8 ms, 25 times: there after 99 ms
+menu over a game: 2 points every 8 ms, 10 times: there after 50 ms
+menu over a game: 5 points every 8 ms, 4 times: there after 18 ms
+menu over a game: 3 points every 8 ms, 6 times: there after 34 ms
+menu over a game: 1 points every 16 ms, 25 times: there after 195 ms
+
+== 3840 x 2160, scale 1.75, drawn by the processor
+home: 1 points every 200 ms, 16 times: NOT THERE
+home: 1 points every 300 ms, 16 times: there after 1160 ms
+ARROW    by KWin's picture: the screen does not come to rest
+menu over a game: 1 points every 8 ms, 25 times: there after 535 ms
+menu over a game: 2 points every 8 ms, 10 times: NOT THERE
+menu over a game: 5 points every 8 ms, 4 times: NOT THERE
+menu over a game: 1 points every 16 ms, 25 times: there after 496 ms
+
+== 3840 x 2160, scale 1.75, drawn by the processor, once more
+home: 2 points every 8 ms, 10 times: NOT THERE
+home: 5 points every 8 ms, 4 times: NOT THERE
+menu over a game: 1 points every 8 ms, 25 times: there after 341 ms
+menu over a game: 2 points every 8 ms, 10 times: NOT THERE
+menu over a game: 5 points every 8 ms, 4 times: NOT THERE
+menu over a game: 3 points every 8 ms, 6 times: NOT THERE
+menu over a game: 1 points every 16 ms, 25 times: there after 417 ms

@@ -2816,7 +2816,7 @@ class Sofa:
         self.v, self.lacks, self.runs, self.locked, self.front, self.page, self.over, self.path = v, lacks, False, False, "", "home", [], []
         self.at = {"home": 0, "page": 0, "line": 0}
         self.game, self.asked, self.drawn, self.typed, self.wifi, self.small, self.old, self.opens, self.inside, self.late, self.menu_keys = "", [], 0, "", "", 0, 0, False, False, False, ""
-        self.pulled, self.x11, self.starts, self.moves = False, False, 1, 99 if "an arrow that comes" in lacks else 0           # of the mouse, up to the last press of the controller
+        self.pulled, self.x11, self.starts, self.moves, self.arrow = False, False, 1, 999 if "an arrow that comes" in lacks else 0, False          # of the mouse, up to the last press of the controller or the last look at the arrow
         self.told, self.how, self.files, self.plugged, self.going, self.off = "", "", False, False, "", False
         self.held = True                                                          # the center button opens it on the desktop
         self.fell = self.no_desk = False                                          # console mode has ended by itself; the desktop can't start
@@ -2871,6 +2871,9 @@ class Sofa:
             return list(self.PAGES)
         return {"Wi-Fi": ["Wi-Fi", "Lab Wi-Fi"], "TV and picture": ["Resolution, 1920 × 1080"], "Console mode": ["Start in console mode after signing in", "Hold the center button to open it", "Go to the desktop"]}[self.PAGES[self.at["page"]]]
 
+    def moved(self):
+        return len([a for a in self.v.asked if a[0] == "input-send-event"])
+
     def key_of(self):
         here = self.over[-1] if self.over else self.page
         return here if here != "settings" else "line" if self.inside else "page"
@@ -2879,7 +2882,7 @@ class Sofa:
         if not self.plugged:
             return
         if not {"an arrow that comes", "an arrow that goes"} & set(self.lacks):
-            self.moves = len([a for a in self.v.asked if a[0] == "input-send-event"])
+            self.moves, self.arrow = self.moved(), False
         if self.over == ["switch"] and word in ("A", "X", "B", "hold"):
             name = self.items()[self.at["switch"]]
             if word == "A" and name in ("Hades", "Files"):
@@ -3057,7 +3060,9 @@ class Sofa:
         if command == ec.HIDES_THE_ARROW:
             return 0, str(("an arrow that KWin hides" not in self.lacks) if self.runs else "an arrow for the desktop" in self.lacks).lower()
         if command == ec.WHERE_THE_ARROW_IS:
-            return 0, "859 300" if self.front != "files" and len([a for a in self.v.asked if a[0] == "input-send-event"]) > self.moves or "an arrow that is not there" in self.lacks else "none"
+            self.arrow = self.arrow or self.moved() - self.moves >= 3                     # so many at once: each question takes longer than the mouse may rest on the way
+            self.moves = max(self.moves, self.moved())
+            return 0, "859 300" if self.front != "files" and self.arrow or "an arrow that is not there" in self.lacks else "none"
         if "lab-console/reader.py" in command and "base64" not in command:
             return 0, self.screen_reader() if self.runs else ""
         if command == ec.TAKES_FLATPAKS_NOTICES:

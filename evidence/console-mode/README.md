@@ -1,4 +1,4 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, E-1177, E-1191, E-1198, E-1199, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, E-1177, E-1191, E-1198, E-1199, E-1201, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
@@ -565,7 +565,41 @@ VIRTUAL, on 2026-12-30: the six cases on the developer build of c090059e, instal
 - **Over other programs:** the case holds that the game can be seen in every picture while the switcher is open. The switcher's ground is darker since E-1170, and the case took the dim game for none. It then looked for a program that its own helper hadn't brought to the front: KWin gives a script the number of one that was taken away, and the helper started the other one.
   The case allows for the ground now, and starts what KWin has loaded. Both were tried with the colors of this run.
 - **Speed:** closing the menu took 106.6 ms at worst until the first picture, and 84.1 ms in the middle. The limit is 100 ms, and the processor draws there. On 9a53e158 it was 100.3 and 67 ms ([E-1139](#the-installed-system-e-890-e-1139)). The shadow of the menu's panel was a rectangle that was blurred again
-  for each picture. Now it is Qt's own formula for such a shadow, which looks the same: in a container the first picture comes after 34 ms in place of 43, and the longest gap between two pictures is 38 ms in place of 43 (UNIT, two starts, drawn by the processor). Whether the lab's limit holds with it is for its next run.
+  for each picture. Now it is Qt's own formula for such a shadow, which looks the same: in a container the first picture comes after 34 ms in place of 43, and the longest gap between two pictures is 38 ms in place of 43 (UNIT, two starts, drawn by the processor). Whether the lab's limit holds with it was for its next run, and [it does](#the-lab-on-dev-g42bcebb-e-1201).
+
+## The lab on `dev-g42bcebb` (E-1201)
+
+VIRTUAL, on 2026-12-30: the same six cases on the developer build of 42bcebba, which has the notices as cards and no arrow over a game (E-1198). 199 of 201 checks passed.
+
+| Case | Checks |
+|---|---|
+| `the-console-mode-in-the-desktops-place` | [38 of 38](vm/place-7.txt) |
+| `the-center-button-opens-the-console-mode` | [36 of 36](vm/button-2.txt) |
+| `random-presses-in-the-console-mode` | [11 of 12](vm/presses-3.txt) |
+| `the-console-mode-with-a-controller` | [79 of 80](vm/controller-8.txt) |
+| `the-console-mode-over-other-programs` | [19 of 19](vm/over-4.txt) |
+| `the-console-mode-answers-at-once` | [16 of 16](vm/speed-3.txt) |
+
+- **Random presses:** in one of three orders the list of stores behind "Get games" lay over a game for five presses. The list opens when the service has answered, and the test had gone on by then: three presses come within 5 ms. B closed it and led back to the game. The code is as old as console mode
+  ([KI-789](../../docs/known-issues.md)). Now a late answer opens nothing once somebody has gone on. The new case in [`lab/console/screens.qml`](../../lab/console/screens.qml) ends in the lab's state with the old code, and passes with the new one (UNIT).
+- **With a controller:** "the mouse moves, and its arrow is there" failed by the case itself. It moved the mouse in one leap, and a leap brings no arrow, on purpose. It passed before because Qt told the same place again and again, which counts for nothing since the last run. The case moves the mouse in ten small steps now.
+  Both new checks passed: over a program the arrow goes once a controller is used, and on the desktop after console mode it stays.
+- **Speed:** closing the menu took 78.5 ms at worst until the first picture, and 67.6 ms in the middle. The limit is 100 ms, and it was 106.6 and 84.1 ms the time before.
+
+**Does a slow, short move of a hand still bring the arrow?** The base's KWin in a container with a made-up mouse (UNIT, [`kwin/slow-mouse.txt`](kwin/slow-mouse.txt)), at 1920 by 1080, from the first report to the arrow:
+
+| The mouse moves | On the home screen | In the menu over a game |
+|---|---|---|
+| 1 point every 8 ms | 100 ms | 99 ms |
+| 2 points every 8 ms | 50 ms | 50 ms |
+| 5 points every 8 ms | 18 ms | 18 ms |
+| 1 point every 16 ms | 196 ms | 195 ms |
+| 2 points every 8 ms, after 12 seconds at rest | 50 ms | not tried |
+| 1 point every 100 ms | 1.2 s | not tried |
+
+It takes three reports and more than 12 points in all, so 10 points in 5 reports bring none, and neither does one point every 0.3 seconds. At 3840 by 2160, drawn by the processor, moves shorter than 0.1 seconds brought none either, because Qt puts reports together while it is busy. Longer ones did after 0.3 to 0.5 seconds.
+
+Not shown: a real mouse, one that goes to sleep by itself, a graphics card, and the two repaired cases in a virtual machine.
 
 ## Back on the desktop, and what the journal says
 

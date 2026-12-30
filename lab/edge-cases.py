@@ -13172,9 +13172,10 @@ HIDES_THE_ARROW = "qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffect
 
 
 def the_mouse_moves(v: Edge) -> str:
-    """Where its arrow is then. It goes by itself after three seconds, and a slow PC may take longer for the pictures."""
+    """Where its arrow is then: moved as a hand does it, in small steps one after another, because one leap brings no arrow. It goes by itself after three seconds, and a slow PC may take longer for the pictures."""
     for n in range(6):
-        pointer(v, 700 + 40 * n, 300)
+        for step in range(10):
+            pointer(v, 700 + 40 * n + 4 * step, 300)
         if (said := v.answer(WHERE_THE_ARROW_IS)) != "none":
             break
     return said

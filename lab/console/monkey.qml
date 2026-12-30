@@ -13,7 +13,7 @@ Main {
     property int n: 0
     property var log: []
     property var seen: ({})
-    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1, notice: 1, sure: 1, leaving: 1, switch: 1 })
+    readonly property var questions: ({ menu: 1, power: 1, change: 1, quit: 1, choice: 1, typing: 1, keep: 1, notes: 1, notice: 1, sure: 1, leaving: 1, switch: 1 })
 
     function rnd(k: int): int { seed = (seed * 48271) % 2147483647; return seed % k }
     function bad(what: string): void { console.warn("BAD", n, what, "page", page, "over", over || "-", "running", running?.id ?? "-", "last", log.slice(-14).join(" ")) }
@@ -23,7 +23,7 @@ Main {
         if (!["home", "library", "game", "starting", "settings"].includes(page)) { bad("no such page") }
         if (over && !questions[over]) { bad("no such question") }
         if ((over === "change" || over === "quit") && !running) { bad("a question without a game") }
-        if (visiting && !laid && over !== "menu" && over !== "switch" && over !== "change" && over !== "quit" && over !== "power" && over !== "sure") { bad("visiting without a menu") }
+        if (visiting && !laid && over !== "menu" && over !== "switch" && over !== "change" && over !== "quit" && over !== "power" && over !== "notes" && over !== "sure") { bad("visiting without a menu") }
         if (visiting && !laid && !running && over !== "switch" && over !== "sure") { bad("visiting nobody") }
         if (over === "notice" && !noticesItem?.waiting.length) { bad("a notice without words") }
         if (typeof top?.move !== "function" || typeof top?.act !== "function" || typeof top?.refuse !== "function") { bad("nothing answers the controller") }

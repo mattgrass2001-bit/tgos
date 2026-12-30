@@ -1,0 +1,22 @@
+# the-console-mode-over-other-programs, 2026-12-30, developer build dev-g42bcebb, run 52691358701 (E-1201)
+
++++ ok: the desktop is open
++++ ok: on the desktop one fills the place above the bar, and one is small: {'Green': [0, 0, 2194, 1182], 'Blue': [783, 380, 720, 470]}
++++ ok: Green has the whole screen, down to where the bar was, and KWin says so: ((0, 170, 0), (0, 170, 0)), {'name': 'Green', 'frame': [0, 0, 2194, 1234], 'inside': [0, 0, 2194, 1234], 'full': True, 'active': True, 'minimized': False}
++++ ok: hold over Green, and back: it can be seen in each of 314 pictures, and no page of ours: [(0, 159, 1), (0, 170, 0), (2, 109, 6), (4, 70, 10), (5, 44, 13), (6, 20, 15), (6, 21, 15), (6, 22, 15), (6, 26, 15), (6, 32, 14)]
++++ ok: center over Green, and back: it can be seen in each of 310 pictures, and no page of ours: [(0, 153, 1), (0, 170, 0), (1, 111, 3), (1, 112, 3), (1, 113, 3), (1, 117, 3), (1, 123, 3), (1, 134, 2)]
++++ ok: settings over Green, and back: it can be seen in each of 302 pictures, and no page of ours: [(0, 170, 0), (1, 110, 3), (1, 111, 3), (1, 113, 3), (1, 116, 3), (1, 117, 3)]
++++ ok: Blue has the whole screen, down to where the bar was, and KWin says so: ((0, 0, 200), (0, 0, 200)), {'name': 'Blue', 'frame': [0, 0, 2194, 1234], 'inside': [0, 0, 2194, 1234], 'full': True, 'active': True, 'minimized': False}
++++ ok: hold over Blue, and back: it can be seen in each of 304 pictures, and no page of ours: [(0, 0, 200), (2, 2, 156), (4, 4, 102), (5, 6, 48), (5, 6, 66), (6, 7, 31), (6, 7, 32), (6, 7, 35), (6, 7, 38)]
++++ ok: center over Blue, and back: it can be seen in each of 309 pictures, and no page of ours: [(0, 0, 200), (1, 1, 167), (1, 2, 131), (1, 2, 132), (1, 2, 133), (1, 2, 134), (1, 2, 136), (1, 2, 141), (1, 2, 150)]
++++ ok: settings over Blue, and back: it can be seen in each of 291 pictures, and no page of ours: [(0, 0, 200), (1, 2, 131), (1, 2, 132), (1, 2, 134), (1, 2, 136), (1, 2, 137), (1, 2, 138)]
++++ ok: the game is in front
++++ ok: hold over Hades, and back: it can be seen in each of 207 pictures, and no page of ours: [(18, 13, 18), (19, 13, 19), (20, 13, 19), (32, 19, 20), (49, 26, 24), (78, 40, 30), (146, 70, 42)]
++++ ok: center over Hades, and back: it can be seen in each of 210 pictures, and no page of ours: [(85, 42, 29), (85, 43, 29), (86, 43, 29), (86, 44, 29), (87, 44, 30), (87, 45, 30), (88, 45, 30), (88, 46, 30), (89, 46, 31), (89, 47, 31), (90, 47, 31), (90, 48, 31)]
++++ ok: settings over Hades, and back: it can be seen in each of 204 pictures, and no page of ours: [(90, 43, 28), (90, 48, 31), (90, 48, 32), (91, 43, 28), (91, 44, 28), (91, 48, 32), (92, 44, 28), (92, 45, 29), (93, 45, 29), (93, 46, 29), (93, 48, 31), (94, 46, 29)]
++++ ok: and it is in front again
++++ ok: the volume shows over the game, which stays in front, and is gone after some seconds: ['9'], True, []
++++ ok: the desktop is there, and both have the size from before: {'Green': [0, 0, 2194, 1182], 'Blue': [783, 380, 720, 470]}, 3 s after the first 8
++++ ok: the console mode's log has no error:
++++ ok: tgos status: exit 3
+RESULT: PASS (19 checks passed, 0 failed)

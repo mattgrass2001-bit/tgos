@@ -1,0 +1,20 @@
+# random-presses-in-the-console-mode, 2026-12-30, developer build dev-g42bcebb, run 52691561856 (E-1201)
+
++++ ok: the desktop is open
++++ ok: presses in the order 1: 4000, and then B 1 times leads home
++++ FAILED: no state that nobody should get into, and no error
+      1 BAD 659 visiting without a menu page home over - running steam:400 last r + Y d l + - H + S r u d B
+      1 BAD 658 visiting without a menu page home over choice running steam:400 last d r + Y d l + - H + S r u d
+      1 BAD 657 visiting without a menu page home over choice running steam:400 last d d r + Y d l + - H + S r u
+      1 BAD 656 visiting without a menu page home over choice running steam:400 last B d d r + Y d l + - H + S r
+      1 BAD 655 visiting without a menu page home over choice running steam:400 last l B d d r + Y d l + - H + S
++++ ok: its other half has said no error
++++ ok: presses in the order 2: 4000, and then B 3 times leads home
++++ ok: no state that nobody should get into, and no error
++++ ok: its other half has said no error
++++ ok: presses in the order 3: 4000, and then B 1 times leads home
++++ ok: no state that nobody should get into, and no error
++++ ok: its other half has said no error
++++ ok: nothing has crashed
++++ ok: tgos status: exit 3
+RESULT: FAIL (11 checks passed, 1 failed)
