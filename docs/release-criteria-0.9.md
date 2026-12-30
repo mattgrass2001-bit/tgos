@@ -20,6 +20,8 @@ Every case that is not shown yet is in this table, and nothing else is.
 | 5.13 | Seven days without a restart | runs in a VM since 2026-12-22, until about 2026-12-30 |
 | 12.10 | Console mode on an installed system in a VM (E-890, E-1141) | six cases of `lab/edge-cases.py`. On `dev-g9a53e15` the exchange with the desktop passed, and the three others passed 101 of 107 checks (E-890, E-1139), without a fault that somebody would see on the screen. With everything that came after it, all six passed but one check of the speed (E-1160, E-1165 to E-1167). Left: all of it on the image that becomes 0.9.0 |
 
+**The base.** Since 2026-12-30 `dev` is built on Bazzite's `testing` branch, for the kernel that the HDR repair needs ([D-619](decisions.md#d-619)). 0.9.0 is not released on a `testing` base: it waits until Bazzite's `stable` has this kernel, or it goes out on `stable` without the HDR repair. A release with this kernel also needs the version's own entries in the list of boot files ([D-572](decisions.md#d-572)), and 0.9.1 a new image.
+
 The [last pass on the version itself](#when-testing-ends) ran on 2026-12-29 on `dev-g9a53e15`, the first candidate of 0.9.0, and nothing that it found holds the release (E-458, E-459, [every result](../evidence/M4/0.9.0/cases/README.md)). The version itself is a later build. On that one the cases of everything that changed since run again, and the release run ([rule 3](#when-testing-ends)). The look at a real chip that `stable` waits for, two attestations of 0.9 on the development PC (case 8.13), is done with a pre-release (E-848).
 
 ## How to read the tables

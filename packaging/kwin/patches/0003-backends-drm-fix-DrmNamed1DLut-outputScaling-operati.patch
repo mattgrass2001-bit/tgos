@@ -1,0 +1,34 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Xaver Hugl <xaver.hugl@kde.org>
+Date: Fri, 26 Jun 2026 20:43:57 +0200
+Subject: [PATCH 3/8] backends/drm: fix DrmNamed1DLut::outputScaling operation
+ input range
+
+It used the wrong matrix, resulting in very large values
+
+(cherry picked from commit e8415dc5a2ce8ea0fb517eb318d4c0ffc54f9fe3)
+---
+ src/backends/drm/drm_colorop.cpp | 7 ++++---
+ 1 file changed, 4 insertions(+), 3 deletions(-)
+
+diff --git a/src/backends/drm/drm_colorop.cpp b/src/backends/drm/drm_colorop.cpp
+index a3d493f1e6..50da42411e 100644
+--- a/src/backends/drm/drm_colorop.cpp
++++ b/src/backends/drm/drm_colorop.cpp
+@@ -1036,12 +1036,13 @@ std::optional<DrmAbstractColorOp::Scaling> DrmNamed1DLut::outputScaling(const Co
+         invMat.translate(tf->tf.minLuminance, tf->tf.minLuminance, tf->tf.minLuminance);
+         invMat.scale(tf->tf.maxLuminance - tf->tf.minLuminance);
+         invMat.scale(1.0 / transferFunctionScale);
++        const QMatrix4x4 mat = invMat.inverted();
+         return Scaling{
+-            .scaling = ColorMatrix(invMat.inverted()),
++            .scaling = ColorMatrix(mat),
+             .inverse = ColorOp{
+                 .input = ValueRange{
+-                    .min = evaluateMat(invMat, op.output.min),
+-                    .max = evaluateMat(invMat, op.output.max),
++                    .min = evaluateMat(mat, op.output.min),
++                    .max = evaluateMat(mat, op.output.max),
+                 },
+                 // not linear, not normal nonlinear either though
+                 .inputSpace = ColorspaceType::AnyNonRGB,

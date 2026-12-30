@@ -45,6 +45,7 @@ import lzma
 import os
 import re
 import shutil
+import stat
 import struct
 import subprocess
 import tempfile
@@ -68,6 +69,12 @@ DEPLOYMENT_BOOT_FILES = "usr/lib/tgos/data/reference/boot-files.json"
 OSTREE_BOOTED = Path("/run/ostree-booted")
 OSTREE_DEPLOY_ROOT = Path("/ostree/deploy")
 IMAGES = {"desktop": "tgos", "nvidia-open": "tgos-nvidia"}      # TGOS_VARIANT -> published image name
+# D-572: the kernels of the bases that the next build stands on, for the build alone (load_base_kernels). It is another file with
+# another format name on purpose: no judge reads it, and a PC that went back to an older version never meets a form it cannot read.
+BASE_KERNELS_FORMAT = "tgos-base-kernels/1"
+DEFAULT_BASE_KERNELS = DEFAULT_BOOT_FILES.with_name("base-kernels.json")
+MAX_BASE_KERNELS = len(IMAGES)              # an edition has one pinned base, and a base one kernel
+BASE_KERNELS_LIMIT = 1 << 20                # bytes; the file with a kernel for each edition has about 1,500
 MAX_ENTRIES = 1000
 MAX_INITRDS = 8
 _HEX64 = re.compile(r"[0-9a-f]{64}")
@@ -989,6 +996,99 @@ def kernel_config_file_problems(path: Path, vmlinuz: bytes) -> list[str]:
     return problems + kernel_config_match_problems(vmlinuz, data)
 
 
+@dataclass(frozen=True)
+class BaseKernel:
+    """The kernel of a base that the next build stands on, before any version of TGOS with it is published (D-572). It names no
+    initramfs: the base's own is no file of TGOS, and the build's is known only once it is built (D-115)."""
+    image: str
+    kernel_version: str
+    vmlinuz_sha256: str
+    vmlinuz_authenticode_sha256: str
+    vmlinuz_size: int
+    base: str = ""
+
+    def is_kernel_of(self, image: str, found: dict) -> bool:
+        """Whether this is the kernel `found` (one of image_boot_files()) of the edition `image`: the same version, file digest,
+        Authenticode digest and size. The base is not compared: the build does not know which base the repository pins."""
+        return (self.image == image and self.kernel_version == found["kernel_version"] and self.vmlinuz_sha256 == found["vmlinuz_sha256"]
+                and self.vmlinuz_authenticode_sha256 == found["vmlinuz_authenticode_sha256"] and self.vmlinuz_size == found["vmlinuz_size"])
+
+
+BASE_KERNEL_KEYS = frozenset(("image", "kernel_version", "base", "vmlinuz_sha256", "vmlinuz_authenticode_sha256", "vmlinuz_size"))
+
+
+def load_base_kernels(path: Path | str = DEFAULT_BASE_KERNELS) -> tuple[list[BaseKernel], list[str]]:
+    """(kernels, problems) of data/reference/base-kernels.json. Only the image build and the tools read it: it lets a build name its
+    own initramfs for a kernel that the list of boot files does not hold yet (own_initramfs_entries), and nothing else. A file that
+    is not there gives no kernel and no problem, and so does one that names no kernel. Anything else that is wrong gives no kernel at
+    all and says why, and the build stops on it (image/build/build.sh section 8b): a list that can be read in part is not half
+    trusted. That holds for a symbolic link (a checkout's link would read another file), for anything that is no regular file, for a
+    file of more than BASE_KERNELS_LIMIT bytes, which is not read, and for a second kernel of one edition. A problem names the file
+    and never its path, and where it can, the edition whose kernel is at fault."""
+    path = Path(path)
+    try:
+        found = os.lstat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return [], []
+    except OSError as exc:
+        return [], [f"{path.name}: {type(exc).__name__}: {exc.strerror or 'cannot be looked at'}"]
+    if stat.S_ISLNK(found.st_mode):
+        return [], [f"{path.name}: a symbolic link; not read"]
+    if not stat.S_ISREG(found.st_mode):
+        return [], [f"{path.name}: not a regular file; not read"]
+    if found.st_size > BASE_KERNELS_LIMIT:
+        return [], [f"{path.name}: larger than {BASE_KERNELS_LIMIT} bytes; not read"]
+    try:
+        with open(path, "rb") as fh:
+            blob = fh.read(BASE_KERNELS_LIMIT + 1)
+        if len(blob) > BASE_KERNELS_LIMIT:              # it grew after the look at its size
+            return [], [f"{path.name}: larger than {BASE_KERNELS_LIMIT} bytes; not read"]
+        data = strict_json_loads(blob.decode("utf-8"))
+    except OSError as exc:
+        return [], [f"{path.name}: {type(exc).__name__}: {exc.strerror or 'cannot be read'}"]
+    except ValueError as exc:
+        return [], [f"{path.name}: {type(exc).__name__}: {str(exc)[:200]}"]
+    if not isinstance(data, dict) or data.get("format") != BASE_KERNELS_FORMAT or not isinstance(data.get("kernels"), list):
+        return [], [f"{path.name}: not a {BASE_KERNELS_FORMAT} file"]
+    if set(data) - {"format", "description", "kernels"}:
+        return [], [f"{path.name}: an unknown key"]
+    if len(data["kernels"]) > MAX_BASE_KERNELS:
+        return [], [f"{path.name}: more than {MAX_BASE_KERNELS} kernels; an edition has one pinned base"]
+    out = []
+    for i, raw in enumerate(data["kernels"]):
+        whose = f"{path.name} kernel {i}" + (f" ({raw['image']})" if isinstance(raw, dict) and raw.get("image") in IMAGES.values() else "")
+        if not isinstance(raw, dict) or set(raw) - BASE_KERNEL_KEYS:
+            return [], [f"{whose}: not an object, or an unknown key"]
+        text = {k: raw.get(k) for k in ("image", "kernel_version", "vmlinuz_sha256", "vmlinuz_authenticode_sha256", "base")}
+        if (any(not isinstance(v, str) or not v or len(v) > _TEXT_LIMIT for v in text.values()) or text["image"] not in IMAGES.values()
+                or not _KVER.fullmatch(text["kernel_version"]) or not _HEX64.fullmatch(text["vmlinuz_sha256"])
+                or not _HEX64.fullmatch(text["vmlinuz_authenticode_sha256"])):
+            return [], [f"{whose}: a value is missing or not of the expected form"]
+        size = raw.get("vmlinuz_size")
+        if isinstance(size, bool) or not isinstance(size, int) or size <= 0:
+            return [], [f"{whose}: 'vmlinuz_size' is not a size"]
+        if any(k.image == text["image"] for k in out):
+            return [], [f"{path.name}: more than one kernel for {text['image']}; an edition has one pinned base"]
+        out.append(BaseKernel(**text, vmlinuz_size=size))
+    return out, []
+
+
+def named_beside_the_list(image: str, found: dict, reference: BootFilesList, base_kernels: Sequence[BaseKernel]) -> str:
+    """For the build's report (image/build/build.sh section 8b): what there is to say of a kernel of the image, `found`, that
+    `base_kernels` names for `image`, and "" for every other kernel. Without this line the report of a build on a new base reads like
+    that of a build on a kernel that a version of TGOS has had: both show the kernel with an entry in the image's own list."""
+    if not any(k.is_kernel_of(image, found) for k in base_kernels):
+        return ""
+    versions = sorted({r for e in reference.entries for r in e.releases if not r.startswith(BUILD_RELEASE_PREFIX) and e.image == image
+                       and (e.kernel_version, e.vmlinuz_sha256, e.vmlinuz_authenticode_sha256)
+                       == (found["kernel_version"], found["vmlinuz_sha256"], found["vmlinuz_authenticode_sha256"])})
+    if versions:
+        return (f"kernel named by {DEFAULT_BASE_KERNELS.name} (D-572), which the list holds too, for {', '.join(versions)}: "
+                "the name is left over (tools/bootfiles.py verify)")
+    return (f"kernel named by {DEFAULT_BASE_KERNELS.name} (D-572): the list holds no version of TGOS with it yet, so its entry "
+            "here is this build's own")
+
+
 def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[str]:
     """Why the image at `root` is not covered by `reference` (empty: every kernel and initramfs it holds is listed for
     `image`, not withdrawn, and every kernel was built as D-125 needs). The build stops on any reason: an image whose own
@@ -1009,9 +1109,12 @@ def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[s
                   and e.vmlinuz_sha256 == b["vmlinuz_sha256"] and e.initrd_sha256 == initrd
                   and e.vmlinuz_authenticode_sha256 == b["vmlinuz_authenticode_sha256"]]
         if not listed:
+            # What to do is not "add the base's values": the base's own initramfs is no file of TGOS (D-571), and the tool run
+            # without --only-a-new-kernel would write it into the list as a version's.
             problems.append(f"{image} {b['kernel_version']}: vmlinuz {b['vmlinuz_sha256']} (Authenticode "
                             f"{b['vmlinuz_authenticode_sha256']}) with initramfs {initrd[0]} is not in "
-                            f"{reference.label}; add the base's values with tools/bootfiles.py")
+                            f"{reference.label} for {image}: for a new base run tools/new-base.py (tools/bootfiles.py add "
+                            "--only-a-new-kernel), for a release add the version's own files (docs/build-and-test.md)")
         else:
             cause, why = reference.withdrawal(b["vmlinuz_authenticode_sha256"], (b["vmlinuz_sha256"], *initrd))
             if cause:
@@ -1022,24 +1125,32 @@ def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[s
 # D-115: TGOS builds its own initramfs (image/build/build-initramfs.sh), so the initramfs of a build is known only once it
 # is built. The image's own copy of the list gets it, named for the build, so that local status's K-10 knows the file the
 # PC measures; a remote verifier learns it only at release step 4 (docs/build-and-test.md "Publishing a version"), read
-# from the published image. The kernel must still be one that the list holds for the image: an image with any other
-# kernel gets no entry and stops at check_image_root (image/build/build.sh section 8b).
+# from the published image. The kernel must still be one that the repository names for the image, in the list or, for a base
+# whose kernel no version of TGOS has had yet, among the kernels of the pinned bases (D-572, load_base_kernels): an image with any
+# other kernel gets no entry and stops at check_image_root (image/build/build.sh section 8b). So does an image whose kernel no
+# entry holds anymore and no name names: a kernel that only developer builds have had is refused by taking its name out.
 BUILD_RELEASE_PREFIX = "image build "
 
 
-def own_initramfs_entries(root: Path, image: str, reference: BootFilesList, base: str, build: str) -> list[dict]:
+def own_initramfs_entries(root: Path, image: str, reference: BootFilesList, base: str, build: str,
+                          base_kernels: Sequence[BaseKernel] = ()) -> list[dict]:
     """Entries for the image's own copy of the list: one for each kernel of the image at `root` that `reference` holds for
-    `image` (same version, file and Authenticode digests; not withdrawn anywhere) but not with this initramfs. Each is the
-    kernel's values with the image's initramfs, and its only release name is BUILD_RELEASE_PREFIX + `build`, which no
-    version number has, so the entry can never count as a release (tests/test_own_initramfs.py). ValueError when the
-    initramfs cannot be read (D-331 `records_state`): the build then stops."""
+    `image` (same version, file and Authenticode digests; not withdrawn anywhere) but not with this initramfs, or that
+    `base_kernels` names for `image` with the same three values and the file's size (BaseKernel.is_kernel_of). Each is the
+    kernel's values with the image's initramfs, and its only release name is BUILD_RELEASE_PREFIX + `build`, which no version
+    number has, so the entry can never count as a release (tests/test_own_initramfs.py). A kernel that an entry of `reference`
+    withdraws, by any of its three names, gets none, wherever it is named. ValueError when the initramfs cannot be read (D-331
+    `records_state`): the build then stops."""
     out = []
     for b in image_boot_files(root):
         kernel = [e for e in reference.entries if e.image == image and e.kernel_version == b["kernel_version"]
                   and e.vmlinuz_sha256 == b["vmlinuz_sha256"]
                   and e.vmlinuz_authenticode_sha256 == b["vmlinuz_authenticode_sha256"]]
         initrd = tuple(f["sha256"] for f in b["initrd"])
-        if (not kernel or reference.withdrawal(b["vmlinuz_authenticode_sha256"])[0]
+        names = {b["vmlinuz_authenticode_sha256"], b["vmlinuz_sha256"], b["kernel_version"]}
+        withdrawn = (reference.withdrawal(b["vmlinuz_authenticode_sha256"])[0] or any(n in reference.refused for n in names)
+                     or any(e.withdrawn and names & {e.vmlinuz_authenticode_sha256, e.vmlinuz_sha256, e.kernel_version} for e in reference.entries))
+        if (not (kernel or any(k.is_kernel_of(image, b) for k in base_kernels)) or withdrawn
                 or any(e.initrd_sha256 == initrd for e in kernel)):
             continue
         out.append({"image": image, "kernel_version": b["kernel_version"], "base": base,

@@ -1,0 +1,54 @@
+try.py: set aside for this try: the two editions are not the same Bazzite today: testing-45.20261229.1 with 7.3.9-ogc2.1.fc45.x86_64, and testing-45.20261229 with 7.3.9-ogc2.1.fc45.x86_64. Bazzite publishes them one after the other: try again later
+Bazzite 45.20261228 with 7.3.9-ogc1.1.fc45.x86_64 -> testing-45.20261229.1 with 7.3.9-ogc2.1.fc45.x86_64, made 2026-12-29 01:29 UTC
+kernel-modules.json: 0 entries of an earlier base for 0.9.0 are gone
+kernel-modules.json: 0.9.0 no longer stands in the entry of 7.3.9-ogc1.1.fc45.x86_64, which other versions have too. Look whether the earlier base brought something into it that they do not have
+$ tools/bootfiles.py add --image tgos --release 0.9.0 --base ghcr.io/ublue-os/bazzite@sha256:40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4 --registry ghcr.io/ublue-os/bazzite@sha256:40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4 --only-a-new-kernel
+tgos 7.3.9-ogc2.1.fc45.x86_64: a kernel that the list does not hold (vmlinuz 81d22f1538841111...); named in base-kernels.json for the build, and nothing added to the list for the base's own initramfs
+CHECKOUT/data/reference/boot-files.json: 8 entries, 0 problems
+$ tools/kernelmodules.py add --image tgos --release 0.9.0 ghcr.io/ublue-os/bazzite@sha256:40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4
+7.3.9-ogc2.1.fc45.x86_64: 5134 module files of tgos (33 compressed); 5134 new digests, 5134 in the list
+7.3.6-ogc4.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.8, 0.1.9; 5140 module files)
+  withdrawn module kernel/net/tls/tls.ko (6f8d1323246909b5...): CVE-2026-145930 (Dirty Wrap): a program without root can change the cached contents of files it can only read, and so become root; fixed in Linux 7.3.9
+7.3.9-ogc1.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.10; 5139 module files)
+7.3.9-ogc2.1.fc45.x86_64 (tgos; 0.9.0; 5134 module files)
+$ tools/bootfiles.py add --image tgos-nvidia --release 0.9.0 --base ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662 --registry ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662 --only-a-new-kernel
+tgos-nvidia 7.3.9-ogc2.1.fc45.x86_64: a kernel that the list does not hold (vmlinuz 81d22f1538841111...); named in base-kernels.json for the build, and nothing added to the list for the base's own initramfs
+CHECKOUT/data/reference/boot-files.json: 8 entries, 0 problems
+$ tools/kernelmodules.py add --image tgos-nvidia --release 0.9.0 ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662
+7.3.9-ogc2.1.fc45.x86_64: 5139 module files of tgos-nvidia (38 compressed); 5 new digests, 5139 in the list
+7.3.6-ogc4.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.8, 0.1.9; 5140 module files)
+  withdrawn module kernel/net/tls/tls.ko (6f8d1323246909b5...): CVE-2026-145930 (Dirty Wrap): a program without root can change the cached contents of files it can only read, and so become root; fixed in Linux 7.3.9
+7.3.9-ogc1.1.fc45.x86_64 (tgos, tgos-nvidia; 0.1.10; 5139 module files)
+7.3.9-ogc2.1.fc45.x86_64 (tgos, tgos-nvidia; 0.9.0; 5139 module files)
+$ evidence/fixes/real-pc/kernel/tables.py fetch /tmp/tmpw9pag7qk ghcr.io/ublue-os/bazzite@sha256:40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4
+7.3.9-ogc2.1.fc45.x86_64 System.map: 13086444 bytes, SHA-256 32233b6ecc91e3710f9157950877a22914b507608bd1d0f4b332cef5d4bcf63e
+7.3.9-ogc2.1.fc45.x86_64 config: 303725 bytes, SHA-256 cab99f2bce43cd178b6947b15023e505e49eabe7b81e211120075e3b90370d48
+7.3.9-ogc2.1.fc45.x86_64 vmlinuz: 19713040 bytes, SHA-256 81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b
+$ evidence/fixes/real-pc/kernel/tables.py unpack /tmp/tmpw9pag7qk
+vmlinuz /tmp/tmpw9pag7qk/vmlinuz sha256 81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b; payload at 21196, 19449503 bytes, zstd (unpacked by the zstd command; the appended size field is right)
+vmlinux /tmp/tmpw9pag7qk/vmlinux: 81745996 bytes, ELF=True, sha256 63d7cc50dc2d7459c42ad17ff3ea43e96d70d203b65016e4f2d4c04febb4a599
+$ evidence/fixes/real-pc/kernel/tables.py early /tmp/tmpw9pag7qk tests/fixtures/kernel/early-words-7.3.9-ogc2.1.fc45.x86_64.tsv 7.3.9-ogc2.1.fc45.x86_64 the base ghcr.io/ublue-os/bazzite@sha256:40c1ab851e50
+early-words-7.3.9-ogc2.1.fc45.x86_64.tsv: 42 rows, SHA-256 63fd0c2f60cb6641f31fd44582f7933bfcd25967fb311097796e66f73c97e090
+$ evidence/fixes/real-pc/kernel/tables.py initcalls /tmp/tmpw9pag7qk tests/fixtures/kernel/initcalls-7.3.9-ogc2.1.fc45.x86_64.tsv 7.3.9-ogc2.1.fc45.x86_64 the base ghcr.io/ublue-os/bazzite@sha256:40c1ab851e50
+initcalls-7.3.9-ogc2.1.fc45.x86_64.tsv: 991 rows, SHA-256 43168ded27bb398f4141bc10bd23710fe2471e6b70528b84a0f4bd27bb3a1917
+
+Left to do (docs/build-and-test.md, "Changing the base"):
+
+1. On a wip/ branch, in lab/github/request.txt (2026-12-29):
+
+   bases compare-bases 0.1.10
+   sweep-7.3.9-intel-1 sweep 40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4 intel 1 2
+   sweep-7.3.9-intel-2 sweep 40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4 intel 2 2
+   sweep-7.3.9-amd-1 sweep 40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4 amd 1 2
+   sweep-7.3.9-amd-2 sweep 40c1ab851e5055d62aafad47098ee387a7923f3832c542ce26cd9cbb8d382ab4 amd 2 2
+
+2. Read what the comparison names, and the kernel's change log.
+3. tools/kernel-fixes.py, with a clone of the CVE records.
+4. As root, with podman: the packages of the everyday programs, written anew for this base (packaging/apps/README.md). The build stops until they fit.
+5. The unit tests, then a pull request into dev.
+6. In the lines of the build: each `own-name: NOTE`, `quiet-start: NOTE` and `tidy.py: NOTE`.
+
+real	4m31.413s
+user	1m23.168s
+sys	0m53.849s
+exit 0

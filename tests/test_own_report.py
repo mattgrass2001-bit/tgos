@@ -145,6 +145,8 @@ def test_an_initrd_that_the_list_says_nothing_of_is_never_believed():
     c, v = judge(boot(), {"report_refusal": None})
     assert v["unverified"] == ["K-5", "IO-1"] and "records no such state." in c["IO-1"].detail
     assert all("measured_state" not in c[n].evidence for n in STATES if n not in OWN_WORD)
+    c, v = judge(boot(), {"report_refusal": None}, "local")         # the PC's own view trusts its administrator (D-331, point 7)
+    assert v["state"] == "met" and all(c[n].status == PASS for n in ("K-10", *OWN_WORD))
 
 
 def test_the_day_is_the_judges_own_and_not_the_pcs(monkeypatch):

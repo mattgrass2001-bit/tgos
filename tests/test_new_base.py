@@ -4,6 +4,8 @@ import datetime
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -106,13 +108,58 @@ def test_the_whole_step(checkout, capsys, tmp_path):
     assert nb.main([VERSION, "--records", str(tmp_path / "records"), "--keep", str(tmp_path / "kernel")]) == 0
     desktop, nvidia = (f"ghcr.io/{REPOS[v]}@sha256:{d * 64}" for v, d in (("desktop", "c"), ("nvidia", "d")))
     assert checkout[:4] == [[f"tools/{tool}", "add", "--image", name, "--release", VERSION, *more] for name, ref in (("tgos", desktop), ("tgos-nvidia", nvidia))
-                            for tool, more in (("bootfiles.py", ["--base", ref, "--registry", ref]), ("kernelmodules.py", [ref]))]
+                            for tool, more in (("bootfiles.py", ["--base", ref, "--registry", ref, "--only-a-new-kernel"]), ("kernelmodules.py", [ref]))]
     assert [c[1] for c in checkout[4:8]] == ["fetch", "unpack", "early", "initcalls"] and checkout[4][2:] == ["kernel", desktop]
     assert checkout[6][3:] == [f"fixtures/early-words-{NEW}.tsv", NEW, "the base ghcr.io/ublue-os/bazzite@sha256:cccccccccccc"] and checkout[7][3] == f"fixtures/initcalls-{NEW}.tsv"
     assert checkout[8] == ["tools/kernel-fixes.py", "--records", "records"] and len(checkout) == 9
     said = capsys.readouterr().out
     assert f"Bazzite 45.20261221 with {OLD} -> 45.20990101 with {NEW}" in said and "sweep-7.99.1-amd-2 sweep" in said and "bases compare-bases 0.1.9" in said and "0.1.10 has no tag yet" in said and "tools/kernel-fixes.py, with" not in said
     assert "c" * 64 in (tmp_path / "lab/bases.sh").read_text()
+    assert "Changed in this checkout:\n   could not be looked up" in said          # tmp_path is no checkout of git
+
+
+def test_the_step_names_the_files_that_it_changed(checkout, capsys, tmp_path):
+    """A table of a new kernel is a new file: left out of the commit, everything passes here and the build on GitHub stops (T-11 of the review of D-572)."""
+    git = ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    for command in (["init", "-q"], ["add", "."], ["commit", "-qm", "before"]):
+        subprocess.run(git + command, check=True)
+    (tmp_path / "fixtures/early-words-new.tsv").touch()
+    assert nb.main([VERSION]) == 0
+    said = capsys.readouterr().out
+    assert "\n   lab/bases.sh\n" in said and "\n   fixtures/early-words-new.tsv (new: git add)\n" in said and "data/reference/kernel-fixes.json\n" not in said
+
+
+@pytest.mark.parametrize("tag", ["testing", "testing-45.20261229"])
+def test_the_step_takes_the_tag_that_it_is_given(checkout, monkeypatch, capsys, tag):
+    asked = []
+    monkeypatch.setattr(nb, "newest", lambda t: asked.append(t) or (PINNED, pair()))
+    assert nb.main([VERSION, "--tag", tag]) == 0 and asked == [tag]
+
+
+def test_the_step_and_the_real_tool_name_a_new_kernel_and_can_start_again(checkout, monkeypatch, capsys, tmp_path):
+    """D-572. tools/bootfiles.py itself runs in the step, on made-up roots in the place of the registry: a failure at the second edition leaves the first one named and lab/bases.sh as it was,
+    and the second start ends with both."""
+    from test_boot_files import fake_root
+    root, _ = fake_root(tmp_path, kver=NEW)
+    lst, fail = tmp_path / "data/reference/boot-files.json", [True]
+    before = lst.read_text()
+
+    def run(*command):
+        c = [str(x) for x in command]
+        if c[2].endswith("tools/bootfiles.py"):
+            if "tgos-nvidia" in c and fail:
+                fail.pop()
+                raise nb.subprocess.CalledProcessError(1, "tool")
+            at = c.index("--registry")
+            subprocess.run([sys.executable, "-I", str(REPO / "tools/bootfiles.py"), "--file", str(lst), *c[3:at], "--root", str(root), *c[at + 2:]], check=True)
+    monkeypatch.setattr(nb, "run", run)
+
+    def named():
+        return [k["image"] for k in json.loads(lst.with_name("base-kernels.json").read_text())["kernels"]]
+    bases = (tmp_path / "lab/bases.sh").read_text()
+    assert nb.main([VERSION]) == 2 and named() == ["tgos"] and (tmp_path / "lab/bases.sh").read_text() == bases
+    assert nb.main([VERSION]) == 0 and named() == ["tgos", "tgos-nvidia"] and lst.read_text() == before
+    assert not list(tmp_path.rglob("*.new"))
 
 
 def test_a_kernel_that_was_examined_already_needs_no_second_sweep(checkout, capsys, tmp_path):
@@ -159,7 +206,7 @@ def test_what_an_earlier_base_of_this_version_left_is_taken_out_of_both_lists(ch
         p.write_text(json.dumps(data))
     assert nb.main([VERSION]) == 0 and [json.loads(p.read_text()) for p in lists] == before
     said = capsys.readouterr().out
-    assert said.count(f"1 entries of an earlier base for {VERSION} are gone") == 2 and said.count(f"{VERSION} no longer stands in the entry of ") == 2
+    assert said.count(f"1 entries of an earlier build or base for {VERSION} are gone") == 2 and said.count(f"{VERSION} no longer stands in the entry of ") == 2
 
 
 def test_records_that_are_not_there_are_noticed_before_anything_is_read(checkout, capsys, tmp_path):
