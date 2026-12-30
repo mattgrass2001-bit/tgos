@@ -66,18 +66,24 @@ Read, not tried. The case: a PC runs the developer build `dev-g00708f6` (kernel 
    keys and lists and the certificates that verified shim, GRUB and the kernel; PCR 14 the keys that were enrolled on the PC. The kernel file, the initramfs and the kernel's line are in PCRs 4, 8 and 9, which the key does not use. The passphrase opens the disk in any case.
 2. **The new entry gives the same two values.** Both kernels carry one signature with the same certificate (Universal Blue's, SHA-256 fingerprint `4E:5C:68:47…9E:70:D1`), so the certificate that is measured is the same. shim and GRUB are the same files: under
    `usr/lib/efi` nothing but the mode of one folder differs (`files-desktop.txt.xz`). So the new entry should open the disk with the PIN, too.
-3. **The older entries measure what they measured.** Nothing in the new image changes the firmware's variables or the enrolled keys, and each entry has its own kernel, initramfs and `/etc`.
+3. **The older entries measure what they measured.** Nothing was found in the new image that changes the firmware's variables or the enrolled keys (read: bootupd, shim, GRUB and the file of keys), and each entry has its own kernel, initramfs and `/etc`.
 4. **bootupd leaves the boot loader alone.** It compares versions only (`can_upgrade_to`, [model.rs](../../boot-loaders/e472/bootupd-0.3.2-source/model.rs) line 34, the version in both bases). `dev-g00708f6` has the record `2.12-84` and `16.1-7` already, corrected by its build ([D-230](../../../docs/decisions.md#d-230)), and this base has
-   the same: "at latest version". A PC whose EFI partition still has GRUB 2.12-83 would take 2.12-84 from either build.
+   the same, so bootupd has nothing to bring ([the PC's state as 0.1.10 recorded it](../../M5/0.1.10/real-pc/start-1/boot-loader.txt)). A PC whose EFI partition still has GRUB 2.12-83 would take 2.12-84 from either build.
 5. **What the first start writes.** `/usr/libexec/bazzite-hardware-setup` runs once more, because its number went from 93 to 95 and the image's branch from `stable` to `testing`. It writes to the new entry's own `/etc`. It calls `rpm-ostree kargs` and restarts only when a kernel parameter
-   for the PC's hardware is missing; the conditions for that are the same in both bases (`changed-settings.diff`), and a PC on `dev-g00708f6` has been through them. `/usr/libexec/bazzite-user-setup` (58 to 59) notes its number in the home folder, which all entries share, so it runs again after each change of version; its
+   for the PC's hardware is missing; the conditions for that are the same in both bases (`changed-settings.diff`), and a PC on `dev-g00708f6` has been through them. One of them is read anew at each run: with the kernel's clock source `hpet` or `acpi_pm` it adds `tsc=directsync`. Such a restart puts a second entry of the new build
+   in the place of `dev-g00708f6` (below). `/usr/libexec/bazzite-user-setup` (58 to 59) notes its number in the home folder, which all entries share, so it runs again after each change of version; its
    change is about HDMI-CEC only. Mesa keeps its caches by the driver's build. Nothing was found that writes something to `/var` or the home folder that an older entry could not read. KWin's part, which is a change of its own, was not looked at here.
 
 **What can still go wrong with the way back:**
 
-- `dev-g00708f6` is not pinned. It stays as the second entry only until the next update is loaded while the new build runs. After that 0.1.10, which is pinned, is the only older entry. `sudo ostree admin pin` for its entry keeps it ([how](../../../docs/install-and-recovery.md)).
+- `dev-g00708f6` is not pinned. It stays as the second entry only until the next update is loaded, or rpm-ostree writes a local change (a kernel parameter, a package, also the one of Bazzite's hardware setup at the first start), while the new build runs. After that 0.1.10, which is pinned, is the only older entry and the line to pick.
+  `sudo ostree admin pin booted`, after the new build is loaded and before the restart, keeps it ([how](../../../docs/install-and-recovery.md)); **[UNTESTED]** in this order. Before the restart, `cat /sys/devices/system/clocksource/clocksource0/current_clocksource` should print `tsc`.
 - A PC with added packages gets its updates through rpm-ostree, which refuses an image with an older date. If `dev` goes back to the base of 2026-12-21, such a PC does not take that build unless `IMAGE_DATE_FLOOR` in `lab/bases.sh` is set. The boot menu is not touched by that.
-- If the new kernel does not start, GRUB and greenboot go back by themselves as with any update; that was not tried with this kernel.
+- If the new kernel does not start, or a start ends before greenboot's check passes, GRUB and greenboot go back by themselves as with any update; that was not tried with this kernel. A start that reaches the check without a picture counts as good and stays the default ([KI-10](../../../docs/known-issues.md)):
+  restart, pick the second line within the five seconds of the boot menu, and run `ujust tgos-updates back` there.
+- The two entries that the step took out of the list of boot files were those of 0.9.0's first candidate, not of a base (KI-776 (f)).
+
+A review read this section against the files of both bases and the sources of bootupd, greenboot, ostree and rpm-ostree, with a second reader for each finding: nothing that stops a start or a way back, and the two points above about the second entry and a start without a picture.
 
 ## What was not shown
 

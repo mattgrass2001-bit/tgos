@@ -13,7 +13,7 @@ nvidia: TGOS is built on Bazzite 45.20261221 (kernel 7.3.9-ogc1.1.fc45.x86_64, 1
   Bazzite's `testing` (testing-45.20261219.1) has kernel 7.3.9-ogc2.1.fc45.x86_64
 ```
 
-Exit code 0 says that the pinned images are the newest, 1 that there is a newer one, 2 that something went wrong before the answer was whole. An older image under `stable` also gives 1: Bazzite may have taken a version back, and that needs a look too.
+Exit code 0 says that the pinned images are the newest, 1 that there is a newer one, 2 that something went wrong before the answer was whole. An older image under `stable` also gives 1: Bazzite may have taken a version back, and that needs a look too. Since 2026-12-30 one case of that gives 0: a pinned base whose version begins with `testing-` is ahead of `stable` by intent ([D-619](../../../docs/decisions.md#d-619)), and the program says so instead. The day `stable` names a newer image than that base it says NEWER as before.
 
 With the kernel project's CVE records (`--records`) it also counts the published flaws that the newer kernel repairs. With the pins of 0.1.9 it said on the same day, in 6 seconds:
 
