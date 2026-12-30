@@ -44,15 +44,18 @@ def run(argv: list[str], seconds: float = 10) -> str:
     return p.stdout
 
 
+WRITES = threading.Lock()
+
+
 def write(file: Path, text: str) -> None:
     """The whole text or none of it, and on the disk by the end: the PC's power can go next."""
     file.parent.mkdir(parents=True, exist_ok=True)
     new = file.with_name(f".{file.name}.new")
-    with open(new, "w") as f:
+    with WRITES, open(new, "w") as f:           # one after the other: several questions are answered at the same time
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(new, file)
+        os.replace(new, file)
     folder = os.open(file.parent, os.O_RDONLY)
     try:
         os.fsync(folder)

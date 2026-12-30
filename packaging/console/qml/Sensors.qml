@@ -12,7 +12,7 @@ Item {
     }
     function read(): var {
         const percent = s => s.value === undefined ? "" : Math.round(s.value) + "%", heat = s => s.value > 0 ? Math.round(s.value) + "°" : "";
-        const gigabytes = (used, all) => used.value > 0 && all > 0 ? qsTr("%1 of %2 GB").arg((used.value / 2 ** 30).toFixed(1)).arg(Math.round(all / 2 ** 30)) : "";
+        const gigabytes = (used, all) => used.value > 0 && all > 0 ? qsTr("%1 of %2 GB").arg((used.value / 2 ** 30).toFixed(1)).arg((all / 2 ** 30).toFixed(all < 2 ** 32 ? 1 : 0)) : "";
         const line = (text, ...values) => ({ text: text, value: values.filter(v => v).join("  ") });
         return [line(qsTr("Graphics card"), percent(load), heat(warmth)), line(qsTr("Video memory"), gigabytes(used, most.value ?? 0)), line(qsTr("Processor"), percent(busy), heat(hot)), line(qsTr("Memory"), gigabytes(taken, whole.value ?? 0))].filter(l => l.value);
     }
