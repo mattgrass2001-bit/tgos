@@ -87,10 +87,37 @@ In the container of E-1115 the press was made with automated input. systemd does
 | A program that was started in Terminal, then Terminal itself | the program went, and Terminal with its shell stayed; then Terminal went |
 | A launcher without a window, and its game | the game went, and the launcher stayed |
 | A program and a `nohup` job from a terminal that was closed | the program went, and the job went on |
-| A window that belongs to the unit of the desktop | the menu has "Close" and no "End Task" |
+| A window that belongs to the unit of the desktop | the menu has "Close" and no "End Task" ([changed since](#what-system-monitor-can-end-e-1185)) |
 | A stand-in for `end-task` that says that something is left | the notice "Texteditor lässt sich noch nicht beenden" with the advice to restart the PC, in German |
 
 Not tried: a program from Flathub, Steam, a real game, a container of podman's, units that systemd made, and a whole PC.
+
+## What System Monitor can end (E-1185)
+
+On the development PC a game hung after the screen had been away for a moment, and "End Task" did not end it: the processes around the game went, and the game was the last to go, some twenty seconds after the press, without a word about it. That was read in the PC's journal, which is not in this
+record. Such a process was made for a test: its first thread is through, the kernel calls it a zombie, and another thread lives. The program of E-1118 takes it for one that is gone and leaves it out. Now it ends, and "End Task" is there for programs with the administrator's rights and
+for programs in a unit of the desktop, too ([D-624](../../docs/decisions.md#d-624)).
+
+The container of E-1115 got three things for this: the base's real `polkitd` on a system's bus, with TGOS's rules and an administrator's account; KDE's real password dialog and the real program behind System Monitor (`ksysguardprocesslist_helper`); and a small file system that answers a read only when it is
+told to. Who reads there waits in the kernel ("D"), and SIGKILL does nothing until the answer comes, as with a graphics card that hangs. There is no login service, so its files about the session were made by hand. All input was automated.
+
+| Tried | Seen |
+|---|---|
+| A window whose first thread is through while another one waits in the kernel, with two other processes in its unit | the two were gone at the first look. The window was on the screen 0.7 seconds after the press and off it at the next look, 1.5 to 1.8 seconds after it; its button stayed. Then the notice "My Game is still closing" |
+| The same over the whole screen, on Wayland and on X11, with the bar brought up by the start key | the same: the desktop is there again, and nobody has to know a key for it |
+| "End Task" once more on its button | the same notice again, and no second one |
+| 30 seconds later | the notice says that it can't be ended yet, and to restart the PC if it stays |
+| The file system answers | the program, its button and the notice are gone at the next look, a second later |
+| A program of root's in the unit of the menu's starter, as `pkexec` leaves it: "End Task", then Cancel | KDE's question comes in front, with the cursor in it: "Ending GParted needs an administrator password". After Cancel the program is there, and a notice says so |
+| The same with the password | the program and the process that it had started are gone at the first look |
+| A program of root's in a session of its own. The password was typed after 27 seconds, and "End Task" was pressed again meanwhile | one question, and the program is gone |
+| A program of the person's with a helper of root's in its unit | the program goes at once, then the question comes for the helper, and with the password it goes, too |
+| Two programs in the unit of the desktop's bar, "End Task" on one | that one goes; the other one, the bar and KWin go on |
+
+The menu of a program on the bar still opens as fast, with the step of E-1118 and eight runs each: the first new picture came after 29 ms (median) and no gap was longer than one picture at 60 Hz. For a program in a unit of the desktop, where all processes are looked at once more, it was 32 ms, with one gap of
+two pictures. No picture was late. [Both runs](speed/end-task-2.txt).
+
+Not tried: a real game, a graphics card that really hangs, `sudo` and `run0` themselves, and a whole PC. The lab case `the-menus-of-a-right-click` has the end of a program of root's with the password now and has not run with it yet **[UNTESTED]**.
 
 ## How fast they open (E-1116)
 
