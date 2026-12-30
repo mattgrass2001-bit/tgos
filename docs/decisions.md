@@ -230,6 +230,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-571](#d-571) | A new base whose kernel the list of boot files holds gets no entry: the initramfs that Bazzite made is never listed as a version of TGOS | accepted; UNIT | 2026-12-29 |
 | [D-572](#d-572) | The kernel of a new base is named beside the list of boot files, for the build alone, until a version of TGOS with it is listed | accepted; UNIT | 2026-12-29 |
 | [D-619](#d-619) | `dev` takes Bazzite testing-45.20261229 for its kernel, which gives the planes of a Radeon card a color pipeline; a released version still needs a base from Bazzite's `stable` or the full tests | accepted, for `dev`'s developer builds; UNIT | 2026-12-30 |
+| [D-620](#d-620) | KWin's library is compiled in the image build with the color repair, and the display hardware's colors are on for Radeon cards | accepted, for a developer build; UNIT | 2026-12-30 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-268](#d-268) | Twelve programs more lose rights of root that no program of the image needs | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
@@ -7400,6 +7401,24 @@ does (2026-12-22)**
 - **Consequences:** the planes' private color properties are gone from the driver. gamescope of the base used them for HDR on a Radeon; by its source it uses the new pipeline when that has the Fixed Matrix operation, which this kernel brings; that was not tried. Cards before the RX 6000 series lose the old way and get no new one. Two later repairs of the planes' pipeline are not in this kernel ([KI-776](known-issues.md)).
   A revert of the commit of E-1179 that changes the base, with `packaging/apps/rpms.txt` and System Updater's patch, brings back 45.20261221; `IMAGE_DATE_FLOOR` in `lab/bases.sh` then needs this base's date for PCs with added packages ([D-088](#d-088)). A PC goes back through the boot menu ([what that rests on](../evidence/fixes/base-testing-45.20261229/README.md#the-way-back)).
 - **Evidence:** E-1179, [record](../evidence/fixes/base-testing-45.20261229/README.md), `data/reference/base-kernels.json`.
+
+### D-620
+
+**KWin's library is compiled in the image build with the color repair, and the display hardware's colors are on for Radeon cards (2026-12-30)**
+
+- **Status:** accepted, for a developer build; UNIT. Colors were compared with a model of the display hardware, on no card.
+- **Context:** while HDR is on, KWin 6.8.4 draws every picture of a full-screen game once more, on the card that the game fills, and that drawing waits up to 30 ms ([KI-695](known-issues.md)). The planes of a Radeon can convert the colors
+  themselves. The kernel 7.3.9-ogc2.1 gives them the kernel's color pipeline, and KWin 6.8.4 has code for it, switched off because the colors were wrong (KDE bugs 525839 and 521803). KWin's merge requests 10567 and 9477 repair that and are not merged.
+- **Decision:**
+  1. `packaging/kwin` compiles `libkwin.so.6.8.4` from KDE's archive with eight patches, in the stage "compiled" of the image build: Fedora's own one, merge requests 10567 and 9477, and three of ours. The planes are used only where they can do the whole conversion. Everything else is drawn by KWin as before.
+  2. Only that library is exchanged. `kwin_wayland`, which has the right `cap_sys_nice`, and the plugins stay Fedora's. Merge request 10567 adds a virtual function to the class `OutputLayer`, of which Fedora's `kwin_wayland` holds a copy; our form of the patch leaves the class as it is, and the build stops if a program was built for another form of a class.
+  3. It is on by default for the driver `amdgpu` alone. `KWIN_DRM_USE_COLOR_PIPELINE=0` switches it off, without another image.
+  4. The build stops at a base with another KWin than 6.8.4-3, unless that KWin has merge request 10567 itself. Then its own library stays and the build prints a `NOTE`.
+- **Rejected:** (1) To wait for KWin 6.9: it is planned for later, the merge requests may move again, and KDE expects to keep the pipelines off for `amdgpu` there too. (2) A finished package of our own, or a library in the repository: nobody could see from the build that it
+  comes from KDE's source and these patches, it would need a signature or a checksum of ours to be trusted, and each new base would need a new one from somewhere outside the build. (3) `KWIN_DRM_USE_COLOR_PIPELINE=1` on Fedora's KWin: it has the wrong colors of bug 525839.
+  (4) Merge request 10567 alone: in the model white loses about 4.5 % of its green, 12 steps of 1023 on average instead of 0.16.
+- **Consequences:** the image build of both editions takes about 13 minutes longer, by the try. Each new KWin in the base needs a look at `packaging/kwin/README.md`. rpm's list has Fedora's checksum for the library, as for the one of [D-590](#d-590). TGOS has the pipelines on before KDE has: what goes wrong with them is ours to find ([KI-777](known-issues.md)).
+- **Evidence:** E-1180, [packaging/kwin](../packaging/kwin/README.md), `tests/test_kwin.py`, `tests/test_look_build.py`.
 
 ### D-266
 
