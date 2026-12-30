@@ -1,0 +1,20 @@
+Dec 29 21:15:17.220039 gmc_v12_0_process_interrupt: 154 callbacks suppressed
+Dec 29 21:15:17.220177 amdgpu 0000:03:00.0: [gfxhub] page fault (src_id:0 ring:24 vmid:6 pasid:1631)
+Dec 29 21:15:17.220557 amdgpu 0000:03:00.0:  Process GameThread pid 43905 thread vkd3d_queue pid 44117
+Dec 29 21:15:17.220653 amdgpu 0000:03:00.0:   in page starting at address 0x0000000059710000 from client 10
+Dec 29 21:15:17.220739 amdgpu 0000:03:00.0: GCVM_L2_PROTECTION_FAULT_STATUS:0x00601030
+Dec 29 21:15:17.220827 amdgpu 0000:03:00.0:          Faulty UTCL2 client ID: TCP (0x8)
+Dec 29 21:15:17.220911 amdgpu 0000:03:00.0:          MORE_FAULTS: 0x0
+Dec 29 21:15:17.221003 amdgpu 0000:03:00.0:          WALKER_ERROR: 0x0
+Dec 29 21:15:17.221086 amdgpu 0000:03:00.0:          PERMISSION_FAULTS: 0x3
+Dec 29 21:15:17.221174 amdgpu 0000:03:00.0:          MAPPING_ERROR: 0x0
+Dec 29 21:15:17.221253 amdgpu 0000:03:00.0:          RW: 0x0
+Dec 29 21:15:19.231099 amdgpu 0000:03:00.0: Dumping IP State
+Dec 29 21:15:19.231350 amdgpu 0000:03:00.0: Dumping IP State Completed
+Dec 29 21:15:19.231445 amdgpu 0000:03:00.0: [drm] AMDGPU device coredump file has been created
+Dec 29 21:15:19.231531 amdgpu 0000:03:00.0: [drm] Check your /sys/class/drm/card2/device/devcoredump/data
+Dec 29 21:15:19.231619 amdgpu 0000:03:00.0: ring gfx_0.0.0 timeout, signaled seq=12591652, emitted seq=12591655
+Dec 29 21:15:19.231967 amdgpu 0000:03:00.0:  Process GameThread pid 43905 thread vkd3d_queue pid 44117
+Dec 29 21:15:19.232068 amdgpu 0000:03:00.0: Starting gfx_0.0.0 ring reset
+Dec 29 21:15:19.232161 amdgpu 0000:03:00.0: Ring gfx_0.0.0 reset succeeded
+Dec 29 21:15:19.232507 amdgpu 0000:03:00.0: [drm] device wedged, but no recovery needed
