@@ -14,6 +14,8 @@ Item {
     readonly property int wide: laid ? 360 : 470          // the sections
     property string clock
     property int index: 0
+    property int aim: -1                 // the section that the mouse points at. It opens with a press: on its way to the lines on the right the mouse crosses others
+    function take(): void { if (aim >= 0) { index = aim } aim = -1 }
     property bool inside: false          // the controller is on the right side
     readonly property var game: null
     readonly property var sections: [
@@ -36,6 +38,7 @@ Item {
 
 
     function move(x: int, y: int): bool {
+        take();
         if (eager && y) { return nudge.go(0, y) }
         eager = false;
         if (!inside) {
@@ -47,9 +50,9 @@ Item {
         if (x < 0 && !list.rows[list.index]?.turn) { inside = false; return true }
         return list.move(x, y) || nudge.go(x, y);
     }
-    function act(): void { if (!inside) { move(1, 0) } else if (!list.act()) { nudge.go(1, 0) } }
-    function back(): bool { if (inside) { inside = false; return true } return false }
-    onOpenChanged: { inside = false; if (open) { index = 0 } }
+    function act(): void { if (aim >= 0 && aim !== index) { take() } else if (!inside) { move(1, 0) } else if (!list.act()) { nudge.go(1, 0) } }
+    function back(): bool { aim = -1; if (inside) { inside = false; return true } return false }
+    onOpenChanged: { inside = false; aim = -1; if (open) { index = 0 } }
     onIndexChanged: { list.at = ""; eager = false }
     readonly property bool ready: !!page && !page.wait
     onReadyChanged: if (ready && eager) { settle.restart() }
@@ -80,11 +83,12 @@ Item {
                         required property int index
                         width: settings.wide
                         text: modelData.text; icon: modelData.icon
-                        here: !settings.inside && settings.index === index
-                        current: settings.inside && settings.index === index
+                        here: !settings.inside && (settings.aim < 0 ? settings.index : settings.aim) === index
+                        current: !here && settings.index === index
                         pressed: here && settings.held
                         calm: settings.calm
-                        onClicked: { settings.inside = false; settings.index = index }
+                        onPointed: { settings.inside = false; settings.eager = false; settings.aim = index }
+                        onClicked: settings.take()
                     }
                 }
             }
@@ -111,6 +115,7 @@ Item {
                     height: Math.min(implicitHeight, parent.height - (words.visible ? words.height + 28 : 0))
                     rows: settings.page?.rows ?? []
                     here: settings.inside
+                    onPointed: { settings.aim = -1; settings.eager = false; settings.inside = true }
                     held: settings.held
                     calm: settings.calm
                     onAtChanged: if (settings.inside && at === "") { settings.inside = false }        // no line is left

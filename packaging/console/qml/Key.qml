@@ -23,6 +23,8 @@ Item {
     property bool calm: false
     readonly property color ink: here ? Look.ink : Look.text
     signal clicked
+    signal pointed                       // the mouse has gone there
+    signal slid(real to)                 // the mouse has put the slider there
 
     implicitWidth: tall ? 214 : Math.max(name.implicitWidth, second.visible ? second.implicitWidth : 0) + words.start + 48 + more.width
     implicitHeight: tall ? 128 : about ? 112 : 76
@@ -36,7 +38,7 @@ Item {
 
     Words { visible: key.head !== ""; anchors { left: parent.left; leftMargin: 24; bottom: parent.bottom; bottomMargin: 10 } text: key.head; color: Look.mute; size: Look.small; weight: Font.DemiBold }
     Spring { id: focus_; target: key.here ? 1 : 0; calm: key.calm }
-    Spring { id: push; target: key.pressed ? 1 : 0; response: key.pressed ? Look.press : Look.quick; calm: key.calm }
+    Spring { id: push; readonly property bool down: key.pressed || key.here && press.down; target: down ? 1 : 0; response: down ? Look.press : Look.quick; calm: key.calm }
 
     Item {
         id: body
@@ -130,5 +132,11 @@ Item {
             Sign { anchors.centerIn: parent; inside: body.scale; button: key.button; color: key.ink }
         }
     }
-    MouseArea { anchors.fill: parent; onClicked: key.clicked() }
+    Press {
+        id: press
+        property bool slides: false
+        onPointed: key.pointed()
+        onDragged: begins => { if (begins) { slides = key.level >= 0 && x_ > rail.x - 20 } if (slides) { key.slid(Math.max(0, Math.min(1, (x_ - rail.x) / rail.width))) } }
+        onClicked: if (!slides) { key.clicked() }
+    }
 }

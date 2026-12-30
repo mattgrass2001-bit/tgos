@@ -394,10 +394,11 @@ def test_where_this_systems_own_setting_restarts_the_pc_nothing_else_is_said(tmp
     assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic") is stopped
 
 
+@pytest.mark.parametrize("gone", [False, True])
 @pytest.mark.parametrize("ends_after, then, stopped", [(3, "0\n", True), (3, "30\n", False), (3, "5\n", False), (None, None, False)])
-def test_a_login_before_the_health_check_waits_for_its_end(tmp_path, ends_after, then, stopped):
+def test_a_login_before_the_health_check_waits_for_its_end(tmp_path, ends_after, then, stopped, gone):
     """Until the check has passed kernel.panic is TGOS's own 30, noted in /run/tgos-panic-restart. Then tgos-panic-restart-end puts the system's own setting back and
-    deletes the note. After a failed check it never does (D-135), and a crash goes on restarting the PC."""
+    writes "ended" into the note, or deletes it where that can't be written (KI-757). After a failed check it never does (D-135), and a crash goes on restarting the PC."""
     (tmp_path / "allow").write_text("no: 3 starts in a row ended without a shutdown\n")
     for name in ("panic", "early"):
         (tmp_path / name).write_text("30\n")
@@ -407,7 +408,7 @@ def test_a_login_before_the_health_check_waits_for_its_end(tmp_path, ends_after,
         slept.append(seconds)
         if len(slept) == ends_after:
             (tmp_path / "panic").write_text(then)
-            (tmp_path / "early").unlink()
+            (tmp_path / "early").unlink() if gone else (tmp_path / "early").write_text("ended\n")
     assert notice.stays_stopped(tmp_path / "allow", tmp_path / "panic", tmp_path / "early", sleep) is stopped
     assert sum(slept) == (ends_after or 120)
     initramfs = (REPO / "image/files/usr/lib/dracut/modules.d/99tgos-pin/tgos-panic-restart.sh").read_text()

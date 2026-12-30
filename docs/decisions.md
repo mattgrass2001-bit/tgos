@@ -348,6 +348,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-614](#d-614) | While console mode is open, the center button of an Xbox controller over Bluetooth has another code in the kernel's own table, so Steam no longer hears it | accepted, for version 0.9, adds to [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
 | [D-615](#d-615) | While the menu lies over a game, console mode holds the controller for itself, and only then | accepted, for version 0.9, changes [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
 | [D-616](#d-616) | The menu over a game is a window that never becomes the one in use, and behind a game there is plain ground | accepted, for version 0.9; UNIT, with the base's KWin | 2026-12-29 |
+| [D-618](#d-618) | The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game | accepted, for version 0.9; UNIT, with the base's KWin. Not measured on a graphics card | 2026-12-30 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -4720,6 +4721,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     [evidence/fixes/boot-counting/sources](../evidence/fixes/boot-counting/sources/).
   - Where `kernel.panic` still has the noted value, the end unit sets it to 0 and then applies the system's own sysctl.d
     setting again (`systemd-sysctl --prefix=kernel.panic`). A value that something else set since is left alone.
+  - The note stays until the PC restarts, with the word "ended" in it. Until `dev-g00708f6` the end unit deleted it, and a sandboxed service that
+    started in that moment failed ([KI-757](known-issues.md)).
 - **Why:**
   - A panic before the check is a start that failed, and only a restart lets the count end it.
   - After a passed check, a panic is there for the person at the PC to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
@@ -10390,6 +10393,24 @@ does (2026-12-22)**
 - **Rejected:** (1) A layer or a library inside the game that draws the menu: nothing of ours goes into a game. (2) To refuse the change of size: KWin can force it, and a game that believes to be small would draw into a corner. (3) To tell the game that it is still in use: a lie to the game.
 - **Consequences:** keys typed on a real keyboard go to the game while the menu lies over it; Escape doesn't close the menu there ([KI-770](known-issues.md)). An anti-cheat that lists windows could see one of ours over the game, as with every overlay on Linux that is a window; no TGOS text says that one allows it.
 - **Evidence:** E-1173, [record](../evidence/console-mode/README.md#the-menu-takes-nothing-from-the-game-e-1173), `packaging/console/qml/Over.qml`, `Main.qml`, `Windows.qml`, `lab/console/screens.qml`.
+
+### D-618
+
+**The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game (2026-12-30)**
+
+- **Status:** accepted, for version 0.9; UNIT, with the base's KWin in a container without a graphics card. What it costs on a graphics card isn't measured ([KI-773](known-issues.md), [KI-774](known-issues.md)).
+- **Context:** console mode had no way to show how a game runs. The programs that do it on Linux (MangoHud, Steam's overlay) load a library or a Vulkan layer into the game, and console mode puts nothing into one ([INV-22](security-invariants.md), [what always holds](console-mode.md#what-always-holds)).
+- **Decision:**
+  1. KWin tells its scripts when a window has handed over a new picture. A script of ours, `pictures.js`, counts them for the window in use, and says once a second how many came and how long the longest wait for one was. Console mode's service loads it over KWin's own interface for scripts while the overlay is over a game, and takes it away again.
+  2. The overlay (`Meter.qml`) is a window of ours at the top left, on KWin's layer over all others. It takes no key, no pointer and no touch, never becomes the window in use, and is there only while a game is.
+  3. Three steps: off, the frame rate, everything. "Everything" adds the longest wait of each of the last 30 seconds, and the graphics card, the processor and the memory from KDE's sensors. What the PC doesn't say has no line. With the frame rate alone no sensor is read, so what reads them can be told apart from what draws over the game.
+  4. It draws itself once a second and no more often: everything in it changes at the same moment, nothing in it moves, and it has no shadow and no blur. A test counts its pictures and fails above that.
+  5. It is off until somebody turns it on: with one press in the menu over a game, or in console mode's settings. The choice stays.
+- **What the number is:** the pictures that reach the compositor. A game that draws more than it hands over, without vertical sync, shows a higher number in MangoHud. The script's clock knows whole milliseconds, which is too coarse for a "1% low" at a high frame rate, so the overlay doesn't show one.
+- **Rejected:** (1) MangoHud or a Vulkan layer of our own: code in the game. (2) Steam's own counter: only in Steam's games, and it needs Steam's overlay. (3) To follow the screen's pictures in the kernel: it needs root, and it counts the screen and not the game. (4) To redraw it 20 times a second in a size that KWin gives to the
+  plane for the pointer, so that the game's pictures could go to the screen as they are: it costs more where that doesn't work, and only a graphics card can show whether it does ([KI-773](known-issues.md)).
+- **Consequences:** KWin runs a few lines of ours for each picture of the game while the overlay shows. An anti-cheat that lists windows could see one of ours over the game, as with every overlay that is a window; no TGOS text says that one allows it.
+- **Evidence:** E-1177, [record](../evidence/console-mode/README.md#the-performance-overlay-e-1177), `src/tgos/console/pictures.py`, `packaging/console/qml/pictures.js`, `Meter.qml`, `Sensors.qml`, `tests/test_console_pictures.py`, `lab/console/screens.qml`.
 
 ### D-510
 
