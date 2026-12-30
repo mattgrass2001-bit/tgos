@@ -59,6 +59,8 @@ NAME_REASON = {
                     "(evidence/fixes/real-pc/kernel/test_suspend-oneboot.txt)",
 }
 WORD_REASON = {
+    "vmscape=force": "tells the kernel to treat a CPU that does not have the VMSCAPE flaw as if it had it. A CPU with IBPB then gets the mitigation; one without IBPB is "
+                     "called 'Vulnerable', to a flaw it does not have. Without the word both say 'Not affected', so no protection that was there is lost",
     "spec_rstack_overflow=ibpb": "the strongest setting for a CPU that has the microcode for it. Without that microcode the kernel does nothing in its place, but there it "
                                  "says 'Vulnerable' without the word too, and the words that keep microcode away are counted (microcode_findings)",
 }
@@ -155,9 +157,10 @@ def classify(sweeps: dict, kern: str, word: str) -> tuple[str, str]:
     if word.startswith("lsm="):
         return f"accepted: {LSM_OK}", text
     # otherwise every protection state it changed must be explainable on its own (so new combinations on the new kernel stay covered)
-    changed = {k: v for iommu in ("intel", "amd") if (d := sweeps.get((kern, iommu, "bios")))
-               for r in d["rows"] if r["word"] == word for k, v in r.get("diff", {}).get("state", {}).items()}
-    reasons = {per_state(k, v) for k, v in changed.items()}
+    # as pairs, not as a dictionary: where both machines change the same state, the second one's value must not hide the first one's
+    changed = [(k, v) for iommu in ("intel", "amd") if (d := sweeps.get((kern, iommu, "bios")))
+               for r in d["rows"] if r["word"] == word for k, v in r.get("diff", {}).get("state", {}).items()]
+    reasons = {per_state(k, v) for k, v in changed}
     if changed and None not in reasons:
         return "accepted: " + "; ".join(sorted(r for r in reasons if r)), text
     return f"FINDING: a protection state changes, the policy does not reject {word}, and no reason matches", text

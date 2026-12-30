@@ -1,0 +1,1735 @@
+# 2026-12-30T04:00:48Z, lab ip-10-0-136-225, podman version 4.9.3
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662
+# lab/compare-bases/compare.sh bazzite
+
+=================== 6a. Bazzite's files that TGOS replaces, rewrites, checks or depends on: old -> new, per variant (diff -ru --no-dereference)
+--- <old-desktop> -> <new-desktop>
+  usr/share/ublue-os/just: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just <new-desktop>/usr/share/ublue-os/just
+    diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just <new-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just
+    --- <old-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -514,16 +514,16 @@
+     
+     alias cec-backend := cec-mode
+     
+    -# Select the HDMI-CEC implementation. dGPU mode keeps the libcec/cec-ctl event services for external adapters. Native mode uses Valve's cecd backend for devices with native kernel CEC.
+    +# Select the HDMI-CEC implementation. Options: status | dgpu | native | disabled
+     cec-mode ACTION="":
+         #!/usr/bin/bash
+         source /usr/lib/ujust/ujust.sh
+     
+         CONFIG_FILE="/etc/default/cec-control"
+         CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    -    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service)
+    +    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service cec-monitor.service)
+         NATIVE_UNITS=(cecd.service steamos-manager-configure-cecd.service)
+    -    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service rainshadow-cec-inputattach@.service)
+    +    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service)
+     
+         set_cec_mode() {
+           local mode="$1"
+    @@ -534,18 +534,6 @@
+           fi
+         }
+     
+    -    write_cecd_native_config() {
+    -      mkdir -p "$(dirname "$CECD_NATIVE_CONFIG")"
+    -      printf '%s\n' \
+    -        '# Bazzite CEC Native mode defaults.' \
+    -        '# SteamOS Manager writes wake_tv/uinput state to 99-steamos-manager.toml.' \
+    -        '# Keep suspend_tv here because SteamOS Manager does not currently expose it.' \
+    -        'logical_address = "playback"' \
+    -        'suspend_tv = true' \
+    -        'allow_standby = false' \
+    -        > "$CECD_NATIVE_CONFIG"
+    -    }
+    -
+         remove_cecd_native_config() {
+           rm -f "$CECD_NATIVE_CONFIG"
+         }
+    @@ -575,13 +563,13 @@
+         print_status() {
+           case "$(get_status_token)" in
+             native)
+    -          echo "Native"
+    +          echo "native - CECd, for Valve hardware and handhelds"
+               ;;
+             dgpu)
+    -          echo "dGPU"
+    +          echo "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices"
+               ;;
+             *)
+    -          echo "Disabled"
+    +          echo "disabled"
+               ;;
+           esac
+         }
+    @@ -591,14 +579,16 @@
+           echo "Switching HDMI-CEC to dGPU mode..."
+           systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl stop 'pulse8-cec-inputattach@*.service' 'rainshadow-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    -      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      # dgpu mode reaches a USB adapter through the kernel CEC device that inputattach creates
+    +      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+           remove_cecd_native_config
+           set_cec_mode dgpu
+    +      set_sleep_standby true
+           sudo systemctl unmask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl daemon-reload
+           sudo systemctl enable "${DGPU_UNITS[@]}"
+    -      sudo systemctl start cec-onboot.service || true
+    +      sudo systemctl start cec-onboot.service cec-monitor.service || true
+           echo -e "HDMI-CEC is now using ${green}${bold}dGPU mode${normal}."
+           echo "This uses /usr/bin/cec-control with libcec or cec-ctl for external/dGPU CEC adapters."
+         }
+    @@ -617,13 +607,13 @@
+     
+           sudo -v || exit 1
+           echo "Switching HDMI-CEC to Native mode..."
+    -      write_cecd_native_config
+           set_cec_mode native
+    +      set_sleep_standby true
+           sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo udevadm control --reload-rules >/dev/null 2>&1 || true
+    -      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+    +      # cecd owns the adapter in native mode, so the kernel attach has to stay out of the way
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user daemon-reload
+           systemctl --user unmask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user enable "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    @@ -633,47 +623,19 @@
+           echo "This uses Valve's linux-cec/cecd backend for native kernel CEC devices."
+         }
+     
+    -    OPTION="{{ ACTION }}"
+    -
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-mode <option>"
+    -      echo "  status   Print dgpu, native, or disabled"
+    -      echo "  dgpu     Use restored cec-control services for dGPU/external CEC adapters"
+    -      echo "  native   Use Valve linux-cec/cecd through SteamOS Manager"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC Mode:${normal} $(print_status)"
+    -      echo ""
+    -      echo "dGPU mode uses the restored cec-control services for external adapters and dGPU paths."
+    -      echo "Native mode uses Valve's linux-cec/cecd backend through SteamOS Manager."
+    -      echo "Only one mode should be active at a time."
+    -      echo ""
+    -      OPTION=$(ugum choose "dGPU" "Native" "Exit without saving")
+    -    fi
+    -
+    -    case "$OPTION" in
+    -      dGPU|dgpu|legacy|Legacy)
+    -        enable_dgpu_mode
+    -        ;;
+    -      Native|native|cecd|CECD)
+    -        enable_native_mode
+    -        ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    -        ;;
+    -    esac
+    -
+    -alias toggle-cec-sleep := cec-sleep
+    -
+    -# Manage CEC_ONSLEEP_STANDBY - Controls whether TV goes to standby when system sleeps. Options: status | enable | disable
+    -cec-sleep ACTION="":
+    -    #!/usr/bin/bash
+    -    source /usr/lib/ujust/ujust.sh
+    -    CONFIG_FILE="/etc/default/cec-control"
+    -    CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    +    disable_cec() {
+    +      sudo -v || exit 1
+    +      echo "Turning HDMI-CEC off..."
+    +      systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user daemon-reload
+    +      sudo systemctl daemon-reload
+    +      echo -e "HDMI-CEC is now ${red}${bold}disabled${normal}."
+    +    }
+     
+         get_cec_mode() {
+           grep '^CEC_MODE=' "$CONFIG_FILE" 2>/dev/null | cut -d= -f2
+    @@ -707,79 +669,68 @@
+           systemctl --user kill -s HUP cecd.service >/dev/null 2>&1 || true
+         }
+     
+    -    get_status_token() {
+    -      local current_value="false"
+    +    set_sleep_standby() {
+           if [[ "$(get_cec_mode)" == "native" ]]; then
+    -        current_value=$(get_native_suspend_tv)
+    -      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" 2>/dev/null; then
+    -        current_value=$(grep '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" | cut -d= -f2)
+    -      fi
+    -      if [[ "$current_value" == "true" ]]; then
+    -        echo "enable"
+    +        set_native_suspend_tv "$1"
+    +      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    +        sudo sed -i "s/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=$1/" "$CONFIG_FILE"
+           else
+    -        echo "disable"
+    -      fi
+    -    }
+    -    get_current_status() {
+    -      if [[ "$(get_status_token)" == "enable" ]]; then
+    -        echo "Enabled"
+    -      else
+    -        echo "Disabled"
+    +        echo "CEC_ONSLEEP_STANDBY=$1" | sudo tee -a "$CONFIG_FILE" > /dev/null
+           fi
+         }
+     
+    -    # Check if config file exists
+    -    if [[ ! -f "$CONFIG_FILE" ]]; then
+    -      echo -e "${red}${bold}Error:${normal} CEC config file not found at $CONFIG_FILE"
+    -      echo "CEC control may not be installed or configured on this system."
+    -      exit 1
+    -    fi
+    +    usage() {
+    +      echo "Usage: ujust cec-mode <option>"
+    +      echo "  status        Print dgpu, native, or disabled"
+    +      echo "  dgpu          cec-control, for USB adapters and DisplayPort/HDMI adapter dongles"
+    +      echo "  native        CECd, for Valve hardware (Deck, Machine) and handhelds"
+    +      echo "  disabled      Turn HDMI-CEC off"
+    +    }
+     
+         OPTION="{{ ACTION }}"
+     
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-sleep <option>"
+    -      echo "  <option>: Specify the option to skip the interactive prompt"
+    -      echo "  Use 'enable' to make TV standby when system sleeps"
+    -      echo "  Use 'disable' to prevent TV standby when system sleeps"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC On-Sleep Standby:${normal} $(get_current_status)"
+    -      echo ""
+    -      echo "When enabled, your TV will go to standby when the system sleeps."
+    -      echo "When disabled, your TV will remain on when the system sleeps."
+    -      echo ""
+    -      OPTION=$(ugum choose "Enable" "Disable" "Exit without saving")
+    -    fi
+    -
+         case "$OPTION" in
+    -      Enable|enable)
+    -        echo "Enabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv true
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=true/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=true' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${green}${bold}Enabled${normal}."
+    +      status)
+    +        get_status_token
+             ;;
+    -      Disable|disable)
+    -        echo "Disabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv false
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=false/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=false' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${red}${bold}Disabled${normal}."
+    +      dGPU|dgpu|legacy|Legacy)
+    +        enable_dgpu_mode
+             ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    +      Native|native|cecd|CECD)
+    +        enable_native_mode
+    +        ;;
+    +      Disabled|disabled|off)
+    +        disable_cec
+    +        ;;
+    +      help)
+    +        usage
+    +        ;;
+    +      "")
+    +        echo -e "${bold}HDMI-CEC:${normal} $(print_status)"
+    +        echo ""
+    +        OPTION=$(ugum choose \
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices" \
+    +          "native - CECd, for Valve hardware and handhelds" \
+    +          "disabled" \
+    +          "Exit without saving")
+    +        case "$OPTION" in
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices")
+    +            enable_dgpu_mode
+    +            ;;
+    +          "native - CECd, for Valve hardware and handhelds")
+    +            enable_native_mode
+    +            ;;
+    +          "disabled")
+    +            disable_cec
+    +            ;;
+    +          *)
+    +            echo "No changes made."
+    +            ;;
+    +        esac
+    +        ;;
+    +      *)
+    +        usage
+    +        exit 1
+             ;;
+         esac
+     
+  usr/share/ublue-os/justfile: same
+  usr/share/ublue-os/motd: same
+  usr/share/yafti: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/yafti <new-desktop>/usr/share/yafti
+    diff -ru --no-dereference <old-desktop>/usr/share/yafti/yafti.yml <new-desktop>/usr/share/yafti/yafti.yml
+    --- <old-desktop>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    @@ -522,18 +522,6 @@
+               - id: "force-enable"
+                 label: "Force Enable Wake-on-LAN"
+                 script: "ujust wol force-enable"
+    -      - id: "cec-sleep-standby"
+    -        title: "Enable CEC sleep synchronization"
+    -        description: "Toggle setting your television to standby on system sleep via HDMI-CEC. Requires CEC-compatible hardware, or a dedicated adapter."
+    -        default: false
+    -        status_script: "ujust cec-sleep status"
+    -        options:
+    -          - id: "enable"
+    -            label: "Enable HDMI-CEC Standby on System Sleep"
+    -            script: "ujust cec-sleep enable"
+    -          - id: "disable"
+    -            label: "Disable HDMI-CEC Standby on System Sleep"
+    -            script: "ujust cec-sleep disable"
+           - id: "tailscale"
+             title: "Enable Tailscale"
+             description: "Toggle the Tailscale service for mesh VPN support."
+    @@ -939,17 +927,20 @@
+                 label: "Enable Microphone Profile"
+                 script: 'ujust toggle-bt-mic disable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+           - id: "cec-mode"
+    -        title: "Change CEC mode"
+    -        description: "Change the HDMI-CEC back-end path. Routing through the dedicated GPU should be more reliable for home theater PCs, while routing natively could be preferred in handhelds and is known to cause sleep/wake issues in some HTPC configurations."
+    +        title: "HDMI-CEC"
+    +        description: "Select the HDMI-CEC implementation. dGPU mode is for DisplayPort adapters and Pulse-Eight devices. Native mode is for Valve hardware and handhelds."
+             default: false
+             status_script: "ujust cec-mode status"
+             options:
+               - id: "dgpu"
+    -            label: "Route through dGPU (HTPC)"
+    +            label: "cec-control - USB adapters and DisplayPort/HDMI adapter dongles"
+                 script: "ujust cec-mode dgpu"
+               - id: "native"
+    -            label: "Route Natively (Handhelds)"
+    +            label: "CECd - Valve hardware (Deck, Machine) and Handhelds"
+                 script: "ujust cec-mode native"
+    +          - id: "disabled"
+    +            label: "Disabled"
+    +            script: "ujust cec-mode disabled"
+           - id: "inputplumber"
+             title: "Toggle InputPlumber"
+             description: "Useful for duplicate controller input on desktop/HTPC systems."
+  usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: same
+  usr/bin/yafti_gtk.py: same
+  etc/bazzite-updater: in neither
+  usr/share/bazzite-updater: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/bazzite-updater <new-desktop>/usr/share/bazzite-updater
+    diff -ru --no-dereference <old-desktop>/usr/share/bazzite-updater/config.ini <new-desktop>/usr/share/bazzite-updater/config.ini
+    --- <old-desktop>/usr/share/bazzite-updater/config.ini	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/bazzite-updater/config.ini	1970-01-01 00:00:00.000000000 +0000
+    @@ -12,12 +12,16 @@
+     allowEarlyExit=true
+     systemUpdateCommand=/usr/libexec/uupd-update
+     systemRollbackCommand=bazzite-rollback-helper rollback -y
+    -automaticUpdateTimer=uupd.timer
+    -# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
+    -disableAutoUpdateNotification=false
+     
+     [Rebase]
+     # invalid ostree data always disables the rebase page.
+     enabled=true
+     
+    +[AutomaticUpdates]
+    +# gives the ability to toggle on/off automatic updates within the GUI
+    +allowChangingAutoUpdates=false
+    +automaticUpdateTimer=uupd.timer
+    +# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
+    +disableAutoUpdateNotification=false
+    +
+     # modify the KAboutData object for the OS in ./KAboutData_OS.json
+  usr/bin/bazzite-rollback-helper: same
+  usr/bin/brh: same
+  usr/bin/bruh: same
+  usr/share/ublue-os/update-services: same
+  etc/containers: same
+  etc/pki/containers: same
+  usr/share/containers: same
+  usr/lib/os-release: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/lib/os-release <new-desktop>/usr/lib/os-release
+    --- <old-desktop>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,5 +1,5 @@
+     NAME="Bazzite"
+    -VERSION="45.20261221 (Kinoite)"
+    +VERSION="testing-45.20261229 (Kinoite)"
+     RELEASE_TYPE=stable
+     ID=bazzite
+     ID_LIKE="fedora"
+    @@ -17,7 +17,7 @@
+     SUPPORT_END=2027-12-08
+     VARIANT="KDE"
+     VARIANT_ID=bazzite
+    -OSTREE_VERSION='45.20261221'
+    -BUILD_ID="Stable (F45.20261221)"
+    -BOOTLOADER_NAME="Bazzite Stable (F45.20261221)"
+    -IMAGE_ID="bazzite-45.20261221"
+    +OSTREE_VERSION='testing-45.20261229'
+    +BUILD_ID="Testing (F45.20261229, #e4f85a4)"
+    +BOOTLOADER_NAME="Bazzite Testing (F45.20261229, #e4f85a4)"
+    +IMAGE_ID="bazzite-testing-45.20261229"
+  usr/share/ublue-os/image-info.json: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/image-info.json <new-desktop>/usr/share/ublue-os/image-info.json
+    --- <old-desktop>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    @@ -3,9 +3,9 @@
+       "image-vendor": "ublue-os",
+       "image-ref": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite",
+       "image-tag": "stable",
+    -  "image-branch": "stable",
+    +  "image-branch": "testing",
+       "base-image-name": "kinoite",
+       "fedora-version": "45",
+    -  "version": "45.20261221",
+    -  "version-pretty": "Stable (F45.20261221)"
+    +  "version": "testing-45.20261229",
+    +  "version-pretty": "Testing (F45.20261229, #e4f85a4)"
+     }
+  usr/bin/uupd: same
+  usr/lib/uupd: same
+  usr/libexec/uupd-update: same
+  usr/share/polkit-1/rules.d/uupd.rules: same
+  etc/uupd: in neither
+  usr/lib/systemd/system/uupd.service: same
+  usr/lib/systemd/system/uupd.timer: same
+  usr/lib/systemd/system/uupd-manual.service: same
+  usr/lib/systemd/system/bootc-fetch-apply-updates.service: same
+  usr/lib/systemd/system/bootc-fetch-apply-updates.timer: same
+  usr/lib/systemd/system/rpm-ostreed.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.timer: same
+  usr/lib/systemd/system/ostree-finalize-staged.service: same
+  usr/lib/systemd/system/bootc-finalize-staged.service: same
+  usr/lib/systemd/system/bootloader-update.service: same
+  etc/rpm-ostreed.conf: same
+  usr/lib/systemd/system-preset: same
+  etc/systemd/system-preset: in neither
+  usr/lib/systemd/system/timers.target.wants: same
+  etc/systemd/system/timers.target.wants: same
+  etc/systemd/system/multi-user.target.wants: same
+  usr/share/ublue-os/signing: same
+  usr/lib/greenboot: same
+  etc/greenboot: same
+  usr/share/ublue-os/bazzite: same
+  usr/lib/systemd/system/greenboot-healthcheck.service: same
+  usr/lib/systemd/system/greenboot-set-rollback-trigger.service: same
+  usr/lib/systemd/system/greenboot-success.target: same
+  usr/share/wireplumber/wireplumber.conf.d: same
+  usr/share/polkit-1/actions: same
+  etc/xdg/kdeglobals: same
+--- <old-nvidia> -> <new-nvidia>
+  usr/share/ublue-os/just: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just <new-nvidia>/usr/share/ublue-os/just
+    diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just <new-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just
+    --- <old-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -514,16 +514,16 @@
+     
+     alias cec-backend := cec-mode
+     
+    -# Select the HDMI-CEC implementation. dGPU mode keeps the libcec/cec-ctl event services for external adapters. Native mode uses Valve's cecd backend for devices with native kernel CEC.
+    +# Select the HDMI-CEC implementation. Options: status | dgpu | native | disabled
+     cec-mode ACTION="":
+         #!/usr/bin/bash
+         source /usr/lib/ujust/ujust.sh
+     
+         CONFIG_FILE="/etc/default/cec-control"
+         CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    -    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service)
+    +    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service cec-monitor.service)
+         NATIVE_UNITS=(cecd.service steamos-manager-configure-cecd.service)
+    -    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service rainshadow-cec-inputattach@.service)
+    +    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service)
+     
+         set_cec_mode() {
+           local mode="$1"
+    @@ -534,18 +534,6 @@
+           fi
+         }
+     
+    -    write_cecd_native_config() {
+    -      mkdir -p "$(dirname "$CECD_NATIVE_CONFIG")"
+    -      printf '%s\n' \
+    -        '# Bazzite CEC Native mode defaults.' \
+    -        '# SteamOS Manager writes wake_tv/uinput state to 99-steamos-manager.toml.' \
+    -        '# Keep suspend_tv here because SteamOS Manager does not currently expose it.' \
+    -        'logical_address = "playback"' \
+    -        'suspend_tv = true' \
+    -        'allow_standby = false' \
+    -        > "$CECD_NATIVE_CONFIG"
+    -    }
+    -
+         remove_cecd_native_config() {
+           rm -f "$CECD_NATIVE_CONFIG"
+         }
+    @@ -575,13 +563,13 @@
+         print_status() {
+           case "$(get_status_token)" in
+             native)
+    -          echo "Native"
+    +          echo "native - CECd, for Valve hardware and handhelds"
+               ;;
+             dgpu)
+    -          echo "dGPU"
+    +          echo "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices"
+               ;;
+             *)
+    -          echo "Disabled"
+    +          echo "disabled"
+               ;;
+           esac
+         }
+    @@ -591,14 +579,16 @@
+           echo "Switching HDMI-CEC to dGPU mode..."
+           systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl stop 'pulse8-cec-inputattach@*.service' 'rainshadow-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    -      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      # dgpu mode reaches a USB adapter through the kernel CEC device that inputattach creates
+    +      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+           remove_cecd_native_config
+           set_cec_mode dgpu
+    +      set_sleep_standby true
+           sudo systemctl unmask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl daemon-reload
+           sudo systemctl enable "${DGPU_UNITS[@]}"
+    -      sudo systemctl start cec-onboot.service || true
+    +      sudo systemctl start cec-onboot.service cec-monitor.service || true
+           echo -e "HDMI-CEC is now using ${green}${bold}dGPU mode${normal}."
+           echo "This uses /usr/bin/cec-control with libcec or cec-ctl for external/dGPU CEC adapters."
+         }
+    @@ -617,13 +607,13 @@
+     
+           sudo -v || exit 1
+           echo "Switching HDMI-CEC to Native mode..."
+    -      write_cecd_native_config
+           set_cec_mode native
+    +      set_sleep_standby true
+           sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo udevadm control --reload-rules >/dev/null 2>&1 || true
+    -      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+    +      # cecd owns the adapter in native mode, so the kernel attach has to stay out of the way
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user daemon-reload
+           systemctl --user unmask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user enable "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    @@ -633,47 +623,19 @@
+           echo "This uses Valve's linux-cec/cecd backend for native kernel CEC devices."
+         }
+     
+    -    OPTION="{{ ACTION }}"
+    -
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-mode <option>"
+    -      echo "  status   Print dgpu, native, or disabled"
+    -      echo "  dgpu     Use restored cec-control services for dGPU/external CEC adapters"
+    -      echo "  native   Use Valve linux-cec/cecd through SteamOS Manager"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC Mode:${normal} $(print_status)"
+    -      echo ""
+    -      echo "dGPU mode uses the restored cec-control services for external adapters and dGPU paths."
+    -      echo "Native mode uses Valve's linux-cec/cecd backend through SteamOS Manager."
+    -      echo "Only one mode should be active at a time."
+    -      echo ""
+    -      OPTION=$(ugum choose "dGPU" "Native" "Exit without saving")
+    -    fi
+    -
+    -    case "$OPTION" in
+    -      dGPU|dgpu|legacy|Legacy)
+    -        enable_dgpu_mode
+    -        ;;
+    -      Native|native|cecd|CECD)
+    -        enable_native_mode
+    -        ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    -        ;;
+    -    esac
+    -
+    -alias toggle-cec-sleep := cec-sleep
+    -
+    -# Manage CEC_ONSLEEP_STANDBY - Controls whether TV goes to standby when system sleeps. Options: status | enable | disable
+    -cec-sleep ACTION="":
+    -    #!/usr/bin/bash
+    -    source /usr/lib/ujust/ujust.sh
+    -    CONFIG_FILE="/etc/default/cec-control"
+    -    CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    +    disable_cec() {
+    +      sudo -v || exit 1
+    +      echo "Turning HDMI-CEC off..."
+    +      systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user daemon-reload
+    +      sudo systemctl daemon-reload
+    +      echo -e "HDMI-CEC is now ${red}${bold}disabled${normal}."
+    +    }
+     
+         get_cec_mode() {
+           grep '^CEC_MODE=' "$CONFIG_FILE" 2>/dev/null | cut -d= -f2
+    @@ -707,79 +669,68 @@
+           systemctl --user kill -s HUP cecd.service >/dev/null 2>&1 || true
+         }
+     
+    -    get_status_token() {
+    -      local current_value="false"
+    +    set_sleep_standby() {
+           if [[ "$(get_cec_mode)" == "native" ]]; then
+    -        current_value=$(get_native_suspend_tv)
+    -      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" 2>/dev/null; then
+    -        current_value=$(grep '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" | cut -d= -f2)
+    -      fi
+    -      if [[ "$current_value" == "true" ]]; then
+    -        echo "enable"
+    +        set_native_suspend_tv "$1"
+    +      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    +        sudo sed -i "s/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=$1/" "$CONFIG_FILE"
+           else
+    -        echo "disable"
+    -      fi
+    -    }
+    -    get_current_status() {
+    -      if [[ "$(get_status_token)" == "enable" ]]; then
+    -        echo "Enabled"
+    -      else
+    -        echo "Disabled"
+    +        echo "CEC_ONSLEEP_STANDBY=$1" | sudo tee -a "$CONFIG_FILE" > /dev/null
+           fi
+         }
+     
+    -    # Check if config file exists
+    -    if [[ ! -f "$CONFIG_FILE" ]]; then
+    -      echo -e "${red}${bold}Error:${normal} CEC config file not found at $CONFIG_FILE"
+    -      echo "CEC control may not be installed or configured on this system."
+    -      exit 1
+    -    fi
+    +    usage() {
+    +      echo "Usage: ujust cec-mode <option>"
+    +      echo "  status        Print dgpu, native, or disabled"
+    +      echo "  dgpu          cec-control, for USB adapters and DisplayPort/HDMI adapter dongles"
+    +      echo "  native        CECd, for Valve hardware (Deck, Machine) and handhelds"
+    +      echo "  disabled      Turn HDMI-CEC off"
+    +    }
+     
+         OPTION="{{ ACTION }}"
+     
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-sleep <option>"
+    -      echo "  <option>: Specify the option to skip the interactive prompt"
+    -      echo "  Use 'enable' to make TV standby when system sleeps"
+    -      echo "  Use 'disable' to prevent TV standby when system sleeps"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC On-Sleep Standby:${normal} $(get_current_status)"
+    -      echo ""
+    -      echo "When enabled, your TV will go to standby when the system sleeps."
+    -      echo "When disabled, your TV will remain on when the system sleeps."
+    -      echo ""
+    -      OPTION=$(ugum choose "Enable" "Disable" "Exit without saving")
+    -    fi
+    -
+         case "$OPTION" in
+    -      Enable|enable)
+    -        echo "Enabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv true
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=true/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=true' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${green}${bold}Enabled${normal}."
+    +      status)
+    +        get_status_token
+             ;;
+    -      Disable|disable)
+    -        echo "Disabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv false
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=false/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=false' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${red}${bold}Disabled${normal}."
+    +      dGPU|dgpu|legacy|Legacy)
+    +        enable_dgpu_mode
+             ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    +      Native|native|cecd|CECD)
+    +        enable_native_mode
+    +        ;;
+    +      Disabled|disabled|off)
+    +        disable_cec
+    +        ;;
+    +      help)
+    +        usage
+    +        ;;
+    +      "")
+    +        echo -e "${bold}HDMI-CEC:${normal} $(print_status)"
+    +        echo ""
+    +        OPTION=$(ugum choose \
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices" \
+    +          "native - CECd, for Valve hardware and handhelds" \
+    +          "disabled" \
+    +          "Exit without saving")
+    +        case "$OPTION" in
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices")
+    +            enable_dgpu_mode
+    +            ;;
+    +          "native - CECd, for Valve hardware and handhelds")
+    +            enable_native_mode
+    +            ;;
+    +          "disabled")
+    +            disable_cec
+    +            ;;
+    +          *)
+    +            echo "No changes made."
+    +            ;;
+    +        esac
+    +        ;;
+    +      *)
+    +        usage
+    +        exit 1
+             ;;
+         esac
+     
+  usr/share/ublue-os/justfile: same
+  usr/share/ublue-os/motd: same
+  usr/share/yafti: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/yafti <new-nvidia>/usr/share/yafti
+    diff -ru --no-dereference <old-nvidia>/usr/share/yafti/yafti.yml <new-nvidia>/usr/share/yafti/yafti.yml
+    --- <old-nvidia>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/yafti/yafti.yml	1970-01-01 00:00:00.000000000 +0000
+    @@ -522,18 +522,6 @@
+               - id: "force-enable"
+                 label: "Force Enable Wake-on-LAN"
+                 script: "ujust wol force-enable"
+    -      - id: "cec-sleep-standby"
+    -        title: "Enable CEC sleep synchronization"
+    -        description: "Toggle setting your television to standby on system sleep via HDMI-CEC. Requires CEC-compatible hardware, or a dedicated adapter."
+    -        default: false
+    -        status_script: "ujust cec-sleep status"
+    -        options:
+    -          - id: "enable"
+    -            label: "Enable HDMI-CEC Standby on System Sleep"
+    -            script: "ujust cec-sleep enable"
+    -          - id: "disable"
+    -            label: "Disable HDMI-CEC Standby on System Sleep"
+    -            script: "ujust cec-sleep disable"
+           - id: "tailscale"
+             title: "Enable Tailscale"
+             description: "Toggle the Tailscale service for mesh VPN support."
+    @@ -939,17 +927,20 @@
+                 label: "Enable Microphone Profile"
+                 script: 'ujust toggle-bt-mic disable; status=$?; echo; echo "Press Enter to close..."; read -r _; exit $status'
+           - id: "cec-mode"
+    -        title: "Change CEC mode"
+    -        description: "Change the HDMI-CEC back-end path. Routing through the dedicated GPU should be more reliable for home theater PCs, while routing natively could be preferred in handhelds and is known to cause sleep/wake issues in some HTPC configurations."
+    +        title: "HDMI-CEC"
+    +        description: "Select the HDMI-CEC implementation. dGPU mode is for DisplayPort adapters and Pulse-Eight devices. Native mode is for Valve hardware and handhelds."
+             default: false
+             status_script: "ujust cec-mode status"
+             options:
+               - id: "dgpu"
+    -            label: "Route through dGPU (HTPC)"
+    +            label: "cec-control - USB adapters and DisplayPort/HDMI adapter dongles"
+                 script: "ujust cec-mode dgpu"
+               - id: "native"
+    -            label: "Route Natively (Handhelds)"
+    +            label: "CECd - Valve hardware (Deck, Machine) and Handhelds"
+                 script: "ujust cec-mode native"
+    +          - id: "disabled"
+    +            label: "Disabled"
+    +            script: "ujust cec-mode disabled"
+           - id: "inputplumber"
+             title: "Toggle InputPlumber"
+             description: "Useful for duplicate controller input on desktop/HTPC systems."
+  usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: same
+  usr/bin/yafti_gtk.py: same
+  etc/bazzite-updater: in neither
+  usr/share/bazzite-updater: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/bazzite-updater <new-nvidia>/usr/share/bazzite-updater
+    diff -ru --no-dereference <old-nvidia>/usr/share/bazzite-updater/config.ini <new-nvidia>/usr/share/bazzite-updater/config.ini
+    --- <old-nvidia>/usr/share/bazzite-updater/config.ini	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/bazzite-updater/config.ini	1970-01-01 00:00:00.000000000 +0000
+    @@ -12,12 +12,16 @@
+     allowEarlyExit=true
+     systemUpdateCommand=/usr/libexec/uupd-update
+     systemRollbackCommand=bazzite-rollback-helper rollback -y
+    -automaticUpdateTimer=uupd.timer
+    -# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
+    -disableAutoUpdateNotification=false
+     
+     [Rebase]
+     # invalid ostree data always disables the rebase page.
+     enabled=true
+     
+    +[AutomaticUpdates]
+    +# gives the ability to toggle on/off automatic updates within the GUI
+    +allowChangingAutoUpdates=false
+    +automaticUpdateTimer=uupd.timer
+    +# Set to true if you don't want a notification when the app opens if automatic updates are disabled.
+    +disableAutoUpdateNotification=false
+    +
+     # modify the KAboutData object for the OS in ./KAboutData_OS.json
+  usr/bin/bazzite-rollback-helper: same
+  usr/bin/brh: same
+  usr/bin/bruh: same
+  usr/share/ublue-os/update-services: same
+  etc/containers: same
+  etc/pki/containers: same
+  usr/share/containers: same
+  usr/lib/os-release: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/lib/os-release <new-nvidia>/usr/lib/os-release
+    --- <old-nvidia>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    @@ -1,5 +1,5 @@
+     NAME="Bazzite"
+    -VERSION="45.20261221 (Kinoite)"
+    +VERSION="testing-45.20261229 (Kinoite)"
+     RELEASE_TYPE=stable
+     ID=bazzite
+     ID_LIKE="fedora"
+    @@ -17,7 +17,7 @@
+     SUPPORT_END=2027-12-08
+     VARIANT="KDE"
+     VARIANT_ID=bazzite-nvidia-open
+    -OSTREE_VERSION='45.20261221'
+    -BUILD_ID="Stable (F45.20261221)"
+    -BOOTLOADER_NAME="Bazzite Stable (F45.20261221)"
+    -IMAGE_ID="bazzite-nvidia-open-45.20261221"
+    +OSTREE_VERSION='testing-45.20261229'
+    +BUILD_ID="Testing (F45.20261229, #e4f85a4)"
+    +BOOTLOADER_NAME="Bazzite Testing (F45.20261229, #e4f85a4)"
+    +IMAGE_ID="bazzite-nvidia-open-testing-45.20261229"
+  usr/share/ublue-os/image-info.json: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/image-info.json <new-nvidia>/usr/share/ublue-os/image-info.json
+    --- <old-nvidia>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/image-info.json	1970-01-01 00:00:00.000000000 +0000
+    @@ -3,9 +3,9 @@
+       "image-vendor": "ublue-os",
+       "image-ref": "ostree-image-signed:docker://ghcr.io/ublue-os/bazzite-nvidia-open",
+       "image-tag": "stable",
+    -  "image-branch": "stable",
+    +  "image-branch": "testing",
+       "base-image-name": "kinoite",
+       "fedora-version": "45",
+    -  "version": "45.20261221",
+    -  "version-pretty": "Stable (F45.20261221)"
+    +  "version": "testing-45.20261229",
+    +  "version-pretty": "Testing (F45.20261229, #e4f85a4)"
+     }
+  usr/bin/uupd: same
+  usr/lib/uupd: same
+  usr/libexec/uupd-update: same
+  usr/share/polkit-1/rules.d/uupd.rules: same
+  etc/uupd: in neither
+  usr/lib/systemd/system/uupd.service: same
+  usr/lib/systemd/system/uupd.timer: same
+  usr/lib/systemd/system/uupd-manual.service: same
+  usr/lib/systemd/system/bootc-fetch-apply-updates.service: same
+  usr/lib/systemd/system/bootc-fetch-apply-updates.timer: same
+  usr/lib/systemd/system/rpm-ostreed.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.service: same
+  usr/lib/systemd/system/rpm-ostreed-automatic.timer: same
+  usr/lib/systemd/system/ostree-finalize-staged.service: same
+  usr/lib/systemd/system/bootc-finalize-staged.service: same
+  usr/lib/systemd/system/bootloader-update.service: same
+  etc/rpm-ostreed.conf: same
+  usr/lib/systemd/system-preset: same
+  etc/systemd/system-preset: in neither
+  usr/lib/systemd/system/timers.target.wants: same
+  etc/systemd/system/timers.target.wants: same
+  etc/systemd/system/multi-user.target.wants: same
+  usr/share/ublue-os/signing: same
+  usr/lib/greenboot: same
+  etc/greenboot: same
+  usr/share/ublue-os/bazzite: same
+  usr/lib/systemd/system/greenboot-healthcheck.service: same
+  usr/lib/systemd/system/greenboot-set-rollback-trigger.service: same
+  usr/lib/systemd/system/greenboot-success.target: same
+  usr/share/wireplumber/wireplumber.conf.d: same
+  usr/share/polkit-1/actions: same
+  etc/xdg/kdeglobals: same
+--- the same files, <new-desktop> -> <new-nvidia> (what the NVIDIA base has of its own)
+  usr/share/ublue-os/just: DIFFERENT
+$ diff -ru --no-dereference <new-desktop>/usr/share/ublue-os/just <new-nvidia>/usr/share/ublue-os/just
+    Only in <new-nvidia>/usr/share/ublue-os/just: 95-bazzite-nvidia.just
+  usr/share/yafti: same
+  etc/bazzite-updater: in neither
+  usr/share/bazzite-updater: same
+  usr/bin/bazzite-rollback-helper: same
+  etc/containers: same
+  usr/lib/bootc/kargs.d: same
+  usr/lib/os-release: DIFFERENT
+$ diff -ru --no-dereference <new-desktop>/usr/lib/os-release <new-nvidia>/usr/lib/os-release
+    --- <new-desktop>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/lib/os-release	1970-01-01 00:00:00.000000000 +0000
+    @@ -16,8 +16,8 @@
+     BUG_REPORT_URL="https://github.com/ublue-os/bazzite/issues/"
+     SUPPORT_END=2027-12-08
+     VARIANT="KDE"
+    -VARIANT_ID=bazzite
+    +VARIANT_ID=bazzite-nvidia-open
+     OSTREE_VERSION='testing-45.20261229'
+     BUILD_ID="Testing (F45.20261229, #e4f85a4)"
+     BOOTLOADER_NAME="Bazzite Testing (F45.20261229, #e4f85a4)"
+    -IMAGE_ID="bazzite-testing-45.20261229"
+    +IMAGE_ID="bazzite-nvidia-open-testing-45.20261229"
+
+=================== 6b. the units behind TGOS's drop-ins, and the update timers that are switched on
+--- <old-desktop>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 8ea79c658455a8c5; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable systemd-sysupdate-notify-bootctl.socket;enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <old-desktop>/usr/lib/uupd: config.json config.json.rpmnew 
+--- <new-desktop>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 8ea79c658455a8c5; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable systemd-sysupdate-notify-bootctl.socket;enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <new-desktop>/usr/lib/uupd: config.json config.json.rpmnew 
+--- <old-nvidia>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 8ea79c658455a8c5; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;enable systemd-sysupdate-notify-bootctl.socket;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <old-nvidia>/usr/lib/uupd: config.json config.json.rpmnew 
+--- <new-nvidia>
+  uupd.service: present, sha256 d54182f8eb699709; drop-in folders: 
+  uupd-manual.service: present, sha256 8ea79c658455a8c5; drop-in folders: 
+  rpm-ostreed.service: present, sha256 b34a2ee823dbed3c; drop-in folders: 
+  bootc-fetch-apply-updates.service: present, sha256 178ec6595447d766; drop-in folders: 
+  uupd.timer: present, sha256 d1f519b2dc21763d; drop-in folders: 
+  bootc-fetch-apply-updates.timer: present, sha256 e8b264d65f017dae; drop-in folders: 
+  rpm-ostreed-automatic.timer: present, sha256 21f3737d1577b80a; drop-in folders: usr/lib/systemd/system/rpm-ostreed-automatic.timer.d 
+  timers switched on: rpm-ostree-countme.timer uupd.timer 
+  presets naming them: enable rpm-ostree-countme.timer;# Enable  kernel-bootcfg-boot-successful.service;enable kernel-bootcfg-boot-successful.service;enable systemd-sysupdate-notify-bootctl.socket;
+  ExecStart of uupd.service: ExecStart=/usr/bin/uupd --log-level=debug --json
+  uupd config: <new-nvidia>/usr/lib/uupd: config.json config.json.rpmnew 
+
+=================== 6b2. programs that run with more rights than the person who starts them (image/build/root-programs.py stops the build at one that nobody read, D-231)
+--- <old-desktop> -> <new-desktop>
+--- <old-nvidia> -> <new-nvidia>
+
+=================== 6c. uupd (the daily update that TGOS's drop-ins steer) and Bazzite's updater: versions, flags, effective configuration (inside a container of each)
+--- <old-desktop>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.10-1.fc45.x86_64
+  bazzite-updater-1.5.1-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "notify-staged": false,
+              "notify-staged-interval-hours": 6,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  ls: cannot access '/etc/uupd': No such file or directory
+  /usr/lib/uupd:
+  total 20
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  -rw-r--r-- 1 root root  681 Jan  1  1970 config.json.rpmnew
+  (exit status 2)
+  >>> usr/lib/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json.rpmnew (sha256 230b7e55f7953cfa)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false,
+  |             "notify-staged": false,
+  |             "notify-staged-interval-hours": 6
+  |         }
+  |     }
+  | }
+--- <new-desktop>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.10-1.fc45.x86_64
+  bazzite-updater-1.5.2-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "notify-staged": false,
+              "notify-staged-interval-hours": 6,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  ls: cannot access '/etc/uupd': No such file or directory
+  /usr/lib/uupd:
+  total 20
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  -rw-r--r-- 1 root root  681 Jan  1  1970 config.json.rpmnew
+  (exit status 2)
+  >>> usr/lib/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json.rpmnew (sha256 230b7e55f7953cfa)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false,
+  |             "notify-staged": false,
+  |             "notify-staged-interval-hours": 6
+  |         }
+  |     }
+  | }
+--- <old-nvidia>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.10-1.fc45.x86_64
+  bazzite-updater-1.5.1-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "notify-staged": false,
+              "notify-staged-interval-hours": 6,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  ls: cannot access '/etc/uupd': No such file or directory
+  /usr/lib/uupd:
+  total 20
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  -rw-r--r-- 1 root root  681 Jan  1  1970 config.json.rpmnew
+  (exit status 2)
+  >>> usr/lib/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json.rpmnew (sha256 230b7e55f7953cfa)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false,
+  |             "notify-staged": false,
+  |             "notify-staged-interval-hours": 6
+  |         }
+  |     }
+  | }
+--- <new-nvidia>
+  $ rpm -q uupd bazzite-updater
+  uupd-1.5.10-1.fc45.x86_64
+  bazzite-updater-1.5.2-1.fc45.x86_64
+  (exit status 0)
+  $ uupd --version
+  uupd version 1.5.10
+  (exit status 0)
+  $ uupd --help | sed -n '/^Flags:/,$p'
+  Flags:
+        --apply                      Reboot if there's an update to the image
+        --ci                         Makes some modifications to behavior if is running in CI
+        --config string              Config file path (default "/etc/uupd/config.json")
+        --disable-module-brew        Disable the Brew update module
+        --disable-module-distrobox   Disable the Distrobox update module
+        --disable-module-flatpak     Disable the Flatpak module
+        --disable-module-fwupd       Disable the fwupd firmware update module (default true)
+        --disable-module-system      Disable the System module
+        --disable-progress           Disable the GUI progress indicator, automatically disabled when loglevel is debug or in JSON (default true)
+    -n, --dry-run                    Do a dry run
+    -f, --force                      Force system update without update checks
+    -h, --help                       help for uupd
+        --hw-check                   Enable hardware checks before updates (useful for running auto updates)
+        --json                       Print logs as json
+        --log-file string            File where user-facing logs will be written to (default "-")
+        --log-level string           Log level for user-facing logs (default "info")
+        --quiet                      Make logs quiet
+    -v, --verbose                    Display command outputs after run
+        --version                    version for uupd
+  
+  Use "uupd [command] --help" for more information about a command.
+  $ uupd config-dump
+  {
+      "checks": {
+          "hardware": {
+              "bat-min-percent": 20,
+              "cpu-max-percent": 50,
+              "enable": true,
+              "mem-max-percent": 90,
+              "net-max-bytes": 700000
+          }
+      },
+      "modules": {
+          "brew": {
+              "cellar": "/home/linuxbrew/.linuxbrew/Cellar",
+              "disable": false,
+              "path": "/home/linuxbrew/.linuxbrew/bin/brew",
+              "prefix": "/home/linuxbrew/.linuxbrew",
+              "repository": "/home/linuxbrew/.linuxbrew/Homebrew"
+          },
+          "distrobox": {
+              "binary-path": "/usr/bin/distrobox",
+              "disable": true
+          },
+          "flatpak": {
+              "binary-path": "/usr/bin/flatpak",
+              "disable": false
+          },
+          "fwupd": {
+              "binary-path": "/usr/bin/fwupdmgr",
+              "disable": true
+          },
+          "system": {
+              "bootc-binary": "/usr/bin/bootc",
+              "disable": false,
+              "notify-staged": false,
+              "notify-staged-interval-hours": 6,
+              "rpm-ostree-binary": "/usr/bin/rpm-ostree",
+              "skopeo-binary": "/usr/bin/skopeo"
+          }
+      }
+  }
+  (exit status 0)
+  $ ls -la /etc/uupd /usr/lib/uupd
+  ls: cannot access '/etc/uupd': No such file or directory
+  /usr/lib/uupd:
+  total 20
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+  drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+  -rw-r--r-- 1 root root   88 Jan  1  1970 config.json
+  -rw-r--r-- 1 root root  681 Jan  1  1970 config.json.rpmnew
+  (exit status 2)
+  >>> usr/lib/uupd/config.json (sha256 c5c384f4159393c1)
+  | {
+  |     "modules": {
+  |         "distrobox": {
+  |             "disable": true
+  |         }
+  |     }
+  | }
+  >>> usr/lib/uupd/config.json.rpmnew (sha256 230b7e55f7953cfa)
+  | {
+  |     "checks": {
+  |         "hardware": {
+  |             "enable": true,
+  |             "bat-min-percent": 20,
+  |             "cpu-max-percent": 50,
+  |             "mem-max-percent": 90,
+  |             "net-max-bytes": 700000
+  |         }
+  |     },
+  |     "modules": {
+  |         "brew": {
+  |             "disable": false
+  |         },
+  |         "distrobox": {
+  |             "disable": false
+  |         },
+  |         "flatpak": {
+  |             "disable": false
+  |         },
+  |         "fwupd": {
+  |             "disable": true,
+  |             "binary-path": "/usr/bin/fwupdmgr"
+  |         },
+  |         "system": {
+  |             "disable": false,
+  |             "notify-staged": false,
+  |             "notify-staged-interval-hours": 6
+  |         }
+  |     }
+  | }
+--- what the two programs say about rollback, rebase, switch, bootc and rpm-ostree, old -> new desktop
+    uupd (Go: one long string table): grep -aoE '.{0,50}(rollback|rebase|bootc (upgrade|switch|rollback)|rpm-ostree (upgrade|rebase|rollback|deploy)|ostree admin|--apply).{0,50}'
+    bazzite-updater (Qt: ASCII and UTF-16 strings): { strings -a -n 3; strings -a -n 3 -el; } | grep -iE 'rpm-ostree|bootc|rebase|rollback|reset|uninstall|layered|remove (all|selected)|switch|brh|helper|kargs'
+      | grep -vE '^\*N|QmlCacheGeneratedCode|^_ZN'   (generated QML and library symbol names left out)
+  usr/bin/uupd: 3 -> 3 matching strings; in both:
+      = go-pretty/v6/progress.(*Progress).renderTrackersScrollback.github.com/jedib0t/go-pretty/v6/progress.(*Progre
+      = ition)..renderContextCancelMutex..renderTrackersScrollback..sortTrackersForRendering..*progress.sortByIndexD
+      = ue to RF-kill2220446049250313080847263336181640625rpm-ostree upgrade --check failed: %wcouldn't unmarshal skopeo inspe
+  only old (-) / only new (+):
+  usr/bin/bazzite-updater: 104 -> 104 matching strings; in both:
+      = %1 Layered package
+      = %1 Layered packages
+      = *ZN11RebaseModel9runRebaseE7QString8QJSValueEUlN8QProcess12ProcessErrorEE_
+      = *ZN11RebaseModel9runRebaseE7QString8QJSValueEUliE_
+      = *ZN17OtherUtilsBackend13rollbackImageE8QJSValueEUlN8QProcess12ProcessErrorEE_
+      = *ZN17OtherUtilsBackend13rollbackImageE8QJSValueEUliE_
+      = *ZN17OtherUtilsBackend14rpmOstreeResetE8QJSValueEUlN8QProcess12ProcessErrorEE_
+      = *ZN17OtherUtilsBackend14rpmOstreeResetE8QJSValueEUliE_
+      = /qt/qml/io/github/rfrench3/bazzite_updater/FCLayeredPackages.qml
+      = /qt/qml/io/github/rfrench3/bazzite_updater/RebasePage.qml
+      = 11RebaseModel
+      = <FCLayeredPackages.qml
+      = Active Layered Packages (%1):
+      = Active layered packages are present on your running system, while Staged layered packages will become active only after you reboot. The controls apply to Staged layered packages.
+      = AppConfig.rebaseEnabled
+      = AppState.rollbackRunning
+      = Certain features, such as managing layered packages and rebasing, require your password and are only available in desktop mode. Please open %1 in desktop mode to access these features.
+      = Close layered packages view
+      = Confirm rebase
+      = Displayed when a list of layered packages is empty
+      = Enable the system rebase page
+      = FC.FormSwitchDelegate
+      = FCLayeredPackages
+      = FCLayeredPackages 254.0 FCLayeredPackages.qml
+      = Failed to open rebase-targets.json
+      = If layered packages caused updates to fail, you should now be able to update successfully.
+      = If those layered packages caused updates to fail, you should now be able to update successfully.
+      = Initiate Rollback
+      = Layered Packages
+      = No system rollback command is defined.
+      = Performs the configured system rollback command.
+      = QPlatformDialogHelper*
+      = QPlatformDialogHelper::StandardButtons
+      = Rebase
+      = Rebase Helper
+      = Rebase errored with ProcessError 
+      = Rebase failed with exit code 
+      = RebaseModel
+      = RebaseModel*
+      = RebaseModel.consoleModel
+      = RebaseModel.filtered
+      = RebasePage 254.0 RebasePage.qml
+      = RebasePage.qml
+      = Remove all layered packages
+      = Remove selected packages
+      = Removing layered packages failed. Check console for more details.
+      = Rollback Failed.
+      = Rollback Last Update
+      = Rollback Started
+      = Rollback Succeeded!
+      = Rollback program was not found or failed to start.
+      = Staged Layered Packages (%1):
+      = System Rollback Command
+      = The following layered packages are preventing the system update from succeeding: %1
+      = The rebase failed. Check the console for more information.
+      = The rebase has failed. Read the above output for more details.
+      = The rebase succeeded! Restart to apply changes.
+      = View layered packages
+      = You cannot use --update and --rollback at the same time.
+      = You may need to input your password multiple times to proceed. If you rebase to a tag with a date or version, you will not get system-level security and feature updates until you return to a base tag.
+  only old (-) / only new (+):
+      - FormSwitchDelegate
+      + RebaseModel.currentImage
+
+=================== 6d. the other build steps that read the base: branding.py on a copy of os-release, and build.sh's runtime NEED list
+$ python3 -B -I /home/runner/work/tgos/tgos/image/build/branding.py --os-release /var/tgos/compare/work/os-release-old-desktop --tgos-version 9.9.9 --image-version 45.x-tgos.9.9.9 --base-image ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c --build-id compare --info-out /var/tgos/compare/work/image-info-old-desktop.json
+  <old-desktop>: exit status 0; VERSION="45.x-tgos.9.9.9 (Bazzite 45.20261221, KDE)" BUILD_ID="TGOS 9.9.9 compare on Bazzite Stable (F45.20261221)" TGOS_BASE_VERSION="45.20261221"  
+$ python3 -B -I /home/runner/work/tgos/tgos/image/build/branding.py --os-release /var/tgos/compare/work/os-release-new-desktop --tgos-version 9.9.9 --image-version 45.x-tgos.9.9.9 --base-image ghcr.io/ublue-os/bazzite@sha256:1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3 --build-id compare --info-out /var/tgos/compare/work/image-info-new-desktop.json
+  <new-desktop>: exit status 0; VERSION="45.x-tgos.9.9.9 (Bazzite testing-45.20261229, KDE)" BUILD_ID="TGOS 9.9.9 compare on Bazzite Testing (F45.20261229, #e4f85a4)" TGOS_BASE_VERSION="testing-45.20261229"  
+$ python3 -B -I /home/runner/work/tgos/tgos/image/build/branding.py --os-release /var/tgos/compare/work/os-release-old-nvidia --tgos-version 9.9.9 --image-version 45.x-tgos.9.9.9 --base-image ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 --build-id compare --info-out /var/tgos/compare/work/image-info-old-nvidia.json
+  <old-nvidia>: exit status 0; VERSION="45.x-tgos.9.9.9 (Bazzite 45.20261221, KDE)" BUILD_ID="TGOS 9.9.9 compare on Bazzite Stable (F45.20261221)" TGOS_BASE_VERSION="45.20261221"  
+$ python3 -B -I /home/runner/work/tgos/tgos/image/build/branding.py --os-release /var/tgos/compare/work/os-release-new-nvidia --tgos-version 9.9.9 --image-version 45.x-tgos.9.9.9 --base-image ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662 --build-id compare --info-out /var/tgos/compare/work/image-info-new-nvidia.json
+  <new-nvidia>: exit status 0; VERSION="45.x-tgos.9.9.9 (Bazzite testing-45.20261229, KDE)" BUILD_ID="TGOS 9.9.9 compare on Bazzite Testing (F45.20261229, #e4f85a4)" TGOS_BASE_VERSION="testing-45.20261229"  
+--- image/build/build.sh NEED list, in the package list of each base (rpm-NAME.txt):
+  <old-desktop>: python3=0:3.15.3-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-84.fc45 grub2-tools-minimal=1:2.12-84.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.2-1.fc45
+  <new-desktop>: python3=0:3.15.3-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-84.fc45 grub2-tools-minimal=1:2.12-84.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.2-1.fc45
+  <old-nvidia>: python3=0:3.15.3-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-84.fc45 grub2-tools-minimal=1:2.12-84.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.2-1.fc45
+  <new-nvidia>: python3=0:3.15.3-1.fc45 python3-cryptography=0:50.0.0-1.fc45 python3-pyyaml=0:6.0.3-6.fc45 tpm2-tools=0:5.8-1.fc45 mokutil=2:0.7.2-7.fc45 grub2-tools=1:2.12-84.fc45 grub2-tools-minimal=1:2.12-84.fc45 util-linux=0:2.42.4-1.fc45 systemd=0:262.2-1.fc45
+
+=================== 6e. update-source.py and rollback-check.py on each base (bazzite_sim.py, run with the base's own python3 inside a container of the base)
+$ podman run --rm --pull=never --network=none -v /home/runner/work/tgos/tgos:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c -B -I /repo/lab/compare-bases/bazzite_sim.py /var/tmp/tgos-sim old-desktop=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.3; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== old-desktop
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/libexec/tgos/tgos-failed-updates (): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   the updater's config.ini: /usr/share/bazzite-updater/config.ini
+   without_rebase(config.ini): ok, 2 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 8 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+   build.sh step 6f on the copy of /usr/libexec/bazzite-hardware-setup: ok
+d) rollback-check.py:
+   on the bare base: 11 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/libexec/bazzite-hardware-setup may take a protected kernel parameter away (`--append-if-missing=module_blacklist=hid_sensor_hub`): read it, then change it or add it to KNOWN_WORDS
+     usr/share/ublue-os/just/96-bazzite-anticheat.just (recipe check-anticheat) may take a protected kernel parameter away (`--delete-if-present=${arg}`): read it, then change it or add it to KNOWN_WORDS
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files, update-source.py's changes and build.sh step 6f (what the build checks): 0 finding(s)
+(exit status 0)
+$ podman run --rm --pull=never --network=none -v /home/runner/work/tgos/tgos:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite@sha256:1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3 -B -I /repo/lab/compare-bases/bazzite_sim.py /var/tmp/tgos-sim new-desktop=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.3; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== new-desktop
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/libexec/tgos/tgos-failed-updates (): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   the updater's config.ini: /usr/share/bazzite-updater/config.ini
+   without_rebase(config.ini): ok, 3 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'; 'allowChangingAutoUpdates=false' -> 'allowChangingAutoUpdates=true'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 8 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+   build.sh step 6f on the copy of /usr/libexec/bazzite-hardware-setup: ok
+d) rollback-check.py:
+   on the bare base: 11 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/libexec/bazzite-hardware-setup may take a protected kernel parameter away (`--append-if-missing=module_blacklist=hid_sensor_hub`): read it, then change it or add it to KNOWN_WORDS
+     usr/share/ublue-os/just/96-bazzite-anticheat.just (recipe check-anticheat) may take a protected kernel parameter away (`--delete-if-present=${arg}`): read it, then change it or add it to KNOWN_WORDS
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files, update-source.py's changes and build.sh step 6f (what the build checks): 0 finding(s)
+(exit status 0)
+$ podman run --rm --pull=never --network=none -v /home/runner/work/tgos/tgos:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 -B -I /repo/lab/compare-bases/bazzite_sim.py /var/tmp/tgos-sim old-nvidia=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.3; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== old-nvidia
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/libexec/tgos/tgos-failed-updates (): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   the updater's config.ini: /usr/share/bazzite-updater/config.ini
+   without_rebase(config.ini): ok, 2 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 8 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+   build.sh step 6f on the copy of /usr/libexec/bazzite-hardware-setup: ok
+d) rollback-check.py:
+   on the bare base: 11 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/libexec/bazzite-hardware-setup may take a protected kernel parameter away (`--append-if-missing=module_blacklist=hid_sensor_hub`): read it, then change it or add it to KNOWN_WORDS
+     usr/share/ublue-os/just/96-bazzite-anticheat.just (recipe check-anticheat) may take a protected kernel parameter away (`--delete-if-present=${arg}`): read it, then change it or add it to KNOWN_WORDS
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files, update-source.py's changes and build.sh step 6f (what the build checks): 0 finding(s)
+(exit status 0)
+$ podman run --rm --pull=never --network=none -v /home/runner/work/tgos/tgos:/repo:ro --entrypoint python3 ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662 -B -I /repo/lab/compare-bases/bazzite_sim.py /var/tmp/tgos-sim new-nvidia=/
+# bazzite_sim.py with /usr/sbin/python3 3.15.3; repo /repo; update-source.json namespace ghcr.io/mattgrass2001-bit
+
+=================== new-nvidia
+a) rollback-check.py KNOWN recipes in this base:
+   usr/share/ublue-os/just/60-custom.just (tgos-updates): file absent here
+   usr/libexec/tgos/tgos-failed-updates (): file absent here
+   usr/share/ublue-os/just/40-nvidia.just: file sha256 415ccdabdad24a9c; recipe toggle-nvk: body sha256 7a065db428bbbd9f, 20 lines
+   usr/share/ublue-os/just/92-bazzite-verify.just: file sha256 b78338b2865cc235; recipe verify-image: body sha256 8dbf644596125d8b, 43 lines
+   places that run rpm-ostree rollback/rebase/deploy, bootc rollback/switch, ostree admin deploy/set-default (folders of rollback-check.SCAN):
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rebase`
+     usr/bin/bazzite-rollback-helper: `rpm-ostree rollback`
+     usr/bin/brh: `rpm-ostree rebase`
+     usr/bin/brh: `rpm-ostree rollback`
+     usr/share/ublue-os/just/40-nvidia.just (recipe toggle-nvk): `rpm-ostree rebase`  [KNOWN: stays in the PC's own namespace, where TGOS's rule requires the signature (second review, GH-4)]
+     usr/share/ublue-os/just/92-bazzite-verify.just (recipe verify-image): `rpm-ostree rebase`  [KNOWN: acts only on unverified ghcr.io/ublue-os origins, which no TGOS has (third review)]
+b) the Bazzite Portal:
+   usr/share/applications/io.github.ublue_os.yafti_gtk.desktop: Exec=yafti_gtk.py /usr/share/yafti/yafti.yml
+c) update-source.py on copies (TGOS's files laid over the base first, as in build.sh):
+   the updater's config.ini: /usr/share/bazzite-updater/config.ini
+   without_rebase(config.ini): ok, 3 line(s) changed: 'systemRollbackCommand=bazzite-rollback-helper rollback -y' -> 'systemRollbackCommand='; 'enabled=true' -> 'enabled=false'; 'allowChangingAutoUpdates=false' -> 'allowChangingAutoUpdates=true'
+   with_rules(policy.json): ok, rules for 5 docker scopes before, 8 after; default [{'type': 'reject'}]
+   tgos_tips: 4 line(s) replaced or removed
+   tgos_motd: 2 image line(s) of ['template.md', 'template.sv.md'] changed
+     template.md:2: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+     template.sv.md:3: 󱋩 `TGOS 0.1.8` · updates: `ujust tgos-updates`
+   build.sh step 6f on the copy of /usr/libexec/bazzite-hardware-setup: ok
+d) rollback-check.py:
+   on the bare base: 11 finding(s)
+     usr/bin/bazzite-rollback-helper runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/bin/brh runs `rpm-ostree rebase`: read it, then change it or add it to KNOWN
+     usr/libexec/bazzite-hardware-setup may take a protected kernel parameter away (`--append-if-missing=module_blacklist=hid_sensor_hub`): read it, then change it or add it to KNOWN_WORDS
+     usr/share/ublue-os/just/96-bazzite-anticheat.just (recipe check-anticheat) may take a protected kernel parameter away (`--delete-if-present=${arg}`): read it, then change it or add it to KNOWN_WORDS
+     usr/bin/bazzite-rollback-helper is not TGOS's file
+     usr/share/ublue-os/motd/template.md:2 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/template.sv.md:3 names Bazzite's image in the greeting: 󱋩 `${MOTD_IMAGE_NAME}:${MOTD_IMAGE_BRANCH}`
+     usr/share/ublue-os/motd/tips/10-ublue.md:3 sends people to Bazzite's way back: *Update break something?* You can roll back and pin the previous release or rebase by buil
+     usr/share/ublue-os/motd/tips/20-bazzite.md:9 sends people to Bazzite's way back: The `bazzite-rollback-helper` command can guide you for rolling back or rebasing to older 
+     usr/share/ublue-os/motd/tips/sv/10-ublue.md:3 sends people to Bazzite's way back: *Orsakade en uppdatering problem?* Du kan återgå till och låsa den föregående utgåvan elle
+     usr/share/ublue-os/motd/tips/sv/20-bazzite.md:9 sends people to Bazzite's way back: Kommandot `bazzite-rollback-helper` vägleder dig när du vill återgå till eller byta basavb
+   on the copy with TGOS's files, update-source.py's changes and build.sh step 6f (what the build checks): 0 finding(s)
+(exit status 0)

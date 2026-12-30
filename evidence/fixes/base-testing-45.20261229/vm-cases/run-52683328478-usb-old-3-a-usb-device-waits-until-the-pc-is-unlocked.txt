@@ -1,0 +1,209 @@
+a-usb-device-waits-until-the-pc-is-unlocked: cases 13.6, 12.4, KI-320. VIRTUAL. 2026-12-30 05:22:46Z, seed 1798608124, 415ca6c33f140177d040e2008d1a7ebafe4ef040, as installed
+the PC runs sha256:dd6150bbdbde3576d708560250a56432d4f9f7bb02c4a8fbdf37ca68c7a02976: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gc090059 on Bazzite Stable (F45.20261221)
++++ ok: the login screen is open: Class=greeter LockedHint=no
++++ ok: nobody has logged in: a keyboard works, and a disk waits: keyboard usbhid, disk 2 -
++++ ok: somebody has logged in: Class=user LockedHint=no
++++ ok: with the screen open a disk works as before: disk 1 usb-storage
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a keyboard works, a second disk and a sound card wait, and what was there goes on: keyboard usbhid, disk 2 -, sound card -, disk 1 usb-storage
++++ ok: the kernel has read nothing from the second disk: 0
++++ ok: the keyboard has the plain driver, not the one for its model: hid-generic
++++ ok: although a rule of udev's took it away from that driver: 1
++++ ok: the first disk is pulled out
++++ ok: it comes back at its port while the screen is locked, and works: disk 1 usb-storage
+Starting tgos-devices-while-locked.service - Hold new devices back while the PC is locked...
+Started tgos-devices-while-locked.service - Hold new devices back while the PC is locked.
+New devices wait until the PC is unlocked
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+1-3:1.0 (kind 01, 46f4:0002) waits until the PC is unlocked
+1-3:1.1 (kind 01, 46f4:0002) waits until the PC is unlocked
+0003:0627:0001.0001 had lost its driver, and has the plain one again
+here before, and works: 2-1:1.0
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked everything works: disk 2 usb-storage, sound card snd-usb-audio, keyboard usbhid, disk 1 usb-storage
++++ ok: and the second disk is there: 1
++++ ok: and udev heard of it once more, for programs that set a device up when it comes: ['0', '1']
++++ ok: and the keyboard has the driver for its model: cherry
++++ ok: with the screen open the phone's program has it: phone usbfs
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a phone is pulled out and plugged in: its program cannot take it: phone -
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked it has it: phone usbfs
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: with the screen locked a phone is plugged in at another port: its program cannot take it: phone -
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked it has it: phone usbfs
+Started lab-phone.service - [systemd-run] /usr/bin/python3 -I /var/tmp/lab-usb-phone.py.
+it came: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+it left
+it came: LIBUSB_ERROR_NO_DEVICE
+it left
+it came: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+it left
+it came: LIBUSB_ERROR_NO_DEVICE
+it left
+it came: LIBUSB_SUCCESS / LIBUSB_TRANSFER_COMPLETED
+Stopping lab-phone.service - [systemd-run] /usr/bin/python3 -I /var/tmp/lab-usb-phone.py...
+lab-phone.service: Deactivated successfully.
+Stopped lab-phone.service - [systemd-run] /usr/bin/python3 -I /var/tmp/lab-usb-phone.py.
++++ ok: with the screen open a program can use the card reader: a program can have it
+it did not sleep (successes before: 0, after: 0):
+/sys/power/suspend_stats/success:0
+/sys/power/suspend_stats/fail:2
+/sys/power/suspend_stats/last_failed_errno:-16
+/sys/power/suspend_stats/last_failed_step:freeze
+[  195.052202] kernel: Freezing user space processes
+[  195.052241] kernel: Freezing user space processes failed after 20.003 seconds (3 tasks refusing to freeze, wq_busy=0):
+[  195.156461] kernel: PM: suspend exit
+[  195.156481] kernel: PM: suspend entry (s2idle)
+[  215.555787] kernel: Freezing user space processes
+[  215.556455] kernel: Freezing user space processes failed after 20.006 seconds (3 tasks refusing to freeze, wq_busy=0):
+[  215.588371] systemd-sleep[5572]: Failed to put system to sleep. System resumed again: Device or resource busy
+[  215.591822] kernel: PM: suspend exit
+[  215.598743] systemd-sleep[5572]: Successfully thawed unit 'user.slice'.
+[  215.601874] systemd[1]: systemd-suspend.service: Main process exited, code=exited, status=1/FAILURE
+[  215.602222] systemd[1]: systemd-suspend.service: Failed with result 'exit-code'.
+[  215.602421] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-suspend comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=failed'
+[  215.603066] systemd[1]: Failed to start systemd-suspend.service - System Suspend.
+[  215.604510] ModemManager[1235]: <msg> [sleep-monitor-systemd] system is resuming
+[  215.603195] systemd[1]: Dependency failed for suspend.target - Suspend.
+[  215.606946] org_kde_powerdevil[2104]: [  2270][191.994201] (ldbus_handle_message)Received dbus signal PrepareForSleep(false=resume)
+[  215.603232] systemd[1]: suspend.target: Job suspend.target/start failed with result 'dependency'.
+[  215.603349] systemd-logind[1238]: Operation 'suspend' finished.
+[  215.605301] systemd[1]: Stopped target sleep.target - Sleep.
+[  215.607319] NetworkManager[1232]: <info>  [1798608609.6627] manager: sleep: wake requested (sleeping: yes  enabled: yes)
+[  215.611168] systemd[1]: Starting tgos-status-after-sleep.service - TGOS platform status snapshot once more after a sleep...
+[  215.714178] systemd[1]: tgos-status-after-sleep.service: Deactivated successfully.
+[  215.714580] systemd[1]: Finished tgos-status-after-sleep.service - TGOS platform status snapshot once more after a sleep.
+[  215.714420] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-status-after-sleep comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[  215.714421] audit[1]: SERVICE_STOP pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=tgos-status-after-sleep comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+--- what would not stop, if anything:
+[  195.052241] kernel: Freezing user space processes failed after 20.003 seconds (3 tasks refusing to freeze, wq_busy=0):
+[  195.052292] kernel: task:pool-17         state:D stack:0     pid:5156  tgid:2660  ppid:1525   task_flags:0x400040 flags:0x00080002
+[  195.052326] kernel: Call Trace:
+[  195.052363] kernel:  <TASK>
+[  195.052401] kernel:  __schedule+0x2c0/0x6f0
+[  195.052429] kernel:  schedule+0x28/0xa0
+[  195.052457] kernel:  request_wait_answer+0xe2/0x2f0 [fuse]
+[  195.052490] kernel:  ? __pfx_autoremove_wake_function+0x10/0x10
+[  195.052523] kernel:  fuse_chan_send+0x120/0x280 [fuse]
+[  195.052554] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.052583] kernel:  fuse_rename_common+0x175/0x390 [fuse]
+[  195.052609] kernel:  fuse_rename2+0x7e/0xb0 [fuse]
+[  195.052633] kernel:  vfs_rename+0x691/0xeb0
+[  195.052664] kernel:  ? __pfx___bpf_prog_exit_lsm_cgroup+0x1/0x10
+[  195.052686] kernel:  filename_renameat2+0x2dd/0x560
+[  195.052709] kernel:  __x64_sys_renameat+0x4c/0x70
+[  195.052736] kernel:  do_syscall_64+0xc2/0x4a0
+[  195.052758] kernel:  ? check_heap_object+0x38/0x160
+[  195.052785] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.052805] kernel:  ? vfs_statx+0x8e/0x1b0
+[  195.052833] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.052848] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.052865] kernel:  ? vfs_fstatat+0x57/0xa0
+[  195.052897] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.052916] kernel:  ? __do_sys_newfstatat+0x5a/0xa0
+[  195.052937] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.052983] kernel:  ? switch_fpu_return+0x5e/0xf0
+[  195.053050] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.053080] kernel:  ? arch_exit_to_user_mode_prepare.isra.0+0x84/0xa0
+[  195.053105] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  195.053130] kernel:  ? do_syscall_64+0xff/0x4a0
+[  195.053850] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.556455] kernel: Freezing user space processes failed after 20.006 seconds (3 tasks refusing to freeze, wq_busy=0):
+[  215.556569] kernel: task:pool-17         state:D stack:0     pid:5156  tgid:2660  ppid:1525   task_flags:0x400040 flags:0x00080002
+[  215.556620] kernel: Call Trace:
+[  215.556652] kernel:  <TASK>
+[  215.556681] kernel:  __schedule+0x2c0/0x6f0
+[  215.556705] kernel:  schedule+0x28/0xa0
+[  215.556727] kernel:  request_wait_answer+0xe2/0x2f0 [fuse]
+[  215.556771] kernel:  ? __pfx_autoremove_wake_function+0x10/0x10
+[  215.556797] kernel:  fuse_chan_send+0x120/0x280 [fuse]
+[  215.556829] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.556864] kernel:  fuse_rename_common+0x175/0x390 [fuse]
+[  215.556888] kernel:  fuse_rename2+0x7e/0xb0 [fuse]
+[  215.556940] kernel:  vfs_rename+0x691/0xeb0
+[  215.556975] kernel:  ? __pfx___bpf_prog_exit_lsm_cgroup+0x1/0x10
+[  215.557029] kernel:  filename_renameat2+0x2dd/0x560
+[  215.557062] kernel:  __x64_sys_renameat+0x4c/0x70
+[  215.557093] kernel:  do_syscall_64+0xc2/0x4a0
+[  215.557125] kernel:  ? check_heap_object+0x38/0x160
+[  215.557149] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.557173] kernel:  ? vfs_statx+0x8e/0x1b0
+[  215.557203] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.557228] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.557264] kernel:  ? vfs_fstatat+0x57/0xa0
+[  215.557292] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.557315] kernel:  ? __do_sys_newfstatat+0x5a/0xa0
+[  215.557338] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.557366] kernel:  ? switch_fpu_return+0x5e/0xf0
+[  215.557388] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.557410] kernel:  ? arch_exit_to_user_mode_prepare.isra.0+0x84/0xa0
+[  215.557757] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+[  215.558614] kernel:  ? do_syscall_64+0xff/0x4a0
+[  215.558697] kernel:  ? srso_alias_return_thunk+0x5/0xfbef5
+--- the programs of those tasks, their lines in the journal, and what the journal says about Flatpak and FUSE:
+   1525       1 tgos     /usr/lib/systemd/systemd --user
+[   18.950421] audit[1525]: USER_ACCT pid=1525 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=PAM:accounting grantors=pam_unix acct="tgos" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? r
+[   18.950421] audit[1525]: CRED_ACQ pid=1525 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=PAM:setcred grantors=? acct="tgos" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
+[   18.950421] audit[1525]: USER_ROLE_CHANGE pid=1525 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=pam_selinux default-context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 selected-context=unconfine
+[   18.959572] (systemd)[1525]: pam_unix(systemd-user:session): session opened for user tgos(uid=1000) by tgos(uid=0)
+[   37.153196] python3[2660]: libostree pull from 'flathub' for runtime/org.freedesktop.Platform.GL.default/x86_64/25.08 complete
+                              security: GPG: summary+commit 
+                              security: SIGN: disabled http: TLS
+                              delta: parts: 1 loose: 31
+[  195.088170] kernel:  fuse_direct_write_iter+0x203/0x2c0 [fuse]
+[  195.088576] kernel:  ? fuse_direct_write_iter+0x189/0x2c0 [fuse]
+[  215.556727] kernel:  request_wait_answer+0xe2/0x2f0 [fuse]
+[  215.556797] kernel:  fuse_chan_send+0x120/0x280 [fuse]
+[  215.556864] kernel:  fuse_rename_common+0x175/0x390 [fuse]
+[  215.556888] kernel:  fuse_rename2+0x7e/0xb0 [fuse]
+[  215.584106] kernel:  request_wait_answer+0xe2/0x2f0 [fuse]
+[  215.584169] kernel:  fuse_chan_send+0x120/0x280 [fuse]
+[  215.584240] kernel:  fuse_direct_io+0x285/0x720 [fuse]
+[  215.584279] kernel:  fuse_direct_write_iter+0x203/0x2c0 [fuse]
+[  215.584951] kernel:  ? fuse_direct_write_iter+0x189/0x2c0 [fuse]
+[  215.590428] kernel:  request_wait_answer+0xe2/0x2f0 [fuse]
+[  215.590501] kernel:  fuse_chan_send+0x120/0x280 [fuse]
+[  215.590559] kernel:  fuse_direct_io+0x285/0x720 [fuse]
+[  215.590593] kernel:  fuse_direct_write_iter+0x203/0x2c0 [fuse]
+[  215.590978] kernel:  ? fuse_direct_write_iter+0x189/0x2c0 [fuse]
+[  230.629970] python3[2660]: /var/tmp/flatpak-cache-2TA303/org.mozilla.firefox-IW7C13/repo-tahPSb: Pulled app/org.mozilla.firefox/x86_64/stable from flathub
+[  230.643356] systemd[1]: var-tmp-flatpak\x2dcache\x2d2TA303-org.mozilla.firefox\x2dIW7C13.mount: Deactivated successfully.
+[  235.275073] flatpak-system-helper[2913]: system: Pulled app/org.mozilla.firefox/x86_64/stable from /var/lib/flatpak/repo/tmp/flatpak-cache-RIAD13/repo-tahPSb
+[  236.108447] flatpak-system-helper[2913]: system: Installed app/org.mozilla.firefox/x86_64/stable from flathub
+fusectl fusectl /sys/fs/fuse/connections
+fuse.portal portal /run/user/1000/doc
++++ FAILED: the PC slept
++++ ok: and its screen is locked: Class=user LockedHint=yes
++++ ok: a keyboard works, a disk and a sound card that lost their power are back, and a disk that was changed for another waits: keyboard usbhid, disk 1 usb-storage, sound card snd-usb-audio, changed disk 2 -
++++ ok: a program can use the card reader, which lost its power too: a program can have it
+here before, and works: 1-8:1.0
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
+1-6:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
+1-6:1.0 (kind 0b, 08e6:4433) waits until the PC is unlocked
+The PC is unlocked: new devices work at once
+New devices wait until the PC is unlocked
+here before, and works: 2-1:1.0
+here before, and works: 1-6:1.0
+2-2:1.0 (kind 08, 46f4:0001) waits until the PC is unlocked
+here before, and works: 1-3:1.0 1-3:1.1
+here before, and works: 1-4:1.0
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: once the screen is unlocked the other disk works: changed disk 2 usb-storage
++++ ok: the service did not have to be started again until now
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: locked again, the sound card at another port waits: sound card -
++++ ok: the program dies, and systemd starts it again
++++ ok: and the sound card still waits: sound card -
++++ ok: it dies again and again, and systemd still starts it again: ['ActiveState=active', 'NRestarts=6']
++++ ok: with the screen locked the sound card waits through all of it: sound card -
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: it dies once more, and the screen is unlocked: the sound card is let in: sound card snd-usb-audio
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: locked again, the sound card at a third port waits: sound card -
++++ ok: the help's way to switch it off lets it in at once: sound card snd-usb-audio
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: tgos status: exit 3
+RESULT: FAIL (45 checks passed, 1 failed)

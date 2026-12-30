@@ -229,7 +229,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-342](#d-342) | A newer Bazzite is noticed the same day by a program, put under TGOS in one step, and can be released alone with a short test plan; TGOS builds no kernel of its own | accepted; UNIT | 2026-12-23 |
 | [D-571](#d-571) | A new base whose kernel the list of boot files holds gets no entry: the initramfs that Bazzite made is never listed as a version of TGOS | accepted; UNIT | 2026-12-29 |
 | [D-572](#d-572) | The kernel of a new base is named beside the list of boot files, for the build alone, until a version of TGOS with it is listed | accepted; UNIT | 2026-12-29 |
-| [D-619](#d-619) | `dev` takes Bazzite testing-45.20261229 for its kernel, which gives the planes of a Radeon card a color pipeline; a released version still needs a base from Bazzite's `stable` or the full tests | accepted, for `dev`'s developer builds; UNIT | 2026-12-30 |
+| [D-619](#d-619) | `dev` takes Bazzite testing-45.20261229 for its kernel, which gives the planes of a Radeon card a color pipeline; a released version still needs a base from Bazzite's `stable` or the full tests | accepted, for `dev`'s developer builds; UNIT, VIRTUAL | 2026-12-30 |
 | [D-620](#d-620) | KWin's library is compiled in the image build with the color repair, and the display hardware's colors are on for Radeon cards | accepted, for a developer build; UNIT | 2026-12-30 |
 | [D-266](#d-266) | systemd's home areas and the helper for Kerberos networks start only on a PC that uses them | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
 | [D-267](#d-267) | `systemd-resolved` does not ask every computer of a network for a name | accepted for the version after 0.1.10; VIRTUAL (developer build) | 2026-12-23 |
@@ -7344,7 +7344,7 @@ does (2026-12-22)**
 **The kernel of a new base is named beside the list of boot files, for the build alone, until a version of TGOS with it is listed (2026-12-29)**
 
 - **Status:** accepted (E-1107). UNIT: `tests/test_boot_files.py`, `tests/test_kernel_fixes.py`, the step tried on Bazzite's `testing` of 2026-12-29, whose kernel 7.3.9-ogc2.1 no version of TGOS has had, with the step's guard for two editions of different build numbers set aside for the try
-  ([record](../evidence/fixes/base-kernels/README.md)), and the step as it is on testing-45.20261229 (E-1179, [record](../evidence/fixes/base-testing-45.20261229/README.md)). No image was built on such a base on GitHub yet, and no VM started one.
+  ([record](../evidence/fixes/base-kernels/README.md)), and the step as it is on testing-45.20261229 (E-1179, [record](../evidence/fixes/base-testing-45.20261229/README.md)). VIRTUAL since 2026-12-30: GitHub built both editions on that base, and VMs started the desktop edition's build (the same record).
 - **Context:** The image build stops unless the repository names the kernel that the image holds ([D-106](#d-106), `image/build/build.sh` section 8b): it then adds the initramfs that it built itself to the image's own copy of the list ([D-115](#d-115)).
   Until now the only place for a kernel was an entry of `data/reference/boot-files.json`, and an entry needs an initramfs. So the step for a new base listed the base's kernel with the initramfs that Bazzite made.
   [D-571](#d-571) ended that for a base whose kernel is listed. A base with a new kernel still got such an entry, K-10 would have taken a start of the plain base for the next version of TGOS, and `tests/test_own_report.py` refused it,
@@ -7385,8 +7385,8 @@ does (2026-12-22)**
 
 **`dev` takes Bazzite testing-45.20261229 for its kernel, which gives the planes of a Radeon card a color pipeline (2026-12-30)**
 
-- **Status:** accepted by the maintainer, for the developer builds of `dev` only (E-1179). UNIT: the step, the comparison of the two bases and the steps of the image build on the unpacked desktop base ([record](../evidence/fixes/base-testing-45.20261229/README.md)). No image was built on GitHub, no VM
-  and no PC started it when this was written. THEORETICAL for what it does to games.
+- **Status:** accepted by the maintainer, for the developer builds of `dev` only (E-1179). UNIT: the step, the comparison of the two bases and the steps of the image build on the unpacked desktop base ([record](../evidence/fixes/base-testing-45.20261229/README.md)). VIRTUAL: GitHub built both editions on it, and VMs
+  on GitHub's machines started the desktop edition of that build for the kernel's cases; a sleep that did not happen there in 2 of 6 runs of one case has a cause that is older than this base ([KI-779](known-issues.md)). No real PC had started it when this was written. THEORETICAL for what it does to games.
 - **Context:** with HDR on, nearly every game stutters on the development PC: KWin draws each picture of the game again to change its colors, on the card that the game fills ([KI-695](known-issues.md)). The display hardware of a Radeon RX 6000 or newer can change the colors itself while it shows
   the picture. For that KWin needs a kernel that offers this for the planes. The one in Bazzite's `stable`, 7.3.9-ogc1.1, is built with `CONFIG_DRM_AMD_COLOR_STEAMDECK=y`, which offers gamescope's private properties in place of it. Bazzite's `testing` has 7.3.9-ogc2.1, built without that line: its `amdgpu.ko` holds
   `dm_plane_init_colorops` and no `AMD_PLANE_LUT3D`. KWin's half is a change of its own.
@@ -7408,7 +7408,7 @@ does (2026-12-22)**
 
 **KWin's library is compiled in the image build with the color repair, and the display hardware's colors are on for Radeon cards (2026-12-30)**
 
-- **Status:** accepted, for a developer build; UNIT. Colors were compared with a model of the display hardware, on no card.
+- **Status:** accepted, for a developer build; UNIT. Colors were compared with two models of the display hardware, on no card.
 - **Context:** while HDR is on, KWin 6.8.4 draws every picture of a full-screen game once more, on the card that the game fills, and that drawing waits up to 30 ms ([KI-695](known-issues.md)). The planes of a Radeon can convert the colors
   themselves. The kernel 7.3.9-ogc2.1 gives them the kernel's color pipeline, and KWin 6.8.4 has code for it, switched off because the colors were wrong (KDE bugs 525839 and 521803). KWin's merge requests 10567 and 9477 repair that and are not merged.
 - **Decision:**
@@ -7420,7 +7420,7 @@ does (2026-12-22)**
   comes from KDE's source and these patches, it would need a signature or a checksum of ours to be trusted, and each new base would need a new one from somewhere outside the build. (3) `KWIN_DRM_USE_COLOR_PIPELINE=1` on Fedora's KWin: it has the wrong colors of bug 525839.
   (4) Merge request 10567 alone: in the model white loses about 4.5 % of its green, 12 steps of 1023 on average instead of 0.16.
 - **Consequences:** the image build of both editions takes about 13 minutes longer, by the try. Each new KWin in the base needs a look at `packaging/kwin/README.md`. rpm's list has Fedora's checksum for the library, as for the one of [D-590](#d-590). TGOS has the pipelines on before KDE has: what goes wrong with them is ours to find ([KI-777](known-issues.md)).
-- **Evidence:** E-1180, [packaging/kwin](../packaging/kwin/README.md), `tests/test_kwin.py`, `tests/test_look_build.py`.
+- **Evidence:** E-1180, [packaging/kwin](../packaging/kwin/README.md), [the color models and their output](../evidence/fixes/kwin-color-repair/README.md), `tests/test_kwin.py`, `tests/test_look_build.py`.
 
 ### D-266
 

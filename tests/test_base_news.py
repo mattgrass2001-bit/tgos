@@ -102,6 +102,18 @@ def test_the_same_kernel_and_an_older_image(ask, tmp_path):
     assert code == 1 and "`stable` names an older image today: 45.20261214, " + digest("old") + "." in said and "NEWER" not in said
 
 
+def test_a_base_of_the_testing_branch_is_ahead_of_stable_and_nothing_was_taken_back(ask, monkeypatch):
+    """D-619: `dev` may stand on a build of `testing`. Then `stable` is older, which is no news; the day `stable` has a newer image is."""
+    monkeypatch.setitem(IMAGES, "now", ("testing-45.20261221", *IMAGES["now"][1:]))
+    code, said, _ = ask("old")
+    assert code == 0 and "taken a version back" not in said and "NEWER" not in said
+    assert said.count("a build of Bazzite's `testing` branch. `stable` is older today: 45.20261214 (kernel 7.3.7-ogc1.1.fc45.x86_64, 14 days old), " + digest("old")) == 2
+    code, said, _ = ask("new")
+    assert code == 1 and said.count("NEWER: 45.20261228 (kernel 7.3.10-ogc1.1.fc45.x86_64") == 2
+    code, said, _ = ask("packages")
+    assert code == 1 and "the kernel is the same; other packages can still bring repairs" in said
+
+
 def test_without_an_answer_it_says_so(ask, tmp_path):
     for broken in (OSError("no network"), http.client.IncompleteRead(b"{"), json.JSONDecodeError("cut off", "", 0)):
         code, _, wrong = ask("now", broken=broken)

@@ -1,0 +1,11 @@
+fifty-sleeps: cases 7.3. VIRTUAL. 2026-12-30 04:48:17Z, seed 1798606054, ef56d18dd428990357882b47b3ba0eab97d1df72, as installed
+the PC runs sha256:cbb47f3b3106ccf462d7394874abac539da9f3cc633dac827034a900c24f0c20: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g0170cc4 on Bazzite Testing (F45.20261229, #e4f85a4)
++++ ok: sleep 10: slept, tgos status exit 3, the last check is 15 s old
++++ ok: sleep 20: slept, tgos status exit 3, the last check is 14 s old
++++ ok: sleep 30: slept, tgos status exit 3, the last check is 14 s old
++++ ok: sleep 40: slept, tgos status exit 3, the last check is 14 s old
++++ ok: sleep 50: slept, tgos status exit 3, the last check is 14 s old
++++ ok: an ordinary start after them: no service is started again and again
+an ordinary start after them: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc2.1.fc45.x86_64 0 0; 7.3.9-ogc2.1.fc45.x86_64 0 0; 7.3.9-ogc2.1.fc45.x86_64 0 0; 7.3.9-ogc2.1.fc45.x86_64 0 0; 7.3.9-ogc2.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after them (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=bd35856ed8a228ab59dcdb0496f16999ccc73560ee9fb1038f05e61c071fd38b)
+RESULT: PASS (7 checks passed, 0 failed)

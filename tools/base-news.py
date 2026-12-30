@@ -12,7 +12,9 @@ tools/new-base.py puts the newer base under TGOS. A workflow on GitHub runs this
 
 What the registry says about an image is Bazzite's word (its labels). Before a base is used, the build checks Universal Blue's signature (docs/build-and-test.md, "Changing the base").
 
-Exit status: 0 the pinned bases are what `stable` names today, 1 it names another image (a newer one, or an older one when Bazzite took a version back), 2 it could not be found out.
+Exit status: 0 the pinned bases are what `stable` names today, or builds of `testing` that `stable` has not reached (D-619), 1 it names another image (a newer one, or an older one when Bazzite took a version back), 2 it could not be found out.
+A pinned base is compared with `stable` only. While it is a build of `testing`, only an image of `stable` that was made later gives 1: a newer build of `testing` gives 0, and so does a `stable` that goes
+back to an image older than the base, so the workflow opens no issue for either (KI-776). Both are still printed: the image that `stable` names, and the build that `testing` names when its kernel is another than `stable`'s.
 """
 import argparse
 import datetime
@@ -98,6 +100,8 @@ def main(argv: list[str] | None = None, now: datetime.datetime | None = None) ->
             line = f"{variant}: TGOS is built on Bazzite {pinned['version']} (kernel {pinned['kernel']}, {age(pinned)})"
             if today["digest"] == digest:
                 print(f"{line}, which is `stable` today")
+            elif today["made"] <= pinned["made"] and pinned["version"].startswith("testing-"):    # D-619: nothing was taken back, `stable` has not come this far yet
+                print(f"{line}, a build of Bazzite's `testing` branch. `stable` is older today: {today['version']} (kernel {today['kernel']}, {age(today)}), {today['digest']}")
             elif today["made"] <= pinned["made"]:
                 print(f"{line}, and `stable` names an older image today: {today['version']}, {today['digest']}. Bazzite may have taken a version back; find out why")
                 newer = True

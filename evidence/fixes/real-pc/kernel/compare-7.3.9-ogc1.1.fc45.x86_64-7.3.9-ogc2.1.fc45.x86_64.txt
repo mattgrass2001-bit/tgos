@@ -1,0 +1,19 @@
+# The parameter tables of 7.3.9-ogc1.1.fc45.x86_64 (committed) and 7.3.9-ogc2.1.fc45.x86_64 (param_sweep.py on GitHub's machines, VIRTUAL), made by report.py.
+# 158 words changed a protection state on the old kernel, 150 on the new one, 150 on both.
+# The processors of the new sweep, by the kernel's words about Spectre v2 without an extra word:
+#   amd: Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected
+#   intel: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S / Mitigation: Retpolines; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Not affected
+
+## words that change a protection state only on 7.3.9-ogc1.1.fc45.x86_64 (8)
+  nospec_store_bypass_disable=0	CPU mitigations only	intel: vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable	rejected
+  nospec_store_bypass_disable=off	CPU mitigations only	intel: vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Vulnerable	rejected
+  spec_store_bypass_disable=on	CPU mitigations only	intel: vuln_spec_store_bypass: Mitigation: Speculative Store Bypass disabled via prctl -> Mitigation: Speculative Store Bypass disabled	accepted: selects a different CPU mitigation that is still active (not 'Vulnerable'); mitigations off is what cpu_mitigation_findings counts
+  spectre_v2=eibrs,lfence	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS + LFENCE; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S	accepted: selects a different CPU mitigation that is still active (not 'Vulnerable'); mitigations off is what cpu_mitigation_findings counts
+  spectre_v2=retpoline,generic	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Mitigation: Retpolines; IBPB: conditional; IBRS_FW; STIBP: disabled; RSB filling; PBRSB-eIBRS: Not affected; BHI: Retpoline	accepted: selects a different CPU mitigation that is still active (not 'Vulnerable'); mitigations off is what cpu_mitigation_findings counts
+  spectre_v2_user=off	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: disabled; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S	rejected
+  spectre_v2_user=prctl,ibpb	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S	accepted: selects a different CPU mitigation that is still active (not 'Vulnerable'); mitigations off is what cpu_mitigation_findings counts
+  spectre_v2_user=seccomp,ibpb	CPU mitigations only	intel: vuln_spectre_v2: Mitigation: Enhanced / Automatic IBRS; IBPB: conditional; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S -> Mitigation: Enhanced / Automatic IBRS; IBPB: always-on; PBRSB-eIBRS: Not affected; BHI: BHI_DIS_S	accepted: selects a different CPU mitigation that is still active (not 'Vulnerable'); mitigations off is what cpu_mitigation_findings counts
+
+## words that change a protection state only on 7.3.9-ogc2.1.fc45.x86_64 (0)
+
+## words judged otherwise (0)

@@ -1,0 +1,1184 @@
+# 2026-12-30T02:55:05Z, lab runnervmdxvd2, podman version 4.9.3
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662
+# lab/compare-bases/compare.sh kargs
+
+=================== 4a. /usr/lib/bootc/kargs.d of each base
+--- <old-desktop>
+$ ls -la <old-desktop>/usr/lib/bootc/kargs.d
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  174 Jan  1  1970 10-bazzite-plymouth.toml
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml
+  | # Suppress console output and enable Plymouth
+  | # This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+  | kargs = ["quiet rhgb"]
+--- <new-desktop>
+$ ls -la <new-desktop>/usr/lib/bootc/kargs.d
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  174 Jan  1  1970 10-bazzite-plymouth.toml
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml
+  | # Suppress console output and enable Plymouth
+  | # This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+  | kargs = ["quiet rhgb"]
+--- <old-nvidia>
+$ ls -la <old-nvidia>/usr/lib/bootc/kargs.d
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  174 Jan  1  1970 10-bazzite-plymouth.toml
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml
+  | # Suppress console output and enable Plymouth
+  | # This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+  | kargs = ["quiet rhgb"]
+--- <new-nvidia>
+$ ls -la <new-nvidia>/usr/lib/bootc/kargs.d
+total 12
+drwxr-xr-x 1 root root 4096 Jan  1  1970 .
+drwxr-xr-x 1 root root 4096 Jan  1  1970 ..
+-rw-r--r-- 1 root root  174 Jan  1  1970 10-bazzite-plymouth.toml
+(exit status 0)
+  >>> usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml
+  | # Suppress console output and enable Plymouth
+  | # This might be able to be upstreamed into Fedora https://forge.fedoraproject.org/atomic-desktops/config
+  | kargs = ["quiet rhgb"]
+--- <old-desktop> -> <new-desktop>
+  usr/lib/bootc/kargs.d: same
+--- <old-nvidia> -> <new-nvidia>
+  usr/lib/bootc/kargs.d: same
+--- <new-desktop> -> <new-nvidia>
+  usr/lib/bootc/kargs.d: same
+
+=================== 4b. other places that hold kernel parameters or the boot menu
+--- <old-desktop> -> <new-desktop>
+  usr/lib/kernel/cmdline: in neither
+  etc/kernel/cmdline: in neither
+  usr/lib/kernel/install.conf: same
+  etc/kernel/install.conf: in neither
+  usr/lib/ostree/prepare-root.conf: same
+  etc/ostree/prepare-root.conf: in neither
+  etc/default/grub: in neither
+  usr/lib/bootupd/grub2-static: same
+  etc/grub.d: same
+  usr/lib/kernel/install.d: same
+  usr/lib/dracut/dracut.conf.d: same
+  etc/dracut.conf.d: same
+  usr/lib/modprobe.d: same
+  etc/modprobe.d: same
+  usr/lib/modules-load.d: same
+  etc/modules-load.d: same
+--- <old-nvidia> -> <new-nvidia>
+  usr/lib/kernel/cmdline: in neither
+  etc/kernel/cmdline: in neither
+  usr/lib/kernel/install.conf: same
+  etc/kernel/install.conf: in neither
+  usr/lib/ostree/prepare-root.conf: same
+  etc/ostree/prepare-root.conf: in neither
+  etc/default/grub: in neither
+  usr/lib/bootupd/grub2-static: same
+  etc/grub.d: same
+  usr/lib/kernel/install.d: same
+  usr/lib/dracut/dracut.conf.d: same
+  etc/dracut.conf.d: same
+  usr/lib/modprobe.d: same
+  etc/modprobe.d: same
+  usr/lib/modules-load.d: same
+  etc/modules-load.d: same
+
+=================== 4c. bazzite-hardware-setup (Bazzite's first-start script that adds kernel parameters per PC)
+--- <old-desktop>: e5cc2b715be795953c43bac8a41c9e29282f08b17287c7b20868d1012e658d36 usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    84:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    85:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    86:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    91:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    93:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    97:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    99:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    106:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    108:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    112:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    113:  echo "Adding needed kargs for bluetooth"
+    114:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    117:if [[ $KARGS =~ "nomodeset" ]]; then
+    119:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    123:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    137:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    336:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    337:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    339:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <new-desktop>: d757764f7a510546d252b11b1590f72b4dea451b76a8977961f8adc25e104932 usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    84:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    85:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    86:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    91:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    93:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    97:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    99:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    106:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    108:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    112:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    113:  echo "Adding needed kargs for bluetooth"
+    114:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    117:if [[ $KARGS =~ "nomodeset" ]]; then
+    119:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    123:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    137:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    346:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    347:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    349:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <old-nvidia>: e5cc2b715be795953c43bac8a41c9e29282f08b17287c7b20868d1012e658d36 usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    84:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    85:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    86:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    91:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    93:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    97:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    99:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    106:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    108:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    112:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    113:  echo "Adding needed kargs for bluetooth"
+    114:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    117:if [[ $KARGS =~ "nomodeset" ]]; then
+    119:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    123:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    137:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    336:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    337:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    339:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <new-nvidia>: d757764f7a510546d252b11b1590f72b4dea451b76a8977961f8adc25e104932 usr/libexec/bazzite-hardware-setup; unit: ee52f89348cf6923f926e0ee18896f4a77f081cfb9bec96ce6fe90d66e96139b
+  lines with kargs / --append / --delete / KARG / rpm-ostree / bootc / grubby:
+    46:KARGS=$(rpm-ostree kargs)
+    47:NEEDED_KARGS=()
+    54:echo "Current kargs: $KARGS"
+    59:  if [[ ! $KARGS =~ "ppfeaturemask" ]]; then
+    60:    NEEDED_KARGS+=("--append-if-missing="$(printf 'amdgpu.ppfeaturemask=0x%x\n' "$(($(cat /sys/module/amdgpu/parameters/ppfeaturemask) | 0x4000))"))
+    67:  if [[ $KARGS =~ "amd_iommu" ]]; then
+    68:    NEEDED_KARGS+=("--delete-if-present=amd_iommu=off")
+    74:  if [[ ! $KARGS =~ "drm.edid_firmware" ]]; then
+    75:    NEEDED_KARGS+=("--append-if-missing=drm.edid_firmware=eDP-1:edid/aokzoea1ar07_edid.bin")
+    84:  NEEDED_KARGS+=("--append-if-missing=video=eDP-1:panel_orientation=left_side_up")
+    85:  NEEDED_KARGS+=("--append-if-missing=plymouth.use-simpledrm=0")
+    86:  NEEDED_KARGS+=("--append-if-missing=loglevel=0")
+    91:    if [[ ! $KARGS =~ "hid_sensor_hub" ]]; then
+    93:      NEEDED_KARGS+=("--append-if-missing=module_blacklist=hid_sensor_hub");
+    97:    if [[ ! $KARGS =~ "amdgpu.dcdebugmask" ]]; then
+    99:      NEEDED_KARGS+=("--append-if-missing=amdgpu.dcdebugmask=0x410")
+    106:  if [[ ! $KARGS =~ "acpi=strict" ]]; then
+    108:    NEEDED_KARGS+=("--append-if-missing=acpi=strict")
+    112:if [[ ! $KARGS =~ "disable_ertm" ]]; then
+    113:  echo "Adding needed kargs for bluetooth"
+    114:  NEEDED_KARGS+=("--append-if-missing=bluetooth.disable_ertm=1")
+    117:if [[ $KARGS =~ "nomodeset" ]]; then
+    119:  NEEDED_KARGS+=("--delete-if-present=nomodeset")
+    123:if [[ ! $KARGS =~ "tsc=directsync" ]]; then
+    137:      NEEDED_KARGS+=("--append-if-missing=tsc=directsync")
+    346:if (( ${#NEEDED_KARGS[@]} > 0 )); then
+    347:  echo "Found needed karg changes, applying the following: ${NEEDED_KARGS[*]}"
+    349:  rpm-ostree kargs "${NEEDED_KARGS[@]}" || exit 1
+--- <old-desktop> -> <new-desktop>
+  usr/libexec/bazzite-hardware-setup: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/libexec/bazzite-hardware-setup <new-desktop>/usr/libexec/bazzite-hardware-setup
+    --- <old-desktop>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    @@ -6,7 +6,7 @@
+     FEDORA_VERSION=$(jq -r '."fedora-version"' < $IMAGE_INFO)
+     
+     # SCRIPT VERSION
+    -HWS_VER=93
+    +HWS_VER=95
+     HWS_VER_FILE="/etc/bazzite/hws_version"
+     HWS_VER_RAN=$(cat $HWS_VER_FILE)
+     
+    @@ -141,6 +141,10 @@
+       fi
+     fi
+     
+    +# dgpu mode drives USB CEC adapters through the kernel CEC device that inputattach creates.
+    +# Native mode uses cecd and does not need it.
+    +CEC_MODE=$(sed -n 's/^CEC_MODE=//p' /etc/default/cec-control 2>/dev/null)
+    +
+     if [[ $IMAGE_NAME =~ "deck" ]]; then
+       if /usr/libexec/hwsupport/handheld-hardware || /usr/libexec/hwsupport/powerstation-htpc-hardware; then
+         echo "TDP-controlled hardware detected, masking PPD and thermald"
+    @@ -191,8 +195,11 @@
+           systemctl disable --now vpower.service
+           systemctl disable --now jupiter-biosupdate.service
+           systemctl disable --now jupiter-controller-update.service
+    -      systemctl mask pulse8-cec-inputattach@.service
+    -      systemctl mask rainshadow-cec-inputattach@.service
+    +      if [[ "$CEC_MODE" == "native" ]]; then
+    +        systemctl mask pulse8-cec-inputattach@.service
+    +      else
+    +        systemctl unmask pulse8-cec-inputattach@.service
+    +      fi
+         fi
+       else
+         echo "Non-handheld hardware detected, unmasking PPD and thermald, masking powerstation".
+    @@ -203,8 +210,11 @@
+         systemctl enable --now inputplumber.service
+         systemctl stop powerstation.service
+         systemctl mask powerstation.service
+    -    systemctl mask pulse8-cec-inputattach@.service
+    -    systemctl mask rainshadow-cec-inputattach@.service
+    +    if [[ "$CEC_MODE" == "native" ]]; then
+    +      systemctl mask pulse8-cec-inputattach@.service
+    +    else
+    +      systemctl unmask pulse8-cec-inputattach@.service
+    +    fi
+       fi
+     fi
+     
+  usr/lib/systemd/system/bazzite-hardware-setup.service: same
+--- <old-nvidia> -> <new-nvidia>
+  usr/libexec/bazzite-hardware-setup: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/libexec/bazzite-hardware-setup <new-nvidia>/usr/libexec/bazzite-hardware-setup
+    --- <old-nvidia>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    @@ -6,7 +6,7 @@
+     FEDORA_VERSION=$(jq -r '."fedora-version"' < $IMAGE_INFO)
+     
+     # SCRIPT VERSION
+    -HWS_VER=93
+    +HWS_VER=95
+     HWS_VER_FILE="/etc/bazzite/hws_version"
+     HWS_VER_RAN=$(cat $HWS_VER_FILE)
+     
+    @@ -141,6 +141,10 @@
+       fi
+     fi
+     
+    +# dgpu mode drives USB CEC adapters through the kernel CEC device that inputattach creates.
+    +# Native mode uses cecd and does not need it.
+    +CEC_MODE=$(sed -n 's/^CEC_MODE=//p' /etc/default/cec-control 2>/dev/null)
+    +
+     if [[ $IMAGE_NAME =~ "deck" ]]; then
+       if /usr/libexec/hwsupport/handheld-hardware || /usr/libexec/hwsupport/powerstation-htpc-hardware; then
+         echo "TDP-controlled hardware detected, masking PPD and thermald"
+    @@ -191,8 +195,11 @@
+           systemctl disable --now vpower.service
+           systemctl disable --now jupiter-biosupdate.service
+           systemctl disable --now jupiter-controller-update.service
+    -      systemctl mask pulse8-cec-inputattach@.service
+    -      systemctl mask rainshadow-cec-inputattach@.service
+    +      if [[ "$CEC_MODE" == "native" ]]; then
+    +        systemctl mask pulse8-cec-inputattach@.service
+    +      else
+    +        systemctl unmask pulse8-cec-inputattach@.service
+    +      fi
+         fi
+       else
+         echo "Non-handheld hardware detected, unmasking PPD and thermald, masking powerstation".
+    @@ -203,8 +210,11 @@
+         systemctl enable --now inputplumber.service
+         systemctl stop powerstation.service
+         systemctl mask powerstation.service
+    -    systemctl mask pulse8-cec-inputattach@.service
+    -    systemctl mask rainshadow-cec-inputattach@.service
+    +    if [[ "$CEC_MODE" == "native" ]]; then
+    +      systemctl mask pulse8-cec-inputattach@.service
+    +    else
+    +      systemctl unmask pulse8-cec-inputattach@.service
+    +    fi
+       fi
+     fi
+     
+  usr/lib/systemd/system/bazzite-hardware-setup.service: same
+--- <new-desktop> -> <new-nvidia>
+  usr/libexec/bazzite-hardware-setup: same
+  usr/lib/systemd/system/bazzite-hardware-setup.service: same
+
+=================== 4d. every text file in the base that changes kernel parameters (grep -rlIE 'rpm-ostree kargs|bootc kargs|kargs --|--append-if-missing|grubby')
+--- <old-desktop>: 7 files
+  usr/bin/custom-resolution-helper
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <new-desktop>: 7 files
+  usr/bin/custom-resolution-helper
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <old-nvidia>: 8 files
+  usr/bin/custom-resolution-helper
+  usr/bin/nvidia-boot-update
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <new-nvidia>: 8 files
+  usr/bin/custom-resolution-helper
+  usr/bin/nvidia-boot-update
+  usr/libexec/bazzite-hardware-setup
+  usr/share/ublue-os/just/80-bazzite.just
+  usr/share/ublue-os/just/81-bazzite-fixes.just
+  usr/share/ublue-os/just/82-bazzite-apps.just
+  usr/share/ublue-os/just/84-bazzite-virt.just
+  usr/share/ublue-os/just/96-bazzite-anticheat.just
+--- <old-desktop> -> <new-desktop>, for each of these files
+  usr/bin/custom-resolution-helper: same
+  usr/libexec/bazzite-hardware-setup: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/libexec/bazzite-hardware-setup <new-desktop>/usr/libexec/bazzite-hardware-setup
+    --- <old-desktop>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    @@ -6,7 +6,7 @@
+     FEDORA_VERSION=$(jq -r '."fedora-version"' < $IMAGE_INFO)
+     
+     # SCRIPT VERSION
+    -HWS_VER=93
+    +HWS_VER=95
+     HWS_VER_FILE="/etc/bazzite/hws_version"
+     HWS_VER_RAN=$(cat $HWS_VER_FILE)
+     
+    @@ -141,6 +141,10 @@
+       fi
+     fi
+     
+    +# dgpu mode drives USB CEC adapters through the kernel CEC device that inputattach creates.
+    +# Native mode uses cecd and does not need it.
+    +CEC_MODE=$(sed -n 's/^CEC_MODE=//p' /etc/default/cec-control 2>/dev/null)
+    +
+     if [[ $IMAGE_NAME =~ "deck" ]]; then
+       if /usr/libexec/hwsupport/handheld-hardware || /usr/libexec/hwsupport/powerstation-htpc-hardware; then
+         echo "TDP-controlled hardware detected, masking PPD and thermald"
+    @@ -191,8 +195,11 @@
+           systemctl disable --now vpower.service
+           systemctl disable --now jupiter-biosupdate.service
+           systemctl disable --now jupiter-controller-update.service
+    -      systemctl mask pulse8-cec-inputattach@.service
+    -      systemctl mask rainshadow-cec-inputattach@.service
+    +      if [[ "$CEC_MODE" == "native" ]]; then
+    +        systemctl mask pulse8-cec-inputattach@.service
+    +      else
+    +        systemctl unmask pulse8-cec-inputattach@.service
+    +      fi
+         fi
+       else
+         echo "Non-handheld hardware detected, unmasking PPD and thermald, masking powerstation".
+    @@ -203,8 +210,11 @@
+         systemctl enable --now inputplumber.service
+         systemctl stop powerstation.service
+         systemctl mask powerstation.service
+    -    systemctl mask pulse8-cec-inputattach@.service
+    -    systemctl mask rainshadow-cec-inputattach@.service
+    +    if [[ "$CEC_MODE" == "native" ]]; then
+    +      systemctl mask pulse8-cec-inputattach@.service
+    +    else
+    +      systemctl unmask pulse8-cec-inputattach@.service
+    +    fi
+       fi
+     fi
+     
+  usr/share/ublue-os/just/80-bazzite.just: same
+  usr/share/ublue-os/just/81-bazzite-fixes.just: DIFFERENT
+$ diff -ru --no-dereference <old-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just <new-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just
+    --- <old-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-desktop>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -514,16 +514,16 @@
+     
+     alias cec-backend := cec-mode
+     
+    -# Select the HDMI-CEC implementation. dGPU mode keeps the libcec/cec-ctl event services for external adapters. Native mode uses Valve's cecd backend for devices with native kernel CEC.
+    +# Select the HDMI-CEC implementation. Options: status | dgpu | native | disabled
+     cec-mode ACTION="":
+         #!/usr/bin/bash
+         source /usr/lib/ujust/ujust.sh
+     
+         CONFIG_FILE="/etc/default/cec-control"
+         CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    -    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service)
+    +    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service cec-monitor.service)
+         NATIVE_UNITS=(cecd.service steamos-manager-configure-cecd.service)
+    -    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service rainshadow-cec-inputattach@.service)
+    +    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service)
+     
+         set_cec_mode() {
+           local mode="$1"
+    @@ -534,18 +534,6 @@
+           fi
+         }
+     
+    -    write_cecd_native_config() {
+    -      mkdir -p "$(dirname "$CECD_NATIVE_CONFIG")"
+    -      printf '%s\n' \
+    -        '# Bazzite CEC Native mode defaults.' \
+    -        '# SteamOS Manager writes wake_tv/uinput state to 99-steamos-manager.toml.' \
+    -        '# Keep suspend_tv here because SteamOS Manager does not currently expose it.' \
+    -        'logical_address = "playback"' \
+    -        'suspend_tv = true' \
+    -        'allow_standby = false' \
+    -        > "$CECD_NATIVE_CONFIG"
+    -    }
+    -
+         remove_cecd_native_config() {
+           rm -f "$CECD_NATIVE_CONFIG"
+         }
+    @@ -575,13 +563,13 @@
+         print_status() {
+           case "$(get_status_token)" in
+             native)
+    -          echo "Native"
+    +          echo "native - CECd, for Valve hardware and handhelds"
+               ;;
+             dgpu)
+    -          echo "dGPU"
+    +          echo "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices"
+               ;;
+             *)
+    -          echo "Disabled"
+    +          echo "disabled"
+               ;;
+           esac
+         }
+    @@ -591,14 +579,16 @@
+           echo "Switching HDMI-CEC to dGPU mode..."
+           systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl stop 'pulse8-cec-inputattach@*.service' 'rainshadow-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    -      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      # dgpu mode reaches a USB adapter through the kernel CEC device that inputattach creates
+    +      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+           remove_cecd_native_config
+           set_cec_mode dgpu
+    +      set_sleep_standby true
+           sudo systemctl unmask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl daemon-reload
+           sudo systemctl enable "${DGPU_UNITS[@]}"
+    -      sudo systemctl start cec-onboot.service || true
+    +      sudo systemctl start cec-onboot.service cec-monitor.service || true
+           echo -e "HDMI-CEC is now using ${green}${bold}dGPU mode${normal}."
+           echo "This uses /usr/bin/cec-control with libcec or cec-ctl for external/dGPU CEC adapters."
+         }
+    @@ -617,13 +607,13 @@
+     
+           sudo -v || exit 1
+           echo "Switching HDMI-CEC to Native mode..."
+    -      write_cecd_native_config
+           set_cec_mode native
+    +      set_sleep_standby true
+           sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo udevadm control --reload-rules >/dev/null 2>&1 || true
+    -      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+    +      # cecd owns the adapter in native mode, so the kernel attach has to stay out of the way
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user daemon-reload
+           systemctl --user unmask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user enable "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    @@ -633,47 +623,19 @@
+           echo "This uses Valve's linux-cec/cecd backend for native kernel CEC devices."
+         }
+     
+    -    OPTION="{{ ACTION }}"
+    -
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-mode <option>"
+    -      echo "  status   Print dgpu, native, or disabled"
+    -      echo "  dgpu     Use restored cec-control services for dGPU/external CEC adapters"
+    -      echo "  native   Use Valve linux-cec/cecd through SteamOS Manager"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC Mode:${normal} $(print_status)"
+    -      echo ""
+    -      echo "dGPU mode uses the restored cec-control services for external adapters and dGPU paths."
+    -      echo "Native mode uses Valve's linux-cec/cecd backend through SteamOS Manager."
+    -      echo "Only one mode should be active at a time."
+    -      echo ""
+    -      OPTION=$(ugum choose "dGPU" "Native" "Exit without saving")
+    -    fi
+    -
+    -    case "$OPTION" in
+    -      dGPU|dgpu|legacy|Legacy)
+    -        enable_dgpu_mode
+    -        ;;
+    -      Native|native|cecd|CECD)
+    -        enable_native_mode
+    -        ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    -        ;;
+    -    esac
+    -
+    -alias toggle-cec-sleep := cec-sleep
+    -
+    -# Manage CEC_ONSLEEP_STANDBY - Controls whether TV goes to standby when system sleeps. Options: status | enable | disable
+    -cec-sleep ACTION="":
+    -    #!/usr/bin/bash
+    -    source /usr/lib/ujust/ujust.sh
+    -    CONFIG_FILE="/etc/default/cec-control"
+    -    CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    +    disable_cec() {
+    +      sudo -v || exit 1
+    +      echo "Turning HDMI-CEC off..."
+    +      systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user daemon-reload
+    +      sudo systemctl daemon-reload
+    +      echo -e "HDMI-CEC is now ${red}${bold}disabled${normal}."
+    +    }
+     
+         get_cec_mode() {
+           grep '^CEC_MODE=' "$CONFIG_FILE" 2>/dev/null | cut -d= -f2
+    @@ -707,79 +669,68 @@
+           systemctl --user kill -s HUP cecd.service >/dev/null 2>&1 || true
+         }
+     
+    -    get_status_token() {
+    -      local current_value="false"
+    +    set_sleep_standby() {
+           if [[ "$(get_cec_mode)" == "native" ]]; then
+    -        current_value=$(get_native_suspend_tv)
+    -      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" 2>/dev/null; then
+    -        current_value=$(grep '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" | cut -d= -f2)
+    -      fi
+    -      if [[ "$current_value" == "true" ]]; then
+    -        echo "enable"
+    +        set_native_suspend_tv "$1"
+    +      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    +        sudo sed -i "s/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=$1/" "$CONFIG_FILE"
+           else
+    -        echo "disable"
+    -      fi
+    -    }
+    -    get_current_status() {
+    -      if [[ "$(get_status_token)" == "enable" ]]; then
+    -        echo "Enabled"
+    -      else
+    -        echo "Disabled"
+    +        echo "CEC_ONSLEEP_STANDBY=$1" | sudo tee -a "$CONFIG_FILE" > /dev/null
+           fi
+         }
+     
+    -    # Check if config file exists
+    -    if [[ ! -f "$CONFIG_FILE" ]]; then
+    -      echo -e "${red}${bold}Error:${normal} CEC config file not found at $CONFIG_FILE"
+    -      echo "CEC control may not be installed or configured on this system."
+    -      exit 1
+    -    fi
+    +    usage() {
+    +      echo "Usage: ujust cec-mode <option>"
+    +      echo "  status        Print dgpu, native, or disabled"
+    +      echo "  dgpu          cec-control, for USB adapters and DisplayPort/HDMI adapter dongles"
+    +      echo "  native        CECd, for Valve hardware (Deck, Machine) and handhelds"
+    +      echo "  disabled      Turn HDMI-CEC off"
+    +    }
+     
+         OPTION="{{ ACTION }}"
+     
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-sleep <option>"
+    -      echo "  <option>: Specify the option to skip the interactive prompt"
+    -      echo "  Use 'enable' to make TV standby when system sleeps"
+    -      echo "  Use 'disable' to prevent TV standby when system sleeps"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC On-Sleep Standby:${normal} $(get_current_status)"
+    -      echo ""
+    -      echo "When enabled, your TV will go to standby when the system sleeps."
+    -      echo "When disabled, your TV will remain on when the system sleeps."
+    -      echo ""
+    -      OPTION=$(ugum choose "Enable" "Disable" "Exit without saving")
+    -    fi
+    -
+         case "$OPTION" in
+    -      Enable|enable)
+    -        echo "Enabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv true
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=true/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=true' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${green}${bold}Enabled${normal}."
+    +      status)
+    +        get_status_token
+             ;;
+    -      Disable|disable)
+    -        echo "Disabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv false
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=false/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=false' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${red}${bold}Disabled${normal}."
+    +      dGPU|dgpu|legacy|Legacy)
+    +        enable_dgpu_mode
+             ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    +      Native|native|cecd|CECD)
+    +        enable_native_mode
+    +        ;;
+    +      Disabled|disabled|off)
+    +        disable_cec
+    +        ;;
+    +      help)
+    +        usage
+    +        ;;
+    +      "")
+    +        echo -e "${bold}HDMI-CEC:${normal} $(print_status)"
+    +        echo ""
+    +        OPTION=$(ugum choose \
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices" \
+    +          "native - CECd, for Valve hardware and handhelds" \
+    +          "disabled" \
+    +          "Exit without saving")
+    +        case "$OPTION" in
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices")
+    +            enable_dgpu_mode
+    +            ;;
+    +          "native - CECd, for Valve hardware and handhelds")
+    +            enable_native_mode
+    +            ;;
+    +          "disabled")
+    +            disable_cec
+    +            ;;
+    +          *)
+    +            echo "No changes made."
+    +            ;;
+    +        esac
+    +        ;;
+    +      *)
+    +        usage
+    +        exit 1
+             ;;
+         esac
+     
+  usr/share/ublue-os/just/82-bazzite-apps.just: same
+  usr/share/ublue-os/just/84-bazzite-virt.just: same
+  usr/share/ublue-os/just/96-bazzite-anticheat.just: same
+--- <old-nvidia> -> <new-nvidia>, for each of these files
+  usr/bin/custom-resolution-helper: same
+  usr/bin/nvidia-boot-update: same
+  usr/libexec/bazzite-hardware-setup: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/libexec/bazzite-hardware-setup <new-nvidia>/usr/libexec/bazzite-hardware-setup
+    --- <old-nvidia>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/libexec/bazzite-hardware-setup	1970-01-01 00:00:00.000000000 +0000
+    @@ -6,7 +6,7 @@
+     FEDORA_VERSION=$(jq -r '."fedora-version"' < $IMAGE_INFO)
+     
+     # SCRIPT VERSION
+    -HWS_VER=93
+    +HWS_VER=95
+     HWS_VER_FILE="/etc/bazzite/hws_version"
+     HWS_VER_RAN=$(cat $HWS_VER_FILE)
+     
+    @@ -141,6 +141,10 @@
+       fi
+     fi
+     
+    +# dgpu mode drives USB CEC adapters through the kernel CEC device that inputattach creates.
+    +# Native mode uses cecd and does not need it.
+    +CEC_MODE=$(sed -n 's/^CEC_MODE=//p' /etc/default/cec-control 2>/dev/null)
+    +
+     if [[ $IMAGE_NAME =~ "deck" ]]; then
+       if /usr/libexec/hwsupport/handheld-hardware || /usr/libexec/hwsupport/powerstation-htpc-hardware; then
+         echo "TDP-controlled hardware detected, masking PPD and thermald"
+    @@ -191,8 +195,11 @@
+           systemctl disable --now vpower.service
+           systemctl disable --now jupiter-biosupdate.service
+           systemctl disable --now jupiter-controller-update.service
+    -      systemctl mask pulse8-cec-inputattach@.service
+    -      systemctl mask rainshadow-cec-inputattach@.service
+    +      if [[ "$CEC_MODE" == "native" ]]; then
+    +        systemctl mask pulse8-cec-inputattach@.service
+    +      else
+    +        systemctl unmask pulse8-cec-inputattach@.service
+    +      fi
+         fi
+       else
+         echo "Non-handheld hardware detected, unmasking PPD and thermald, masking powerstation".
+    @@ -203,8 +210,11 @@
+         systemctl enable --now inputplumber.service
+         systemctl stop powerstation.service
+         systemctl mask powerstation.service
+    -    systemctl mask pulse8-cec-inputattach@.service
+    -    systemctl mask rainshadow-cec-inputattach@.service
+    +    if [[ "$CEC_MODE" == "native" ]]; then
+    +      systemctl mask pulse8-cec-inputattach@.service
+    +    else
+    +      systemctl unmask pulse8-cec-inputattach@.service
+    +    fi
+       fi
+     fi
+     
+  usr/share/ublue-os/just/80-bazzite.just: same
+  usr/share/ublue-os/just/81-bazzite-fixes.just: DIFFERENT
+$ diff -ru --no-dereference <old-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just <new-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just
+    --- <old-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    +++ <new-nvidia>/usr/share/ublue-os/just/81-bazzite-fixes.just	1970-01-01 00:00:00.000000000 +0000
+    @@ -514,16 +514,16 @@
+     
+     alias cec-backend := cec-mode
+     
+    -# Select the HDMI-CEC implementation. dGPU mode keeps the libcec/cec-ctl event services for external adapters. Native mode uses Valve's cecd backend for devices with native kernel CEC.
+    +# Select the HDMI-CEC implementation. Options: status | dgpu | native | disabled
+     cec-mode ACTION="":
+         #!/usr/bin/bash
+         source /usr/lib/ujust/ujust.sh
+     
+         CONFIG_FILE="/etc/default/cec-control"
+         CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    -    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service)
+    +    DGPU_UNITS=(cec-onboot.service cec-onsleep.service cec-onpoweroff.service cec-monitor.service)
+         NATIVE_UNITS=(cecd.service steamos-manager-configure-cecd.service)
+    -    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service rainshadow-cec-inputattach@.service)
+    +    INPUTATTACH_UNITS=(pulse8-cec-inputattach@.service)
+     
+         set_cec_mode() {
+           local mode="$1"
+    @@ -534,18 +534,6 @@
+           fi
+         }
+     
+    -    write_cecd_native_config() {
+    -      mkdir -p "$(dirname "$CECD_NATIVE_CONFIG")"
+    -      printf '%s\n' \
+    -        '# Bazzite CEC Native mode defaults.' \
+    -        '# SteamOS Manager writes wake_tv/uinput state to 99-steamos-manager.toml.' \
+    -        '# Keep suspend_tv here because SteamOS Manager does not currently expose it.' \
+    -        'logical_address = "playback"' \
+    -        'suspend_tv = true' \
+    -        'allow_standby = false' \
+    -        > "$CECD_NATIVE_CONFIG"
+    -    }
+    -
+         remove_cecd_native_config() {
+           rm -f "$CECD_NATIVE_CONFIG"
+         }
+    @@ -575,13 +563,13 @@
+         print_status() {
+           case "$(get_status_token)" in
+             native)
+    -          echo "Native"
+    +          echo "native - CECd, for Valve hardware and handhelds"
+               ;;
+             dgpu)
+    -          echo "dGPU"
+    +          echo "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices"
+               ;;
+             *)
+    -          echo "Disabled"
+    +          echo "disabled"
+               ;;
+           esac
+         }
+    @@ -591,14 +579,16 @@
+           echo "Switching HDMI-CEC to dGPU mode..."
+           systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl stop 'pulse8-cec-inputattach@*.service' 'rainshadow-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    -      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      # dgpu mode reaches a USB adapter through the kernel CEC device that inputattach creates
+    +      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+           remove_cecd_native_config
+           set_cec_mode dgpu
+    +      set_sleep_standby true
+           sudo systemctl unmask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl daemon-reload
+           sudo systemctl enable "${DGPU_UNITS[@]}"
+    -      sudo systemctl start cec-onboot.service || true
+    +      sudo systemctl start cec-onboot.service cec-monitor.service || true
+           echo -e "HDMI-CEC is now using ${green}${bold}dGPU mode${normal}."
+           echo "This uses /usr/bin/cec-control with libcec or cec-ctl for external/dGPU CEC adapters."
+         }
+    @@ -617,13 +607,13 @@
+     
+           sudo -v || exit 1
+           echo "Switching HDMI-CEC to Native mode..."
+    -      write_cecd_native_config
+           set_cec_mode native
+    +      set_sleep_standby true
+           sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+           sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo systemctl unmask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    -      sudo udevadm control --reload-rules >/dev/null 2>&1 || true
+    -      sudo udevadm trigger --subsystem-match=tty --action=add >/dev/null 2>&1 || true
+    +      # cecd owns the adapter in native mode, so the kernel attach has to stay out of the way
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user daemon-reload
+           systemctl --user unmask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+           systemctl --user enable "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    @@ -633,47 +623,19 @@
+           echo "This uses Valve's linux-cec/cecd backend for native kernel CEC devices."
+         }
+     
+    -    OPTION="{{ ACTION }}"
+    -
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-mode <option>"
+    -      echo "  status   Print dgpu, native, or disabled"
+    -      echo "  dgpu     Use restored cec-control services for dGPU/external CEC adapters"
+    -      echo "  native   Use Valve linux-cec/cecd through SteamOS Manager"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC Mode:${normal} $(print_status)"
+    -      echo ""
+    -      echo "dGPU mode uses the restored cec-control services for external adapters and dGPU paths."
+    -      echo "Native mode uses Valve's linux-cec/cecd backend through SteamOS Manager."
+    -      echo "Only one mode should be active at a time."
+    -      echo ""
+    -      OPTION=$(ugum choose "dGPU" "Native" "Exit without saving")
+    -    fi
+    -
+    -    case "$OPTION" in
+    -      dGPU|dgpu|legacy|Legacy)
+    -        enable_dgpu_mode
+    -        ;;
+    -      Native|native|cecd|CECD)
+    -        enable_native_mode
+    -        ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    -        ;;
+    -    esac
+    -
+    -alias toggle-cec-sleep := cec-sleep
+    -
+    -# Manage CEC_ONSLEEP_STANDBY - Controls whether TV goes to standby when system sleeps. Options: status | enable | disable
+    -cec-sleep ACTION="":
+    -    #!/usr/bin/bash
+    -    source /usr/lib/ujust/ujust.sh
+    -    CONFIG_FILE="/etc/default/cec-control"
+    -    CECD_NATIVE_CONFIG="$HOME/.config/cecd/config.d/98-bazzite-cec-mode.toml"
+    +    disable_cec() {
+    +      sudo -v || exit 1
+    +      echo "Turning HDMI-CEC off..."
+    +      systemctl --user disable --now "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user mask "${NATIVE_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl disable --now "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${DGPU_UNITS[@]}" >/dev/null 2>&1 || true
+    +      sudo systemctl stop 'pulse8-cec-inputattach@*.service' >/dev/null 2>&1 || true
+    +      sudo systemctl mask "${INPUTATTACH_UNITS[@]}" >/dev/null 2>&1 || true
+    +      systemctl --user daemon-reload
+    +      sudo systemctl daemon-reload
+    +      echo -e "HDMI-CEC is now ${red}${bold}disabled${normal}."
+    +    }
+     
+         get_cec_mode() {
+           grep '^CEC_MODE=' "$CONFIG_FILE" 2>/dev/null | cut -d= -f2
+    @@ -707,79 +669,68 @@
+           systemctl --user kill -s HUP cecd.service >/dev/null 2>&1 || true
+         }
+     
+    -    get_status_token() {
+    -      local current_value="false"
+    +    set_sleep_standby() {
+           if [[ "$(get_cec_mode)" == "native" ]]; then
+    -        current_value=$(get_native_suspend_tv)
+    -      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" 2>/dev/null; then
+    -        current_value=$(grep '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE" | cut -d= -f2)
+    -      fi
+    -      if [[ "$current_value" == "true" ]]; then
+    -        echo "enable"
+    +        set_native_suspend_tv "$1"
+    +      elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    +        sudo sed -i "s/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=$1/" "$CONFIG_FILE"
+           else
+    -        echo "disable"
+    -      fi
+    -    }
+    -    get_current_status() {
+    -      if [[ "$(get_status_token)" == "enable" ]]; then
+    -        echo "Enabled"
+    -      else
+    -        echo "Disabled"
+    +        echo "CEC_ONSLEEP_STANDBY=$1" | sudo tee -a "$CONFIG_FILE" > /dev/null
+           fi
+         }
+     
+    -    # Check if config file exists
+    -    if [[ ! -f "$CONFIG_FILE" ]]; then
+    -      echo -e "${red}${bold}Error:${normal} CEC config file not found at $CONFIG_FILE"
+    -      echo "CEC control may not be installed or configured on this system."
+    -      exit 1
+    -    fi
+    +    usage() {
+    +      echo "Usage: ujust cec-mode <option>"
+    +      echo "  status        Print dgpu, native, or disabled"
+    +      echo "  dgpu          cec-control, for USB adapters and DisplayPort/HDMI adapter dongles"
+    +      echo "  native        CECd, for Valve hardware (Deck, Machine) and handhelds"
+    +      echo "  disabled      Turn HDMI-CEC off"
+    +    }
+     
+         OPTION="{{ ACTION }}"
+     
+    -    if [ "$OPTION" == "help" ]; then
+    -      echo "Usage: ujust cec-sleep <option>"
+    -      echo "  <option>: Specify the option to skip the interactive prompt"
+    -      echo "  Use 'enable' to make TV standby when system sleeps"
+    -      echo "  Use 'disable' to prevent TV standby when system sleeps"
+    -      exit 0
+    -    elif [ "$OPTION" == "status" ]; then
+    -      get_status_token
+    -      exit $?
+    -    elif [ -z "$OPTION" ]; then
+    -      echo -e "${bold}CEC On-Sleep Standby:${normal} $(get_current_status)"
+    -      echo ""
+    -      echo "When enabled, your TV will go to standby when the system sleeps."
+    -      echo "When disabled, your TV will remain on when the system sleeps."
+    -      echo ""
+    -      OPTION=$(ugum choose "Enable" "Disable" "Exit without saving")
+    -    fi
+    -
+         case "$OPTION" in
+    -      Enable|enable)
+    -        echo "Enabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv true
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=true/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=true' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${green}${bold}Enabled${normal}."
+    +      status)
+    +        get_status_token
+             ;;
+    -      Disable|disable)
+    -        echo "Disabling CEC on-sleep standby..."
+    -        if [[ "$(get_cec_mode)" == "native" ]]; then
+    -          set_native_suspend_tv false
+    -        elif grep -q '^CEC_ONSLEEP_STANDBY=' "$CONFIG_FILE"; then
+    -          sudo sed -i 's/^CEC_ONSLEEP_STANDBY=.*/CEC_ONSLEEP_STANDBY=false/' "$CONFIG_FILE"
+    -        else
+    -          echo 'CEC_ONSLEEP_STANDBY=false' | sudo tee -a "$CONFIG_FILE" > /dev/null
+    -        fi
+    -        echo -e "CEC on-sleep standby is now ${red}${bold}Disabled${normal}."
+    +      dGPU|dgpu|legacy|Legacy)
+    +        enable_dgpu_mode
+             ;;
+    -      "Exit without saving"|*)
+    -        echo "No changes made."
+    +      Native|native|cecd|CECD)
+    +        enable_native_mode
+    +        ;;
+    +      Disabled|disabled|off)
+    +        disable_cec
+    +        ;;
+    +      help)
+    +        usage
+    +        ;;
+    +      "")
+    +        echo -e "${bold}HDMI-CEC:${normal} $(print_status)"
+    +        echo ""
+    +        OPTION=$(ugum choose \
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices" \
+    +          "native - CECd, for Valve hardware and handhelds" \
+    +          "disabled" \
+    +          "Exit without saving")
+    +        case "$OPTION" in
+    +          "dgpu - cec-control, for DisplayPort adapters and Pulse-Eight devices")
+    +            enable_dgpu_mode
+    +            ;;
+    +          "native - CECd, for Valve hardware and handhelds")
+    +            enable_native_mode
+    +            ;;
+    +          "disabled")
+    +            disable_cec
+    +            ;;
+    +          *)
+    +            echo "No changes made."
+    +            ;;
+    +        esac
+    +        ;;
+    +      *)
+    +        usage
+    +        exit 1
+             ;;
+         esac
+     
+  usr/share/ublue-os/just/82-bazzite-apps.just: same
+  usr/share/ublue-os/just/84-bazzite-virt.just: same
+  usr/share/ublue-os/just/96-bazzite-anticheat.just: same
+
+=================== 4e. who runs /usr/bin/nvidia-boot-update in the NVIDIA bases (rpm scriptlets and triggers, units, scripts; inside a container of each)
+--- <old-nvidia>
+  time="2026-12-30T02:55:12Z" level=warning msg="Error validating CNI config file /etc/cni/net.d/87-podman-bridge.conflist: [failed to find plugin \"bridge\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin] failed to find plugin \"portmap\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin] failed to find plugin \"firewall\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin] failed to find plugin \"tuning\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin]]"
+  $ rpm -qf /usr/bin/nvidia-boot-update
+  nvidia-kmod-common-620.85.02-1.fc45.noarch
+  (exit status 0)
+  $ rpm -qa --qf '@@%{NAME}\n%{PRETRANS}\n%{PREIN}\n%{POSTIN}\n%{PREUN}\n%{POSTUN}\n%{POSTTRANS}\n[%{TRIGGERSCRIPTS}\n]' | (packages whose scripts name nvidia-boot-update)
+    nvidia-kmod-common: /usr/bin/nvidia-boot-update post
+    nvidia-kmod-common:   /usr/bin/nvidia-boot-update preun
+  $ grep -rlI nvidia-boot-update /usr/lib/systemd /usr/libexec /usr/bin /usr/sbin /usr/share/ublue-os /usr/lib/bootc /usr/lib/kernel /etc   (docs left out)
+  /usr/bin/nvidia-boot-update
+  /usr/sbin/nvidia-boot-update
+  $ grep -n blacklist /usr/lib/modprobe.d/nvidia*.conf
+  /usr/lib/modprobe.d/nvidia.conf:1:# Nouveau/Nova must be blacklisted here as well besides the initrd to avoid
+  /usr/lib/modprobe.d/nvidia.conf:5:blacklist nouveau
+  /usr/lib/modprobe.d/nvidia.conf:6:blacklist nova-core
+--- <new-nvidia>
+  time="2026-12-30T02:55:15Z" level=warning msg="Error validating CNI config file /etc/cni/net.d/87-podman-bridge.conflist: [failed to find plugin \"bridge\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin] failed to find plugin \"portmap\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin] failed to find plugin \"firewall\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin] failed to find plugin \"tuning\" in path [/usr/local/libexec/cni /usr/libexec/cni /usr/local/lib/cni /usr/lib/cni /opt/cni/bin]]"
+  $ rpm -qf /usr/bin/nvidia-boot-update
+  nvidia-kmod-common-620.85.02-1.fc45.noarch
+  (exit status 0)
+  $ rpm -qa --qf '@@%{NAME}\n%{PRETRANS}\n%{PREIN}\n%{POSTIN}\n%{PREUN}\n%{POSTUN}\n%{POSTTRANS}\n[%{TRIGGERSCRIPTS}\n]' | (packages whose scripts name nvidia-boot-update)
+    nvidia-kmod-common: /usr/bin/nvidia-boot-update post
+    nvidia-kmod-common:   /usr/bin/nvidia-boot-update preun
+  $ grep -rlI nvidia-boot-update /usr/lib/systemd /usr/libexec /usr/bin /usr/sbin /usr/share/ublue-os /usr/lib/bootc /usr/lib/kernel /etc   (docs left out)
+  /usr/bin/nvidia-boot-update
+  /usr/sbin/nvidia-boot-update
+  $ grep -n blacklist /usr/lib/modprobe.d/nvidia*.conf
+  /usr/lib/modprobe.d/nvidia.conf:1:# Nouveau/Nova must be blacklisted here as well besides the initrd to avoid
+  /usr/lib/modprobe.d/nvidia.conf:5:blacklist nouveau
+  /usr/lib/modprobe.d/nvidia.conf:6:blacklist nova-core
+
+=================== 4f. TGOS's own command-line rules on the words the new bases bring (k6_probe.py; a model of the line, not a boot)
+$ python3 -B -I /home/runner/work/tgos/tgos/lab/compare-bases/k6_probe.py
+# k6_probe.py; the measured line of tests/vectors/tgos-dev-protected/eventlog.bin (kernel_cmdline event, as interpret() reads it):
+  (hd0,gpt3)/boot/ostree/default-82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/vmlinuz-7.3.5-ogc3.1.fc45.x86_64 root=UUID=cdb68a76-bcce-4cbd-bbd3-96ad0b9b2e2f rootflags=subvol=/root rw boot=UUID=5c90dc18-1fae-4ba9-aa3b-7e4a59d02895 lockdown=integrity module.sig_enforce=1 sysctl.kernel.kexec_load_disabled=1 intel_iommu=on amd_iommu=force_isolation iommu.passthrough=0 iommu.strict=1 efi=disable_early_pci_dma lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2 tgos.mode=protected console=tty0 console=ttyS0 ostree=/ostree/boot.0/default/82785ba11143516613007518fc57b558e30bcba6f4f87b2d1b84fb8499263ae5/0 bluetooth.disable_ertm=1
+
+--- A  the genuine protected line, unchanged
+  protected (tgos.mode=protected on the line): True; words: 23
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- B  + 'quiet rhgb' (new /usr/lib/bootc/kargs.d/10-bazzite-plymouth.toml)
+  protected (tgos.mode=protected on the line): True; words: 25
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- C  + old nvidia-boot-update words 'rd.driver.blacklist=nouveau rd.driver.blacklist=nova-core'
+  protected (tgos.mode=protected on the line): True; words: 25
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- D  + new nvidia-boot-update word 'rd.driver.blacklist=nouveau,nova-core'
+  protected (tgos.mode=protected on the line): True; words: 24
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- E  + B and D together
+  protected (tgos.mode=protected on the line): True; words: 26
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=True amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: ['integrity']; module.sig_enforce: True; kexec_load_disabled sysctl words: ['1']
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+--- F  - the four words of the new 'ujust check-anticheat --unset-kargs' (lockdown=integrity iommu.passthrough=0 intel_iommu=on sysctl.kernel.kexec_load_disabled=1)
+  protected (tgos.mode=protected on the line): True; words: 19
+  K-6 counted findings: 0
+  K-6 advisory findings: 0
+  IOMMU: passthrough_disabled=False amd_force_isolation=True allowlist violations=[]
+  lockdown values on the line: []; module.sig_enforce: True; kexec_load_disabled sysctl words: []
+  IMA seal parameters: ImaSealParams(disables=[], weakens=[], protected_only=[], ignored=[], security_initcalls=[])
+
+=================== 4g. the protected parameters the TGOS build would generate from each base's kernel (image/build/gen-kargs.py, output into the lab folder only)
+--- <old-desktop>: # Kernel 7.3.9-ogc1.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+--- <new-desktop>: # Kernel 7.3.9-ogc2.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+--- <old-nvidia>: # Kernel 7.3.9-ogc1.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+--- <new-nvidia>: # Kernel 7.3.9-ogc2.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+--- generated file <old-desktop> -> <new-desktop>:
+  4c4
+  < # Kernel 7.3.9-ogc1.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+  ---
+  > # Kernel 7.3.9-ogc2.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+--- generated file <old-nvidia> -> <new-nvidia>:
+  4c4
+  < # Kernel 7.3.9-ogc1.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+  ---
+  > # Kernel 7.3.9-ogc2.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+--- generated file <new-desktop> -> <new-nvidia>:
+--- the file for <new-desktop>:
+  | # Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+  | # TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+  | # 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+  | # Kernel 7.3.9-ogc2.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+  | kargs = [
+  |   "lockdown=integrity",
+  |   "module.sig_enforce=1",
+  |   "sysctl.kernel.kexec_load_disabled=1",
+  |   "intel_iommu=on",
+  |   "amd_iommu=force_isolation",
+  |   "iommu.passthrough=0",
+  |   "iommu.strict=1",
+  |   "efi=disable_early_pci_dma",
+  |   "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  |   "sysctl.kernel.yama.ptrace_scope=1",
+  |   "sysctl.kernel.kptr_restrict=1",
+  |   "sysctl.kernel.dmesg_restrict=1",
+  |   "sysctl.kernel.unprivileged_bpf_disabled=1",
+  |   "sysctl.kernel.perf_event_paranoid=2",
+  |   "proc_mem.force_override=ptrace",
+  |   "systemd.import_credentials=no",
+  |   "ima_policy=critical_data",
+  |   "module_blacklist=ryzen_smu",
+  |   "tgos.mode=protected",
+  | ]
+  | match-architectures = ["x86_64"]
