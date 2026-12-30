@@ -111,11 +111,15 @@ told to. Who reads there waits in the kernel ("D"), and SIGKILL does nothing unt
 | A program of root's in the unit of the menu's starter, as `pkexec` leaves it: "End Task", then Cancel | KDE's question comes in front, with the cursor in it: "Ending GParted needs an administrator password". After Cancel the program is there, and a notice says so |
 | The same with the password | the program and the process that it had started are gone at the first look |
 | A program of root's in a session of its own. The password was typed after 27 seconds, and "End Task" was pressed again meanwhile | one question, and the program is gone |
+| Two programs of root's, and "End Task" on the second one while the question for the first is open. The password for the first, Cancel for the second | one question after the other, each with the name of its program. The first one is gone, the second one is there, and a notice says so |
 | A program of the person's with a helper of root's in its unit | the program goes at once, then the question comes for the helper, and with the password it goes, too |
 | Two programs in the unit of the desktop's bar, "End Task" on one | that one goes; the other one, the bar and KWin go on |
 
 The menu of a program on the bar still opens as fast, with the step of E-1118 and eight runs each: the first new picture came after 29 ms (median) and no gap was longer than one picture at 60 Hz. For a program in a unit of the desktop, where all processes are looked at once more, it was 32 ms, with one gap of
 two pictures. No picture was late. [Both runs](speed/end-task-2.txt).
+
+A second review read the change and ran parts of it. It found no way around the password and no way to end the desktop, and two faults that are repaired with tests: the answer to one question counted for a second program, too, and a program that was alone in the unit of the bar did not end. The table's row with two questions is
+from after the repair, the other rows are from before it. What it found besides is in [KI-781](../../docs/known-issues.md).
 
 Not tried: a real game, a graphics card that really hangs, `sudo` and `run0` themselves, and a whole PC. The lab case `the-menus-of-a-right-click` has the end of a program of root's with the password now and has not run with it yet **[UNTESTED]**.
 
