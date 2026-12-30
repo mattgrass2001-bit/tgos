@@ -22,7 +22,7 @@ def test_every_language_of_the_start_menu_has_every_word():
     keys = re.findall(r'"(\w+)"', kept.split("const KEYS")[1].split("]")[0])
     for language, words in LISTS.items():
         assert len(words) == len(NAMES) and all(words), language
-        assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo", "NotEnded"}, language
+        assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo", "NotEnded", "NeedsPassword", "StillClosing"}, language
         assert "/" not in words[NAMES.index("ShortcutName")], "it is the name of a file"
         for ours, theirs in (("Pin", "pin"), ("Unpin", "unpin"), ("PinBar", "pinBar"), ("UnpinBar", "unpinBar"), ("Search", "search")):
             assert words[NAMES.index(ours)] == of_the_menu[language][keys.index(theirs)], f"{language}: the same thing has the same name in Files and in the start menu"
@@ -32,8 +32,8 @@ def test_every_word_is_shown_somewhere():
     asked = "".join(p.read_text() for p in [*MENU.glob("*.qml"), LOOK / "desktop.py", LOOK / "taskbar.py"])
     named = set(re.findall(r'\bword\("(\w+)"\)', asked))
     assert named <= set(NAMES), "a word that is in no list shows as nothing"
-    code = FILES + OTHER + (BUILD / "filemenu/shortcut.cpp").read_text()
-    assert [n for n in NAMES if n not in named and f"Word::{n})" not in code] == []
+    code = FILES + OTHER + "".join((BUILD / part).read_text() for part in ("filemenu/shortcut.cpp", "menus/endtask.cpp"))
+    assert [n for n in NAMES if n not in named and not re.search(rf"\bWord::{n}\b", code)] == []
 
 
 def test_the_build_asks_for_every_name_that_the_menus_know_kdes_entries_by(tmp_path):

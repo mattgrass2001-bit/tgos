@@ -44,15 +44,18 @@ def run(argv: list[str], seconds: float = 10) -> str:
     return p.stdout
 
 
+WRITES = threading.Lock()
+
+
 def write(file: Path, text: str) -> None:
     """The whole text or none of it, and on the disk by the end: the PC's power can go next."""
     file.parent.mkdir(parents=True, exist_ok=True)
     new = file.with_name(f".{file.name}.new")
-    with open(new, "w") as f:
+    with WRITES, open(new, "w") as f:           # one after the other: several questions are answered at the same time
         f.write(text)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(new, file)
+        os.replace(new, file)
     folder = os.open(file.parent, os.O_RDONLY)
     try:
         os.fsync(folder)
@@ -367,8 +370,9 @@ def security() -> dict:
 
 # --- the launchers, and the games they start --------------------------------------------------------------------------------------------------------------------------
 
+BIG_PICTURE = "steam://open/bigpicture"
 # name, picture, its start menu entries (installed with the system or from a package of the maker's, and from Flathub), the address that opens it, what to know before
-LAUNCHERS = (("Steam", "steam", ("steam.desktop", "com.valvesoftware.Steam.desktop"), "steam://open/bigpicture", ""),
+LAUNCHERS = (("Steam", "steam", ("steam.desktop", "com.valvesoftware.Steam.desktop"), BIG_PICTURE, ""),
              ("Heroic", "heroic", ("heroic.desktop", "com.heroicgameslauncher.hgl.desktop"), "", ""),
              ("Lutris", "lutris", ("net.lutris.Lutris.desktop", "net.lutris.Lutris.desktop"), "", "You’ll need a mouse"),
              ("Epic Games", "epic", ("", "com.epicgames.launcher.desktop"), "", "You’ll need a mouse"))
@@ -406,11 +410,32 @@ def opens(file: str, address: str = "") -> None:
     run([*BY_THE_PERSONS_SYSTEMD, "--property=ExitType=cgroup", "--slice=app.slice", "--", "kstart", "--application", file.removesuffix(".desktop"), *(["--url", address] if address else [])])
 
 
+BIG: list[str] = []             # Steam's entry in the start menu, when we have opened its screens for the couch
+
+
+def show(file: str, address: str) -> None:
+    opens(file, address)
+    if address == BIG_PICTURE:
+        BIG[:] = [file]
+
+
+def desktop(value: dict) -> dict:
+    """Back to the desktop. Steam goes with it: it stays in Big Picture otherwise, and lays its large overlay and Big Picture itself over a game that is played there. `steam`: a window of Steam's
+    is open. Without one this would start it."""
+    said = shell.leave()
+    if said["desktop"] and BIG and value.get("steam") is True:
+        try:
+            opens(BIG.pop(), "steam://close/bigpicture")
+        except Failed as e:                                     # the desktop is there all the same
+            print(f"Steam stays in Big Picture: {e}", file=sys.stderr, flush=True)
+    return said
+
+
 def launch(value: dict) -> dict:
     here = next(((files, address) for _name, picture, files, address, _about in LAUNCHERS if picture == value.get("id")), None)
     if not here or not (file := entry(here[0])):
         raise Failed("no such launcher here")
-    opens(file, here[1])
+    show(file, here[1])
     return {}
 
 
@@ -423,7 +448,7 @@ def wake(value: dict) -> dict:
     if address is not None or not tray.wakes(here["id"]):       # a store's window for the couch, and a program whose icon only has a menu
         if not here["file"]:
             raise Failed("it has no entry in the start menu")
-        opens(here["file"], address or "")
+        show(here["file"], address or "")
     return {}
 
 
@@ -559,6 +584,21 @@ def button(value: dict) -> dict:
     return {"on": said == "loaded"}
 
 
+OVERLAY = ("off", "rate", "all")
+
+
+def overlay(value: dict, env=os.environ) -> dict:
+    """How much the performance overlay shows over a game (Meter.qml): a word in a file of its own."""
+    file = Path(env.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "tgos/console-overlay"
+    if value.get("show") in OVERLAY:
+        write(file, value["show"] + "\n")
+    try:
+        said = file.read_text(errors="replace").strip()
+    except FileNotFoundError:
+        said = ""
+    return {"show": said if said in OVERLAY else "off"}
+
+
 # --- asking for the password ------------------------------------------------------------------------------------------------------------------------------------------------
 
 LOCK, LOCKS = ["--file", "kscreenlockerrc", "--group", "Daemon", "--key"], ("Autolock", "LockOnResume")          # after minutes without a press, and after sleep
@@ -618,7 +658,7 @@ def games() -> dict:
 PICTURE = Picture(note=trial(), sign_in=autostart().with_name("org.tgos.Console.picture.desktop"))
 ANSWERS = {
     "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop, "alive": alive,
-    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.leave(), "stands": shell.stands, "start": start, "button": button, "password": password, "updates": lambda v: updates(), "security": lambda v: security(),
+    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": desktop, "stands": shell.stands, "start": start, "button": button, "password": password, "overlay": overlay, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
 

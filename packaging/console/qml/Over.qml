@@ -9,6 +9,8 @@ Item {
     readonly property alias place: sheet.contentItem
     readonly property bool there: sheet.drawn
     signal taken()                       // KWin has closed it, which it does when the screen goes: a TV that is turned off or switched to something else
+    signal back()                        // the mouse (Pointer.qml)
+    signal rolled(int by)
     function hide(): void { pointer.hide() }
 
     Window {
@@ -28,6 +30,6 @@ Item {
         LayerShell.Window.activateOnShow: false
         LayerShell.Window.exclusionZone: -1
         LayerShell.Window.scope: "on-screen-display"
-        Pointer { id: pointer; anchors.fill: parent; z: 1 }
+        Pointer { id: pointer; anchors.fill: parent; z: 2; onBack: over.back(); onRolled: by => over.rolled(by) }          // above `cover`, which has the z of 1: each MouseArea there has the shape of an arrow of its own
     }
 }

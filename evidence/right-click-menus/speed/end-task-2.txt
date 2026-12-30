@@ -1,0 +1,5 @@
+# E-1185: bench/uiperf.py, bench/ui/desktop.json, eight runs each, in the container of E-1115. First Files in a unit of its own, then Files in the unit of the desktop
+step                                               first  longest gap      at rest  frames  late  ms, median / worst; one picture stands 16.67 ms
+right click: an open program on the bar          29 / 40      17 / 17    340 / 360     104     0  ok
+step                                               first  longest gap      at rest  frames  late  ms, median / worst; one picture stands 16.67 ms
+right click: an open program on the bar          32 / 41      17 / 33    339 / 357     101     0  ok

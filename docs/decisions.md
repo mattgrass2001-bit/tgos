@@ -351,6 +351,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-614](#d-614) | While console mode is open, the center button of an Xbox controller over Bluetooth has another code in the kernel's own table, so Steam no longer hears it | accepted, for version 0.9, adds to [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
 | [D-615](#d-615) | While the menu lies over a game, console mode holds the controller for itself, and only then | accepted, for version 0.9, changes [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
 | [D-616](#d-616) | The menu over a game is a window that never becomes the one in use, and behind a game there is plain ground | accepted, for version 0.9; UNIT, with the base's KWin | 2026-12-29 |
+| [D-618](#d-618) | The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game | accepted, for version 0.9; UNIT, with the base's KWin. Not measured on a graphics card | 2026-12-30 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
@@ -417,6 +418,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-583](#d-583) | "End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-624](#d-624) | "End Task" can end what System Monitor can end: KDE's own program does it, with the administrator's password, and somebody sees that a program is still closing | accepted, for version 0.9, adds to [D-583](#d-583); UNIT | 2026-12-30 |
 | [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-29 |
 | [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 | [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
@@ -4724,6 +4726,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     [evidence/fixes/boot-counting/sources](../evidence/fixes/boot-counting/sources/).
   - Where `kernel.panic` still has the noted value, the end unit sets it to 0 and then applies the system's own sysctl.d
     setting again (`systemd-sysctl --prefix=kernel.panic`). A value that something else set since is left alone.
+  - The note stays until the PC restarts, with the word "ended" in it. Until `dev-g00708f6` the end unit deleted it, and a sandboxed service that
+    started in that moment failed ([KI-757](known-issues.md)).
 - **Why:**
   - A panic before the check is a start that failed, and only a restart lets the count end it.
   - After a passed check, a panic is there for the person at the PC to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
@@ -10492,6 +10496,24 @@ does (2026-12-22)**
 - **Consequences:** keys typed on a real keyboard go to the game while the menu lies over it; Escape doesn't close the menu there ([KI-770](known-issues.md)). An anti-cheat that lists windows could see one of ours over the game, as with every overlay on Linux that is a window; no TGOS text says that one allows it.
 - **Evidence:** E-1173, [record](../evidence/console-mode/README.md#the-menu-takes-nothing-from-the-game-e-1173), `packaging/console/qml/Over.qml`, `Main.qml`, `Windows.qml`, `lab/console/screens.qml`.
 
+### D-618
+
+**The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game (2026-12-30)**
+
+- **Status:** accepted, for version 0.9; UNIT, with the base's KWin in a container without a graphics card. What it costs on a graphics card isn't measured ([KI-773](known-issues.md), [KI-774](known-issues.md)).
+- **Context:** console mode had no way to show how a game runs. The programs that do it on Linux (MangoHud, Steam's overlay) load a library or a Vulkan layer into the game, and console mode puts nothing into one ([INV-22](security-invariants.md), [what always holds](console-mode.md#what-always-holds)).
+- **Decision:**
+  1. KWin tells its scripts when a window has handed over a new picture. A script of ours, `pictures.js`, counts them for the window in use, and says once a second how many came and how long the longest wait for one was. Console mode's service loads it over KWin's own interface for scripts while the overlay is over a game, and takes it away again.
+  2. The overlay (`Meter.qml`) is a window of ours at the top left, on KWin's layer over all others. It takes no key, no pointer and no touch, never becomes the window in use, and is there only while a game is.
+  3. Three steps: off, the frame rate, everything. "Everything" adds the longest wait of each of the last 30 seconds, and the graphics card, the processor and the memory from KDE's sensors. What the PC doesn't say has no line. With the frame rate alone no sensor is read, so what reads them can be told apart from what draws over the game.
+  4. It draws itself once a second and no more often: everything in it changes at the same moment, nothing in it moves, and it has no shadow and no blur. A test counts its pictures and fails above that.
+  5. It is off until somebody turns it on: with one press in the menu over a game, or in console mode's settings. The choice stays.
+- **What the number is:** the pictures that reach the compositor. A game that draws more than it hands over, without vertical sync, shows a higher number in MangoHud. The script's clock knows whole milliseconds, which is too coarse for a "1% low" at a high frame rate, so the overlay doesn't show one.
+- **Rejected:** (1) MangoHud or a Vulkan layer of our own: code in the game. (2) Steam's own counter: only in Steam's games, and it needs Steam's overlay. (3) To follow the screen's pictures in the kernel: it needs root, and it counts the screen and not the game. (4) To redraw it 20 times a second in a size that KWin gives to the
+  plane for the pointer, so that the game's pictures could go to the screen as they are: it costs more where that doesn't work, and only a graphics card can show whether it does ([KI-773](known-issues.md)).
+- **Consequences:** KWin runs a few lines of ours for each picture of the game while the overlay shows. An anti-cheat that lists windows could see one of ours over the game, as with every overlay that is a window; no TGOS text says that one allows it.
+- **Evidence:** E-1177, [record](../evidence/console-mode/README.md#the-performance-overlay-e-1177), `src/tgos/console/pictures.py`, `packaging/console/qml/pictures.js`, `Meter.qml`, `Sensors.qml`, `tests/test_console_pictures.py`, `lab/console/screens.qml`.
+
 ### D-510
 
 **Our pages for signing in, for the lock and for restarting lie over KDE's own (2026-12-24)**
@@ -11301,7 +11323,7 @@ does (2026-12-22)**
 
 **"End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop (2026-12-29)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; UNIT. [D-624](#d-624) adds programs of the administrator's and of other accounts, and programs in units of the desktop.
 - **Context:** "Close" asks a program to close. One that hangs does not answer, and KDE's own question whether to end it comes only after a wait and ends one process. Windows 11 has "End Task" in the same menu.
 - **Decision:** the entry stands above "Close", which keeps its place. A press ends the program with SIGKILL, without a question, as the word says. What ends is the unit that systemd has for the program: KDE, Flatpak and Steam give each program or game one, so
   helper processes, a sandbox and Proton with its Wine go too, but not what the program has sent off for good (`nohup`, a daemon). First all of it is stopped (SIGSTOP), so that nothing starts anew meanwhile. The tree of the processes decides where others share the unit,
@@ -11317,6 +11339,28 @@ does (2026-12-22)**
   a program from a terminal the terminal. (4) To read which Wine a process belongs to from its environment: that reads the memory of a game, which nothing in TGOS does ([INV-22](security-invariants.md)).
 - **Consequences:** what is not saved is lost. Programs that share a process end together: all windows of one browser, and a web page that was installed as an app with them.
 - **Evidence:** E-1118, [record](../evidence/right-click-menus/README.md#end-task-e-1118), `tests/test_end_task.py`.
+
+### D-624
+
+**"End Task" can end what System Monitor can end: KDE's own program does it, with the administrator's password, and somebody sees that a program is still closing (2026-12-30)**
+
+- **Status:** accepted, for version 0.9, adds to [D-583](#d-583); UNIT.
+- **Context:** three things that System Monitor could do and "End Task" could not. (1) On the development PC a game hung, "End Task" ended the processes around it and not the game itself: it was closing already, its first thread was through, and for such a process
+  the kernel says "zombie", though another thread still waits for the graphics card. It was gone some twenty seconds after the press, and in that time nothing said so. (2) A program with the administrator's rights, such as a partition editor, had no "End Task". (3) Neither had a program that runs in a unit of the
+  desktop, such as a browser that a link in a Flatpak has started.
+- **Decision:**
+  1. A process with living threads counts as alive, whatever the kernel calls it.
+  2. The entry is there for every program with a window but the desktop's own. `end-task` keeps the rights of the person. What they may not end goes to KDE's own program, `org.kde.ksysguard.processlisthelper`, which is in the base: System Monitor and KWin use the same one, and polkit asks for the
+     administrator's password each time. The question names the program. It comes before anything has ended when the window's own process needs it, and after the rest when only a helper is left that does not end by itself.
+     One question is open at a time, for all bars together: KDE's library gives an answer to everyone who waits for one to the same action, so a yes for one program would count for a second one.
+  3. Outside of the units that KDE gives to programs only the tree of the processes counts, never the unit. What a unit of the desktop was made for, which is its first process, and a list of the desktop's names stay out of it.
+  4. Nobody can end a process that waits in the kernel. After one second its window goes down to its button on the bar, because it can lie over the whole screen. After three seconds a notice says that the program is still closing, after 30 that restarting the PC helps if it stays, and the notice goes
+     when the program is gone.
+- **No new rights:** no program of ours runs as root for this, and no rule of polkit changes. A name that a program gives itself is cut to 60 characters and loses its markup before it stands in the question ([KI-415](known-issues.md)).
+- **Rejected:** (1) A program of our own that ends processes as root: one more way to root, for something that KDE has. (2) `pkexec kill`: its question names a command and not the program. (3) To take the window away from its program in KWin: KWin offers that only with a click on the window, and a window that is
+  gone would look as if the program were. (4) "End Task" for the bar, KWin and the rest of the desktop, as in System Monitor: a wrong click would end the session. System Monitor still can.
+- **Consequences:** the program that the password was typed for loses what is not saved, also in the middle of work on a disk.
+- **Evidence:** E-1185, [record](../evidence/right-click-menus/README.md#what-system-monitor-can-end-e-1185), `tests/test_end_task.py`.
 
 ### D-585
 

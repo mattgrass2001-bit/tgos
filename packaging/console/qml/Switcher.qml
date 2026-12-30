@@ -28,9 +28,13 @@ Item {
     function move(x: int, y: int): bool {
         const next = x ? near(index + x, x) : -1;
         if (next < 0) { return nudge.go(x, y) }
+        pinned = NaN;
         index = next;
         return true;
     }
+    property real pinned: NaN            // the mouse is on the cards. Then they stay where they are, and no other one comes under the arrow by itself
+    readonly property bool flat: true    // they stand side by side, for the wheel
+    function point(i: int): void { if (!keys.get(i).gone) { if (isNaN(pinned)) { pinned = slide.target } index = i } }
     function act(): void { if (closing[key]) { nudge.go(0, 1) } else { chosen(key) } }
     function close(): void { if (window && !closing[key]) { shut(key) } else { nudge.go(1, 0) } }
     function waits(key: string): void { closing = Object.assign({}, closing, { [key]: true }); stuck = {} }
@@ -41,6 +45,7 @@ Item {
     function fill(): void {
         const was = key, all = cards.concat(fixed);
         keys.clear();
+        pinned = NaN;
         known = all.reduce((to, c) => { to[c.key] = c; return to }, {});
         places = all.reduce((to, c, i) => { to[c.key] = i ? to[all[i - 1].key] + size(all[i - 1].key) + 44 : 0; return to }, {});       // each stands there from its first picture on
         for (const c of all) { keys.append({ key: c.key, gone: false }) }
@@ -108,7 +113,7 @@ Item {
             y: 360 + 40 * (1 - show.value)
             x: slide.value + nudge.x
             transform: Translate { y: nudge.y }
-            Spring { id: slide; calm: switcher.calm; response: Look.slow; target: switcher.wide <= 1728 ? (1920 - switcher.wide) / 2 : Math.max(1824 - switcher.wide, Math.min(96, 960 - (switcher.places[switcher.key] ?? 0) - switcher.size(switcher.key) / 2)) }
+            Spring { id: slide; calm: switcher.calm; response: Look.slow; target: switcher.wide <= 1728 ? (1920 - switcher.wide) / 2 : !isNaN(switcher.pinned) ? Math.max(1824 - switcher.wide, switcher.pinned) : Math.max(1824 - switcher.wide, Math.min(96, 960 - (switcher.places[switcher.key] ?? 0) - switcher.size(switcher.key) / 2)) }
             Repeater {
                 model: keys
                 Card {
@@ -131,7 +136,8 @@ Item {
                     opacity: there.value
                     y: 30 * (1 - there.value)
                     visible: opacity > 0.01
-                    onClicked: if (here) { switcher.act() } else { switcher.index = index }
+                    onPointed: switcher.point(index)
+                    onClicked: switcher.act()
                     Spring { id: to; target: switcher.places[one.key] ?? 0; calm: switcher.calm; response: Look.slow; Component.onCompleted: jump() }
                     Spring { id: there; target: one.gone ? 0 : 1; calm: switcher.calm; Component.onCompleted: jump() }
                 }

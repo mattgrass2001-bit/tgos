@@ -1,5 +1,6 @@
 // The screens of console mode on a PC that is made up (pc/): somebody presses buttons, windows open and close, and each case says what has to come of it. screens.py runs it.
 import QtQuick
+import QtTest
 import tgos.pc
 import org.kde.bluezqt as BluezQt
 import org.kde.plasma.private.volume as PulseAudio
@@ -487,6 +488,40 @@ QtObject {
             yield ["a moment to read it", () => Date.now() - since > 620];
             press("A");
             is("told", [at, Pc.of("CloseNotification")], ["home/-", [[9]]]);
+        },
+        "a notice in the menu opens what it is about, also over a game": function* () {
+            const send = (id, title, hints) => Pc.notices.append({ notificationId: id, urgency: 2, summary: title, body: "All of its words.", applicationName: "Updates", desktopEntry: "org.kde.it", hints: hints, actionNames: { length: 0 } });
+            const pick = () => { m.choose("notes"); press("A") };
+            yield* portal();
+            held();
+            yield* moments();
+            m.shell = true;
+            yield* moments();
+            Pc.did = [];
+            send(21, "First", {}); send(22, "Second", { way: "page updates" });
+            yield* moments();
+            press("C");
+            yield ["the menu over the game", () => m.floats && m.over === "menu"];
+            is("two of them wait", m.noticesItem.kept.map(n => [n.title, n.way]), [["Second", "page updates"], ["First", ""]]);
+            pick(); yield* moments();
+            is("all of it, over the game", [m.over, m.floats, m.top.title, m.top.text, m.top.answers.map(a => a.what)], ["notice", true, "Second", "All of its words.", ["open", "clear"]]);
+            press("B"); yield* moments();
+            is("back to the others", [m.over, m.floats, m.noticesItem.kept.length], ["choice", true, 2]);
+            press("B"); yield* moments();
+            is("and to the menu", [m.over, m.floats], ["menu", true]);
+            m.choose("notes"); yield* moments(); press("d"); press("A"); yield* moments();
+            is("one that leads nowhere has one answer", [m.top.title, m.top.answers.map(a => a.what)], ["First", ["ok"]]);
+            press("A"); yield* moments();
+            is("read, and the others are there again", [m.over, m.floats, m.noticesItem.kept.map(n => n.title), Pc.of("CloseNotification")], ["choice", true, ["Second"], [[21]]]);
+            press("A"); yield* moments(); press("A"); yield* moments();
+            is("opened", [Pc.of("go"), Pc.of("CloseNotification"), m.over, m.visiting], [[["page updates"]], [[21], [22]], "", false]);
+            is("and says so", toast(), "Opening Updates…");
+            send(23, "Third", { way: "default" });
+            yield* moments();
+            pick(); yield* moments(); press("A"); yield* moments();
+            is("its program hears it before the notice is closed", [Pc.of("notice"), Pc.of("expect"), Pc.of("CloseNotification").length, m.noticesItem.kept.length], [[[23, "default"]], [["org.kde.it"]], 2, 0]);
+            pass(1.1);
+            is("closed", Pc.of("CloseNotification").pop(), [23]);
         },
         "of the notices that are not urgent only our own are told": function* () {
             const notice = (id, name) => Pc.notices.append({ notificationId: id, urgency: 2, summary: name, body: "", desktopEntry: name, hints: {}, actionNames: { length: 0 } });
@@ -1077,7 +1112,10 @@ QtObject {
             is("asked once", asked("desktop").length, 1);
             m.going = "";
             Pc.answers = Object.assign({}, Pc.answers, { desktop: () => { Pc.plasma = true; return { desktop: true } } });
+            open("steam", 50, "app-steam@1.service", true);
+            yield* moments();
             m.desk();
+            is("with Steam open, Big Picture ends too", asked("desktop").map(a => a.steam), [false, true]);
             ends = 1;
             yield ["the end of console mode", () => quits === 1];
             is("as its own wish", Pc.of("ends"), [[0]]);
@@ -1276,6 +1314,114 @@ QtObject {
             pad("Here", false); is("on our own screens", [toast(), above()], ["Your controller is disconnected.", ""]);
             s.volume = was;
         },
+        "the performance overlay is there over a game and nowhere else, and changes once a second": function* () {
+            const counts = () => Pc.of("Count").map(c => c[0]), came = (...what) => Pc.tell("org.tgos.Pictures1", "Came", ...what), its = what => within(m, what, []);
+            Pc.sensors = { "gpu/gpu0/totalVram": 2 ** 29, "gpu/gpu0/usage": 3, "gpu/gpu1/totalVram": 16 * 2 ** 30, "gpu/gpu1/usage": 97.4, "gpu/gpu1/temperature": 64.2, "gpu/gpu1/usedVram": 9.8 * 2 ** 30, "cpu/all/usage": 41, "memory/physical/used": 11.2 * 2 ** 30, "memory/physical/total": 31.2 * 2 ** 30 };
+            Pc.sounds = ["TV", "Headphones"].map(what => sound.createObject(all, { name: what, description: what }));
+            yield ["the overlay", () => !!m.meterItem];
+            const o = m.meterItem;
+            yield* portal();
+            is("off at first, and counted all the same", [o.show, o.there, counts()], ["off", false, [true]]);
+            press("C");
+            yield ["the menu", () => at === "starting/menu"];
+            for (let i = 0; i < 9 && m.top.row !== "meter"; i++) { press("d") }
+            is("its line", m.top.row, "meter");
+            const line = icon => within(m.top, t => t.icon === icon && t.level !== undefined, [])[0], y = (t, more) => t.mapToItem(m.top, 0, more).y;
+            yield* rest(100);            // each line has its place by then
+            is("room for all lines above Power", y(line("monitor"), line("monitor").height) <= y(line("power"), 0), true);
+            press("l"); is("nothing before Off", o.show, "off");
+            press("A"); press("A"); is("around", o.show, "all"); press("A"); is("nothing kept yet", asked("overlay"), [{}]);
+            pass(0.5); is("the last of them kept", [o.show, asked("overlay")], ["off", [{}, { show: "off" }]]);
+            press("r"); press("r"); press("r"); is("no further", [o.show, o.word], ["all", "Everything"]);
+            is("not over our own window", [m.active, o.there, counts()], [true, false, [true, false]]);
+            press("B");
+            yield ["the game", () => !m.active && o.there];
+            is("counting", [counts(), o.now], [[true, false, true], null]);
+            came(118, 14);
+            is("a second", [o.now.rate, o.now.longest, o.now.lines.map(l => l.text + ": " + l.value)], [118, 14, ["Graphics card: 97%  64°", "Video memory: 9.8 of 16 GB", "Processor: 41%", "Memory: 11.2 of 31 GB"]]);
+            o.place.close();
+            yield ["the TV is off", () => !o.there];
+            pass(2.1);
+            yield ["and there again", () => o.there];
+            const was = o.now;
+            Pc.sensors = Object.assign({}, Pc.sensors, { "cpu/all/usage": 80 });
+            is("no change between two seconds", o.now === was, true);
+            for (let i = 1; i <= 40; i++) { came(60, i) }
+            is("half a minute", [o.past.length, o.past[0].longest, o.past[29].longest], [30, 11, 40]);
+            yield* rest(700);            // it has come in by then
+            let pictures = 0;
+            const drew = () => pictures++;
+            o.place.frameSwapped.connect(drew);
+            for (let i = 1; i <= 4; i++) { came(60 + i, 14 + i); for (let j = 0; j < 5; j++) { Pc.sensors = Object.assign({}, Pc.sensors, { "cpu/all/usage": 10 * i + j, "gpu/gpu1/temperature": 60 + i + j }); yield* rest(50) } }
+            o.place.frameSwapped.disconnect(drew);
+            is("one picture for each second and no more, " + pictures, pictures >= 2 && pictures <= 5, true);          // for each of them KWin may have to put the screen together once more
+            pass(4.5); is("KWin has started anew", [o.now, counts().slice(-2)], [null, [true, true]]);
+            came(90, 12);
+            press("C");
+            yield ["the menu again", () => m.active];
+            is("not counted any longer", counts().slice(-1), [false]);
+            came(50, 50); is("one that was on its way", o.now.rate, 90);
+            press("B");
+            yield ["the game again", () => !m.active && counts().slice(-1)[0]];
+            o.turn(-1); is("the frame rate alone reads no sensor", [o.show, its(t => t.sensorId !== undefined).length], ["rate", 0]);
+            came(77, 13); is("and shows it", [o.now.rate, o.now.lines], [77, []]);
+            open("kate", 41, "app-kate@1.service");
+            yield ["not over another program", () => !counts().slice(-1)[0]];
+            close("kate"); close("steam_app_400");
+            yield* over("home/-");
+            is("nor without a game", counts().slice(-1), [false]);
+        },
+        "beside the menu over a game stands how it ran before, and nothing over the game itself": function* () {
+            const came = (...what) => Pc.tell("org.tgos.Pictures1", "Came", ...what), says = () => parts(m.meterItem.place.contentItem, p => p.weight !== undefined && p.visible && p.text, []).map(p => p.text);
+            held();
+            yield ["the overlay", () => !!m.meterItem];
+            const o = m.meterItem;
+            yield* portal();
+            came(60, 20);
+            press("C");
+            yield ["the menu over the game", () => m.floats && at === "starting/menu"];
+            is("one second is too little", [o.sums, o.there], [false, false]);
+            press("B");
+            yield ["the game", () => !m.floats];
+            for (const [rate, longest] of [[62, 18], [58, 41], [64, 17]]) { came(rate, longest) }
+            is("nothing over the game", [o.show, o.there], ["off", false]);
+            press("C");
+            yield ["with the menu", () => m.floats && o.there];
+            is("the seconds before", says(), ["Last 4 seconds", "61", "fps", "slowest 41 ms"]);
+            came(20, 200);
+            is("and none of those under the menu", says(), ["Last 4 seconds", "61", "fps", "slowest 41 ms"]);
+            m.choose("settings");
+            yield ["not beside anything else", () => m.over !== "menu" && !o.there];
+            press("BB");
+            yield ["the game again", () => !m.floats && !m.over && !o.there];
+            came(90, 12);
+            is("a fifth second", o.past.length, 5);
+            close("steam_app_400");
+            yield* over("home/-");
+            press("C");
+            yield ["the menu at home", () => at === "home/menu"];
+            is("nothing beside it", o.there, false);
+        },
+        "the performance overlay stays as it was chosen, and lies beside the menu": function* () {
+            Pc.answers = Object.assign({}, Pc.answers, { overlay: v => ({ show: v.show ?? "rate" }) });
+            held();
+            m.shell = false;
+            yield ["none with the desktop there", () => !m.meterItem];
+            m.shell = true;
+            yield ["the overlay", () => m.meterItem?.show === "rate"];
+            yield* portal();
+            yield ["over the game", () => m.meterItem.there];
+            press("C");
+            yield ["the menu over the game", () => m.floats && at === "starting/menu"];
+            is("and still there", [m.meterItem.there, m.meterItem.counts, m.active], [true, true, false]);
+            m.choose("settings");
+            yield ["not beside anything else", () => m.over !== "menu" && !m.meterItem.there];
+            press("B");
+            yield ["the menu again", () => m.over === "menu" || !m.floats];
+            press("B");
+            yield* moments();
+            is("the game", [m.floats, m.meterItem.counts], [false, true]);
+        },
         "with the desktop there the small messages leave the volume to it": function* () {
             m.shell = false;
             yield ["no window for them", () => !m.aboveItem];
@@ -1439,7 +1585,7 @@ QtObject {
             const list = () => parts(m.top, p => p.rows && p.card)[0], line = () => list().rows.find(r => r.key === "password");
             yield* pick("settings");
             press("dddddd");
-            yield ["the lines", () => m.top.ready && list().rows.length === 4];
+            yield ["the lines", () => m.top.ready && list().rows.length === 5];
             is("it does", [line().text, line().toggled], ["Ask for your password after sleep and breaks", 1]);
             press("rddA");
             is("what it asks", [at, m.top.title, m.top.text, m.top.answers.map(a => a.text), m.top.index], ["settings/sure", "Open without a password?", "Anyone who wakes this PC gets into your account, on the desktop too.", ["Keep asking", "Don’t ask"], 0]);
@@ -1456,7 +1602,7 @@ QtObject {
             press("BB");
             yield* pick("settings");
             press("dddddd");
-            yield ["the lines again", () => m.top.ready && list().rows.length === 4];
+            yield ["the lines again", () => m.top.ready && list().rows.length === 5];
             press("r");
             for (let i = 0; i < 4 && list().at !== "password"; i++) { press("d") }
             press("A");
@@ -1466,7 +1612,7 @@ QtObject {
             yield ["another window is in front", () => !m.active];
             Pc.windows.front(mine);
             m.requestActivate();
-            yield ["it isn't offered", () => list().rows.length === 3 && !line()];
+            yield ["it isn't offered", () => list().rows.length === 4 && !line()];
             m.over = "power";
             yield* moments();
             is("it asks after sleep", m.top.text, "After sleep, you’ll need a keyboard to unlock your PC.");
@@ -1524,7 +1670,7 @@ QtObject {
             const list = () => parts(m.top, p => p.rows && p.card)[0], shown = () => list().rows.filter(r => r.toggled !== undefined).map(r => [r.key, r.toggled]);
             yield* pick("settings");
             press("dddddd");
-            yield ["the lines", () => m.top.ready && list().rows.length === 3];
+            yield ["the lines", () => m.top.ready && list().rows.length === 4];
             is("the lines", shown(), [["start", 0], ["button", 1]]);
             const line = list().rows[1];
             is("the words", [line.text, line.about], ["Hold the center button to open it", "3 seconds, on the desktop"]);
@@ -1845,6 +1991,75 @@ QtObject {
             is("and not on the way back", [m.homeward, within(m, p => p.opens !== undefined && p.high !== undefined, []).length], [false, 0]);
             yield ["the end of console mode", () => { pass(1); return quits === 1 }];
         },
+        "the arrow of the mouse comes only when somebody really moves the mouse, and lies over everything": function* () {
+            held();
+            const its = place => parts(place, p => typeof p.hide === "function" && p.rest !== undefined)[0], arrow = its(m.contentItem), to = (x, y) => tester.mouseMove(m.contentItem, x, y, -1, 0, 0);
+            to(100, 100); is("it comes in", arrow.shown, false);
+            to(400, 200); is("a leap", arrow.shown, false);
+            pass(0.5);
+            for (let i = 0; i < 20; i++) { to(400 + i % 3, 200); if (i % 2) { pass(0.5) } }
+            is("a table that shakes", arrow.shown, false);
+            for (let i = 1; i <= 3; i++) { to(400 + 10 * i, 200) }
+            is("the mouse is moved", arrow.shown, true);
+            pass(3.1); is("and rests", arrow.shown, false);
+            is("nothing lies over it", m.contentItem.children.every(c => c === arrow || c.z < arrow.z), true);
+            yield* portal();
+            press("C");
+            yield ["the menu over the game", () => m.over === "menu" && m.floats];
+            const lid = m.top.parent.parent, other = its(lid);
+            is("not over the game either", lid !== m.contentItem && Array.from(lid.children).every(c => c === other || c.z < other.z), true);
+            is("where the menu comes, there is none", other.shown, false);
+        },
+        "the mouse lights what it points at, never two at a time, and a press does it": function* () {
+            const home = m.top, shelf = tiles().find(t => t.name === "Library");
+            yield* aim(tiles()[2]); is("the third tile", [home.index, lit(m.sheets).length], [2, 1]);
+            yield* aim(tiles()[0]); is("the first one", [home.index, lit(m.sheets).length], [0, 1]);
+            tester.mouseWheel(m.contentItem, 100, 100, 0, 0, 0, -120, -1); is("the wheel", home.index, 1);
+            press("r"); is("the controller goes on from there", home.index, 2);
+            yield* rest(400);
+            is("and nothing that comes to lie under the arrow takes it back", home.index, 2);
+            press("C"); yield* moments();
+            yield* rest(500);
+            const blocks = keys(m.top);
+            yield* aim(blocks[1]); is("in the menu", [m.top.row, m.top.column, lit(m.top).length], ["top", 1, 1]);
+            yield* aim(blocks.find(k => k.text === "Settings")); is("a line of it", [m.top.row, lit(m.top).length], ["settings", 1]);
+            const level = blocks.find(k => k.level >= 0);
+            if (level) { tester.mousePress(level, 84 + (level.width - 200) * 0.25, level.height / 2, Qt.LeftButton, 0, -1); is("the slider", Math.round(m.top.sound.level * 100), 25); tester.mouseRelease(level, 200, 20, Qt.LeftButton, 0, -1); is("stays there", [at, m.top.row], ["home/menu", "volume"]) }
+            yield* aim(shelf);
+            is("the tiles behind it don't hear of the mouse", home.index, 2);
+            tester.mouseClick(m.contentItem, 100, 100, Qt.RightButton, 0, -1); is("the right button goes back", at, "home/-");
+            yield* rest(500);
+            yield* aim(shelf); tester.mousePress(shelf, 40, 40, Qt.LeftButton, 0, -1); is("it goes down", shelf.pressed, true);
+            tester.mouseRelease(shelf, 40, 40, Qt.LeftButton, 0, -1); yield* over("library/-");
+        },
+        "covers, stores and sections don't change on the way of the mouse to something else": function* () {
+            m.page = "library"; yield* rest(600);
+            const library = m.top, covers = parts(library, p => p.below !== undefined && p.wordSize === undefined && p.image !== undefined), tabs = parts(library, p => p.on !== undefined && p.modelData !== undefined);
+            yield* aim(covers[1]); is("a cover", [library.index, lit(library).length], [1, 1]);
+            yield* aim(tabs[1]); is("a store", [library.store, library.index, tabs[1].here, lit(library).length], ["", -1, true, 1]);
+            yield* aim(covers[2]); is("the covers are the same", [library.store, library.index, lit(library).length], ["", 2, 1]);
+            yield* aim(tabs[1]); tester.mouseClick(tabs[1], 20, 20, Qt.LeftButton, 0, -1); is("a press opens it", [library.store, lit(library).length], [tabs[1].modelData, 1]);
+            m.page = "settings"; yield* rest(600);
+            const settings = m.top, sections = keys(settings).slice(0, settings.sections.length);
+            yield* aim(sections[6]); is("a section", [settings.index, sections[6].here, sections[0].current, lit(settings).length], [0, true, true, 1]);
+            tester.mouseClick(sections[6], 20, 20, Qt.LeftButton, 0, -1); is("a press opens it", settings.index, 6);
+            yield* rest(600);
+            const line = keys(settings).slice(settings.sections.length).find(k => k.toggled >= 0 || k.opens || k.value);
+            yield* aim(sections[2]); yield* aim(line); is("a line on the right", [settings.index, settings.inside, line.here, sections[6].current, lit(settings).length], [6, true, true, true, 1]);
+            press("B"); is("back to the section", [settings.inside, sections[6].here, lit(settings).length], [false, true, 1]);
+            yield* aim(sections[2]); press("d"); is("the controller goes on from what is lit", settings.index, 3);
+        },
+        "a long list stays where it is under the arrow, and the wheel moves it": function* () {
+            const many = Array.from({ length: 40 }, (_, i) => ({ text: "Line " + i, what: () => { } }));
+            m.asks.choose("Many", many); yield* rest(600);
+            const list = within(m, p => p.pinned !== undefined && p.rows?.length === 40, [])[0], lines = keys(list), y = k => Math.round(k.mapToItem(null, 0, 0).y), was = y(lines[3]);
+            yield* aim(lines[7]); yield* rest(500);
+            is("the eighth line", [list.index, lit(list).length, y(lines[3]) - was], [7, 1, 0]);
+            for (let i = 0; i < 6; i++) { tester.mouseWheel(m.contentItem, 100, 100, 0, 0, 0, -120, -1) } yield* rest(600);
+            is("further down", [list.index, y(lines[3]) < was], [13, true]);
+            const now = y(lines[3]);
+            yield* aim(keys(list).find(k => k.text === "Line 14")); yield* rest(500); is("and there it stays again", [list.index, y(lines[3]) - now], [14, 0]);
+        },
         "the arrow of the mouse goes as soon as a controller or a key is used": function* () {
             const arrow = parts(m.contentItem, p => typeof p.hide === "function" && p.rest !== undefined)[0], shape = () => parts(arrow, p => p.cursorShape !== undefined && p.acceptedButtons !== undefined)[0].cursorShape;
             is("when it opens", [arrow.shown, shape()], [false, Qt.BlankCursor]);
@@ -1861,6 +2076,14 @@ QtObject {
 
     // --- where things are, on the sheet of 1920 by 1080
     property Component sound: Component { QtObject { property string name; property string description; property int volume: 32768; property bool muted: false } }
+    readonly property var tester: TestEvent { }          // a mouse
+    function* aim(p) {         // the mouse goes there, as a hand does it: in a few steps
+        for (let i = 3; i >= 0; i--) { tester.mouseMove(p, p.width / 2 - 8 * i, p.height / 2 - i, -1, 0, 0) }
+        yield* moments();
+    }
+    function keys(from: var): var { return parts(from, p => p.pointed !== undefined && p.toggled !== undefined && !p.head) }
+    function tiles(): var { return parts(m.contentItem, p => p.side !== undefined && p.running !== undefined) }
+    function lit(from: var): var { return parts(from, p => p.here === true && (p.pressed !== undefined || p.on !== undefined)) }        // what looks as if the controller were on it
     function words(): string { return parts(m.contentItem, p => typeof p.say === "function" && typeof p.icon === "string")[0]?.text ?? "" }        // what the small message at the edge says
     function parts(from: var, test: var): var { return !from.visible || from.opacity < 0.01 ? [] : [].concat(test(from) ? [from] : [], ...Array.from(from.children, c => parts(c, test))) }
     // Letters are drawn for the dots of the screen, so nothing may stretch them, not even for the moment in which a page comes or a button grows. This looks all the time, in every case
@@ -1888,6 +2111,7 @@ QtObject {
     }
 
     // --- what several of them begin with
+    function* rest(ms: int) { const from = Date.now(); yield ["a rest", () => Date.now() - from >= ms] }
     function* moments() { for (let i = 0; i < 6; i++) { yield } }
     function* over(where: string) { yield* moments(); pass(10); yield [where, () => at === where] }           // the wait for a next window of the game is over
     // Presses and windows in an order that nobody thought of, the same one for the same number

@@ -1,7 +1,8 @@
-""""End Task" in the menu of a program on the taskbar (D-583): which processes belong to a program, on made-up lists of processes, and the end itself, with real ones. The menu is seen on a running desktop
+""""End Task" in the menu of a program on the taskbar (D-583, D-624): which processes belong to a program, on made-up lists of processes, and the end itself, with real ones. The menu is seen on a running desktop
 (evidence/right-click-menus)."""
 import os
 import re
+import select
 import signal
 import subprocess
 import sys
@@ -25,14 +26,14 @@ def program(tmp_path, monkeypatch):
 
 def put(tmp_path, unit, *lines, uid=ME, started=1000):
     """Processes of a unit, each as "PID PARENT NAME" and, where it has them, "tty=NUMBER", "sid=PID" for the session's first one (else it is that itself), "first" for the first one of a
-    sandbox, "ns=NUMBER" for the sandbox, "gone" for one that waits to be counted. The later ones began later."""
+    sandbox, "ns=NUMBER" for the sandbox, "gone" for one that waits to be counted, "threads=NUMBER". The later ones began later."""
     for i, line in enumerate(lines):
         pid, parent, name, *more = line.split()
         more = dict(x.partition("=")[::2] for x in more)
         here = tmp_path / pid
         here.mkdir()
         (here / "cgroup").write_text(f"1:name=systemd:/x\n0::{unit if unit.startswith('/') else f'{BASE}/app.slice/{unit}'}\n")
-        (here / "status").write_text(f"Name:\t{name}\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\nNSpid:\t{pid}{chr(9) + '1' if 'first' in more else ''}\n")
+        (here / "status").write_text(f"Name:\t{name}\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\nNSpid:\t{pid}{chr(9) + '1' if 'first' in more else ''}\nThreads:\t{more.get('threads', 1)}\n")
         (here / "stat").write_text(f"{pid} ({name}) {'Z' if 'gone' in more else 'S'} {parent} {pid} {more.get('sid', pid)} {more.get('tty', 0)} -1 {'0 ' * 13}{started + i} 0\n")
         rooms = tmp_path / "rooms"
         rooms.mkdir(exist_ok=True)
@@ -60,6 +61,13 @@ def test_a_game_of_steams_is_a_unit_and_steam_another(program, tmp_path):
     put(tmp_path, "app-steam-app1174180-30.scope", "30 10 reaper", "31 30 srt-bwrap", "32 31 pv-adverb first", "33 32 wineserver", "34 32 services.exe", "35 32 Launcher.exe", "36 32 RDR2.exe")
     assert ends(program, 36, [11]) == [30, 31, 32, 33, 34, 35, 36], "Proton and the publisher's launcher are a part of it"
     assert ends(program, 11, [36]) == [10, 11], "the game goes on"
+
+
+def test_a_game_that_hangs_while_it_closes(program, tmp_path):
+    """As on the development PC, where the game was the only one that was not ended (E-1185): Proton gives each Windows program a session of its own, and the first thread of the game was through while another one waited."""
+    put(tmp_path, "app-steam-app400-30.scope", "30 29 reaper sid=29", "31 30 srt-bwrap sid=29", "32 31 pv-adverb first", "33 32 python3 sid=32", "34 33 steam.exe sid=32", "35 32 wineserver", "36 32 services.exe", "37 32 xalia.exe",
+        "38 32 game.exe gone threads=9", "39 32 tabtip.exe gone")
+    assert ends(program, 38) == [30, 31, 32, 33, 34, 35, 36, 37, 38], "a zombie with living threads is no zombie, and one without any is"
 
 
 @pytest.mark.parametrize("between", ["srt-bwrap", "sh", "steamwebhelper."])
@@ -176,7 +184,7 @@ def test_one_program_of_a_container(program, tmp_path):
     (f"{BASE}/app.slice/app-dbus\\x2d:1.2\\x2dorg.kde.kwalletd6.slice/dbus-:1.2-org.kde.kwalletd6@0.service", "ksecretd"), (f"{BASE}/app.slice/dbus-broker.service", "dbus-broker"),
     (f"{BASE}/app.slice/app-dbus\\x2d:1.2\\x2dorg.freedesktop.impl.portal.desktop.kwallet.slice/dbus-:1.2-org.freedesktop.impl.portal.desktop.kwallet@0.service", "ksecretd"),
     (f"{BASE}/app.slice/app-dbus\\x2d:1.2\\x2dorg.kde.kssld6.slice/dbus-:1.2-org.kde.kssld6@0.service", "kiod6"), (f"{BASE}/app.slice/xdg-desktop-portal-gtk.service", "portal"),
-    (f"{BASE}/app.slice/tgos-game-memory.service", "python3"), ("/lxc.payload.waydroid", "surfaceflinger"), ("/system.slice/libvirtd.service", "qemu"), (f"/user.slice/user-{ME}.slice/session-2.scope", "startplasma"),
+    (f"{BASE}/app.slice/tgos-game-memory.service", "python3"), ("/system.slice/sddm.service", "greeter"), ("/lxc.payload.waydroid", "surfaceflinger"), ("/system.slice/libvirtd.service", "qemu"), (f"/user.slice/user-{ME}.slice/session-2.scope", "startplasma"),
     ("/", "x")])
 def test_no_part_of_the_desktop_or_of_the_system(program, tmp_path, unit, name):
     put(tmp_path, unit, f"10 {SYSTEMD} {name}")
@@ -184,12 +192,23 @@ def test_no_part_of_the_desktop_or_of_the_system(program, tmp_path, unit, name):
 
 
 def offered(proc, pid):
-    """What the bar asks before it shows the entry (canEnd in menus.cpp), with the same patterns."""
-    text = (LOOK / "build/menus/menus.cpp").read_text()
-    part = text[text.index("bool canEnd(int process)"):text.index("void endTask(")]
-    owner, unit, desktop = (re.compile(x.replace("\\\\", "\\"), re.M) for x in re.findall(r'QRegularExpression \w+\(QStringLiteral\("(.*?)"\)[,)]', part))
-    whose, its = owner.search((proc / f"{pid}/status").read_text()), unit.search((proc / f"{pid}/cgroup").read_text())
-    return str(ME) in whose.groups() and bool(its) and not desktop.search(its[2]) and (its[1] != "background" or its[2].startswith("plasma-dolphin."))
+    """What the bar asks before it shows the entry (EndTask::can in menus/endtask.cpp), with the same patterns."""
+    text = (LOOK / "build/menus/endtask.cpp").read_text()
+    part = text[text.index("bool EndTask::can(int process)"):text.index("EndTask::EndTask(")]
+    unit, shared, of_the_desktop, desktop = (re.compile(x.replace("\\\\", "\\"), re.M) for x in re.findall(r'Expression \w+\(QStringLiteral\("(.*?)"\)[,)]', part))
+    group = (proc / f"{pid}/cgroup").read_text()
+    if (its := unit.search(group)) and its[1] == str(ME) and not of_the_desktop.search(its[3]) and (its[2] != "background" or its[3].startswith("plasma-dolphin.")):
+        return True
+    place = shared.search(group)
+    if not place or f"/user-{ME}.slice/" not in place[1]:
+        return bool(place)
+
+    def began(one):
+        name, _, rest = (proc / one / "stat").read_text().partition("(")[2].rpartition(")")
+        return int(rest.split(" ")[20]), int(one), name
+    here = [began(x.name) for x in proc.iterdir() if x.name.isdigit() and (y := shared.search((x / "cgroup").read_text())) and y[1] == place[1]]
+    mine = began(str(pid))
+    return not desktop.search(mine[2]) and min(here) < mine
 
 
 @pytest.mark.parametrize("unit", [f"{BASE}/background.slice/plasma-dolphin.service", f"{BASE}/app.slice/app-dbus\\x2d:1.2\\x2dorg.gnome.DiskUtility.slice/dbus-:1.2-org.gnome.DiskUtility@0.service",
@@ -199,13 +218,45 @@ def test_every_program_has_the_entry(program, tmp_path, unit):
     assert ends(program, 10) == [10] and offered(tmp_path, 10)
 
 
-def test_a_program_of_root_or_of_another_account_has_none(program, tmp_path):
-    put(tmp_path, "app-gparted@1f.service", f"10 {SYSTEMD} pkexec")
-    put(tmp_path, "app-gparted@2f.service", "11 10 gpartedbin", uid=ME + 7)
-    put(tmp_path, f"/user.slice/user-{ME + 7}.slice/user@{ME + 7}.service/app.slice/app-x.service", "12 1 x", uid=ME + 7)
-    for pid in 11, 12:
-        assert ends(program, pid) == [] and not offered(tmp_path, pid)
-    assert offered(tmp_path, 10)
+def test_a_program_of_the_administrators_or_of_another_account(program, tmp_path):
+    put(tmp_path, "app-gparted@1f.service", f"10 {SYSTEMD} gparted")
+    put(tmp_path, "app-gparted@1f.service/x", "11 10 gpartedbin", "12 11 udevadm", uid=ME + 7)
+    assert ends(program, 11) == [10, 11, 12] and offered(tmp_path, 11), "pkexec leaves it in the unit of what called it"
+    put(tmp_path, f"/user.slice/user-{ME + 7}.slice/session-c1.scope", "20 5 pkexec", "21 20 btrfs-assistant", uid=ME + 7)
+    put(tmp_path, "/system.slice/run-p77-i78.service", "30 1 gimp", "31 30 script-fu", uid=ME + 7)
+    put(tmp_path, f"/user.slice/user-{ME + 7}.slice/user@{ME + 7}.service/app.slice/app-x.service", "40 5 x", "41 5 unrelated", uid=ME + 7)
+    assert ends(program, 21) == [20, 21] and ends(program, 30) == [30, 31] and ends(program, 40) == [40], "no whole unit there"
+    assert all(offered(tmp_path, x) for x in (21, 30, 40))
+    tty = "tty=34816 sid=50"
+    put(tmp_path, "app-org.kde.konsole@2f.service", f"49 {SYSTEMD} konsole", f"50 49 bash {tty}", f"51 50 sudo {tty}", f"52 51 kate {tty}", f"53 50 make {tty}")
+    assert ends(program, 52) == [52], "sudo has nothing to wait for then, and the shell goes on"
+
+
+def test_a_program_in_a_unit_of_the_desktop(program, tmp_path):
+    portal = f"{BASE}/session.slice/xdg-desktop-portal.service"
+    put(tmp_path, portal, f"10 {SYSTEMD} xdg-desktop-por", f"11 {SYSTEMD} firefox", "12 11 Web", f"13 {SYSTEMD} mpv", "14 10 newname")
+    assert ends(program, 11) == [11, 12] and offered(tmp_path, 11), "a browser that a link in a Flatpak has started"
+    assert ends(program, 14) == [14] and ends(program, 10) == [] and not offered(tmp_path, 10)
+    put(tmp_path, f"{BASE}/session.slice/plasma-plasmashell.service", f"20 {SYSTEMD} plasmashell", "21 20 plasmashell", "22 20 kate", "23 22 lsp", f"24 {SYSTEMD} krunner")
+    assert ends(program, 22) == [22, 23] and offered(tmp_path, 22), "the bar itself goes on"
+    assert not any(ends(program, x) or offered(tmp_path, x) for x in (20, 21, 24))
+    put(tmp_path, f"/user.slice/user-{ME}.slice/session-2.scope", "30 1 plasmalogin-hel", "31 30 startplasma-way", "32 31 discord", "33 32 discord", "34 31 kwin_wayland_wr", "35 34 kwin_wayland", "36 35 Xwayland")
+    assert ends(program, 33) == [32, 33] and offered(tmp_path, 33)
+    assert not any(ends(program, x) or offered(tmp_path, x) for x in (30, 31, 34, 35, 36)), "without them the session is over"
+    put(tmp_path, f"/user.slice/user-{ME}.slice/session-3.scope", "40 1 sshd-session", "41 40 bash tty=34820 sid=41", "42 41 vim tty=34820 sid=41", "43 42 gimp tty=34820 sid=41")
+    assert ends(program, 43) == [43], "a program from a text console, and not what it was opened from"
+
+
+def test_the_only_program_in_the_unit_of_the_bar(program, tmp_path, monkeypatch):
+    """end-task is a child of the bar's and leaves that out itself: then the unit still is the bar's and not the program's."""
+    put(tmp_path, f"{BASE}/session.slice/plasma-plasmashell.service", f"20 {SYSTEMD} plasmashell", "22 20 kate", "23 22 lsp", "29 20 end-task")
+    monkeypatch.setattr(program.os, "getpid", lambda: 29)
+    assert ends(program, 22) == [22, 23] and offered(tmp_path, 22) and ends(program, 20) == []
+
+
+def test_the_programs_of_the_desktop_itself_do_not_count_among_a_programs_own(program, tmp_path):
+    put(tmp_path, "app-gamescope@1f.service", f"10 {SYSTEMD} gamescope", "11 10 Xwayland", "12 10 dbus-daemon", "13 10 game")
+    assert ends(program, 10) == [10, 11, 12, 13]
 
 
 MANY = """
@@ -243,7 +294,7 @@ def test_real_processes_end_also_when_they_stand_still_or_start_others(tmp_path,
         monkeypatch.setattr(program.subprocess, "run", lambda argv, **_: told.append(argv))
         began = time.monotonic()
         assert program.main([str(p.pid), str(other.pid)]) == 0
-        assert time.monotonic() - began < program.PATIENCE and p.wait(5) == -signal.SIGKILL
+        assert time.monotonic() - began < program.HIDE and p.wait(5) == -signal.SIGKILL
         time.sleep(0.2)
         assert not [x for x in program.PROC.iterdir() if x.name.isdigit() and (y := process(int(x.name))) and not y.gone] and other.poll() is None
         assert told[0].startswith("ended ") and "app-x@1.service: " in told[0] and str(p.pid) in told[0].split()
@@ -255,18 +306,196 @@ def test_real_processes_end_also_when_they_stand_still_or_start_others(tmp_path,
             one.wait()
 
 
-def test_what_the_kernel_holds_is_told(monkeypatch):
+def alone(program, monkeypatch, *processes, unit="/app.slice/app-x@1.service"):
+    """These real processes, and no others, are a program."""
+    at = {p.pid: program.Process(p.pid, 1, 1, 1, 0, f"x{p.pid}", unit, False) for p in processes}
+    told, said, lives = [], [], {p.pid: lambda p=p: p.poll() is None for p in processes}
+    monkeypatch.setattr(program, "process", lambda pid: at[pid] if pid in at and lives[pid]() else None)
+    monkeypatch.setattr(program, "belongs", lambda windows, _others: {pid: p for pid, p in at.items() if lives[pid]()} if any(lives[pid]() for pid in windows) else {})
+    monkeypatch.setattr(program.syslog, "syslog", lambda _level, text: told.append(text))
+    return told, said
+
+
+CLOSES = """
+import ctypes, threading, time
+def other():
+    print("ready", flush=True)
+    time.sleep(60)
+threading.Thread(target=other).start()
+time.sleep(0.3)
+ctypes.CDLL(None).syscall({"x86_64": 60, "aarch64": 93}[__import__("platform").machine()], 0)
+"""
+
+
+def test_a_real_process_whose_first_thread_is_through(tmp_path):
     program = look.program(LOOK / "files/usr/libexec/tgos/end-task")
-    p = subprocess.Popen(["sleep", "60"])
+    program.SHARED, program.UNIT = re.compile(r"^(0:.*|.+:/.*)$", re.M), re.compile("(?!)")        # in whatever unit the tests run
+    p = subprocess.Popen([sys.executable, "-c", CLOSES], stdout=subprocess.PIPE)
     try:
-        at = program.Process(p.pid, 1, 1, 1, 0, "game.exe", "/app.slice/app-steam-app1-2.scope", False)
-        monkeypatch.setattr(program, "process", lambda pid: at if pid == p.pid else None)
-        monkeypatch.setattr(program, "tell", lambda fd, what: None)          # as when it waits for a drive
-        ended, left = program.end([p.pid], [], 0.1)
-        assert list(ended) == [p.pid] and left == ["game.exe"]
+        assert p.stdout.readline() == b"ready\n"
+        until = time.monotonic() + 10
+        while (state := (program.PROC / f"{p.pid}/stat").read_text().rpartition(")")[2].split()[0]) != "Z" and time.monotonic() < until:
+            time.sleep(0.05)
+        assert state == "Z" and p.poll() is None, "the kernel calls it a zombie, and it lives"
+        assert program.process(p.pid).gone is False
+        p.kill()
+        time.sleep(0.3)
+        assert program.process(p.pid).gone is True
     finally:
         p.kill()
         p.wait()
+
+
+def test_what_the_kernel_holds_is_told(monkeypatch):
+    program = look.program(LOOK / "files/usr/libexec/tgos/end-task")
+    p, helper = (subprocess.Popen(["sleep", "60"]) for _ in range(2))
+    try:
+        told, said = alone(program, monkeypatch, p, helper, unit="/app.slice/app-steam-app1-2.scope")
+        real = program.tell
+        monkeypatch.setattr(program, "tell", lambda fd, what: None if fd == held[0] else real(fd, what))          # as when it waits for a graphics card
+        held, open_ = [], os.pidfd_open
+
+        def opened(pid):
+            fd = open_(pid)
+            if pid == p.pid:
+                held.append(fd)
+            return fd
+        monkeypatch.setattr(program.os, "pidfd_open", opened)
+        monkeypatch.setattr(program, "HIDE", 0.2)
+        monkeypatch.setattr(program, "WAITING", 0.4)
+        monkeypatch.setattr(program, "STUCK", 0.6)
+        monkeypatch.setattr(program, "LIMIT", 0.8)
+        ended, code = program.end([p.pid], [], None, said.append)
+        assert sorted(ended) == sorted([p.pid, helper.pid]) and code == 1 and said == ["held", "waiting", "stuck"]
+        assert f"the kernel held x{p.pid} for 1 seconds, and still does" in told and told[-1] == f"ended 1 processes of app-steam-app1-2.scope: {p.pid}", "`tgos why` looks at the end of the game, which is only now"
+        said.clear()
+        held.clear()
+        monkeypatch.setattr(program, "LIMIT", 60.0)
+
+        def then(word):
+            said.append(word)
+            if word == "waiting":
+                p.kill()                                        # the graphics card has let go of it
+        assert program.end([p.pid], [], None, then)[1] == 0 and said == ["held", "waiting"]
+    finally:
+        for one in p, helper:
+            one.kill()
+            one.wait()
+
+
+def test_the_password_comes_before_the_end(monkeypatch):
+    program = look.program(LOOK / "files/usr/libexec/tgos/end-task")
+    window, helper = (subprocess.Popen(["sleep", "60"]) for _ in range(2))
+    try:
+        told, said = alone(program, monkeypatch, window, helper)
+        its, asked = {}, []
+        open_ = os.pidfd_open
+        monkeypatch.setattr(program.os, "pidfd_open", lambda pid: its.setdefault(open_(pid), pid) and max(its, key=lambda fd: (its[fd] == pid, fd)))
+        root = {window.pid}
+        monkeypatch.setattr(program, "may_end", lambda fd: its[fd] not in root)
+        monkeypatch.setattr(program, "tell", lambda fd, what, real=program.tell: None if its[fd] in root else real(fd, what))
+
+        def no(processes):
+            asked.append(processes)
+            return False
+
+        def yes(processes):
+            asked.append(processes)
+            for pid in processes:
+                os.kill(pid, signal.SIGKILL)
+            return True
+        assert program.end([window.pid], [], no, said.append) == ({}, 3) and asked == [[window.pid]]
+        assert window.poll() is None and helper.poll() is None and not told, "nothing has ended when somebody says no"
+        its.clear()
+        ended, code = program.end([window.pid], [], yes, said.append)
+        assert sorted(ended) == sorted([window.pid, helper.pid]) and code == 0 and len(asked) == 2 and not said
+        assert window.wait(5) == helper.wait(5) == -signal.SIGKILL
+    finally:
+        for one in window, helper:
+            one.kill()
+            one.wait()
+
+
+def test_what_happens_while_the_question_is_open(monkeypatch):
+    """The program ends by itself, or it starts another process that needs the password, too."""
+    program = look.program(LOOK / "files/usr/libexec/tgos/end-task")
+    window, held, new = (subprocess.Popen(["sleep", "60"]) for _ in range(3))
+    try:
+        told, said = alone(program, monkeypatch, window, held, new)
+        asked, known, real = [], {window.pid, held.pid}, program.belongs
+        monkeypatch.setattr(program, "may_end", lambda _fd: False)
+        monkeypatch.setattr(program, "tell", lambda *_: None)
+        monkeypatch.setattr(program, "HIDE", 0.2)
+        monkeypatch.setattr(program, "belongs", lambda *x: {pid: p for pid, p in real(*x).items() if pid in known})
+
+        def yes(processes):
+            asked.append(processes)
+            if len(asked) == 1:                                # the window's process is still there, as when the kernel holds it, and so the next look finds the new one
+                known.add(new.pid)
+            else:
+                for one in window, held, new:
+                    one.kill()
+            return True
+        ended, code = program.end([window.pid], [], yes, said.append)
+        assert asked == [sorted([window.pid, held.pid]), [new.pid]] and sorted(ended) == sorted([window.pid, held.pid, new.pid]) and code == 0
+    finally:
+        for one in window, held, new:
+            one.kill()
+            one.wait()
+    last = subprocess.Popen(["sleep", "60"])
+    try:
+        alone(program, monkeypatch, last)
+
+        def gone(_processes):
+            last.kill()
+            last.wait()
+            return False
+        assert program.end([last.pid], [], gone, said.append) == ({}, 0) and not said, "nothing is left that needs a password"
+    finally:
+        last.kill()
+        last.wait()
+
+
+def test_one_question_at_a_time():
+    """KAuth gives an answer to everyone who waits for one to the same action."""
+    text = (LOOK / "build/menus/endtask.cpp").read_text()
+    ask = text[text.index("void EndTask::askForPassword("):]
+    assert ask.index("if (asking) {") < ask.index("waiting.append({this, processes});\n        return;") < ask.index("asking = m_asks = true;") < ask.index("xdgActivationToken")
+    assert "connect(job, &KJob::result, qApp, &EndTask::nextQuestion, Qt::QueuedConnection);" in text and text.count("end.execute()") == 1
+    assert "m_helper.disconnect(this);" in text[text.index("EndTask::~EndTask()"):text.index("void EndTask::start(")], "else it tells of an end that is none, out of what has gone"
+
+
+@pytest.mark.parametrize("answer, code", [("yes", 0), ("no", 3), ("", 3)])
+def test_a_helper_with_more_rights_is_asked_for_only_when_it_stays(monkeypatch, answer, code):
+    program = look.program(LOOK / "files/usr/libexec/tgos/end-task")
+    window, helper = (subprocess.Popen(["sleep", "60"]) for _ in range(2))
+    try:
+        told, said = alone(program, monkeypatch, window, helper)
+        its, open_ = {}, os.pidfd_open
+
+        def opened(pid):
+            fd = open_(pid)
+            its[fd] = pid
+            return fd
+        monkeypatch.setattr(program.os, "pidfd_open", opened)
+        monkeypatch.setattr(program, "may_end", lambda fd: its[fd] != helper.pid)
+        monkeypatch.setattr(program, "tell", lambda fd, what, real=program.tell: None if its[fd] == helper.pid else real(fd, what))
+        monkeypatch.setattr(program, "HIDE", 0.2)
+
+        def line():
+            assert said == [("password", helper.pid)] and window.wait(5) == -signal.SIGKILL
+            if answer == "yes":
+                helper.kill()
+            return answer + "\n" * bool(answer)
+        monkeypatch.setattr(program, "say", lambda *words: said.append(words))
+        monkeypatch.setattr(program.sys, "stdin", type("Bar", (), {"readline": staticmethod(line)}))
+        monkeypatch.setattr(program.subprocess, "run", lambda *_, **__: None)
+        assert program.main([str(window.pid)]) == code
+        assert (helper.poll() is None) == (answer != "yes") and len(told) == (2 if answer == "yes" else 1)
+    finally:
+        for one in window, helper:
+            one.kill()
+            one.wait()
 
 
 def test_nothing_stands_still_after_a_mistake(monkeypatch):
@@ -283,7 +512,7 @@ def test_nothing_stands_still_after_a_mistake(monkeypatch):
         monkeypatch.setattr(program, "process", lambda _pid: at)
         monkeypatch.setattr(program, "belongs", belongs)
         with pytest.raises(RuntimeError):
-            program.end([p.pid], [])
+            program.end([p.pid], [], None, None)
         assert p.wait(5) == -signal.SIGKILL
     finally:
         p.kill()

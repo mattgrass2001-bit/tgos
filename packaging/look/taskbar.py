@@ -187,7 +187,22 @@ CHANGES = {
             }
         }
         all.destroy();
-        more.endTask(processes, others, name);
+        more.endTask(processes, others, name, tasks.Window.window);
+    }
+
+    // The program has ended, but the kernel still holds it, for a graphics card for example. Its window is in the way then, perhaps over the whole screen: down with it to its button, which stays until the program is gone
+    Connections {
+        target: tasks.more
+        function onHeld(processes: var): void {
+            const all = everyWindow.createObject(tasks), roles = TaskManager.AbstractTasksModel;
+            for (let i = 0; i < all.rowCount(); ++i) {
+                const index = all.makeModelIndex(i);
+                if (processes.includes(all.data(index, roles.AppPid)) && !all.data(index, roles.IsMinimized)) {
+                    all.requestToggleMinimized(index);
+                }
+            }
+            all.destroy();
+        }
     }
 
     function misses(model: var): bool {
