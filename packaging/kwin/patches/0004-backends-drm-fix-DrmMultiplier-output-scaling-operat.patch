@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Xaver Hugl <xaver.hugl@kde.org>
+Date: Thu, 17 Sep 2026 17:09:46 +0200
+Subject: [PATCH 4/8] backends/drm: fix DrmMultiplier output scaling operation
+
+Both the operation and the input range of the operation were wrong
+
+(cherry picked from commit ff242874d7d82b5cf28db9610e3195f39439adf1)
+---
+ src/backends/drm/drm_colorop.cpp | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/backends/drm/drm_colorop.cpp b/src/backends/drm/drm_colorop.cpp
+index 50da42411e..e71c72ab32 100644
+--- a/src/backends/drm/drm_colorop.cpp
++++ b/src/backends/drm/drm_colorop.cpp
+@@ -897,9 +897,9 @@ std::optional<DrmAbstractColorOp::Scaling> DrmMultiplier::outputScaling(const Co
+         remaining.scale(1.0 / scaling);
+         if (!isFuzzyIdentity(remaining)) {
+             return Scaling{
+-                .scaling = ColorMatrix(remaining.inverted()),
++                .scaling = ColorMultiplier(scaling),
+                 .inverse = ColorOp{
+-                    .input = op.output * (1.0 / scaling),
++                    .input = op.input * scaling,
+                     .inputSpace = op.inputSpace,
+                     .operation = ColorMatrix(remaining),
+                     .output = op.output,
