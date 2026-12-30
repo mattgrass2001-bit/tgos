@@ -20,6 +20,7 @@ class EndTask : public QObject
 public:
     //! NAME is the program behind PROCESSES, BAR the window that was clicked. It deletes itself when it is through
     EndTask(const QList<int> &processes, const QString &name, QWindow *bar, QObject *parent);
+    ~EndTask() override;
 
     //! whether PROCESS is one of a program with a window, and not of the desktop's own or of the system. end-task asks the same before it ends anything
     static bool can(int process);
@@ -38,6 +39,7 @@ private:
     void read();
     void askForPassword(const QStringList &processes);
     void tellToEnd(const QStringList &processes);
+    static void nextQuestion();
     void tell(Tgos::Word which, int milliseconds);
     void leave();
 
@@ -48,6 +50,7 @@ private:
     int m_told = -1; // the word that is on the screen
     uint m_notice = 0;
     int m_open = 0; // notices without an answer yet
+    bool m_asks = false; // it has the turn, and its question is not open yet
     bool m_over = false;
     bool m_done = false;
 };

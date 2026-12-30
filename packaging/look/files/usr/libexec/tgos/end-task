@@ -113,11 +113,12 @@ def starter(name: str) -> str | None:
 def belongs(windows: list[int], others: list[int]) -> dict[int, Process]:
     """The processes to end, by their number."""
     all_ = {int(x.name): p for x in PROC.iterdir() if x.name.isdigit() and (p := process(int(x.name)))}
+    desktops = of_the_desktop(all_)                            # while the bar is still among them: a unit is its first process's
     pid, mine = os.getpid(), set()
     while pid in all_:                                         # whoever stops itself, or the bar that waits for it, ends nothing from then on
         mine.add(all_[pid].unit)
         pid = all_.pop(pid).parent
-    for pid in of_the_desktop(all_):
+    for pid in desktops & all_.keys():
         del all_[pid]
     children: dict[int, list[int]] = {}
     for p in all_.values():
@@ -206,12 +207,12 @@ def end(windows: list[int], others: list[int], ask, say) -> tuple[dict[int, Proc
         return set(there.values())
 
     try:
-        fresh, asked = hold(belongs(windows, others)), False
+        fresh = hold(belongs(windows, others))
         if theirs.keys() & set(windows):                       # else nothing of it has ended yet when somebody says no
-            if not ask(sorted(theirs)):
-                return {}, 3
-            asked = True
-            ended |= theirs
+            asked = dict(theirs)
+            if not ask(sorted(asked)):
+                return {}, 3 if left(0, {pid: p for pid, p in {**fresh, **theirs}.items() if pid in windows}) else 0
+            ended |= asked
         try:
             for _ in range(20):                                # first everything stands still, so that no process starts another one meanwhile
                 for pid, p in fresh.items():
@@ -224,9 +225,9 @@ def end(windows: list[int], others: list[int], ask, say) -> tuple[dict[int, Proc
                 tell(held[pid], signal.SIGKILL)
         note(ended)
         began, there = time.monotonic(), left(HIDE, {**ended, **theirs})
-        if not asked and (more := {pid: p for pid, p in theirs.items() if pid in there}):       # a helper with more rights, which does not end by itself with the rest
+        if more := {pid: p for pid, p in theirs.items() if pid in there and pid not in ended}:   # a helper with more rights, which does not end by itself with the rest
             if not ask(sorted(more)):
-                return ended, 3
+                return ended, 3 if left(0, more) else 0
             note(more)
             ended |= more
             began, there = time.monotonic(), left(HIDE, ended)

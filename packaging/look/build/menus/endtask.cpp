@@ -5,6 +5,7 @@
 #include <KAuth/ExecuteJob>
 #include <KWaylandExtras>
 
+#include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDBusMessage>
 #include <QDBusPendingCall>
@@ -90,6 +91,14 @@ EndTask::EndTask(const QList<int> &processes, const QString &name, QWindow *bar,
     });
 }
 
+EndTask::~EndTask()
+{
+    m_helper.disconnect(this); // it ends with this one, and would still tell it so
+    if (m_asks) {
+        nextQuestion();
+    }
+}
+
 void EndTask::start(const QList<int> &others)
 {
     const auto list = [](const QList<int> &numbers) {
@@ -132,8 +141,28 @@ void EndTask::read()
     }
 }
 
+// One question at a time, for all bars together: KAuth gives an answer to everyone who waits for one to the same action, so the yes for one program would count for another one, too
+static bool asking = false;
+static QList<std::pair<QPointer<EndTask>, QStringList>> waiting;
+
+void EndTask::nextQuestion()
+{
+    asking = false;
+    while (!asking && !waiting.isEmpty()) {
+        const auto [task, processes] = waiting.takeFirst();
+        if (task) {
+            task->askForPassword(processes);
+        }
+    }
+}
+
 void EndTask::askForPassword(const QStringList &processes)
 {
+    if (asking) {
+        waiting.append({this, processes});
+        return;
+    }
+    asking = m_asks = true;
     // The question is another program's window, and KWin puts it behind the others without a token. KAuth would get one by itself, but only for an ordinary window, which the bar is not
     KWaylandExtras::xdgActivationToken(m_bar, KWaylandExtras::lastInputSerial(m_bar), QString()).then(this, [this, processes](const QString &token) {
         auto message = QDBusMessage::createMethodCall(QStringLiteral("org.kde.polkit-kde-authentication-agent-1"), QStringLiteral("/org/kde/Polkit1AuthAgent"), QStringLiteral("org.kde.Polkit1AuthAgent"), QStringLiteral("setActivationTokenForAction"));
@@ -175,6 +204,8 @@ void EndTask::tellToEnd(const QStringList &processes)
     connect(job, &KJob::result, this, [this, job] {
         m_helper.write(job->error() ? "no\n" : "yes\n"); // of one that has ended by itself meanwhile, KDE's program tells no error
     });
+    connect(job, &KJob::result, qApp, &EndTask::nextQuestion, Qt::QueuedConnection); // the question stays when the bar goes
+    m_asks = false;
     job->start();
 }
 

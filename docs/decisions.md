@@ -11229,6 +11229,7 @@ does (2026-12-22)**
   1. A process with living threads counts as alive, whatever the kernel calls it.
   2. The entry is there for every program with a window but the desktop's own. `end-task` keeps the rights of the person. What they may not end goes to KDE's own program, `org.kde.ksysguard.processlisthelper`, which is in the base: System Monitor and KWin use the same one, and polkit asks for the
      administrator's password each time. The question names the program. It comes before anything has ended when the window's own process needs it, and after the rest when only a helper is left that does not end by itself.
+     One question is open at a time, for all bars together: KDE's library gives an answer to everyone who waits for one to the same action, so a yes for one program would count for a second one.
   3. Outside of the units that KDE gives to programs only the tree of the processes counts, never the unit. What a unit of the desktop was made for, which is its first process, and a list of the desktop's names stay out of it.
   4. Nobody can end a process that waits in the kernel. After one second its window goes down to its button on the bar, because it can lie over the whole screen. After three seconds a notice says that the program is still closing, after 30 that restarting the PC helps if it stays, and the notice goes
      when the program is gone.
