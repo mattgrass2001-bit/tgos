@@ -1,6 +1,8 @@
 // Counts the pictures that the window in use hands over, for the performance overlay (Meter.qml). It runs in KWin and not in console mode: src/tgos/console/pictures.py loads it there while the overlay
 // lies over a game, and takes it away again. KWin only says that a picture came. The script reads nothing of it, and asks nothing of the game.
 //
+// Each surface of a window is counted, and a game usually hands its pictures over on one. Two pictures within the same millisecond are two: a fast game's come together when KWin was busy.
+//
 // Its clock knows whole milliseconds. That is enough for the pictures of a second and for the longest wait between two, and too coarse for a "1% low" at 240 pictures a second, so nobody gets to see one.
 "use strict";
 
@@ -10,7 +12,6 @@ let of = null, pictures = 0, last = 0, longest = 0, from = Date.now(), unheard =
 
 function came() {
     const now = Date.now();
-    if (now === last) { return }                 // the parts of one picture come together
     if (last) { longest = Math.max(longest, now - last) }
     last = now;
     pictures++;
@@ -26,7 +27,9 @@ function follow() {
 }
 const second = new QTimer();
 function tell() {
-    const now = Date.now(), said = { pictures: pictures, ms: now - from, longest: Math.max(longest, last ? now - last : 0) };            // one that is still to come counts too: the game may stand still
+    const now = Date.now();
+    if (now - from > 3 * second.interval) { begin(now); return }         // the PC slept
+    const said = { pictures: pictures, ms: now - from, longest: Math.max(longest, last ? now - last : 0) };            // one that is still to come counts too: the game may stand still
     pictures = longest = 0;
     from = now;
     if (++unheard > DEAF) { second.stop(); workspace.windowActivated.disconnect(follow); leave(); return }

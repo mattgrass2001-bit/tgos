@@ -1286,7 +1286,7 @@ QtObject {
             yield ["the overlay", () => !!m.meterItem];
             const o = m.meterItem;
             yield* portal();
-            is("off at first", [o.show, o.there, counts()], ["off", false, []]);
+            is("off at first, and counted all the same", [o.show, o.there, counts()], ["off", false, [true]]);
             press("C");
             yield ["the menu", () => at === "starting/menu"];
             for (let i = 0; i < 9 && m.top.row !== "meter"; i++) { press("d") }
@@ -1295,19 +1295,24 @@ QtObject {
             yield* rest(100);            // each line has its place by then
             is("room for all lines above Power", y(line("monitor"), line("monitor").height) <= y(line("power"), 0), true);
             press("l"); is("nothing before Off", o.show, "off");
-            press("A"); press("A"); press("A"); is("around", [o.show, asked("overlay").slice(-3).map(a => a.show)], ["off", ["rate", "all", "off"]]);
+            press("A"); press("A"); is("around", o.show, "all"); press("A"); is("nothing kept yet", asked("overlay"), [{}]);
+            pass(0.5); is("the last of them kept", [o.show, asked("overlay")], ["off", [{}, { show: "off" }]]);
             press("r"); press("r"); press("r"); is("no further", [o.show, o.word], ["all", "Everything"]);
-            is("not over our own window", [m.active, o.there, counts()], [true, false, []]);
+            is("not over our own window", [m.active, o.there, counts()], [true, false, [true, false]]);
             press("B");
             yield ["the game", () => !m.active && o.there];
-            is("counting", [counts(), o.now], [[true], null]);
+            is("counting", [counts(), o.now], [[true, false, true], null]);
             came(118, 14);
             is("a second", [o.now.rate, o.now.longest, o.now.lines.map(l => l.text + ": " + l.value)], [118, 14, ["Graphics card: 97%  64°", "Video memory: 9.8 of 16 GB", "Processor: 41%", "Memory: 11.2 of 31 GB"]]);
+            o.place.close();
+            yield ["the TV is off", () => !o.there];
+            pass(2.1);
+            yield ["and there again", () => o.there];
             const was = o.now;
             Pc.sensors = Object.assign({}, Pc.sensors, { "cpu/all/usage": 80 });
             is("no change between two seconds", o.now === was, true);
             for (let i = 1; i <= 40; i++) { came(60, i) }
-            is("half a minute", [o.past.length, o.past[0], o.past[29]], [30, 11, 40]);
+            is("half a minute", [o.past.length, o.past[0].longest, o.past[29].longest], [30, 11, 40]);
             yield* rest(700);            // it has come in by then
             let pictures = 0;
             const drew = () => pictures++;
@@ -1315,11 +1320,11 @@ QtObject {
             for (let i = 1; i <= 4; i++) { came(60 + i, 14 + i); for (let j = 0; j < 5; j++) { Pc.sensors = Object.assign({}, Pc.sensors, { "cpu/all/usage": 10 * i + j, "gpu/gpu1/temperature": 60 + i + j }); yield* rest(50) } }
             o.place.frameSwapped.disconnect(drew);
             is("one picture for each second and no more, " + pictures, pictures >= 2 && pictures <= 5, true);          // for each of them KWin may have to put the screen together once more
-            pass(4.5); is("KWin has started anew", [o.now, counts()], [null, [true, true]]);
+            pass(4.5); is("KWin has started anew", [o.now, counts().slice(-2)], [null, [true, true]]);
             came(90, 12);
             press("C");
             yield ["the menu again", () => m.active];
-            is("not counted any longer", counts(), [true, true, false]);
+            is("not counted any longer", counts().slice(-1), [false]);
             came(50, 50); is("one that was on its way", o.now.rate, 90);
             press("B");
             yield ["the game again", () => !m.active && counts().slice(-1)[0]];
@@ -1330,6 +1335,37 @@ QtObject {
             close("kate"); close("steam_app_400");
             yield* over("home/-");
             is("nor without a game", counts().slice(-1), [false]);
+        },
+        "beside the menu over a game stands how it ran before, and nothing over the game itself": function* () {
+            const came = (...what) => Pc.tell("org.tgos.Pictures1", "Came", ...what), says = () => parts(m.meterItem.place.contentItem, p => p.weight !== undefined && p.visible && p.text, []).map(p => p.text);
+            held();
+            yield ["the overlay", () => !!m.meterItem];
+            const o = m.meterItem;
+            yield* portal();
+            came(60, 20);
+            press("C");
+            yield ["the menu over the game", () => m.floats && at === "starting/menu"];
+            is("one second is too little", [o.sums, o.there], [false, false]);
+            press("B");
+            yield ["the game", () => !m.floats];
+            for (const [rate, longest] of [[62, 18], [58, 41], [64, 17]]) { came(rate, longest) }
+            is("nothing over the game", [o.show, o.there], ["off", false]);
+            press("C");
+            yield ["with the menu", () => m.floats && o.there];
+            is("the seconds before", says(), ["Last 4 seconds", "61", "fps", "slowest 41 ms"]);
+            came(20, 200);
+            is("and none of those under the menu", says(), ["Last 4 seconds", "61", "fps", "slowest 41 ms"]);
+            m.choose("settings");
+            yield ["not beside anything else", () => m.over !== "menu" && !o.there];
+            press("BB");
+            yield ["the game again", () => !m.floats && !m.over && !o.there];
+            came(90, 12);
+            is("a fifth second", o.past.length, 5);
+            close("steam_app_400");
+            yield* over("home/-");
+            press("C");
+            yield ["the menu at home", () => at === "home/menu"];
+            is("nothing beside it", o.there, false);
         },
         "the performance overlay stays as it was chosen, and lies beside the menu": function* () {
             Pc.answers = Object.assign({}, Pc.answers, { overlay: v => ({ show: v.show ?? "rate" }) });
@@ -1343,6 +1379,10 @@ QtObject {
             press("C");
             yield ["the menu over the game", () => m.floats && at === "starting/menu"];
             is("and still there", [m.meterItem.there, m.meterItem.counts, m.active], [true, true, false]);
+            m.choose("settings");
+            yield ["not beside anything else", () => m.over !== "menu" && !m.meterItem.there];
+            press("B");
+            yield ["the menu again", () => m.over === "menu" || !m.floats];
             press("B");
             yield* moments();
             is("the game", [m.floats, m.meterItem.counts], [false, true]);
