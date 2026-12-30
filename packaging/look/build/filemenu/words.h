@@ -13,7 +13,7 @@ enum class Word {
     ShortcutMade,
     CopiedTo, // %1 is a folder or a drive
     DesktopShortcut, Uninstall, ShowIcons, ShowDesktop, TaskbarSettings, ShutDown, Search, Run, PinBar, UnpinBar, EndTask,
-    NotEnded, // %1 is the program. The title of a notice and its text
+    NotEnded, NeedsPassword, StillClosing, // %1 is the program. The title of a notice and its text. The question for the password has the title of NeedsPassword, too
 };
 Q_ENUM_NS(Word)
 
