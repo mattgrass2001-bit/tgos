@@ -1,0 +1,123 @@
+The sign-ins at 3840x2160 of 2026-12-30 (E-1194), each line as the case wrote it. The time in the first part is GitHub's.
+
+== run 52713753724, dev-ga3fb22e, the-console-mode-with-a-controller: the last lines
+09:12:50 +++ ok: it is to open after signing in
+09:19:33 +++ FAILED: after signing in the PC starts in console mode, and no desktop starts behind it: no plasmashell
+09:19:36 picture: console-23-after-signing-in.png
+09:20:41 picture: console-23-the-games.png
+09:20:41 +++ FAILED: after signing in the console mode is there, on a screen of 3840x2160: '', 65 s after the first 25
+09:21:02 picture: console-24-a-game-from-the-desktop.png
+09:21:07 +++ FAILED: a game that was opened on the desktop is in the menu: []
+09:22:54 +++ FAILED: the controller gets to 'Power': it is on ''
+09:24:53 +++ FAILED: the controller gets to 'Power': it is on ''
+09:24:53 +++ FAILED: nothing has crashed:
+         Wed 2026-12-30 09:20:48 UTC 4668 1000 1000 SIGABRT present  /usr/bin/python3.15 2.3M
+         Wed 2026-12-30 09:22:55 UTC 7747 1000 1000 SIGABRT present  /usr/bin/python3.15 2.3M
+09:24:54 +++ ok: tgos status: exit 3
+09:24:54 RESULT: FAIL (67 checks passed, 6 failed)
+         0 of 1 cases passed; failed: the-console-mode-with-a-controller
+
+== run 52721190608, dev-ga3fb22e, signing-in-on-a-large-screen
++++ ok: start 1, console mode: it is there after 2 s and stays
++++ ok: start 2, console mode: it is there after 2 s and stays
++++ ok: start 3, desktop: it is there after 2 s and stays
++++ ok: start 4, console mode: it is there after 2 s and stays
++++ ok: start 5, console mode: it is there after 2 s and stays
++++ ok: start 6, desktop: it is there after 2 s and stays
++++ ok: start 7, console mode: it is there after 2 s and stays
++++ ok: start 8, console mode: it is there after 2 s and stays
++++ ok: start 9, desktop: it is there after 2 s and stays
++++ ok: start 10, console mode: it is there after 2 s and stays
++++ ok: start 11, console mode: it is there after 2 s and stays
++++ ok: start 12, desktop: it is there after 2 s and stays
+RESULT: PASS (14 checks passed, 0 failed)
+
+== run 52721206488, dev-ga3fb22e, signing-in-on-a-large-screen
++++ ok: start 1, console mode: it is there after 2 s and stays
++++ ok: start 2, console mode: it is there after 2 s and stays
++++ ok: start 3, desktop: it is there after 2 s and stays
++++ ok: start 4, console mode: it is there after 2 s and stays
++++ ok: start 5, console mode: it is there after 2 s and stays
++++ ok: start 6, desktop: it is there after 2 s and stays
++++ ok: start 7, console mode: it is there after 2 s and stays
++++ ok: start 8, console mode: it is there after 2 s and stays
++++ ok: start 9, desktop: it is there after 2 s and stays
++++ ok: start 10, console mode: it is there after 2 s and stays
++++ ok: start 11, console mode: it is there after 2 s and stays
++++ ok: start 12, desktop: it is there after 2 s and stays
+RESULT: PASS (14 checks passed, 0 failed)
+
+== run 52730348129, dev-ga3fb22e, signing-in-on-a-large-screen
++++ ok: start 1, console mode: it is there after 2 s and stays
++++ ok: start 2, console mode: it is there after 2 s and stays
++++ ok: start 3, desktop: it is there after 2 s and stays
++++ ok: start 4, console mode: it is there after 2 s and stays
++++ ok: start 5, console mode: it is there after 2 s and stays
++++ ok: start 6, desktop: it is there after 2 s and stays
++++ ok: start 7, console mode: it is there after 2 s and stays
++++ ok: start 8, console mode: it is there after 2 s and stays
++++ ok: start 9, desktop: it is there after 2 s and stays
++++ ok: start 10, console mode: it is there after 2 s and stays
++++ ok: start 11, console mode: it is there after 2 s and stays
++++ ok: start 12, desktop: it is there after 2 s and stays
+RESULT: PASS (14 checks passed, 0 failed)
+
+== run 52730364687, dev-ga3fb22e, signing-in-on-a-large-screen
++++ ok: start 1, console mode: it is there after 2 s and stays
++++ ok: start 2, console mode: it is there after 2 s and stays
++++ ok: start 3, desktop: it is there after 2 s and stays
++++ ok: start 4, console mode: it is there after 2 s and stays
++++ ok: start 5, console mode: it is there after 2 s and stays
++++ ok: start 6, desktop: it is there after 2 s and stays
++++ ok: start 7, console mode: it is there after 2 s and stays
++++ ok: start 8, console mode: it is there after 2 s and stays
++++ ok: start 9, desktop: it is there after 2 s and stays
++++ ok: start 10, console mode: it is there after 2 s and stays
++++ ok: start 11, console mode: it is there after 2 s and stays
++++ ok: start 12, desktop: it is there after 2 s and stays
+RESULT: PASS (14 checks passed, 0 failed)
+
+== run 52730379928, dev-ga3fb22e, signing-in-on-a-large-screen
++++ ok: start 1, console mode: it is there after 2 s and stays
++++ ok: start 2, console mode: it is there after 2 s and stays
++++ ok: start 3, desktop: it is there after 2 s and stays
++++ ok: start 4, console mode: it is there after 2 s and stays
++++ ok: start 5, console mode: it is there after 2 s and stays
++++ ok: start 6, desktop: it is there after 2 s and stays
++++ ok: start 7, console mode: it is there after 2 s and stays
++++ ok: start 8, console mode: it is there after 2 s and stays
++++ ok: start 9, desktop: it is there after 2 s and stays
++++ ok: start 10, console mode: it is there after 2 s and stays
++++ ok: start 11, console mode: it is there after 2 s and stays
++++ ok: start 12, desktop: it is there after 2 s and stays
+RESULT: PASS (14 checks passed, 0 failed)
+
+== run 52730395497, dev-ga3fb22e, signing-in-on-a-large-screen
++++ ok: start 1, console mode: it is there after 2 s and stays
++++ ok: start 2, console mode: it is there after 2 s and stays
++++ ok: start 3, desktop: it is there after 2 s and stays
++++ ok: start 4, console mode: it is there after 2 s and stays
++++ ok: start 5, console mode: it is there after 2 s and stays
++++ ok: start 6, desktop: it is there after 2 s and stays
++++ ok: start 7, console mode: it is there after 2 s and stays
++++ ok: start 8, console mode: it is there after 2 s and stays
++++ ok: start 9, desktop: it is there after 2 s and stays
++++ ok: start 10, console mode: it is there after 2 s and stays
++++ ok: start 11, console mode: it is there after 2 s and stays
++++ ok: start 12, desktop: it is there after 2 s and stays
+RESULT: PASS (14 checks passed, 0 failed)
+
+== run 52721222791, dev-gc090059, signing-in-on-a-large-screen
++++ ok: start 1, console mode: it is there after 2 s and stays
++++ ok: start 2, console mode: it is there after 2 s and stays
++++ ok: start 3, desktop: it is there after 2 s and stays
++++ ok: start 4, console mode: it is there after 2 s and stays
++++ ok: start 5, console mode: it is there after 2 s and stays
++++ ok: start 6, desktop: it is there after 2 s and stays
++++ ok: start 7, console mode: it is there after 2 s and stays
++++ ok: start 8, console mode: it is there after 2 s and stays
++++ ok: start 9, desktop: it is there after 2 s and stays
++++ ok: start 10, console mode: it is there after 2 s and stays
++++ ok: start 11, console mode: it is there after 2 s and stays
++++ ok: start 12, desktop: it is there after 2 s and stays
+RESULT: PASS (14 checks passed, 0 failed)

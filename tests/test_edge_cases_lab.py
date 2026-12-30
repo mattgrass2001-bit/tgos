@@ -3107,7 +3107,7 @@ class Sofa:
         if "grep -F 'tgos-lock: '" in command:
             return 0, "\n".join(["KDE's own page" if "the lock's page" in self.lacks else "the page stands"] * self.locks)
         if "org.tgos.Console1 Ask ss start" in command:
-            self.opens = True
+            self.opens = '"on": true' in command
             return 0, ""
         if command.endswith("-p Class -p LockedHint"):
             return 0, f"LockedHint={'yes' if self.locked else 'no'}\nClass=user"
@@ -3142,6 +3142,15 @@ def test_a_console_mode_with_something_wrong_does_not_pass(lacks, said, tmp_path
     v.disks = Sofa(v, monkeypatch, lacks)
     ec.CASES["the-console-mode-with-a-controller"][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+def test_a_session_that_ends_after_signing_in_does_not_pass(tmp_path, monkeypatch):
+    without_a_vm(tmp_path, monkeypatch)
+    v = Dry(tmp_path)
+    v.disks = Sofa(v, monkeypatch, "after signing in")
+    ec.CASES["signing-in-on-a-large-screen"][0](v)
+    said = (tmp_path / "case.txt").read_text()
+    assert "+++ FAILED: start 1: after signing in the console mode is there, and stays" in said and "+++ ok: start 3: after signing in the desktop is there, and stays" in said
 
 
 @pytest.mark.parametrize("lacks, said", [
@@ -5918,7 +5927,7 @@ def healthy(name, tmp_path, monkeypatch):
                **dict.fromkeys(("a-password-typed-at-once", "a-password-typed-at-once-with-two-monitors", "a-password-typed-at-once-with-two-graphics-cards"), lambda: LoginScreen(v, monkeypatch=monkeypatch)),
                "the-apps-that-are-not-kdes": lambda: Apps(v, monkeypatch),
                "the-center-button-opens-the-console-mode": lambda: Holds(v, monkeypatch),
-               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "the-console-mode-in-the-desktops-place": lambda: Sofa(v, monkeypatch), "the-console-mode-over-other-programs": lambda: Shelf(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
+               "the-console-mode-with-a-controller": lambda: Sofa(v, monkeypatch), "the-console-mode-in-the-desktops-place": lambda: Sofa(v, monkeypatch), "the-console-mode-over-other-programs": lambda: Shelf(v, monkeypatch), "random-presses-in-the-console-mode": lambda: Sofa(v, monkeypatch), "signing-in-on-a-large-screen": lambda: Sofa(v, monkeypatch), "the-console-mode-answers-at-once": lambda: QuickSofa(v, monkeypatch),
                "a-start-whose-files-have-no-fs-verity-yet": StoppedWalk, "a-start-with-single-files-without-fs-verity": StoppedWalk, "a-start-after-a-walk-that-stopped": StoppedWalk, "an-update-during-the-first-walk": StoppedWalk,
                "an-update-is-stopped-while-it-is-loaded": Stops, "a-pc-at-work-stays-awake": lambda: Untouched(v, monkeypatch), "a-long-shortage-ends-an-app-and-not-the-desktop": Oomd,
                "a-security-chip-that-linux-cannot-use": lambda: SilentChip(v, monkeypatch), "a-security-chip-that-stops-answering": lambda: SilentChip(v, monkeypatch), "an-update-that-cannot-use-the-chip": lambda: SilentChip(v, monkeypatch), "an-old-version-without-a-chip-gets-the-repair": lambda: SilentChip(v, monkeypatch),

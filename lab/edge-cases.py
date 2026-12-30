@@ -13367,6 +13367,23 @@ def the_console_mode_with_a_controller(v: Edge):
     v.verdict()
 
 
+@case("12.10 KI-758", 45)
+def signing_in_on_a_large_screen(v: Edge):
+    """The PC starts twelve times on a screen of 3840x2160 and somebody signs in, eight times into the console mode and four times into the desktop. The session has to stay. The processor draws here, so everything takes its time."""
+    _, hardware = signed_in_with_games(v)
+    for n in range(1, 13):
+        what, there, on = ("desktop", THE_DESKTOP, "false") if n % 3 == 0 else ("console mode", THE_CONSOLE, "true")
+        v.answer(f"busctl --user call org.tgos.ConsoleService /org/tgos/ConsoleService org.tgos.Console1 Ask ss start '{{\"on\": {on}}}'")
+        v.off()
+        at_the_tv(v, hardware, 3840, 2160)
+        v.answer(f"for i in $(seq 90); do [ -n \"$({there})\" ] && break; sleep 1; done", 200)
+        wait(25)
+        if not v.r.check(bool(v.answer(there)), f"start {n}: after signing in the {what} is there, and stays"):
+            v.picture(f"large-{n}")
+            v.r.say(what_ended_the_session(v))
+    v.verdict()
+
+
 @case("12.10 D-453", 20)
 def random_presses_in_the_console_mode(v: Edge):
     """Thousands of presses at random in the console mode of an installed PC, with the system's own services behind every page. It must never be in a state that nobody should get into, say an error, crash or get slower, and
@@ -13409,11 +13426,17 @@ def nothing_is_said(v: Edge) -> None:
     v.r.check(not re.search(r"(?i)error|traceback|undefined|cannot|unable|invalid|binding loop|not a type", said), "the console mode's log has no error" + (f":\n{said}" if said else ""))
 
 
+def what_ended_the_session(v: Edge) -> str:
+    """The journal's lines about signing in, KWin and the console mode, for a session that somebody opened and that is gone (KI-758)."""
+    return v.answer("sudo journalctl -b --no-pager -o short-monotonic | grep -iE 'plasmalogin|logind|kwin|startplasma|ksmserver|tgos-console|FATAL|dumped core' | grep -v 'audit' | tail -200 | cut -c1-260; loginctl list-sessions --no-legend", 120)
+
+
 def a_console_after_signing_in(v: Edge) -> None:
     v.answer(f"for i in $(seq 180); do [ -n \"$({THE_CONSOLE})\" ] && break; sleep 1; done", 240)
     wait(25)
     there = v.answer(THE_DESKTOP)
-    v.r.check(bool(v.answer(THE_CONSOLE)) and not there, f"after signing in the PC starts in console mode, and no desktop starts behind it: {there or 'no plasmashell'}")
+    if not v.r.check(bool(v.answer(THE_CONSOLE)) and not there, f"after signing in the PC starts in console mode, and no desktop starts behind it: {there or 'no plasmashell'}"):
+        v.r.say(what_ended_the_session(v))
 
 
 @case("12.10 D-459", 30)
