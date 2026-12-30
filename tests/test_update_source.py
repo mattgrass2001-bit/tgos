@@ -2,6 +2,7 @@
 passed the release test. Many tests come from the review of 0.1.6 (evidence/fixes/updates/review-0.1.6.md)."""
 from __future__ import annotations
 
+import base64
 import importlib.machinery
 import importlib.util
 import json
@@ -714,7 +715,7 @@ ASKED = "Without hold, the next start would run "
     ("", "desktop", ON_DEV, "", 0, SWITCH + "tgos:stable", [], [DEV_ASKS, "stays on"]),
     ("", "nvidia-open", [dep(V7, "tgos-nvidia-dev@" + DIGEST, booted=True, digest=DIGEST)], "", 0, SWITCH + "tgos-nvidia:stable", [], []),
 ])
-def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, tool="works"):
+def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer, rc, want, says, never, tool="works", source=REPO / "data/update-source.json"):
     """`ujust tgos-updates`: "hold" is the way to stay on an older version. After a plain `bootc rollback` the updater installs the bad version again the next day (review PC-2, UY-1).
     "hold" keeps the running version, and the next restart removes the others that are not pinned: if another version goes, the helper names it and asks (second to fourth
     review). When the running version already follows the address, `bootc switch` changes nothing; then the helper puts the running entry first (third review, HOLD-NOOP).
@@ -726,7 +727,7 @@ def test_the_helper_for_updates(tmp_path, argument, variant, deployments, answer
     (tmp_path / "after.json").write_text(json.dumps({"deployments": after, "transaction": None}))
     loaded = [{"version": "loaded", "checksum": "loaded", "booted": False, "staged": True}] + [d for d in deployments if not d["staged"]]    # what `bootc switch` leaves
     (tmp_path / "loaded.json").write_text(json.dumps({"deployments": loaded, "transaction": None}))
-    for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{REPO}/data/update-source.json'")):
+    for a, b in (("{{ WHAT }}", argument), ("/usr/share/tgos/image-info.json", f"'{tmp_path}/info.json'"), ("/usr/lib/tgos/data/update-source.json", f"'{source}'")):
         assert body.count(a) == 1
         body = body.replace(a, b)
     (tmp_path / "recipe").write_text("\n".join(line.removeprefix("    ") for line in body.splitlines()) + "\n")
@@ -805,6 +806,31 @@ def test_a_switch_that_fails_is_not_called_done(tmp_path, tool, rc, word):
     if tool == "refuses":
         says, never = never, says
     test_the_helper_for_updates(tmp_path, word, "desktop", NORMAL if word != "hold" else [dep(V6, "tgos:stable", booted=True)], "y\n", rc, None, [says], [*done, never], tool=tool)
+
+
+@linux
+@pytest.mark.parametrize("new_keys, word, deployments, told", [
+    (True, "", ON_DEV, True), (True, "", [dep(V7, "tgos-dev:g0123abc", booted=True, digest=DIGEST)], True), (False, "", ON_DEV, False),
+    (True, "dev", ON_DEV, False), (True, "nvidia", ON_DEV, False), (True, "", NORMAL, False)])
+def test_a_developer_build_with_the_new_keys_names_the_way_back(tmp_path, new_keys, word, deployments, told):
+    """It refuses the tested version until one is signed with its keys (D-425), and the boot menu is the way back. A PC with the earlier keys, or on its way to another address, has another problem: it must not
+    read that."""
+    source = json.loads((REPO / "data/update-source.json").read_text())
+    source["dev"].pop("keys", None)
+    if new_keys:
+        source["dev"]["keys"] = ["/etc/pki/containers/tgos-dev.pub"]
+    (tmp_path / "source.json").write_text(json.dumps(source))
+    way = ['If it says "signature verification failed", this build has newer update keys', "in the boot menu (the line without \"pre-release\")", "Run this again when TGOS 0.1.6 is out."]
+    always = ["Nothing changed. The message above says why."]
+    test_the_helper_for_updates(tmp_path, word, "desktop", deployments, "", 1, None, always + way * told, [] if told else way, tool="refuses", source=tmp_path / "source.json")
+
+
+def test_the_guide_says_when_a_developer_build_refuses_the_way_back():
+    tested = json.loads(ti.FILE.read_text())
+    part = next(p for p in (REPO / "docs/install-and-recovery.md").read_text().split("\n\n") if p.startswith("- **Developer builds**"))
+    if all(v["keys"] == tested["0.1.10"]["keys"] for v in tested.values()):                                         # until a tested version has the new keys
+        assert re.search(r'Until version 0\.9\.0 is out, a developer build with the \[new update keys\]\(update-keys\.md\) refuses `ujust tgos-updates` \("signature"\)', part)
+        assert "go back through the boot menu" in part and part.index("Until version 0.9.0") < part.index("`sudo ostree admin pin 0`")
 
 
 # --- the tested images ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -923,31 +949,43 @@ def test_every_variable_reaches_the_container_and_no_secret_is_on_a_command_line
         assert passed and set(passed) <= set(kept), name
         assert not re.search(r"-e (TOKEN|\w*SIGNING_KEY)=", text)
     steps = [s for job in JOBS.values() for s in job["steps"] if "env" in s]
-    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION", "DEV", "SHA", "SUFFIX"} <= set(kept)
+    assert {k for s in steps for k in s["env"]} - {"MUST_MATCH", "TAG", "VERSION", "BACK_FROM", "DEV", "SHA", "SUFFIX"} <= set(kept)
 
 
 KEYS = json.dumps(["a key"])
+REFUSAL = "Source image rejected: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature"      # skopeo 1.25.1 (evidence/update-keys/out/github-scripts.txt)
 SKOPEO = r"""#!/usr/bin/env bash
-# stand-in: writes down what it was asked to do (with the keys of the rule in use), and answers like a registry that holds $UPLOADED
+# stand-in: writes down what it was asked to do (with the keys of the rule in use), and answers like a registry that holds $UPLOADED. BROKEN: the keys at whose check the registry gives the error $SAYS
+says() { echo "Error: $1" >&2; exit "${2:-1}"; }
 policy=""; [[ "$1" == --policy ]] && policy=" [$(grep -o '"keyDatas":[^]]*' "$2")]"
 echo "$*$policy" >>"$LOG"
+[[ -z "${SIGNING_KEY:-}${DEV_SIGNING_KEY:-}" ]] || echo "A KEY IS IN THE ENVIRONMENT" >>"$LOG"
 case "$*$policy" in
   *inspect*Created*tgos-nvidia:stable) echo "${STABLE_DATE_NVIDIA:-$STABLE_DATE}" ;;
   *inspect*Created*:stable) echo "$STABLE_DATE" ;;
   *inspect*--no-creds*Created*tgos-nvidia:*) echo "${NEW_DATE_NVIDIA:-$NEW_DATE}" ;;
   *inspect*--no-creds*Created*) echo "$NEW_DATE" ;;
   *inspect*--no-creds*) [[ "$PRIVATE" != 1 ]] || { echo denied >&2; exit 1; }; echo "$UPLOADED" ;;
-  *inspect*--raw*) [[ -d "$HAS_LIST" ]] || exit 1 ;;
+  *inspect*--raw*) [[ -z "${BROKEN_LIST:-}" ]] || says "$BROKEN_LIST"; [[ -d "$HAS_LIST" ]] || says "parsing image name: reading manifest ${*##*:} in ghcr.io/somebody/tgos: manifest unknown" 2 ;;
   copy*"docker://"*".sig dir:"*) cp -r "$HAS_LIST" "$(sed 's/.* dir://' <<<"$*")" ;;
   copy*dir:*) cp -r "$(sed -E 's/.* dir:(\S+) .*/\1/' <<<"$*")" "$TMP_KEYS/../pushed-$(sed -E 's/.*\/(tgos[a-z-]*):.*/\1/' <<<"$*")" ;;
-  *inspect*io.tgos.version*) [[ -n "$NOW_STABLE" ]] || exit 1; echo "$NOW_STABLE" ;;
+  *inspect*io.tgos.version*) said=$NOW_STABLE; [[ "$*" != *nvidia* ]] || said=${NOW_STABLE_NVIDIA-$NOW_STABLE}
+    moved="$TMP_KEYS/moved-$(sed -E 's/.*\/(tgos[a-z-]*):stable.*/\1/' <<<"$*")"; [[ ! -e "$moved" ]] || said=${AFTER:-$VERSION}
+    # what the real skopeo 1.25.1 of the base prints for a tag that is not there
+    [[ -n "$said" ]] || { echo 'time="x" level=fatal msg="Error parsing image name \"docker://x:stable\": reading manifest stable in x: manifest unknown"' >&2; exit 1; }
+    [[ "$said" != ERROR* ]] || { echo "time=x level=fatal msg=\"reading manifest stable in x: received unexpected HTTP status: ${said#ERROR }\"" >&2; exit 1; }; echo "$said" ;;
+  copy*:stable) moved="$TMP_KEYS/moved-$(sed -E 's/.*\/(tgos[a-z-]*):stable$/\1/' <<<"$*")"
+    if [[ "$*" != *"$COPY_FAILS" ]]; then touch "$moved"; else [[ -z "$MOVED_ALL_THE_SAME" ]] || touch "$moved"; echo "received unexpected HTTP status: 503 Service Unavailable" >&2; exit 1; fi ;;
   *inspect*) echo "$UPLOADED" ;;
   generate-sigstore-key*) echo x >"$TMP_KEYS/other.pub" ;;
   login*) cat >/dev/null ;;
-  *"[$REFUSED"*) exit 1 ;;
-  *'"keyDatas":["eAo='*) exit "${WRONG_KEY_RC:-1}" ;;
+  *"${NO_KEY:-nothing} "*) echo "not a key" >&2; exit 1 ;;
+  *'"keyDatas":[]'*) says 'loading trust policy: invalid policy in "policy.json": "keyDatas" contains no entries' ;;
+  *"[${BROKEN:-nothing}"*) says "$SAYS" ;;
+  *"[$REFUSED"*) says "REFUSAL" ;;
+  *'"keyDatas":["eAo='*) [[ "${WRONG_KEY_RC:-1}" == 0 ]] || says "REFUSAL" ;;
 esac
-"""
+""".replace("REFUSAL", REFUSAL)
 
 
 def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **env) -> tuple[subprocess.CompletedProcess, list[str]]:
@@ -956,6 +994,8 @@ def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **
     (tmp_path / "bin").mkdir()
     (tmp_path / "bin/skopeo").write_text(SKOPEO)
     (tmp_path / "bin/skopeo").chmod(0o755)
+    (tmp_path / "bin/sleep").write_text(f'#!/bin/bash\necho "$1" >>"{tmp_path}/slept"\n')
+    (tmp_path / "bin/sleep").chmod(0o755)
     (tmp_path / "signatures.json").write_text(json.dumps(signatures) if signatures else "")
     shutil.copy(GITHUB / "scripts/attach.py", tmp_path)
     for name in (script, "registry.sh"):
@@ -963,7 +1003,7 @@ def in_container(tmp_path: Path, script: str, signatures: dict | None = None, **
         text = text.replace("/keys", str(keys)).replace("/etc/containers/registries.d", str(tmp_path)).replace("source /registry.sh", f"source '{tmp_path}/registry.sh'")
         (tmp_path / name).write_text(text)
     e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "LOG": str(tmp_path / "log"), "TMP_KEYS": str(keys), "UPLOADED": A, "TOKEN": "t", "OWNER": "somebody", "REGISTRY": "ghcr.io",
-         "PRIVATE": "0", "NOW_STABLE": "", "HAS_LIST": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A} | env
+         "PRIVATE": "0", "NOW_STABLE": "", "HAS_LIST": "", "REFUSED": "nothing", "D_tgos": A, "D_nvidia": A, "COPY_FAILS": "nothing", "MOVED_ALL_THE_SAME": ""} | env
     r = subprocess.run(["bash", str(tmp_path / script)], env=e, capture_output=True, text=True)
     return r, (tmp_path / "log").read_text().splitlines() if (tmp_path / "log").exists() else []
 
@@ -981,8 +1021,80 @@ DEC07, NOV25 = "1796618635 2026-12-07T04:43:55Z", "1795621235 2026-11-25T15:40:3
 
 
 def stable(tmp_path, **env):
-    return in_container(tmp_path, "stable-in-container.sh", **({"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]}),
-                                                                "NEW_DATE": DEC07, "STABLE_DATE": DEC07} | env))
+    """The run that a person starts. When the version that is stable now is the later one, they have said that they want to go back from it."""
+    env = {"VERSION": "0.1.7", "KEYS": json.dumps({"0.1.6": ["six"], "0.1.7": ["seven"], "0.1.8": ["eight"]}), "NEW_DATE": DEC07, "STABLE_DATE": DEC07, "ATTEMPT": "1"} | env
+    number = lambda v: tuple(map(int, v.split(".")))
+    now = env.get("NOW_STABLE", "")
+    env.setdefault("BACK_FROM", now if re.fullmatch(r"[0-9.]+", now) and number(now) > number(env["VERSION"]) else "")
+    return in_container(tmp_path, "stable-in-container.sh", **env)
+
+
+def moved(log) -> list[str]:
+    return [re.search(r"/([\w-]+):stable$", c)[1] for c in log if c.startswith("copy") and c.endswith(":stable")]
+
+
+def a_file_made_by_hand():
+    text = lambda n: json.dumps({"critical": {"identity": {"docker-reference": f"ghcr.io/x/{n}:0.1.7"}, "image": {"docker-manifest-digest": A}, "type": "cosign container image signature"}, "optional": {}})
+    return {"version": "0.1.7", "github_signs_for": ["0.1.6"], "images": {n: {"digest": A, "signatures": [{"key": "main", "payload": base64.b64encode(text(n).encode()).decode(), "signature": "eA=="}]}
+                                                                          for n in ("tgos", "tgos-nvidia")}}
+
+
+def sign_along(tmp_path, **env):
+    return in_container(tmp_path, "sign-in-container.sh", a_file_made_by_hand(), **({"SIGNING_KEY": "p\nkey\n", "RUN": "77", "VER": "0.1.7", "PCS": '[[["0.1.7"], ["now"]], [["0.1.6"], ["before"]]]'} | env))
+
+
+NO_ANSWER = ["initializing source docker://ghcr.io/somebody/x:y: reading manifest y in ghcr.io/somebody/x: received unexpected HTTP status: 503 Service Unavailable",
+             "Source image rejected: reading manifest sha256-0.sig in ghcr.io/somebody/x: received unexpected HTTP status: 503 Service Unavailable",      # skopeo's words when the list of signatures does not come
+             'Source image rejected: fetching blob: StatusCode: 403, "Signature not valid in the specified time frame"']                                  # made up: a signed address of the storage behind the registry has run out
+
+
+@linux
+@pytest.mark.parametrize("says", NO_ANSWER)
+@pytest.mark.parametrize("step, key, env", [
+    (dev, "now", {}), (dev, "eAo", {}), (dev, "first", {"ONLY_WAY": "1"}), (dev, "first", {"ONLY_WAY": "0"}), (sign, "now", {}), (sign, "before", {}), (sign, "eAo", {}), (sign_along, "before", {}),
+    (stable, "seven", {}), (stable, "six", {"NOW_STABLE": "0.1.6"}), (stable, "eight", {"NOW_STABLE": "0.1.8"}), (stable, "six", {}), (stable, "six", {"LEFT": '["0.1.6"]'})])
+def test_an_error_of_the_registry_ends_the_job_and_blames_no_key(tmp_path, step, key, env, says):
+    """One 503 at the check for the first keys was reported as "Did somebody replace it" or as PCs that nobody had named, without the 503. At the check with the key that did not sign it even counted as the
+    refusal that this check waits for. Whatever is not a refusal ends the whole job at that question, also inside a loop."""
+    r, log = step(tmp_path, KEYS_FIRST='["first"]', BROKEN=f'"keyDatas":["{key}', SAYS=says, **env)
+    assert r.returncode == 1 and says in r.stderr and r.stderr.count("Start a new run with the same fields" if step is stable else "Start this job again") == 1
+    assert "::warning::" not in r.stdout and not re.search("another key|somebody replace|leave-behind|refuse|no valid signature|does not work", r.stdout + r.stderr)
+    assert f'"keyDatas":["{key}' in log[-1]
+
+
+@linux
+def test_the_reason_of_a_refusal_is_shown_except_for_the_key_that_did_not_sign(tmp_path):
+    for n, step in enumerate((dev, sign, sign_along, stable)):
+        r, log = step(tmp_path / str(n))
+        assert (r.returncode, r.stderr) == (0, "") and all("--retry-times 3 " in c for c in log if "--policy" in c or "--raw" in c)
+    r, _ = dev(tmp_path / "dev", KEYS_FIRST='["first"]', ONLY_WAY="0", REFUSED='"keyDatas":["first')
+    assert r.returncode == 0 and r.stderr.count(REFUSAL) == 2 and r.stdout.count("::warning::The secret TGOS_SIGNING_KEY is not the key") == 2
+    r, _ = stable(tmp_path / "stable", REFUSED='"keyDatas":["six')
+    assert r.returncode == 1 and REFUSAL in r.stderr and "leave-behind" in r.stderr and not re.search("Start this job again|with the same fields", r.stderr)
+
+
+@linux
+def test_a_version_on_stable_that_this_commit_does_not_know_is_no_error_of_the_registry(tmp_path):
+    """docs/update-keys.md: the entries of a take-back have to be on `dev` and `main` before the next version. Without them that job stops, and starting it again would not help."""
+    r, _ = stable(tmp_path, NOW_STABLE="0.1.9")
+    assert r.returncode == 1 and "does not know that version: the commit is older. Nothing was moved" in r.stderr and not re.search("Start this job again|with the same fields", r.stderr)
+
+
+@linux
+def test_an_error_at_the_question_for_the_list_of_signatures_takes_none_away(tmp_path):
+    """Every error counted as "there is no list", and a new one was written over it. A signature of the first key that was in it is gone then, and nobody can make it again when that key is lost."""
+    r, log = sign_along(tmp_path, BROKEN_LIST="parsing image name: reading manifest sha256-0.sig in ghcr.io/somebody/tgos: received unexpected HTTP status: 503 Service Unavailable")
+    assert r.returncode == 1 and "503 Service Unavailable" in r.stderr and "Nothing was published under the number 0.1.7. Start this job again" in r.stderr
+    assert not [c for c in log if c.startswith("copy")]
+
+
+@linux
+def test_a_copy_that_only_gives_a_name_leaves_the_signatures_alone(tmp_path):
+    """They belong to the digest. Without --remove-signatures skopeo reads their list and writes it again, after the checks."""
+    for n, (step, names) in enumerate(((dev, "latest"), (sign, None), (sign_along, "0.1.7"), (stable, "stable"))):
+        copies = [c for c in step(tmp_path / str(n))[1] if c.startswith("copy") and ".sig" not in c]
+        assert copies and all(("--remove-signatures" in c) is not ("--sign-by" in c) for c in copies)
+        assert [c.rsplit(":", 1)[1] for c in copies if "--remove-signatures" in c] == ([names] * 2 if names else [])
 
 
 @linux
@@ -1085,6 +1197,108 @@ def test_stable_says_that_an_older_version_does_not_come_by_itself(tmp_path, now
     said = [line for line in r.stdout.splitlines() if line.startswith("::warning::") and "(D-304)" in line]
     assert len(said) == (2 if warned else 0) and all(f":{version} has a lower number than {now}." in line and "a new version with a higher number (D-088)" in line for line in said)
     assert [c for c in log if c.startswith("copy") and c.endswith(":stable")] == [log[-2], log[-1]]
+
+
+KNOWN = json.dumps({"0.1.10": ["old"], "0.9.0": ["k"], "0.9.1": ["k"]})
+
+
+@linux
+def test_an_old_run_that_is_started_again_does_not_take_the_newest_version_away(tmp_path):
+    """D-488: 0.9.1 is stable, and somebody repeats the run that made 0.9.0 stable, or starts one on the tag v0.9.0, whose list does not know 0.9.1. It warned and moved."""
+    before = json.dumps({"0.1.10": ["old"], "0.9.0": ["k"]})
+    for n, (env, says) in enumerate([
+            ({"KEYS": before}, "does not know that version"), ({"KEYS": before, "BACK_FROM": "0.9.1"}, "on the tag v0.9.1"),     # an old commit never moves it, also not on purpose
+            ({"KEYS": before, "ATTEMPT": "2"}, "This is a run from before, started again"), ({"KEYS": KNOWN, "BACK_FROM": ""}, "0.9.1 in the field 'back_from'"),
+            ({"KEYS": KNOWN, "BACK_FROM": "0.9.2"}, "0.9.1 in the field 'back_from'"),
+            ({"KEYS": KNOWN, "BACK_FROM": "0.9.1", "ATTEMPT": "2"}, "Start a new run")]):                                          # the way back was right once, and 0.9.1 has come back since
+        r, log = stable(tmp_path / str(n), VERSION="0.9.0", NOW_STABLE="0.9.1", **env)
+        assert r.returncode != 0 and says in r.stderr and "Nothing was moved" in r.stderr and moved(log) == [], (env, r.stderr)
+    r, log = stable(tmp_path / "back", VERSION="0.9.0", NOW_STABLE="0.9.1", KEYS=KNOWN, BACK_FROM="0.9.1")
+    assert r.returncode == 0 and moved(log) == ["tgos", "tgos-nvidia"] and "a PC that already runs 0.9.1 keeps it" in r.stdout
+    # a repeated run does not bring a version that was taken back again to everybody, either
+    r, log = stable(tmp_path / "again", VERSION="0.9.1", NOW_STABLE="0.9.0", KEYS=KNOWN, ATTEMPT="3")
+    assert r.returncode != 0 and moved(log) == [] and "gives 0.9.0 (desktop) and 0.9.0 (NVIDIA)" in r.stderr
+    # Another run stopped halfway since then: one that gave 0.9.1 out again, and one that took it back. The old run that is pressed has the version of the NVIDIA edition, which moves second
+    for n, (version, desktop, nvidia, back) in enumerate((("0.9.0", "0.9.1", "0.9.0", "0.9.1"), ("0.9.1", "0.9.0", "0.9.1", ""))):
+        r, log = stable(tmp_path / f"other-{n}", VERSION=version, NOW_STABLE=desktop, NOW_STABLE_NVIDIA=nvidia, KEYS=KNOWN, BACK_FROM=back, ATTEMPT="2")
+        assert r.returncode != 0 and moved(log) == [] and "This is a run from before" in r.stderr, (version, desktop, nvidia)
+
+
+@linux
+@pytest.mark.parametrize("version, now, back", [("0.9.1", "0.9.0", ""), ("0.9.0", "0.9.1", "0.9.1")])
+def test_a_move_that_stopped_halfway_says_so_and_the_next_run_finishes_it(tmp_path, version, now, back):
+    """The registry failed between the two copies, and nothing said that the NVIDIA edition had stayed behind."""
+    env = {"VERSION": version, "NOW_STABLE": now, "KEYS": KNOWN, "BACK_FROM": back}
+    # skopeo writes the image first and the signature after that: the copy can fail when "stable" has moved already
+    for n, (fails, all_the_same, desktop, nvidia) in enumerate((("tgos:stable", "", now, now), ("tgos:stable", "1", version, now), ("tgos-nvidia:stable", "", version, now), ("tgos-nvidia:stable", "1", version, version))):
+        r, log = stable(tmp_path / str(n), COPY_FAILS=fails, MOVED_ALL_THE_SAME=all_the_same, **env)
+        assert r.returncode != 0 and moved(log) == ["tgos", "tgos-nvidia"][:1 + (n > 1)] and "is now" not in r.stdout.replace("tgos:stable is now", "", n > 1)
+        assert f"::error::The registry failed while {fails} was moved. PCs with the desktop edition get {desktop}, and PCs with the NVIDIA edition get {nvidia}. Start a new run with the same fields" in r.stderr
+    r, log = stable(tmp_path / "silent", COPY_FAILS="tgos:stable", MOVED_ALL_THE_SAME="1", AFTER="ERROR 503 Service Unavailable", **env)
+    assert "PCs with the desktop edition get what the registry does not say now, and" in r.stderr
+    for attempt in ("1", "2"):                                                                                              # a new run, or GitHub's "Re-run"
+        r, log = stable(tmp_path / f"then-{attempt}", **env | {"NOW_STABLE": version, "NOW_STABLE_NVIDIA": now, "ATTEMPT": attempt})
+        assert r.returncode == 0 and moved(log) == ["tgos", "tgos-nvidia"], r.stderr
+
+
+@linux
+def test_the_way_back_from_two_versions_names_the_later_one(tmp_path):
+    """The move from 0.9.0 to 0.9.1 stopped halfway, and both are bad. Each edition asked for its own version in back_from, so no run was right."""
+    env = {"VERSION": "0.1.10", "KEYS": json.dumps({"0.1.10": ["k"], "0.9.0": ["k"], "0.9.1": ["k"]})}
+    for n, (desktop, nvidia) in enumerate((("0.9.1", "0.9.0"), ("0.9.0", "0.9.1"))):
+        for back in ("0.9.0", ""):
+            r, log = stable(tmp_path / f"{n}-{back}", NOW_STABLE=desktop, NOW_STABLE_NVIDIA=nvidia, BACK_FROM=back, **env)
+            assert r.returncode != 0 and moved(log) == [] and "0.9.1 in the field 'back_from'" in r.stderr
+        r, log = stable(tmp_path / str(n), NOW_STABLE=desktop, NOW_STABLE_NVIDIA=nvidia, BACK_FROM="0.9.1", **env)
+        assert r.returncode == 0 and moved(log) == ["tgos", "tgos-nvidia"], r.stderr
+
+
+@linux
+@pytest.mark.parametrize("which", ["NOW_STABLE", "NOW_STABLE_NVIDIA"])
+def test_a_registry_that_does_not_say_what_is_stable_now_stops_the_run(tmp_path, which):
+    """A 503 counted as "no stable yet", so nobody asked whether the PCs with the present version take the new one."""
+    env = {"NOW_STABLE": "0.1.6", "REFUSED": '"keyDatas":["six'}
+    r, log = stable(tmp_path / "1", **env | {which: "ERROR 503 Service Unavailable"})
+    assert r.returncode != 0 and moved(log) == [] and "does not say what" in r.stderr and "503 Service Unavailable" in r.stderr
+    assert (tmp_path / "1/slept").read_text().split() == ["10", "20"] and len([c for c in log if "io.tgos.version" in c]) == (3 if which == "NOW_STABLE" else 4)
+    for n, label in enumerate(("<no value>", "latest", "0.9")):
+        r, log = stable(tmp_path / f"label-{n}", **{"NOW_STABLE": "0.1.6", which: label})
+        assert r.returncode != 0 and moved(log) == [] and "does not say which version it is" in r.stderr
+
+
+def on_github(tmp_path: Path, script: str, tip: str = "", **env) -> tuple[subprocess.CompletedProcess, str, str]:
+    """A script of the machine's side, with a stand-in for the container's start and for git. Returns the run, what it would start, and the page that the run shows."""
+    (tmp_path / "bin").mkdir(parents=True)
+    for name, does in (("sudo", f'[[ "$1" == mkdir ]] || printf "%s\\n" "$@" >>"{tmp_path}/started"'), ("sleep", ":"), ("git", f'[[ "$*" == "ls-remote https://github.com/somebody/tgos refs/heads/dev" ]] && {tip or "exit 128"}')):
+        (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    e = {"PATH": f"{tmp_path / 'bin'}:{os.environ['PATH']}", "OWNER": "somebody", "TOKEN": "t", "RUN": "1", "GITHUB_STEP_SUMMARY": str(tmp_path / "page")} | env
+    r = subprocess.run(["bash", str(GITHUB / "scripts" / script)], env=e, capture_output=True, text=True)
+    return r, *((tmp_path / n).read_text() if (tmp_path / n).exists() else "" for n in ("started", "page"))
+
+
+@linux
+def test_the_person_who_goes_back_names_the_version_that_is_taken_back(tmp_path):
+    r, started, page = on_github(tmp_path / "1", "stable.sh", VERSION="0.1.9", BACK_FROM="0.1.10", GITHUB_RUN_ATTEMPT="2")
+    assert r.returncode == 0 and "BACK_FROM=0.1.10\n" in started and "ATTEMPT=2\n" in started and "the word \"withdrawn\" into the name of 0.1.10's release" in page and "below \"A withdrawn version\": the notes" in page, r.stderr
+    r, started, page = on_github(tmp_path / "2", "stable.sh", VERSION="0.1.10")
+    assert r.returncode == 0 and "BACK_FROM=\n" in started and "ATTEMPT=1\n" in started and "README and the guide" in page and "withdrawn" not in page
+    for n, back in enumerate(("0.1.9", "0.1.10", "latest", "0.1.11; rm -rf /")):                                               # 0.1.10 is the later number
+        r, started, page = on_github(tmp_path / f"bad-{n}", "stable.sh", VERSION="0.1.10", BACK_FROM=back)
+        assert r.returncode != 0 and not started and not page, back
+    steps = [s for s in JOBS["stable"]["steps"] if "env" in s]
+    assert steps[-1]["env"]["BACK_FROM"] == "${{ inputs.back_from }}" and WORKFLOW[True]["workflow_dispatch"]["inputs"]["back_from"]["default"] == ""
+
+
+@linux
+def test_only_the_newest_commit_of_dev_is_published(tmp_path):
+    """A repeated ("Re-run") old run of dev signed the old build and made it the newest again."""
+    old, new = "a" * 40, "b" * 40
+    r, started, page = on_github(tmp_path / "1", "dev.sh", f"echo '{new}\trefs/heads/dev'", SHA=new, SIGNING_KEY="k", DEV_SIGNING_KEY="d")
+    assert r.returncode == 0 and "COMMIT=gbbbbbbb\n" in started and "Developer build published" in page, r.stderr
+    for n, (tip, says) in enumerate(((f"echo '{new}\trefs/heads/dev'", f"the newest commit of dev is {new}"), ("exit 128", "did not say which commit"), ("true", "'Re-run failed jobs'"))):
+        r, started, page = on_github(tmp_path / f"old-{n}", "dev.sh", tip, SHA=old, SIGNING_KEY="k", DEV_SIGNING_KEY="d")
+        assert r.returncode != 0 and not started and not page and says in r.stderr and "Nothing was published" in r.stderr, tip
 
 
 @linux
@@ -1202,7 +1416,7 @@ _GH_RUNS = {   # what GitHub knows in each kind of run; every other name the wor
     "trial":  {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": ""},
     "stable": {"github.event_name": "workflow_dispatch", "github.ref": "refs/heads/main", "github.ref_type": "branch", "github.ref_name": "main", "inputs.version": "0.1.7"},
 }
-_GH_OTHER = {n: "x" for n in ("matrix.name", "matrix.variant", "github.repository_owner", "github.run_id", "github.token", "github.sha", "secrets.TGOS_SIGNING_KEY", "secrets.TGOS_DEV_SIGNING_KEY")}
+_GH_OTHER = {n: "x" for n in ("matrix.name", "matrix.variant", "github.repository_owner", "github.run_id", "github.token", "github.sha", "secrets.TGOS_SIGNING_KEY", "secrets.TGOS_DEV_SIGNING_KEY", "inputs.back_from")}
 
 
 def _gh(run: str, expr: str):
@@ -1248,6 +1462,54 @@ def test_the_developer_step_signs_only_names_that_end_in_dev(tmp_path):
 def test_the_developer_step_fails_if_anything_is_wrong(tmp_path, env, signs):
     r, log = dev(tmp_path, **env)
     assert r.returncode != 0 and bool([c for c in log if "--sign-by-sigstore-private-key" in c]) is signs
+
+
+@linux
+@pytest.mark.parametrize("key, only_way, goes_on", [("SIGNING_KEY", "1", False), ("SIGNING_KEY", "0", True), ("DEV_SIGNING_KEY", "0", False)])
+def test_the_developer_step_names_a_secret_that_is_no_key(tmp_path, key, only_way, goes_on):
+    """Once a tested version has the new keys, a first key that somebody has overwritten must not stop the builds for everybody else: nobody may remove what is there (D-363)."""
+    r, log = dev(tmp_path, DEV_SIGNING_KEY="one\nkey\n", KEYS_FIRST='["first"]', ONLY_WAY=only_way, NO_KEY=f"/{key}.private", REFUSED='"keyDatas":["first')
+    assert (r.returncode == 0) is goes_on and f'nothing was signed with the secret TGOS_{key} (the reason is above). What to do: docs/update-keys.md, "When something goes wrong"' in r.stderr
+    assert len([c for c in log if c.startswith("copy") and c.endswith(":latest")]) == (2 if goes_on else 0) and r.stdout.count("::warning::The secret TGOS_SIGNING_KEY is not the key") == (2 if goes_on else 0)
+
+
+@linux
+def test_the_developer_step_names_the_guide_for_another_key(tmp_path):
+    r, _ = dev(tmp_path, REFUSED='"keyDatas":["now')
+    assert r.returncode == 1 and 'is the secret another key (docs/update-keys.md, "When something goes wrong")?' in r.stderr
+
+
+@linux
+@pytest.mark.parametrize("pasted, phrase, key", [("p\nkey\nend\n", "p", "key\nend"), ("\n p \nkey\nend\n", "p", "key\nend"), ("\r\n \r\n\tp\t \r\nkey\r\nend", "p", "key\nend"), (" \n", "", ""), (" p", "p", "")])
+def test_an_empty_line_or_a_space_in_a_pasted_developer_key_does_no_harm(tmp_path, pasted, phrase, key):
+    """Its passphrase has no spaces (tools/update-keys.py makes it). A space may belong to the passphrase of the first key, so that secret is taken as it is."""
+    dev(tmp_path, DEV_SIGNING_KEY=pasted, SIGNING_KEY="  p \nkey\n")
+    read = lambda name: (tmp_path / "keys" / name).read_text()
+    assert (read("DEV_SIGNING_KEY.pass"), read("DEV_SIGNING_KEY.private").rstrip("\n")) == (phrase, key) and (read("SIGNING_KEY.pass"), read("SIGNING_KEY.private")) == ("  p ", "key\n\n")
+    dev(tmp_path / "2", SIGNING_KEY="\n p \nkey\n")
+    assert ((tmp_path / "2/keys/SIGNING_KEY.pass").read_text(), (tmp_path / "2/keys/SIGNING_KEY.private").read_text()) == ("", " p \nkey\n\n")
+
+
+@linux
+@pytest.mark.parametrize("hand", [False, True])
+def test_a_signature_that_cannot_be_made_stops_the_signing_step(tmp_path, hand):
+    r, log = (sign_along if hand else sign)(tmp_path, NO_KEY="/private")
+    assert r.returncode != 0 and [c for c in log if "--sign-by" in c] and not [c for c in log if c.startswith("copy") and "--sign-by" not in c and c.endswith(":0.1.7")]
+    if hand:                                              # whoever has just typed the stick's passphrase has to read which key it is
+        assert "nothing was signed with the secret TGOS_SIGNING_KEY (the reason is above)" in r.stderr and "Nothing was published under the number 0.1.7. Do not replace that secret" in r.stderr
+
+
+@linux
+def test_no_program_after_the_first_lines_has_a_signing_key_in_its_environment(tmp_path):
+    for n, run in enumerate((dev, sign)):
+        _, log = run(tmp_path / str(n), **({"DEV_SIGNING_KEY": "p\nkey\n"} if run is dev else {}))
+        assert len(log) > 5 and "A KEY IS IN THE ENVIRONMENT" not in log
+
+
+def test_the_rule_about_the_first_key_stands_where_everybody_reads_it():
+    """D-363: PCs with 0.1.6 to 0.1.10 get their updates through that key's signature, and GitHub cannot give it back."""
+    for f in ("CONTRIBUTING.md", "docs/update-keys.md"):
+        assert "Never delete, rename or replace the secret `TGOS_SIGNING_KEY`" in " ".join((REPO / f).read_text().split()), f
 
 
 @linux

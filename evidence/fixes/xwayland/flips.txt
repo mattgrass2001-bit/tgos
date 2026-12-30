@@ -1,0 +1,26 @@
+How a program's picture gets to the screen, by the shape of its windows (outer window's depth > inner window's depth): three frames each through the Present extension, under KWin 6.8.4 with a made-up screen,
+without a graphics card, so pictures in shared memory. flip = the picture is handed on, copy = it is copied first. 2026-12-29.
+
+== 24.1.15
+24 alone                                             {'flip': 3}
+24 > 24                                              {'flip': 3}
+24 > 24 with another visual                          {'flip': 3}
+32 alone                                             {'flip': 3}
+32 > 24                                              {'flip': 3}
+32 > 32 same visual                                  {'flip': 3}
+32 > 32 other visual 0x22c                           {'copy': 3}
+32 > 32 other visual 0x22d                           {'copy': 3}
+24 > 32                                              {'copy': 3}
+24 > 24 smaller                                      {'copy': 3}
+
+== 26.0.99.903
+24 alone                                             {'flip': 3}
+24 > 24                                              {'flip': 3}
+24 > 24 with another visual                          {'flip': 3}
+32 alone                                             {'flip': 3}
+32 > 24                                              {'flip': 3}
+32 > 32 same visual                                  {'flip': 3}
+32 > 32 other visual 0x22d                           {'copy': 3}
+32 > 32 other visual 0x22e                           {'copy': 3}
+24 > 32                                              {'copy': 3}
+24 > 24 smaller                                      {'copy': 3}

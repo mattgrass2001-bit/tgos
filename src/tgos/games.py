@@ -127,6 +127,8 @@ SEE_STATUS_HERE = "`ujust tgos-status` shows whether this PC meets what it check
 SWITCH_HERE = "`ujust tgos-mode protected`"
 NOT_PROTECTED = f" This PC {{}}, so the game may refuse to start: restart into Protected Gaming Mode first ({SWITCH_HERE})."
 NOT_IN_IT = "isn't in Protected Gaming Mode"
+NO_CHIP = "Protected Gaming Mode can't start on this PC right now, because the security chip (TPM) isn't answering. `ujust tgos-status` says what to do."
+NOT_RECORDED = "The security chip (TPM) didn't record the last start in Protected Gaming Mode, so this PC may end up in General mode again. `ujust tgos-status` says what to do."
 # The game list's trust_signals (bench/gen_game_matrix.py TRUST_KINDS and TRUST_SIGNALS; a test compares the labels).
 TRUST_KINDS = {
     "said_missing_on_linux": "Says Linux lacks it",
@@ -1446,6 +1448,13 @@ def current_mode(cmdline_path: Path = Path("/proc/cmdline")) -> str | None:
         return None
 
 
+def chip_trouble() -> str:
+    """Why a restart may not lead to Protected Gaming Mode: the security chip gives no answer, or it did not record the last try (KI-535, D-460). "" if neither."""
+    from .mode import chip_silent
+    from .whygame import this_pcs_checks
+    return NO_CHIP if chip_silent() else NOT_RECORDED if this_pcs_checks()[0].refused else ""
+
+
 # --------------------------------------------------------------------------------------------------------------
 # tgos games
 # --------------------------------------------------------------------------------------------------------------
@@ -1653,20 +1662,24 @@ def cli_main(args) -> int:
         what = "the lists of the other launchers" if lib else "your game libraries"
         lib = lib or Library()
         lib.problems.append(f"{what}: " + (f"not ready within {most:g} s (a disk that sleeps, or a server that's off?)" if late else error))
-    rep = match(lib or Library(), entries, current_mode())
-    rep.game_list = path
+    mode, stuck = current_mode(), chip_trouble()
+    told = None if stuck else mode                               # no advice sends the player into a restart then: it would come back here
+    rep = match(lib or Library(), entries, told)
+    rep.mode, rep.game_list = mode, path
     rep.problems.extend(list_problems)
     if args.find is not None:
-        mode, found = rep.mode, find_entries(entries, args.find)
+        found = find_entries(entries, args.find)
         if args.json:
             here = {m.id: {"fully_installed": m.fully_installed, "launcher": m.launcher, "through": m.through, "name": m.steam_name, "by_name": m.by_name,
                            "via": m.via} for m in rep.listed}
             print(json.dumps({"format": FOUND_FORMAT, "game_list": path, "find": args.find, "mode": mode, "found": [
-                _entry_dict(e, mode) | {"installed": here.get(str(e["id"])), "installed_unsure": may_be(e, rep)} for e in found],
+                _entry_dict(e, told) | {"installed": here.get(str(e["id"])), "installed_unsure": may_be(e, rep)} for e in found],
                 "installed_not_listed": find_not_listed(rep, args.find),
                 "problems": rep.problems, "note": promise_note(entries)}, indent=2, ensure_ascii=False))
         else:
-            _print_found(found, args.find, mode, args.details, rep)
+            _print_found(found, args.find, told, args.details, rep)
+            if stuck:
+                print(stuck)
             for p in rep.problems:
                 print(f"Couldn't read: {p}")
             print(f"{promise_note(entries)}\nGame list: {path}")
@@ -1674,8 +1687,10 @@ def cli_main(args) -> int:
     if args.json:
         d = rep.to_dict()
         if args.all:
-            d["all"] = [_entry_dict(e, rep.mode) for e in entries]
+            d["all"] = [_entry_dict(e, told) for e in entries]
         print(json.dumps(d, indent=2, ensure_ascii=False))
     else:
+        if stuck:
+            print(stuck)
         _print_report(rep, entries, args.all, args.details)
     return 0 if rep.found else 1

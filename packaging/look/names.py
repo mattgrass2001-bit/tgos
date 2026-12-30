@@ -15,6 +15,7 @@ NAMES = {
     "org.kde.kate": "Code Editor", "org.kde.ark": "Archives", "org.kde.filelight": "Disk Usage", "org.kde.kfind": "Find Files", "org.kde.kinfocenter": "About This PC", "org.kde.khelpcenter": "Help",
     "org.kde.kwalletmanager": "Passwords", "org.kde.krdc": "Remote Desktop", "org.kde.krfb": "Desktop Sharing", "org.kde.plasma.emojier": "Emoji", "org.tgos.Dashboard": "Security",
     "cardwire-gui": "Graphics Cards",
+    "org.kde.plasma-systemmonitor": "System Monitor",           # KDE's own name. It stands here so that every language of the start menu has one: the menu of the bar shows it too
     "org.kde.koko": "Photos", "org.kde.haruna": "Videos", "org.kde.elisa": "Music", "org.kde.okular": "PDF Viewer", "org.kde.kalk": "Calculator",
 }
 # parts of the desktop that only ask or say something. They are not in the start menu, and their window has a button in the bar like every other: its picture is a tile too
@@ -37,6 +38,7 @@ SHORT = {
     "Find Files": {"ja": "ファイルを探す", "nb": "Finn filer"},
     "Desktop Sharing": {"ja": "デスクトップの共有", "nb": "Skrivebordsdeling"},
     "Help": {"nb": "Hjelp"},
+    "System Monitor": {"nb": "Systemovervåking"},               # as its window says
     "Graphics Cards": {"cs": "Grafické karty", "da": "Grafikkort", "de": "Grafikkarten", "es": "Tarjetas gráficas", "fi": "Näytönohjaimet", "fr": "Cartes graphiques", "it": "Schede grafiche", "ja": "グラフィックカード", "ko": "그래픽 카드",
                        "nb": "Grafikkort", "nl": "Grafische kaarten", "pl": "Karty graficzne", "pt": "Placas gráficas", "pt_BR": "Placas de vídeo", "ru": "Видеокарты", "sv": "Grafikkort", "tr": "Ekran kartları",
                        "uk": "Відеокарти", "zh_CN": "显卡", "zh_TW": "顯示卡"},
@@ -66,6 +68,12 @@ SHORT = {
         "nb": "PDF-leser", "nl": "PDF-lezer", "pl": "Przeglądarka PDF", "pt": "Leitor de PDF", "pt_BR": "Leitor de PDF", "ru": "Просмотр PDF", "sv": "PDF-läsare", "tr": "PDF görüntüleyici", "uk": "Перегляд PDF",
         "zh_CN": "PDF 阅读器", "zh_TW": "PDF 閱讀器"},
 }
+
+# what people from Windows type for a program that has another name here. The start menu finds a program by the beginning of each of these words, and asks for every word that was typed
+SEARCHED = {"org.kde.plasma-systemmonitor": {
+    "en": "Task Manager Taskmanager taskmgr", "cs": "Správce úloh", "da": "Joblisten", "de": "Task-Manager", "es": "Administrador de tareas", "fi": "Tehtävienhallinta", "fr": "Gestionnaire des tâches",
+    "it": "Gestione attività", "ja": "タスク マネージャー", "ko": "작업 관리자", "nb": "Oppgavebehandling", "nl": "Taakbeheer", "pl": "Menedżer zadań", "pt": "Gestor de Tarefas", "pt_BR": "Gerenciador de Tarefas",
+    "ru": "Диспетчер задач", "sv": "Aktivitetshanteraren", "tr": "Görev Yöneticisi", "uk": "Диспетчер завдань", "zh_CN": "任务管理器", "zh_TW": "工作管理員"}}
 
 
 def named(text: str, name: str) -> str:
@@ -98,9 +106,23 @@ def asking(text: str, name: str, icon: str) -> str:
     return re.sub(r"(?m)^Name\[([^\]]+)\]\s*=.*\n", lambda line: line[0] if line[1] in SHORT.get(name, {}) else "", pictured(named(text, name), icon))
 
 
+def searched(text: str, words: dict[str, str]) -> str:
+    """The words for the search, with WORDS. The English ones go into every language's line, because the search reads only the line of its own language."""
+    head, entry, rest = re.match(r"(?s)(.*?\[Desktop Entry\]\n)(.*?)((?:\n\[.*)?)\Z", text).groups()
+    line = r"(?m)^Keywords(?:\[([^\]]+)\])?[ \t]*=[ \t]*(.*)$\n?"
+    known = dict(re.findall(line, entry))
+    lines = ""
+    for lang in dict.fromkeys(["", *known, *words]):
+        said = [word.strip() for word in known.get(lang, known.get("", "")).split(";")] + f"{words['en']} {words.get(lang, '')}".lower().split()
+        if lang != "en":
+            lines += f"Keywords{lang and f'[{lang}]'}={';'.join(filter(None, dict.fromkeys(said)))};\n"
+    return head + lines + re.sub(line, "", entry) + rest
+
+
 def main(root: Path) -> None:
     changes = [(f"applications/{n}", lambda t, n=n: named(t, NAMES[n])) for n in NAMES]
     changes += [(f"applications/{n}", lambda t, n=n: asking(t, *ASKING[n])) for n in ASKING]
+    changes += [(f"applications/{n}", lambda t, n=n: searched(t, SEARCHED[n])) for n in SEARCHED]
     changes += [(f"applications/{n}", hidden) for n in HIDDEN]
     changes += [(f"applications/{n}", lambda t, n=n: commented(t, COMMENTS[n])) for n in COMMENTS]
     changes += [(n, lambda t, n=n: pictured(t, PICTURES[n])) for n in PICTURES]

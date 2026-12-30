@@ -83,6 +83,7 @@ class RuntimeState:
     setup_mode_efivar: int | None = None
     tpm_present: bool | None = None
     tpm_version: int | None = None
+    tpm_silent: bool | None = None                       # the firmware names a TPM 2.0 (ACPI table), and Linux has none that programs can use (mode.chip_silent, KI-535)
     eventlog_present: bool | None = None
     virtualization: str = "unknown"
     # D-355: signs of a virtual machine besides systemd-detect-virt's word (status/virtsigns.py), such as "pci-device:1b36:000d";
@@ -261,12 +262,25 @@ REMEDIATION = {
     "secureboot": "Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. "
                   # Without Secure Boot the kernel does not read shim's list of enrolled keys, and module.sig_enforce=1 then refuses every module that Universal Blue signed (KI-554).
                   "Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.",
+    # IN-12: only without_uefi() gives these two, on the PC itself. A BIOS installation has a BIOS boot partition and no EFI partition, so no setting makes it start by UEFI. It also takes the
+    # place of Windows' start code on a disk that both share, and mbr2gpt refuses partitions of a kind that Windows does not know: a person cannot convert that Windows (evidence/fixes/bios-start-advice).
+    "bios_start": "This PC started the old BIOS way (CSM, also called Legacy). Secure Boot needs a start by UEFI, and a TGOS that was installed the old way cannot start by UEFI: it has to be installed again. "
+                  "First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows does not start without it. "
+                  "On a disk of its own, convert it with Microsoft's mbr2gpt: https://learn.microsoft.com/windows/deployment/mbr-to-gpt. On the same disk as TGOS, mbr2gpt refuses: change nothing, and ask the "
+                  "TGOS project for help first. If there is no such Windows, or once it is converted, turn CSM off in firmware setup, start the PC from the TGOS stick through the entry with UEFI in its name, "
+                  "and install TGOS again.",
+    "bios_start_too": "This PC started the old BIOS way (CSM, also called Legacy): see SB-1.",
     "pk_test_key": ("The firmware's platform key is a test key (PKfail). The private key of such test keys has been "
                     "published, so anyone with administrator rights on any system on this PC could enroll new Secure "
                     "Boot keys with it. Install the board maker's firmware update that replaces the platform key "
                     "(fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot "
                     "component verified by a key enrolled that way fails SB-2 and K-1. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first."),
     "tpm": "Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.",
+    # KI-535: the firmware names one, so "enable it" alone may send a person to a switch that is on
+    "tpm_silent": "The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware "
+                  "setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before "
+                  "the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is "
+                  "the way to use TGOS on it.",
     "sbat": "Apply shim/SBAT updates (fwupd / distro updates). With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.",      # SB-4
     # D-330: K-10 without TGOS's mark
     "no_mark_general": "Restart into Protected Gaming Mode, the default start of TGOS.",
@@ -295,8 +309,11 @@ REMEDIATION = {
                         "If its list names the release that the PC runs, the PC's own files are the reason:",
     "grub_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/grub-allowlist.json) first. "
                        "If its list names the GRUB of the release that the PC runs, the PC is the reason:",
-    "shim_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first. "
-                       "If its list names the shim of the release that the PC runs, the PC is the reason:",
+    "shim_not_listed": "A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) and start the "
+                       "verifier again first. If its list names the shim of the release that the PC runs, the PC is the reason:",
+    "shim_newer": "After a return to an older version the EFI partition can hold a newer shim that the older version's list (data/reference/shim-allowlist.json) "
+                  "does not name: boot the newest deployment, or update TGOS. If this PC did not go back, `sudo bootupctl status` shows which build is there, and "
+                  "`sudo bootupctl update` copies the running version's shim and GRUB to it. If this stays after that:",
     # D-331: IO-1 and K-5 without a record of the start
     "no_record": "Update TGOS to the newest version, restart into Protected Gaming Mode and attest again: the start of version 0.1.9 and later "
                  "writes this state into the TPM's record. If this stays, report it to TGOS.",
@@ -1455,9 +1472,11 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
         st = (WARN if vm else PASS) if ok else FAIL  # a VM's TPM is not this PC's: never a full local pass (agent-4)
         add(Check("TPM-1", "TPM 2.0 present", st, "runtime",
                   f"/dev/tpm0 present={rt.tpm_present}, TPM major version={rt.tpm_version}"
+                  + ("; the firmware names a TPM 2.0 (ACPI table TPM2), but Linux has none that programs can use" if rt.tpm_silent else "")
                   + ("; there are signs of a virtual machine (VIRT-1), whose TPM is emulated or handed on to it" if vm else "")
                   + ". Genuineness is only established by remote attestation (EK certificate).",
-                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else REMEDIATION["tpm"]), "EAC-2"))
+                  "" if st == PASS else ("Virtual TPM or virtual machine: validates the software path only." if ok else
+                                             REMEDIATION["tpm_silent" if rt.tpm_silent else "tpm"]), "EAC-2"))
 
     # --- Measured boot ---------------------------------------------------------------------------------------------
     if mb is None:  # no log, or one the parser rejected (review eventlog-2): say why
@@ -1801,7 +1820,8 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
                   + f" No PCR 2 or PCR 4 measurement is on Microsoft's dbx list for 64-bit x86 PCs (as of "
                     f"{dbxlist.LIST_DATE})."
                   if ok else "; ".join(measured.named(reasons, "reasons")) + ".")
-        lead = REMEDIATION["shim_not_listed"] + " " if ctx.mode != "local" and len(reasons) == 1 and first_app is not None and first_shim is None else ""
+        lead = (REMEDIATION["shim_newer" if ctx.mode == "local" else "shim_not_listed"] + " "
+                if len(reasons) == 1 and first_app is not None and first_shim is None else "")
         # Review FF3-9/FF3-1: a boot-path problem measured.py can explain (an unlisted GRUB build after a rollback,
         # MokManager, firmware applications before shim) gets its own remediation; else the generic one.
         k1_remedy = "" if ok else measured._R_NO_LIST if not len(wk.shims) else grub_update_remedy(k1_path.grub, mb) if only_old_grub else next(
@@ -2352,6 +2372,20 @@ def evaluate(mb: MeasuredBoot | None, rt: RuntimeState | None, wk: WellKnownKeys
     for c in checks:
         c.remediation = with_bitlocker_note(c.remediation)
     return checks
+
+
+NEEDS_UEFI = ("MB-1", "MB-2", "SB-1", "SB-2", "SB-3", "K-1", "K-6")         # what a start without UEFI cannot show
+
+
+def without_uefi(checks: list[Check]) -> None:
+    """`tgos status` on a PC that started the old BIOS way: the advice for a UEFI start ("turn Secure Boot on") would stop this installation from starting, so these checks say what
+    helps: SB-1 in full, the others in one line. Only the advice changes, never a status or a detail. evaluate() does not do it and a verifier never calls this: how a PC says it started is
+    no evidence (IN-12). Where SB-1 does not fail, the PC started by UEFI, whatever hides the kernel's folder."""
+    if not any(c.id == "SB-1" and c.status == FAIL for c in checks):
+        return
+    for c in checks:
+        if c.id in NEEDS_UEFI and c.status in (FAIL, UNKNOWN) and c.remediation != REMEDIATION["no_cmdline"]:       # that one points at MB-1 already
+            c.remediation = with_bitlocker_note(REMEDIATION["bios_start" if c.id == "SB-1" else "bios_start_too"])
 
 
 IMA_NEEDED = " The kernel must run IMA with the TPM (its first measurement, boot_aggregate, seals PCRs 0-9)."       # after REMEDIATION["tamper"], when the seal is missing

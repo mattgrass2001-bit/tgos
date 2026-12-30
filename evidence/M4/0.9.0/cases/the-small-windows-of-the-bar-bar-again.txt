@@ -1,0 +1,53 @@
+the-small-windows-of-the-bar: cases D-516. VIRTUAL. 2026-12-29 13:00:58Z, seed 1798549216, 719a145e152704a9d4109c4f3e9a53b3cead7e4b, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+Acme-Setup-1.2.exe
+EpicInstaller-18.6.0.msi
+clip.mp4
+letter.pdf
+notes.txt
+photo.jpg
+report.docx
+song.flac
+tool_1.0_amd64.deb
++++ ok: a program that starts has its sign in the bar: Start, Firefox, Files, Steam, Lutris, Store, Security, Settings, Harbor Sync, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 1:02 PM, Tuesday, December 29, 2026
+picture: bar-01-menu-dark.png
++++ ok: its menu opens and does what was chosen: chosen: Sync now
+picture: bar-02-hidden-dark.png
++++ ok: the arrow shows the hidden ones: Start, Firefox, Files, Steam, Lutris, Store, Security, Settings, Harbor Sync, Close popup, Network: Connected, Status, Tuesday, December 29, 2026, 1:03 PM, Tuesday, December 29, 2026, Clipboard, Input Method, Vaults, Set up Weather Report…, Disks & Devices, Display Configuration, KDE Connect, Configure System Tray...
++++ ok: Escape closes the list
++++ ok: the sign goes with its program
+picture: bar-03-clipboard-dark.png
++++ ok: Meta+V shows what was copied: ['https://example.org/a-long-address/with/many/parts?and=a&few=words', 'Oat milk and bread']
++++ ok: a password that a password manager has marked is not in the list, and not on the disk
+picture: bar-04-clipboard-search-dark.png
++++ ok: typing searches: ['Oat milk and bread']
+picture: bar-04-clipboard-taken-dark.png
+right after a password, Enter takes the line and closes the list; pasted: Nothing is copied; the kinds: Nothing is copied
++++ ok: right after a password, Enter closes the list, and the password is gone from the clipboard
++++ FAILED: and the line is on the clipboard at the first press (KI-259)
++++ ok: Enter takes a line and closes the list; pasted: Oat milk and bread; the kinds: text/plain;charset=utf-8
+text/plain
++++ ok: Delete takes a line out: ['A line without a secret before it', 'https://example.org/a-long-address/with/many/parts?and=a&few=words']
+picture: bar-05-emoji-dark.png
++++ ok: Meta+. shows the emoji: Neutral, Recent, Smileys and Emotion, People and Body, Animals and Nature, Food and Drink, Travel and Places, Activities, Objects, Symbols, Flags, grinning face, grinning face with big eyes, grinning face with smiling eyes, beaming face with smiling eyes, grinning squinting face, grinning face with 
+picture: bar-06-emoji-search-dark.png
++++ ok: a word and Enter copy one: 🍕
++++ ok: and Escape closes the window
++++ ok: the PC is silent: 0
+picture: bar-07-louder-dark.png
++++ ok: a key for the volume gives a sound: 251
++++ ok: a song that plays has its sign in the bar, and is heard (352): Start, Firefox, Files, Steam, Lutris, Store, Security, Settings, Night Drive — Music, Mute, Media Player, Night Drive, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 1:04 PM, Tuesday, December 29, 2026
+picture: bar-08-player-dark.png
++++ ok: a click shows who plays it, and the buttons: Start, Firefox, Files, Steam, Lutris, Store, Security, Settings, Night Drive — Music, Mute, Media Player, Night Drive, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 1:05 PM, Tuesday, December 29, 2026, Open Elisa, 0:21, Previous Track, Pause, Next Track
++++ ok: Pause stops it: s "Paused", 0
++++ ok: and Play goes on: s "Playing"
+picture: bar-08-player-light.png
++++ ok: the sign goes with the player
+picture: bar-01-menu-light.png
+picture: bar-02-hidden-light.png
+picture: bar-03-clipboard-light.png
+picture: bar-05-emoji-light.png
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: FAIL (24 checks passed, 1 failed)

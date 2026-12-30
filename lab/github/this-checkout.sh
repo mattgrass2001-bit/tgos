@@ -7,12 +7,12 @@
 #   lab/github/this-checkout.sh build BASE IMAGE REF   IMAGE = the whole of image/Containerfile on BASE, the image of a Bazzite base in this machine's storage, whose pinned
 #                                                 reference is REF. The build is GitHub's own except for the dates and the digest of the result.
 set -euo pipefail
-PARTS=(2 3 5 7 7c 8b)                                               # sections of build.sh; the others change the base or need its state before TGOS
+PARTS=(2 3 5 7 7c 7d 8b)                                               # sections of build.sh; the others change the base or need its state before TGOS
 
 parts() {  # the sections, as they stand in build.sh
   echo 'set -euxo pipefail; CTX=/ctx REPORT_DIR=/usr/share/tgos/build BOOT_BEFORE="" RECORDS_BEFORE="" TGOS_VARIANT=desktop BASE_IMAGE=tgos-dev TGOS_IMAGE_VERSION=this-checkout; boot_path_digest() { :; }; records_digest() { :; }'
   echo 'rm -f /usr/lib/systemd/system/{,*.wants/}tgos-status{,-after-sleep}.service'      # section 5 stops at a unit with [Install] and links in /usr only; these come with section 7
-  [[ ! -e "$1/packaging/apps" ]] || echo 'KEEP_NEWER=1 bash /ctx/packaging/apps/packages.sh'
+  local part; for part in xwayland/packages.sh apps/packages.sh rpm-list.sh; do [[ ! -e "$1/packaging/$part" ]] || echo "KEEP_NEWER=1 bash /ctx/packaging/$part"; done
   local p; for p in "${PARTS[@]}"; do sed -n "/^# --- $p\. /,/^# --- /{/^# --- [^$p]/!p}" "$1/image/build/build.sh" | grep . || { echo "build.sh has no section $p" >&2; return 1; }; done
 }
 

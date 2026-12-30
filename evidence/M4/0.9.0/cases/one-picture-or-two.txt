@@ -1,0 +1,34 @@
+one-picture-or-two: cases D-516. VIRTUAL. 2026-12-29 09:47:07Z, seed 1798535503, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the two screens are beside each other: ['0,0', '1920,0']
+picture: screens-01-choice-dark.png
++++ ok: Meta+P asks: Leave unchanged, Only use external screen, Only use built-in screen, Mirror screens, Extend to left of built-in screen, Extend to right of built-in screen, Configure Display Settings…
++++ ok: Enter without a line that was chosen, and Escape: nothing has changed: ['0,0', '1920,0']
+the ways: ['Only use external screen', 'Only use built-in screen', 'Mirror screens', 'Extend to left of built-in screen', 'Extend to right of built-in screen']
+picture: screens-01-choice-dark.png
+Only use external screen: ['0,0']
+picture: screens-02-0.png
++++ ok: Only use external screen: at least one screen shows something: ['0,0']
+picture: screens-01-choice-dark.png
+Only use built-in screen: ['0,0']
+picture: screens-02-1.png
++++ ok: Only use built-in screen: at least one screen shows something: ['0,0']
+picture: screens-01-choice-dark.png
+Mirror screens: ['0,0', '0,0']
+picture: screens-02-2.png
++++ ok: Mirror screens: at least one screen shows something: ['0,0', '0,0']
+picture: screens-01-choice-dark.png
+Extend to left of built-in screen: ['0,0', '1920,0']
+picture: screens-02-3.png
++++ ok: Extend to left of built-in screen: at least one screen shows something: ['0,0', '1920,0']
+picture: screens-01-choice-dark.png
+Extend to right of built-in screen: ['0,0', '1920,0']
+picture: screens-02-4.png
++++ ok: Extend to right of built-in screen: at least one screen shows something: ['0,0', '1920,0']
+picture: screens-01-choice-dark.png
++++ ok: beside each other again: ['0,0', '1920,0']
+picture: screens-01-choice-light.png
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: PASS (12 checks passed, 0 failed)

@@ -1329,7 +1329,8 @@ def test_a_boot_program_that_a_list_could_not_judge_is_not_called_unsigned(i):
     from tgos.policy import measured
     from tgos.policy.checks import REMEDIATION
     for fix, name in ((measured._R_NO_LIST, W.NO_LIST), (f"{REMEDIATION['grub_not_listed']} {measured._R_GRUB_UNLISTED}", W.LOADER_UNKNOWN),
-                      (measured._R_GRUB_UNLISTED, W.LOADER_UNKNOWN), (f"{REMEDIATION['shim_not_listed']} Boot TGOS.", W.LOADER_UNKNOWN), (measured._R_PATH, W.PLAIN[i][1])):
+                      (measured._R_GRUB_UNLISTED, W.LOADER_UNKNOWN), (f"{REMEDIATION['shim_not_listed']} Boot TGOS.", W.LOADER_UNKNOWN),
+                      (f"{REMEDIATION['shim_newer']} Boot TGOS.", W.LOADER_UNKNOWN), (measured._R_PATH, W.PLAIN[i][1])):
         c = W.Checks(["TPM-1"], [i], [], {i: fix}, "protected")
         assert W.failed_name(c, i) == simple._finding(i, c, {}).title == name
 
@@ -1428,6 +1429,44 @@ def test_a_check_without_a_result_is_not_left_out():
 def test_a_game_that_was_ended_from_outside_did_not_crash(signal):
     w, _ = of([entry()], launcher="epic", code=None, signal=signal, checks=failing("SB-1"))
     assert w.cause == "stopped" and not w.save and not w.notify
+
+
+@pytest.mark.parametrize("line, stopped", [
+    ("ended 7 processes of app-steam-app1938090-77.scope: 77 78", True), ("ended 7 processes of app-other@1.service: 4000 4242", False), ("ended 7 processes of app-steam-app19380-77.scope: 77", False),
+    ("still there after 5 seconds, waiting in the kernel: app-steam-app1938090-77.scope", False), ("", False)])
+def test_who_ends_a_game_from_the_taskbar_hears_of_no_crash(pc, line, stopped):
+    """Steam can lack the code then: the process that counts the game's others was ended too. And it says so of the game that was ended, and of no other."""
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090")
+    crashes = journal()
+
+    def run(argv, **k):
+        if "SYSLOG_IDENTIFIER=tgos-end-task" not in argv:
+            return crashes(argv, **k)
+        s = W.sessions(pc.home)[-1]
+        assert f"--since=@{int(s.end) - 30}" in argv and f"--until=@{int(s.end) + 5}" in argv and f"_UID={os.getuid()}" in argv
+        return types.SimpleNamespace(returncode=0, stdout=json.dumps({"MESSAGE": line}) + "\n", stderr="")
+    f, w, _text = explained(pc, run)
+    assert f.ended is stopped and (w.cause == "stopped" and not w.notify and not w.save) is stopped
+
+
+def test_a_process_of_a_game_that_was_ended_from_the_taskbar(pc):
+    pc.game("1938090", "Call of Duty")
+    pc.ran("1938090")
+    s = W.sessions(pc.home)[-1]
+    asked = []
+
+    def run(argv, **k):
+        asked.append(argv)
+        return types.SimpleNamespace(returncode=0, stdout=json.dumps({"MESSAGE": f"ended 2 processes of app-steam@1f.service: 5 {max(s.pids)}"}) + "\n", stderr="")
+    assert W.by_end_task(s, run)
+    s.flatpak = True                                             # the numbers in its log are the sandbox's own
+    assert not W.by_end_task(s, run)
+    s.flatpak, s.end = False, None
+    assert not W.by_end_task(s, run) and len(asked) == 2
+    s.end = T0 + 100
+    for broken in "no JSON", "[]", "{}", '{"MESSAGE": null}', '{"MESSAGE": 5}':
+        assert not W.by_end_task(s, lambda argv, text=broken, **k: types.SimpleNamespace(returncode=0, stdout=text + "\n", stderr=""))
 
 
 def test_a_signal_that_the_launcher_wrote_is_not_a_crash_that_the_system_recorded():
@@ -2230,7 +2269,7 @@ def test_a_journal_of_any_size_takes_no_more_memory(pc, tmp_path, what):
     pc.ran("5", lasted=20)
     (tmp_path / "bin").mkdir()
     fake = tmp_path / "bin/journalctl"
-    code = ("import resource, sys, time; from tgos import gamelogs, whygame as W; from pathlib import Path; gamelogs.run_bounded.__defaults__ = (3, gamelogs.JOURNAL_BYTES); gamelogs.CORE_PATTERN = Path('/none'); home = Path(sys.argv[1]); "
+    code = ("import resource, sys, time; from tgos import gamelogs, graphics, whygame as W; graphics.can_read = lambda: True; from pathlib import Path; gamelogs.run_bounded.__defaults__ = (3, gamelogs.JOURNAL_BYTES); gamelogs.CORE_PATTERN = Path('/none'); home = Path(sys.argv[1]); "
             "t = time.monotonic(); s = W.sessions(home)[-1]; f = W.look_into(s, home, [])[0]; "
             "print(f.signal, resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // 1024, round(time.monotonic() - t, 1))")
 
@@ -2246,7 +2285,7 @@ def test_a_journal_of_any_size_takes_no_more_memory(pc, tmp_path, what):
     nothing, small, _ = run('case "$*" in *--output-fields=_BOOT_ID*) echo "{}";; esac')                    # a line of long ago
     signal, mib, seconds = run(HUGE[what])
     assert nothing == "0" and signal == ("11" if "own" in what else "None")           # what was not read to its end is not called "no crash"
-    assert mib < small + 25 and seconds < 5, (small, mib, seconds)
+    assert mib < small + 25 and seconds < 3 * 3 + 3, (small, mib, seconds)            # it asks the journal three times: for crashes, for the graphics card and for the memory
 
 
 def test_the_program_itself_has_a_limit(pc, monkeypatch, capsys):

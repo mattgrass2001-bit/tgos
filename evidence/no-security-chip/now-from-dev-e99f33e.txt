@@ -1,0 +1,48 @@
+an-old-version-takes-the-newest: cases 2.6, 11.1. VIRTUAL. 2026-12-29 02:30:48Z, seed 1798510658, 3b36b216d19847f00e425996519ebe3fbf5675ea, localhost/tgos:new (id d7dbf395123713b6fb35c077c8185952314100897759633ec81dea2fdf880fa9) after localhost/tgos:pc (id a8aacd7b7991785d9b480c16ebbf07c8c4a7dbd77d40454ad75a2eaefdb68aef)
+the PC runs sha256:e0e25a63db1ecafd3098ee8244ca8dc85dbd33721c8e1637ff51e98c842fc7a0: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-ge99f33e on Bazzite Stable (F45.20261221)
++++ ok: the clock chip says 2001-01-01, the system Thu Nov  5 00:00:18 UTC 2026; {
+  "name": "TGOS",
+  "tgos_version": "0.9.0",
+  "image_version": "45.20261221-tgos.0.9.0",
+  "build_id": "dev-ge99f33e",
+  "base_image": "ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c",
+  "base_name": "Bazzite",
+  "base_version": "45.20261221",
+  "base_variant": "KDE",
+  "fedora_version": "45",
+  "variant": "desktop",
+  "update_source": "ghcr.io/mattgrass2001-bit/tgos:stable"
+}
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.9.0)
++++ ok: straight to the newest, with the clock in 2001: no service is started again and again
+straight to the newest, with the clock in 2001: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: straight to the newest, with the clock in 2001 (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:848754870c5e53cc39e311bc8e147e02f1e651eddf0131caf2ae89434f2cf5ae greenboot_next_deployment_id=sha256:848754870c5e53cc39e311bc8e147e02f1e651eddf0131caf2ae89434f2cf5ae boot_counter=4 tgos_start_measured=3dca1fc2298c22b6b82f4bbf9eefdb12e6ed0d785f97c9ff19103fc57297ccfb)
++++ ok: the right time again: no service is started again and again
+the right time again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the right time again (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:848754870c5e53cc39e311bc8e147e02f1e651eddf0131caf2ae89434f2cf5ae tgos_start_measured=3dca1fc2298c22b6b82f4bbf9eefdb12e6ed0d785f97c9ff19103fc57297ccfb greenboot_next_deployment_id=sha256:848754870c5e53cc39e311bc8e147e02f1e651eddf0131caf2ae89434f2cf5ae boot_counter=4)
++++ ok: tgos status: exit 3
+total 4
+drwxr-xr-x. 1 root root 116 Nov  5 00:00 .
+drwxr-xr-x. 1 root root 786 Dec 29 02:11 ..
+drwxr-xr-x. 1 root root   0 Dec 29 02:11 attestation
+drwxr-xr-x. 1 root root  34 Dec 29 02:37 crash
+-rw-r--r--. 1 root root 233 Nov  5 00:00 last-start.json
+-rw-r--r--. 1 root root   0 Dec 29 02:11 mainboard-bus-asked
+drwxr-xr-x. 1 root root   0 Dec 29 02:11 problems
+* default 46bcfaec6661a2b3a222706cefdc0e2d634e3dc28d6d4a92b6745e8875021084.0
+    origin: <unknown origin type>
+  default 571f969c806b36cd48ead31df4603c28edae0e4e0630811d3cac2e9fd4fb6c49.0 (rollback)
+    origin: <unknown origin type>
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *older | before)
++++ ok: the next update stopped at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: after an update that never starts: no service is started again and again
+after an update that never starts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: after an update that never starts (boot menu: *older | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:002d0d6260e4fbc363464c259f9ce8e3e36a9e9a512c60dcfea2f61442dec60f tgos_start_measured=3dca1fc2298c22b6b82f4bbf9eefdb12e6ed0d785f97c9ff19103fc57297ccfb tgos_left=sha256:002d0d6260e4fbc363464c259f9ce8e3e36a9e9a512c60dcfea2f61442dec60f)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | hang)
++++ ok: and the one after it: no service is started again and again
+and the one after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and the one after it (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:8a21da2128dadf1e3fa756b219d7576ce258abc266f2e45f11bc87a7a1616391 tgos_start_measured=3dca1fc2298c22b6b82f4bbf9eefdb12e6ed0d785f97c9ff19103fc57297ccfb tgos_left=sha256:002d0d6260e4fbc363464c259f9ce8e3e36a9e9a512c60dcfea2f61442dec60f greenboot_next_deployment_id=sha256:8a21da2128dadf1e3fa756b219d7576ce258abc266f2e45f11bc87a7a1616391 boot_counter=4)
+RESULT: PASS (14 checks passed, 0 failed)

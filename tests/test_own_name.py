@@ -250,6 +250,26 @@ def test_a_text_that_stands_there_twice_is_named_and_left(tmp_path):
     assert old in path.read_text() and path.read_text().count(new) == before.count(new)
 
 
+STICK, CARD, SSD = "block:scsi:usb:pci", "block:mmc:mmc_host:pci", "block:nvme:pci"
+
+
+@pytest.mark.parametrize("drives, kind, count", [
+    ([("exfat", STICK, "/run/media/anna/PHOTOS")], "exfat", 0),                                    # also one that "Format…" made
+    ([("exfat", CARD, "/run/media/anna/PHOTOS")], "exfat", 0),
+    ([("exfat", SSD, "/run/media/anna/GAMES"), ("exfat", STICK, "/run/media/anna/PHOTOS")], "exfat", 1),
+    ([("exfat", SSD, "")], "exfat", 0),
+    ([("ntfs", STICK, "/run/media/anna/OLD"), ("exfat", STICK, "/run/media/anna/PHOTOS"), ("ntfs", SSD, "/run/media/anna/Windows 11")], "ntfs", 2),
+    ([("ntfs", SSD, ""), ("", SSD, "/run/media/anna/exfat")], "ntfs", 0)])
+def test_unsupported_filesystem_is_not_said_of_a_stick_with_exfat(tmp_path, drives, kind, count):
+    """The changed line of the base's script, with a small `lsblk` in the place of the real one (D-593)."""
+    line, = (new for name, _old, new, *_ in own.EDITS if name.endswith("ntfs-exfat-monitor-script") and "lsblk" in new)
+    (tmp_path / "lsblk").write_text(f"#!/bin/sh\n[ \"$*\" = '-Po FSTYPE,SUBSYSTEMS,MOUNTPOINT' ] || exit 1\ncat <<'END'\n"
+                                    + "".join(f'FSTYPE="{fs}" SUBSYSTEMS="{on}" MOUNTPOINT="{at}"\n' for fs, on, at in drives) + "END\n")
+    (tmp_path / "lsblk").chmod(0o755)
+    said = subprocess.run(["bash", "-c", "query_filesystem() {\n" + line + "}\nquery_filesystem " + kind], env={"PATH": f"{tmp_path}:/usr/bin:/bin"}, capture_output=True, text=True)
+    assert (said.stdout, said.stderr) == (f"{count}\n", "")
+
+
 def test_a_list_of_makers_in_other_words_is_named(tmp_path):
     makers = base(tmp_path) / own.UPDATER / "KAboutData_OS.json"
     makers.write_text(makers.read_text().replace('"task": "Maintainer"', '"task": "Developer"'))
@@ -276,7 +296,7 @@ def test_the_build_runs_it_after_the_checks_that_read_the_bases_own_files():
 def test_the_notes_can_be_read_after_a_build(name):
     """They stand in the middle of a log that nobody keeps on GitHub, and the build goes on."""
     pattern, = re.findall(r"'(\^\([^']*root-programs[^']*)'", (REPO / name).read_text())
-    for line in ("own-name: NOTE: Bazzite's name is left in /usr/bin/x:1", "own-name: 109 texts changed", "quiet-start: NOTE: x", "root-programs: x"):
+    for line in ("own-name: NOTE: Bazzite's name is left in /usr/bin/x:1", "own-name: 109 texts changed", "quiet-start: NOTE: x", "root-programs: x", "packaging/xwayland: NOTE the base has", "xwayland-check: x"):
         assert re.match(pattern, line), line
 
 

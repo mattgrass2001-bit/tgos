@@ -1,0 +1,32 @@
+bitlocker-on-the-other-disk: cases 3.5. VIRTUAL. 2026-12-29 08:49:38Z, tgos-45.20261221-tgos.0.9.0-x86_64-installer.iso (sha256 b163c6f9eed35bb7b8aa7fe8bf4723b4097c5b48f51e0b5c4e480c513a74c2ef), 5506799579d70b71a13efd11f2a2d8dac3303e66
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+next to a disk with BitLocker: the installer has finished after 1303 s
++++ ok: next to a disk with BitLocker: the installation goes through
++++ ok: every byte of the disk with BitLocker is as before
+with the disk in the PC, the first start: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: with the disk in the PC, the first start: the start is healthy
++++ ok: with the disk in the PC, the first start: tgos status: exit 3
++++ ok: with the disk in the PC, the first start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+with the disk in the PC, the next start: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: with the disk in the PC, the next start: the start is healthy
++++ ok: with the disk in the PC, the next start: tgos status: exit 3
++++ ok: with the disk in the PC, the next start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+NAME    SIZE FSTYPE    PARTTYPENAME         MOUNTPOINTS
+sr0    1024M                                
+zram0   2,9G swap                           [SWAP]
+vda      44G                                
+├─vda1  600M vfat      EFI System           /boot/efi
+├─vda2    2G ext4      Linux filesystem     /boot
+└─vda3 41,4G btrfs     Linux filesystem     /var/home
+                                            /var
+                                            /sysroot/ostree/deploy/default/var
+                                            /sysroot
+                                            /etc
+vdb      32G                                
+├─vdb1  100M vfat      EFI System           
+├─vdb2   16M           Microsoft reserved   
+└─vdb3 31,9G BitLocker Microsoft basic data
++++ ok: TGOS sees that it is BitLocker
++++ ok: a start in General mode
++++ ok: every byte of the disk with BitLocker is as before, after three starts
+RESULT: PASS (11 checks passed, 0 failed)

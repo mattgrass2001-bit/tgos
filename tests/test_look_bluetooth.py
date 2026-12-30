@@ -35,17 +35,49 @@ def device(name="Harbor Pad", kind="input-gaming", **more):
 
 # --- what only thinks
 def test_the_list_holds_what_can_be_added_and_games_come_first():
-    things = {HCI: {ADAPTER: {"Powered": True}}, "/phone": device("Phone", "phone"), "/pad": device(), "/here": device(Connected=True), "/not": device(Blocked=True), "/nameless": device(""),
+    things = {HCI: {ADAPTER: {"Powered": True}}, "/phone": device("Phone", "phone"), "/pad": device(), "/half": device(Connected=True), "/not": device(Blocked=True), "/nameless": device(""),
               "/away": {DEVICE: {k: x for k, x in device(Paired=True)[DEVICE].items() if k != "RSSI"}}, "/other": device(Adapter="/org/bluez/hci1"), "/again": device("Pad from before", Paired=True)}
-    known = []
-    assert bluetooth.near(things, HCI, known) == ["/pad", "/again", "/phone"]
+    known = {}
+    assert bluetooth.near(things, known) == ["/pad", "/again", "/phone"]
     things["/late"] = device("A pad that came late")
-    assert bluetooth.near(things, HCI, known) == ["/pad", "/again", "/late", "/phone"], "what is there already keeps its order"
+    assert bluetooth.near(things, known) == ["/pad", "/again", "/late", "/phone"], "what is there already keeps its order"
 
 
-def test_the_adapter_that_is_on_goes_first():
-    assert bluetooth.adapter_of({}) == ""
-    assert bluetooth.adapter_of({"/a": {ADAPTER: {"Powered": False}}, "/b": {ADAPTER: {"Powered": True}}, "/c": device()}) == "/b"
+def test_what_is_connected_keeps_its_line_and_what_was_so_before_stands_last():
+    things = {HCI: {ADAPTER: {"Powered": True}}, "/mouse": device("Mouse", "input-mouse", Paired=True, Connected=True), "/pad": device(), "/phone": device("Phone", "phone")}
+    known = {}
+    assert bluetooth.near(things, known) == ["/pad", "/phone", "/mouse"]
+    things["/pad"][DEVICE] |= {"Paired": True, "Connected": True}
+    del things["/pad"][DEVICE]["RSSI"]
+    assert bluetooth.near(things, known) == ["/pad", "/phone", "/mouse"], "a controller that connects by itself doesn't vanish"
+
+
+def test_two_adapters_give_one_line_and_the_one_that_hears_it_best():
+    at = "/dev_02"
+    other = "/org/bluez/hci1"
+    things = {HCI: {ADAPTER: {"Powered": True}}, other: {ADAPTER: {"Powered": True}}, HCI + at: device(RSSI=-90), other + at: device(Adapter=other, RSSI=-50), other + "/dev_03": device("Far Pad", Adapter=other)}
+    assert bluetooth.near(things, {}) == [other + at, other + "/dev_03"], "and one that only the stick hears is there"
+    things[HCI + at][DEVICE]["Paired"] = True
+    assert bluetooth.near(things, {})[0] == HCI + at, "where it is paired already goes first"
+    things[other][ADAPTER]["Powered"] = False
+    assert bluetooth.near(things, {}) == [HCI + at]
+
+
+def test_headphones_that_answer_twice_have_one_line():
+    things = {HCI: {ADAPTER: {"Powered": True}}, "/le": device("LE_WH-1000XM5", "")}
+    assert bluetooth.near(things, {}) == ["/le"], "alone it stays"
+    assert bluetooth.near(things | {"/ears": device("WH-1000XM5", "audio-headset")}, {}) == ["/ears"]
+
+
+def test_a_pc_with_an_adapter_and_without_the_service_is_told_apart(tmp_path):
+    assert bluetooth.missing(str(tmp_path / "none")) == bluetooth.missing(str(tmp_path)) == "none"
+    (tmp_path / "hci0").mkdir()
+    assert bluetooth.missing(str(tmp_path)) == "stopped" and "bluetooth.service" in bluetooth.PAGES["stopped"][2] and bluetooth.START_IT.endswith("bluetooth")
+
+
+def test_only_adapters_that_are_on_listen():
+    things = {"/a": {ADAPTER: {"Powered": False}}, "/b": {ADAPTER: {"Powered": True}}, "/c": device()}
+    assert bluetooth.adapters({}) == [] and bluetooth.adapters(things) == ["/b"] and bluetooth.adapters(things, False) == ["/a", "/b"]
 
 
 def test_an_old_device_gets_the_pin_that_it_has():
@@ -123,7 +155,7 @@ def window(monkeypatch):
     bus = gio.bus_get_sync.return_value
     bus.call.side_effect = lambda _name, path, interface, method, values, _type, _flags, _time, _cancel, ended: w.calls.append(SimpleNamespace(path=path, method=method, values=values and values.unpack(), ended=ended))
     adw, gtk = MagicMock(), MagicMock()
-    adw.Application, gtk.Button = Application, type("Button", (), {})
+    adw.Application, gtk.Button = Application, type("Button", (MagicMock,), {})
     adw.ActionRow.return_value.get_index.return_value = 0
     repository = ModuleType("gi.repository")
     for name, part in {"Adw": adw, "Gdk": MagicMock(), "Gio": gio, "GLib": glib, "Gtk": gtk}.items():
@@ -135,6 +167,7 @@ def window(monkeypatch):
     monkeypatch.setitem(sys.modules, "gi.repository", repository)
     monkeypatch.setattr(bluetooth, "beside", lambda _: small)
     monkeypatch.setattr(bluetooth, "let_the_radio_on", lambda: w.sets.append("radio"))
+    monkeypatch.setattr(bluetooth, "missing", lambda: "none")
     bluetooth.main()
     app = w.app
 
@@ -193,7 +226,19 @@ def test_it_is_added_even_when_it_does_not_connect_at_once(window):
     app.choose("/pad")
     window.answer("Pair")
     window.answer("Connect", error="Failed")
-    assert window.said()[0] == "Harbor Pad is paired"
+    title, text, main, other = window.said()
+    assert title == "Harbor Pad is paired, but not connected" and "by itself" not in text and main == ("Connect", "connect") and other[0] == "Done"
+    window.things["/pad"][DEVICE]["Paired"] = True
+    app.things["/pad"][DEVICE] |= {"Paired": True}
+    app.things["/pad"][DEVICE].pop("RSSI")
+    window.press("connect")
+    assert window.page() == "list" and app.chosen == "/pad" and "pad" in app.rows, "its line turns again, although nothing hears it now"
+    window.answer("Connect", error="Failed: br-connection-busy")
+    title, text, main, other = window.said()
+    assert title == "Harbor Pad didn't connect" and main == ("Try Again", "connect") and other[0] == "Cancel", "one that isn't heard would be lost, so nobody is asked to pair it again"
+    window.press("connect")
+    window.answer("Connect")
+    assert window.said()[0] == "Harbor Pad is connected"
 
 
 @pytest.mark.parametrize("error, says", [("AuthenticationFailed", "The code didn't match"), ("ConnectionAttemptFailed", "It didn't answer"), ("Failed", "It didn't answer")])
@@ -310,9 +355,81 @@ def test_a_device_that_was_paired_with_another_pc_since_is_paired_anew(window):
     window.answer("Connect", error="Failed: br-connection-key-missing")
     assert window.answer("RemoveDevice").values == ("/pad",) and "Pair" not in window.methods()
     window.signal("InterfacesRemoved", "/pad", [DEVICE])
-    assert app.chosen == "/pad" and "/pad" in app.rows, "its line stays"
+    assert app.chosen == "/pad" and "pad" in app.rows, "its line stays"
     window.signal("InterfacesAdded", "/pad", device())
     assert "Pair" in window.methods() and not window.timers
+
+
+@pytest.mark.parametrize("error", ["Failed: le-connection-abort-by-local", "Failed: br-connection-canceled"])
+def test_a_controller_that_was_paired_with_windows_since_can_be_paired_again(error, window):
+    """BlueZ has no word of its own for a low-energy device whose key is gone. So a person decides, and nothing is forgotten before."""
+    app = begins(window, things={"/pad": device(Paired=True)})
+    app.choose("/pad")
+    window.answer("Connect", error=error)
+    title, text, main, other = window.said()
+    assert title == "Harbor Pad didn't connect" and main == ("Try Again", "connect") and other == ("Pair Again", "anew") and "RemoveDevice" not in window.methods()
+    window.press("anew")
+    assert window.answer("RemoveDevice").values == ("/pad",) and app.chosen == "/pad" and window.page() == "list"
+    window.signal("InterfacesRemoved", "/pad", [DEVICE])
+    window.signal("InterfacesAdded", "/pad", device())
+    window.answer("Pair")
+    window.answer("Connect")
+    assert window.said()[0] == "Harbor Pad is connected" and not window.timers
+
+
+def test_a_device_that_is_gone_from_bluez_is_not_asked_again(window):
+    app = begins(window, things={"/pad": device(Paired=True)})
+    app.choose("/pad")
+    window.answer("Connect", error="Failed: le-connection-abort-by-local")
+    window.signal("InterfacesRemoved", "/pad", [DEVICE])
+    window.press("anew")
+    assert window.page() == "list" and app.chosen is None and "RemoveDevice" not in window.methods() and not window.timers
+
+
+def test_the_wait_for_a_device_has_a_way_out(window):
+    app = begins(window)
+    app.choose("/pad")
+    app.cancel.set_visible.assert_called_with(True)
+    window.press("no")
+    app.cancel.set_visible.assert_called_with(False)
+    assert "CancelPairing" in window.methods() and window.page() == "list" and app.chosen is None
+    app.choose("/ears")
+    window.signal("InterfacesRemoved", "/ears", [DEVICE])
+    assert window.page() == "failed" and app.chosen is None, "and it ends by itself when the device is gone"
+
+
+def test_every_adapter_listens_and_a_refused_search_is_begun_again(window):
+    second = "/org/bluez/hci1"
+    app = begins(window, things={second: {ADAPTER: {"Powered": True}}})
+    assert [c.path for c in window.calls if c.method == "StartDiscovery"] == [HCI, second]
+    window.answer("StartDiscovery", error="InProgress")
+    window.answer("StartDiscovery")
+    (soon,) = window.timers.values()
+    assert not soon() and [c.path for c in window.calls if c.method == "StartDiscovery"] == [HCI], "the one that was refused, and only that one"
+    window.answer("StartDiscovery")
+    app.choose("/pad")
+    assert sorted(c.path for c in window.calls if c.method == "StopDiscovery") == [HCI, second]
+    window.signal("InterfacesRemoved", second, [ADAPTER])
+    assert app.chosen == "/pad" and window.page() == "list", "a stick that is pulled out ends no pairing on another adapter"
+
+
+def test_a_refused_search_is_not_begun_again_behind_a_pairing(window):
+    app = begins(window)
+    app.choose("/pad")
+    window.answer("StartDiscovery", error="InProgress")
+    (soon,) = window.timers.values()
+    assert not soon() and "StartDiscovery" not in window.methods()
+
+
+def test_the_adapter_in_use_is_pulled_out_and_the_other_one_listens(window):
+    second = "/org/bluez/hci1"
+    app = begins(window, things={second: {ADAPTER: {"Powered": False}}})
+    assert app.searching == {HCI}
+    app.changed(None, None, second, None, None, SimpleNamespace(unpack=lambda: (ADAPTER, {"Powered": True}, [])))
+    window.signal("InterfacesRemoved", HCI, [ADAPTER])
+    assert app.searching == {second} and [c.path for c in window.calls if c.method == "StartDiscovery"] == [HCI, second] and window.page() == "list"
+    window.signal("InterfacesAdded", HCI, {ADAPTER: {"Powered": True}})
+    assert [c.path for c in window.calls if c.method == "StartDiscovery"] == [HCI, second, HCI], "and one that comes back listens again"
 
 
 def test_a_device_that_is_forgotten_and_never_comes_back_is_told_of(window):

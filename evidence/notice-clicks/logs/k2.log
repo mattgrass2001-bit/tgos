@@ -1,0 +1,27 @@
+== early: a press on the system's own notice, before the drive is there
+6376.07 KDE's notice 1
+6378.44 dismissed
+== early press
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
+   on the screen: 
+   udisks: 6378.17 in
+   udisks: 6378.51 sdz1 Mount ({},)
+   udisks: 6379.51 mounted
+== it went from the screen by itself, then a press in the list
+6387.32 KDE's notice 2
+6388.08 dismissed
+   on the screen: 
+   on the screen: HOLIDAY|Open in File Manager from Disks & Devices|
+== from the list
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
+   udisks: 6378.17 in
+   udisks: 6378.51 sdz1 Mount ({},)
+   udisks: 6379.51 mounted
+   udisks: 6384.71 out
+   udisks: 6387.82 in
+   udisks: 6406.03 sdz1 Mount ({},)
+   udisks: 6407.03 mounted
+   on the screen: 
+   (after it was pulled out)

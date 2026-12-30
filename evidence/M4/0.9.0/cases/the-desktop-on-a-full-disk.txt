@@ -1,0 +1,129 @@
+the-desktop-on-a-full-disk: cases 5.8. VIRTUAL. 2026-12-29 08:18:54Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: with room the login screen opens
++++ ok: /var is full but for 61440 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 5 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: with no free block the login screen opens
+Enforcing
+---------------C------ /var/lib/plasmalogin/.cache
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+Journal file /var/log/journal/0fe8ac16c61d47dcbaab8b9c0941eb2d/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+audit records of this start: 0 in auditd's log, 622 in the journal
++++ ok: SELinux refused none of the login screen's steps; what it refused in this start:
+Journal file /var/log/journal/0fe8ac16c61d47dcbaab8b9c0941eb2d/system@00000000000000000000000000000000-0000000000000000-0000000000000000.journal corrupted, ignoring file.
+AVC avc:  denied  { mac_admin } for  pid=1447 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1448 comm="chcon" capability=33  scontext=system_u:system_r:tuned_t:s0 tcontext=system_u:system_r:tuned_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1494 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1496 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1521 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1527 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1555 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1563 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1742 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1750 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+selinux: avc:  denied  { stop } for auid=n/a uid=966 gid=966 cmdline="" function="method_enqueue_unit_job_many" scontext=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcontext=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system permissive=0
++++ ok: with room the desktop opens
++++ ok: /var is full but for 630784 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 115 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
+Startup finished in 1.137s (kernel) + 5.677s (initrd) + 11.461s (userspace) = 18.277s 
+graphical.target reached after 10.741s in userspace.
+7.057s dev-tpm0.device
+7.056s sys-devices-platform-MSFT0101:00-tpm-tpm0.device
+6.723s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.0.device
+6.723s dev-disk-by\x2dpath-pci\x2d0000:00:1f.2\x2data\x2d3.device
+6.723s dev-cdrom.device
+6.723s dev-sr0.device
+6.723s dev-disk-by\x2ddiskseq-3.device
+6.723s dev-disk-by\x2did-ata\x2dQEMU_DVD\x2dROM_QM00005.device
+6.723s sys-devices-pci0000:00-0000:00:1f.2-ata3-host2-target2:0:0-2:0:0:0-block-sr0.device
+6.688s sys-devices-platform-serial8250-serial8250:0-serial8250:0.3-tty-ttyS3.device
+6.688s dev-ttyS3.device
+6.660s sys-devices-pnp0-00:03-00:03:0-00:03:0.0-tty-ttyS0.device
+No jobs running.
+--- what waited or gave up
+[    2.339330] kernel: NMI watchdog: Perf NMI watchdog permanently disabled
+[    9.984755] (udev-worker)[899]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[   12.668338] systemd[1]: Failed to subscribe to NameOwnerChanged signal for 'fi.w1.wpa_supplicant1': Device or resource busy
+[   13.661179] accounts-daemon[1097]: couldn't list homed users: GDBus.Error:org.freedesktop.DBus.Error.NameHasNoOwner: Could not activate remote peer 'org.freedesktop.home1': unit failed
+[   14.231833] NetworkManager[1244]: <info>  [1798532694.2498] dhcp4 (enp0s2): activation: beginning transaction (timeout in 45 seconds)
+[   14.773203] cardwired[1051]: MESA: error: vdrm_device_connect failed
+[   14.773203] cardwired[1051]: radv/amdgpu: failed to initialize device.
+[   14.957693] cardwired[1051]: [WARN ] Virtio 1.0 GPU: EGL discrete check failed: EGL driver found the device but doesn't support querying GPU type
+[   15.175046] cardwired[1051]: [WARN ] Failed to load sys_exit_getdents64. Lockdown status: true
+[   15.231794] cardwired[1051]:     Verification failed: Policy: Operation is not allowed
+[   15.231794] cardwired[1051]:               |     ^-- error: policy check failed for helper bpf_probe_write_user#36
+[   15.231794] cardwired[1051]: [ERROR] (ignoring) failed to get inode for hwmon 0000:00:04.0: IO Error: No such file or directory (os error 2)
+[   15.897364] (udev-worker)[878]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[   15.915971] audit[1507]: CRED_ACQ pid=1507 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='op=PAM:setcred grantors=? acct="tgos" exe="/usr/lib/systemd/systemd-executor" hostname=? addr=? terminal=? res=failed'
+[   16.375042] greenboot[1443]:  INFO  greenboot::greenboot > running required check /usr/lib/greenboot/check/required.d/02_watchdog.sh
+[   16.448971] audit[1610]: USER_LOGIN pid=1610 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+[   16.770740] greenboot[1443]:  INFO  greenboot::greenboot > required script /usr/lib/greenboot/check/required.d/02_watchdog.sh success!
+[   16.770740] greenboot[1443]:  INFO  greenboot::greenboot > Device:        /dev/watchdog0
+[   16.770740] greenboot[1443]: Timeout:       30 seconds
+[   16.770740] greenboot[1443]: SETTIMEOUT     Set timeout (in seconds)       0           0
+[   16.771036] greenboot[1443]:  INFO  greenboot::greenboot > running green check /usr/lib/greenboot/green.d/50-tgos-failed-updates
+[   17.049352] greenboot[1443]:  INFO  greenboot::greenboot > green script /usr/lib/greenboot/green.d/50-tgos-failed-updates success!
+[   17.423971] audit[1780]: USER_LOGIN pid=1780 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+[   18.083613] kwin_wayland_wrapper[1770]: MESA: error: vdrm_device_connect failed
+[   18.083613] kwin_wayland_wrapper[1770]: radv/amdgpu: failed to initialize device.
+[   18.134915] tgos-failed-updates[1791]: the next starts of sha256:c0330486c257 are counted (boot_counter=4): a start that passes greenboot's check ends the count; if none of 4 starts does (a Protected Gaming Mode start that stops, KI-151), GRUB starts the previous version (D-135)
+[   18.185259] kwin_wayland_wrapper[1770]: MESA: error: vdrm_device_connect failed
+[   18.185259] kwin_wayland_wrapper[1770]: radv/amdgpu: failed to initialize device.
+[   19.185903] kwin_wayland_wrapper[1966]: linux_dmabuf_feedback.main_device: Failed to fetch DRM device
+[   19.187651] kwin_wayland_wrapper[1966]: linux_dmabuf_feedback.tranche_target_device: Failed to fetch DRM device
+[   19.187698] kwin_wayland_wrapper[1966]: linux_dmabuf_feedback.tranche_target_device: Failed to fetch DRM device
+[   19.187724] kwin_wayland_wrapper[1966]: linux_dmabuf_feedback.tranche_target_device: Failed to fetch DRM device
+[   19.187803] kwin_wayland_wrapper[1966]: EGL setup failed, disabling glamor
+[   19.187823] kwin_wayland_wrapper[1966]: Failed to initialize glamor, falling back to sw
+[   20.103756] kded6[1777]: Failed to connect to Bolt manager DBus interface: 
+[   20.231212] (udev-worker)[878]: sr0: Process '/usr/sbin/pktsetup -i -d 11:0' failed with exit code 1.
+[   20.309206] org_kde_powerdevil[1963]: org.kde.powerdevil.discretegpuhelper.hasdualgpu failed
+[   20.309502] org_kde_powerdevil[1963]: org.kde.powerdevil.chargethresholdhelper.getthreshold failed ""
+[   20.326246] org_kde_powerdevil[1963]: org.kde.powerdevil.backlighthelper.brightness failed 4
+[   20.454283] org_kde_powerdevil[1963]: org.kde.powerdevil.chargethresholdhelper.getthreshold failed ""
+[   20.524283] vmware-user-suid-wrapper[2280]: vmware-user: VmCheck_IsVirtualWorld failed
+[   20.524283] vmware-user-suid-wrapper[2280]: vmware-user: failed to start vmware-user
+[   20.819788] kdeconnectd[2253]: This application failed to start because no Qt platform plugin could be initialized. Reinstalling the application may fix this problem.
+[   20.970206] kded6[1777]: Failed to call helper: "Authorization failed"
+[   20.981971] audit[2357]: USER_LOGIN pid=2357 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:sshd_session_t:s0-s0:c0.c1023 msg='op=login acct="(unknown)" exe="/usr/libexec/openssh/sshd-session" hostname=? addr=10.0.2.2 terminal=ssh res=failed'
+[   21.096237] systemd[1507]: xdg-desktop-portal-gtk.service: Failed with result 'exit-code'.
+[   21.098702] systemd[1507]: Failed to start xdg-desktop-portal-gtk.service - Portal service (GTK/GNOME implementation).
+[   21.122564] systemd[1507]: app-xapp\x2dsn\x2dwatcher@autostart.service: Failed with result 'exit-code'.
+[   21.201415] obexd[2380]: obex_server_init failed
+[   21.204184] systemd[1507]: obex.service: Failed with result 'exit-code'.
+[   21.209921] kded6[1777]: PendingCall Error: "Could not activate remote peer 'org.bluez': unit failed"
+[   21.219822] systemd[1507]: xdg-desktop-portal-gtk.service: Failed with result 'exit-code'.
+[   21.224733] systemd[1507]: Failed to start xdg-desktop-portal-gtk.service - Portal service (GTK/GNOME implementation).
+[   21.280728] obexd[2393]: obex_server_init failed
+[   21.283783] systemd[1507]: obex.service: Failed with result 'exit-code'.
+[   21.290648] systemd[1507]: xdg-desktop-portal-gtk.service: Failed with result 'exit-code'.
+[   21.291227] systemd[1507]: Failed to start xdg-desktop-portal-gtk.service - Portal service (GTK/GNOME implementation).
+[   21.307717] obexd[2401]: obex_server_init failed
+[   21.309943] systemd[1507]: obex.service: Failed with result 'exit-code'.
+[   21.328541] systemd[1507]: xdg-desktop-portal-gtk.service: Failed with result 'exit-code'.
+--- the journal service, every three seconds
+cat: /run/lab-journald.txt: No such file or directory
++++ ok: with no free block the desktop opens
+---------------C------ /var/home/tgos/.cache
+Tue 2026-12-29 08:25:01 UTC 2253 1000 1000 SIGABRT missing /usr/bin/kdeconnectd -
+Tue 2026-12-29 08:25:06 UTC 2736 1000 1000 SIGABRT none    /usr/bin/ksplashqml  -
++++ ok: SELinux is on, and what it refuses is written down: Enforcing
+audit records of this start: 1 in auditd's log, 653 in the journal
++++ ok: SELinux refused none of the desktop's steps; what it refused in this start:
+AVC avc:  denied  { mac_admin } for  pid=1404 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1405 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1466 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1474 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1510 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1525 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1829 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
+AVC avc:  denied  { mac_admin } for  pid=1831 comm="chcon" capability=33  scontext=system_u:system_r:unconfined_service_t:s0 tcontext=system_u:system_r:unconfined_service_t:s0 tclass=capability2 permissive=0
++++ ok: with room again: no service is started again and again
+with room again: each start's kernel, its lines FILE CORRUPTED, its read errors: 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: with room again (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (17 checks passed, 0 failed)

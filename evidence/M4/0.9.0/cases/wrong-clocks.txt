@@ -1,0 +1,26 @@
+wrong-clocks: cases 1.10, 11.1, 11.5. VIRTUAL. 2026-12-29 07:07:07Z, seed 1798527336, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the clock chip says 2001-01-01, the system Thu Nov  5 00:00:18 UTC 2026
++++ ok: clock chip 2001: no service is started again and again
+clock chip 2001: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: clock chip 2001 (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: the clock chip says 2035-01-01, the system Mon Jan  1 00:00:33 UTC 2035
++++ ok: clock chip 2035: no service is started again and again
+clock chip 2035: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: clock chip 2035 (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
++++ ok: the right time again: no service is started again and again
+the right time again: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the right time again (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos status: exit 3
+Tue 2026-12-29 07:11:12 UTC 1min 38s - - tgos-verity-migrate.timer tgos-verity-migrate.service
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: the daily update that ran last in 2035 is due within two days: Wed 2026-12-30 04:00:00 UTC
+inactive
+1798528386
+1798603200
+uupd.timer: Not using persistent file timestamp Mon 2035-01-01 00:00:00 UTC as it is in the future.
+Started uupd.timer - Auto Update System Timer For Universal Blue.
+RESULT: PASS (13 checks passed, 0 failed)

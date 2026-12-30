@@ -1,0 +1,31 @@
+What each case of cases-3.txt said on 2026-12-29. Windows from the lowest to the highest, a star at the active one.
+
+== tasks
+start: plasmashell org.kde.kate ksshaskpass steam plasmashell org.tgos.Console*
+held at home: plasmashell org.kde.kate ksshaskpass steam plasmashell org.tgos.Console*
+back at home: plasmashell org.kde.kate ksshaskpass steam plasmashell org.tgos.Console*
+the game: plasmashell org.kde.kate ksshaskpass steam org.tgos.Console plasmashell steam_app_1145360*
+a film in Firefox: plasmashell org.kde.kate ksshaskpass steam org.tgos.Console steam_app_1145360 plasmashell org.mozilla.firefox*
+held: plasmashell org.kde.kate ksshaskpass steam steam_app_1145360 org.mozilla.firefox plasmashell org.tgos.Console*
+A on the second: the game again: plasmashell org.kde.kate ksshaskpass steam org.mozilla.firefox org.tgos.Console plasmashell steam_app_1145360*
+held and A again: the film: plasmashell org.kde.kate ksshaskpass steam steam_app_1145360 org.tgos.Console plasmashell org.mozilla.firefox*
+held and B: still the film: plasmashell org.kde.kate ksshaskpass steam steam_app_1145360 org.tgos.Console plasmashell org.mozilla.firefox*
+the fourth: plasmashell ksshaskpass steam steam_app_1145360 org.mozilla.firefox org.tgos.Console org.kde.kate* plasmashell
+X closes: plasmashell ksshaskpass steam steam_app_1145360 org.kde.kate plasmashell org.tgos.Console*
+A on the first: plasmashell ksshaskpass steam steam_app_1145360 org.tgos.Console org.kde.kate* plasmashell
+Home: plasmashell ksshaskpass steam steam_app_1145360 org.kde.kate plasmashell org.tgos.Console*
+from home, A on the first: plasmashell ksshaskpass steam steam_app_1145360 org.tgos.Console org.kde.kate* plasmashell
+Desktop: plasmashell ksshaskpass steam steam_app_1145360 org.kde.kate plasmashell org.tgos.Console*
+on the desktop: plasmashell ksshaskpass steam steam_app_1145360 org.kde.kate* plasmashell
+python3 ~/lab-console/game.py org.kde.kate small
+python3 ~/lab-console/game.py steam small
+python3 ~/lab-console/game.py ksshaskpass small
+python3 ~/lab-console/game.py steam_app_1145360
+
+== plasma
+start: plasmashell org.kde.kate plasmashell org.tgos.Console*
+Plasma has ended: org.kde.kate org.tgos.Console*
+Plasma is back: plasmashell org.kde.kate plasmashell org.tgos.Console*
+13 s after restart was pressed: plasmashell org.kde.kate plasmashell org.tgos.Console*
+go back: plasmashell org.tgos.Console org.kde.kate* plasmashell org.kde.plasmashell
+python3 ~/lab-console/game.py org.kde.kate small stubborn

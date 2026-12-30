@@ -1,0 +1,34 @@
+== opened
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=true|minimized=false|wants=false
+== again on the same page, in front
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=true|minimized=false|wants=false
+== covered
+   framecase|Seed|active=true|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=false|minimized=false|wants=false
+== same page, covered: pressed
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=true|minimized=false|wants=false
+   cards : 
+== minimized
+   framecase|Seed|active=true|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=false|minimized=true|wants=false
+== other page, minimized: pressed
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=true|minimized=false|wants=false
+   cards : 
+03:39:16.196 unit --user --collect --quiet -- /usr/bin/tgos-dashboard --page problems
+03:39:16 dashboard --page problems
+03:39:24.395 unit --user --collect --quiet -- /usr/bin/tgos-dashboard --page problems
+03:39:24 dashboard --page problems
+03:39:32.039 unit --user --collect --quiet -- /usr/bin/tgos-dashboard --page problems
+03:39:32 dashboard --page problems
+03:39:41.698 unit --user --collect --quiet -- /usr/bin/tgos-dashboard --page updates
+03:39:41 dashboard --page updates
+1596 /usr/bin/python3 -m tgos.dashboard --page problems
+after the desktop ended:
+1596 /usr/bin/python3 -m tgos.dashboard --page problems
+== end
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.tgos.Dashboard|TGOS Security|active=true|minimized=false|wants=false

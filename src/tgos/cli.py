@@ -115,7 +115,7 @@ def describe_last_attestation(att: dict, pinned_key: str | None, boot_id: str | 
 
 
 def cmd_status(args) -> int:
-    from .policy.checks import eac_v2_verdict, evaluate
+    from .policy.checks import eac_v2_verdict, evaluate, without_uefi
     from .policy.wellknown import WellKnownKeys
     from .status import accounts, boardinfo, collectors, guards, sbcerts, tpminfo, tpmrefcode
 
@@ -127,6 +127,8 @@ def cmd_status(args) -> int:
     rt = collectors.collect_runtime()
     local = collectors.collect_local_measured_boot()
     checks = evaluate(local.measured, rt, WellKnownKeys.load(), local.context)
+    if not collectors.started_by_uefi():
+        without_uefi(checks)
     verdict = eac_v2_verdict(checks)
     tpm = tpminfo.read_linux(rt.virtualization)   # shown only: never part of a check, the verdict or the exit code (D-047)
     board = boardinfo.read_linux(rt.virtualization)   # the same (D-048)
@@ -173,8 +175,9 @@ def _in_short(checks, verdict: dict) -> str:
     """The answer at the end of `tgos status`, where a person looks: what the notice at the login says about the same result."""
     from .dashboard.notice import notice_for
     from .dashboard.simple import MEANS
+    from .mode import not_recorded
 
-    said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict})
+    said = notice_for({"checks": [c.to_dict() for c in checks], "verdict": verdict, "meta": {"last_protected_start_not_recorded": not_recorded()}})
     if said:                                            # there is nothing to click in a terminal
         return said.title + "\n" + re.sub(r"\bClick\b[^.]*\.", "TGOS Security says what to do.", said.body)
     return f"This PC meets the security requirements\n{MEANS}" if verdict["state"] == "met" else ""         # nothing for met_on_virtual_tpm: the note above says what it means

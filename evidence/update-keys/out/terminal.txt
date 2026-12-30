@@ -1,21 +1,25 @@
 Python and skopeo of the base: 3.15.3 1.25.1
 make: exit 0
-sticks: {'safe': ['READ-ME.txt', 'first-main.key', 'first-spare.key', 'keys.json', 'main.key', 'spare.key', 'to-print.txt', 'update-keys.py'], 'working': ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'update-keys.py']}
-gh: gh secret set TGOS_DEV_SIGNING_KEY --repo mattgrass2001-bit/tgos | secret: 693 bytes
-public halves: ['main', 'spare', 'first-main', 'first-spare', 'developer']
+sticks: {'safe': ['READ-ME.txt', 'keys.json', 'main.key', 'spare.key', 'to-print.txt', 'update-keys.json', 'update-keys.py'], 'working': ['READ-ME.txt', 'keys.json', 'main.key', 'update-keys.json', 'update-keys.py']}
+gh: gh secret list --repo
+gh secret list --repo
+gh secret set TGOS_DEV_SIGNING_KEY
+gh secret list --repo | secret: 693 bytes
+public halves: ['main', 'spare', 'developer']
 check safe : exit 0
 check working : exit 0
 check with the other paper: exit 1
 --- make --one-stick, and a new stick from the file
   files in Downloads before this download: 0
 make: exit 0
-stick: ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'safe-copy-last-seen.txt', 'update-keys.py']
-file: ['TGOS-safe-copy-0a2ba3.zip'] {'TGOS-update-keys/main.key': 412, 'TGOS-update-keys/spare.key': 412, 'TGOS-update-keys/first-main.key': 412, 'TGOS-update-keys/first-spare.key': 412, 'TGOS-update-keys/to-print.txt': 1936, 'TGOS-update-keys/keys.json': 796, 'TGOS-update-keys/READ-ME.txt': 437}
+asked for the newest developer build, because GitHub has a developer key from the first make: 1 time
+stick: ['READ-ME.txt', 'keys.json', 'main.key', 'safe-copy-last-seen.txt', 'update-keys.json', 'update-keys.py']
+file: ['TGOS-safe-copy-ea6744.zip'] {'TGOS-update-keys/main.key': 412, 'TGOS-update-keys/spare.key': 412, 'TGOS-update-keys/to-print.txt': 1079, 'TGOS-update-keys/keys.json': 507, 'TGOS-update-keys/READ-ME.txt': 437}
   files in Downloads before this download: 1
 check of the stick, and of a new download: exit 0
 check of the file with the other paper: exit 1
 the stick is lost. copy of the file onto a new working stick, with the program from elsewhere: exit 0
   files in Downloads before this download: 1
-new stick: ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'update-keys.py'] | another passphrase: True | check of it, and of a new download: exit 0
+new stick: ['READ-ME.txt', 'keys.json', 'main.key', 'update-keys.py'] | another passphrase: True | check of it, and of a new download: exit 0
 the old file is lost. copy of that stick onto another one: exit 0
-third stick: ['READ-ME.txt', 'first-main.key', 'keys.json', 'main.key', 'update-keys.py']
+third stick: ['READ-ME.txt', 'keys.json', 'main.key', 'update-keys.py']

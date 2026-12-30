@@ -59,13 +59,14 @@ ARG TGOS_BUILD_ID=dev
 # bind-mounted context invalidates the cached layer.
 ARG TGOS_CTX_DIGEST=unknown
 
-# The everyday programs, as Fedora packages, in a layer of their own (D-530): the next version of TGOS on the same base has the same layer, so an update loads none of it again.
+# The everyday programs, as Fedora packages, and a repaired Xwayland (D-585), in a layer of their own (D-530): the next version of TGOS on the same base has the same layer, so an update
+# loads none of it again. packaging/rpm-list.sh ends it.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx,ro \
     --mount=type=tmpfs,target=/run \
     --mount=type=tmpfs,target=/tmp \
     --mount=type=tmpfs,target=/var/tmp \
     --mount=type=tmpfs,target=/var/cache \
-    [ ! -e /ctx/packaging/apps ] || bash /ctx/packaging/apps/packages.sh
+    for part in xwayland/packages.sh apps/packages.sh rpm-list.sh; do [ ! -e "/ctx/packaging/$part" ] || bash "/ctx/packaging/$part" || exit 1; done
 
 # tmpfs on /run, /tmp, /var/tmp, /var/cache: nothing the build tools leave there (systemd-analyze state, dnf caches)
 # can reach the image (bootc container lint: nonempty-run-tmp, var content without tmpfiles.d entries).

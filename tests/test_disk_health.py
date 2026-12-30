@@ -208,7 +208,8 @@ def test_a_missing_smartctl_or_garbage_gives_unknown_not_ok():
     assert dh.read_disk("sda", 8, Smartctl({"sda": FileNotFoundError(2, "No such file or directory")}))["verdict"] == "unknown"
     garbage = lambda name, s: (2, "Smartctl open device: /dev/sda failed: Permission denied")
     assert dh.read_disk("sda", 8, garbage)["verdict"] == "unknown"
-    for out in ("", "not json", "[1]", '{"a":' + "[" * 100000 + "]" * 100000 + "}"):    # the last: RecursionError (review RS-1)
+    # the last: RecursionError (review RS-1), or an answer that is not smartctl's where the stack is big enough for it (Python 3.15 on GitHub's machines)
+    for out in ("", "not json", "[1]", "{}", '{"a":1}', '{"a":' + "[" * 100000 + "]" * 100000 + "}"):
         assert dh.read_disk("sda", 8, lambda name, s: (0, out))["verdict"] == "unknown", out[:20]
 
 

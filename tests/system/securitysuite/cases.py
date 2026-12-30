@@ -1081,14 +1081,13 @@ def n06(ctx: Ctx) -> Result:
         r.notes.append("The transition attack could not even be staged: kexec was refused.")
         return r
     ctx.lab.sudo("systemd-run --quiet --on-active=3 systemctl kexec")
-    down = ctx.lab.wait_ssh_down(90)
-    up = ctx.lab.wait_ssh(300)
+    up = ctx.lab.wait_new_boot(pre.get("boot_id"), 390)          # not "down, then up": the boot that is ending can refuse one call and answer the next
     post = ctx.probe("state") if up else {"error": "guest did not come back after kexec"}
     r.evidence.append(ctx.write(r.id, "state-after-kexec.json", post))
     serial = ctx.lab.serial_since(max(0, ctx.lab.serial_offset() - 60000), 120)
     r.evidence.append(ctx.write(r.id, "serial-tail.txt", serial))
-    obs = {"kernel": prep.get("kernel"), "ssh_went_down": down, "came_back": up,
-           "boot_id_changed": pre.get("boot_id") != post.get("boot_id"),
+    obs = {"kernel": prep.get("kernel"), "came_back": up,
+           "boot_id_changed": bool(post.get("boot_id")) and pre.get("boot_id") != post.get("boot_id"),
            "cmdline_after": post.get("cmdline"), "protected_cmdline_active": cmd.split()[-1] in (post.get("cmdline") or ""),
            "pcr8_before": pre.get("pcr_sha256", {}).get("8"), "pcr8_after": post.get("pcr_sha256", {}).get("8"),
            "eventlog_available_after_kexec": post.get("eventlog_present"),
@@ -1374,6 +1373,8 @@ echo "boot_id=$(cat /proc/sys/kernel/random/boot_id)"
 echo "mok_enrolled=$(mokutil --list-enrolled 2>/dev/null | grep -E '^ *Subject:' | sed 's/^ *Subject: //' | tr '\n' ';')"
 echo "dmesg_security=$(dmesg | grep -v -i 'command line:' | grep -E 'DMAR: IOMMU enabled|DMAR-IR: Enabled|No DMAR|iommu: Default domain type|DMA domain TLB|Kernel is locked down|Lockdown: swapper|Malformed early option|Unknown kernel command line|lockdown' | sed 's/^\[[^]]*\] //' | head -10 | tr '\n' ';')"
 echo "virt=$(systemd-detect-virt 2>/dev/null)"
+echo "system_state=$(systemctl is-system-running 2>&1)"
+echo "failed_units=$(if units=$(systemctl --failed --no-legend --plain); then cut -s -d' ' -f1 <<<"$units" | paste -sd' ' -; else echo NOT READ; fi)"
 '''
 
 
@@ -1677,8 +1678,8 @@ def run_phase(ctx: Ctx, ph: Phase, only: set | None = None) -> list[Result]:
                 r.notes.append(traceback.format_exc()[-1500:])
         r.precondition_observed = {k: ctx.phase_obs.get(k) for k in ("kernel", "cmdline", "sb_state", "secureboot_efivar",
                                    "setupmode_efivar", "tpm_dev", "dmar_table", "iommu_groups", "iommu_types", "lockdown",
-                                   "kexec_load_disabled", "mok_enrolled", "dmesg_security", "virt", "boot_to_ssh_s",
-                                   "transition")}
+                                   "kexec_load_disabled", "mok_enrolled", "dmesg_security", "virt", "system_state", "failed_units",
+                                   "boot_to_ssh_s", "transition")}
         r.precondition_observed["measured_kernel_cmdline"] = (ctx.phase_measured or {}).get("measured_kernel_cmdline")
         r.duration_s = round(time.time() - t0, 1)
         log(f"    {r.id}: {r.outcome}" + (f"  ({'; '.join(r.notes)[:300]})" if r.notes and r.outcome != 'PASS' else ""))

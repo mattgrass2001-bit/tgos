@@ -1,0 +1,111 @@
+# Console mode closed 1.5 seconds after it opened, right after signing in, in a session that is slowed down by hand (E-1140)
+
+=== home
+LATER=1
+mkdir -p ~/.config/autostart ~/.config/systemd/user/plasma-powerdevil.service.d
+printf '[Desktop Entry]\nType=Application\nName=Console mode\nExec=tgos-console\nTryExec=tgos-console\nOnlyShowIn=KDE;\nX-systemd-skip=true\n' > ~/.config/autostart/org.tgos.Console.desktop
+printf '[Service]\nExecStartPre=/usr/bin/sleep 4\n' > ~/.config/systemd/user/plasma-powerdevil.service.d/slow.conf
+mkdir -p ~/.config/systemd/user/tgos-console.service.d; printf '[Service]\nExecStartPre=/usr/bin/sleep 3\n' > ~/.config/systemd/user/tgos-console.service.d/x.conf
+
+=== case
+S0=$(date +%s%N); ms() { echo $(( ($(date +%s%N)-S0)/1000000 )); }
+st() { echo "   $(ms) ms $1 plasmashell=$(systemctl --user is-active plasma-plasmashell) mode=$(systemctl --user is-active tgos-console-mode) service=$(systemctl --user is-active tgos-console) session=$(systemctl --user is-active graphical-session.target)"; }
+cat > /tmp/close.js <<'J'
+workspace.windowAdded.connect(w => { if (w.resourceClass == "org.tgos.Console") { print("TGWIN|console window"); const t = new QTimer(); t.interval = 1500; t.singleShot = true; t.timeout.connect(() => { print("TGWIN|closes"); w.closeWindow() }); t.start() } });
+J
+signin
+for i in $(seq 200); do systemctl --user is-active -q plasma-kwin_wayland && break; sleep .05; done; for i in $(seq 100); do busctl --user call org.kde.KWin /Scripting org.freedesktop.DBus.Peer Ping >/dev/null 2>&1 && break; sleep .03; done; getenv
+id=$(qdbus-qt6 org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript /tmp/close.js early); qdbus-qt6 org.kde.KWin /Scripting/Script$id org.kde.kwin.Script.run; echo "script $id at $(ms)"
+for i in $(seq 30); do st; sleep .3; done
+sleep 10; st later; who end; grep -a TGWIN /run/out/kwin.log | head -5; picture /run/out/1
+systemctl --user show -P Result -P ExecMainStatus tgos-console-mode
+systemctl --user list-jobs; busctl --user call org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt promptAll; sleep 3; who prompt
+
+=== before the repair
+script 0 at 733
+   736 ms  plasmashell=inactive mode=activating service=inactive session=inactive
+   1080 ms  plasmashell=inactive mode=activating service=inactive session=inactive
+   1408 ms  plasmashell=inactive mode=active service=activating session=inactive
+   1749 ms  plasmashell=inactive mode=active service=activating session=inactive
+   2112 ms  plasmashell=inactive mode=active service=activating session=inactive
+   2493 ms  plasmashell=inactive mode=active service=activating session=inactive
+   2846 ms  plasmashell=inactive mode=active service=activating session=inactive
+   3173 ms  plasmashell=inactive mode=active service=activating session=inactive
+   3509 ms  plasmashell=inactive mode=inactive service=activating session=inactive
+   3840 ms  plasmashell=inactive mode=inactive service=activating session=inactive
+   4165 ms  plasmashell=inactive mode=inactive service=activating session=inactive
+   4501 ms  plasmashell=inactive mode=inactive service=active session=inactive
+   4829 ms  plasmashell=inactive mode=inactive service=active session=inactive
+   5163 ms  plasmashell=inactive mode=inactive service=active session=inactive
+   5500 ms  plasmashell=inactive mode=inactive service=active session=active
+   5906 ms  plasmashell=inactive mode=inactive service=active session=active
+   6255 ms  plasmashell=inactive mode=inactive service=active session=active
+   6595 ms  plasmashell=inactive mode=inactive service=active session=active
+   6922 ms  plasmashell=inactive mode=inactive service=active session=active
+   7252 ms  plasmashell=inactive mode=inactive service=active session=active
+   7591 ms  plasmashell=inactive mode=inactive service=active session=active
+   7923 ms  plasmashell=inactive mode=inactive service=active session=active
+   8253 ms  plasmashell=inactive mode=inactive service=active session=active
+   8578 ms  plasmashell=inactive mode=inactive service=active session=active
+   8910 ms  plasmashell=inactive mode=inactive service=active session=active
+   9237 ms  plasmashell=inactive mode=inactive service=active session=active
+   9571 ms  plasmashell=inactive mode=inactive service=active session=active
+   9911 ms  plasmashell=inactive mode=inactive service=active session=active
+   10244 ms  plasmashell=inactive mode=inactive service=active session=active
+   10579 ms  plasmashell=inactive mode=inactive service=active session=active
+   20924 ms later plasmashell=inactive mode=inactive service=active session=active
+end: ksplashqml 
+js: TGWIN|console window
+js: TGWIN|closes
+js: TGWIN|ksplashqml||layer=9|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+success
+0
+JOB UNIT                   TYPE  STATE
+95  plasma-ksplash.service start running
+
+1 jobs listed.
+prompt: ksplashqml ksmserver-logout-greeter* 
+
+=== with it
+script 0 at 728
+   733 ms  plasmashell=inactive mode=activating service=inactive session=inactive
+   1080 ms  plasmashell=inactive mode=activating service=inactive session=inactive
+   1411 ms  plasmashell=inactive mode=active service=activating session=inactive
+   1747 ms  plasmashell=inactive mode=active service=activating session=inactive
+   2111 ms  plasmashell=inactive mode=active service=activating session=inactive
+   2452 ms  plasmashell=inactive mode=active service=activating session=inactive
+   2789 ms  plasmashell=inactive mode=active service=activating session=inactive
+   3123 ms  plasmashell=inactive mode=active service=activating session=inactive
+   3467 ms  plasmashell=active mode=failed service=activating session=inactive
+   3794 ms  plasmashell=active mode=failed service=activating session=inactive
+   4123 ms  plasmashell=active mode=failed service=activating session=inactive
+   4467 ms  plasmashell=active mode=failed service=active session=inactive
+   4818 ms  plasmashell=active mode=failed service=active session=inactive
+   5159 ms  plasmashell=active mode=failed service=active session=inactive
+   5491 ms  plasmashell=active mode=failed service=active session=active
+   5939 ms  plasmashell=active mode=failed service=active session=active
+   6275 ms  plasmashell=active mode=failed service=active session=active
+   6606 ms  plasmashell=active mode=failed service=active session=active
+   6929 ms  plasmashell=active mode=failed service=active session=active
+   7261 ms  plasmashell=active mode=failed service=active session=active
+   7584 ms  plasmashell=active mode=failed service=active session=active
+   7906 ms  plasmashell=active mode=failed service=active session=active
+   8229 ms  plasmashell=active mode=failed service=active session=active
+   8552 ms  plasmashell=active mode=failed service=active session=active
+   8877 ms  plasmashell=active mode=failed service=active session=active
+   9202 ms  plasmashell=active mode=failed service=active session=active
+   9527 ms  plasmashell=active mode=failed service=active session=active
+   9851 ms  plasmashell=active mode=failed service=active session=active
+   10176 ms  plasmashell=active mode=failed service=active session=active
+   10498 ms  plasmashell=active mode=failed service=active session=active
+   20825 ms later plasmashell=active mode=failed service=active session=active
+end: plasmashell* plasmashell org.kde.plasmashell 
+js: TGWIN|console window
+js: TGWIN|closes
+js: TGWIN|plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+js: TGWIN|plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+js: TGWIN|org.kde.plasmashell|plasmashell|layer=4|geo=1552,817,332,165|NOTICE|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+exit-code
+0
+No jobs running.
+prompt: plasmashell plasmashell org.kde.plasmashell ksmserver-logout-greeter* 

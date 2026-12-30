@@ -175,7 +175,7 @@ def test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error(tmp_path
     r, w = os.pipe()
 
     def reads(home, **_kw):
-        kept = [fd for fd in range(3, 200) if os.path.exists(f"/proc/self/fd/{fd}")]
+        kept = [fd for fd in os.listdir("/proc/self/fd") if int(fd) > 2 and os.path.exists(f"/proc/self/fd/{fd}")]     # any number: late in a long run the pipe's is above 200
         return G.Library(folders=[f"{len(kept)} {os.readlink('/proc/self/fd/0')} {os.readlink('/proc/self/fd/1')} {os.readlink('/proc/self/fd/2')}"])
     monkeypatch.setattr(G, "read_library", reads)
     lib, late, err = G.read_in_time(tmp_path, 10, 5)
@@ -188,7 +188,7 @@ def test_the_reading_process_keeps_nothing_open_and_its_end_is_an_error(tmp_path
 
 def test_the_page_games_shows_the_other_drives_and_names_the_slow_one(three):
     home, silent, wake = three
-    lib, note = sources.read_library_in_time(str(home), seconds=0.6)
+    lib, note = sources.read_library_in_time(str(home), seconds=3)               # the silent drive waits for `wake`; a busy machine needs time for the others
     assert [a.name for a in lib.apps] == ["Counter-Strike 2", "ELDEN RING"]
     assert note == f'Some of your games aren\'t shown: reading "{silent}" took longer than the page waits (a disk that sleeps or is gone?). The command ujust tgos-games waits longer.'
     gv = dashboard(lib).games

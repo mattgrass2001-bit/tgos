@@ -1,0 +1,13 @@
+{
+ "made": "2026-12-28",
+ "public": {
+  "main": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAWin8Y2RgVhv3RZJnh7qVkBzgNTOGLEXFipPSnmoX+j2vzHoivyRLWaVgicYowO1fwlSPH17uiDeIibgmLwACA==",
+  "spare": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEtlNgbAwWJdNwysXzHBjV91/hKnWOBKWWiMXLkKQ+3VvhVUlEuqWX3nJcUDyfkMu5fptlVBLKZtWI9TuqpgOJZw==",
+  "developer": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAELrun8rVjvoYX8JVz4jRzQbKK5G/KNExHspNdb6OMEyRjaki/KweD123jAw01o9GtvxQQfiZ7gl9PKoAZzaM+tw=="
+ },
+ "proofs": {
+  "main": "MEUCIQD/az3LTsFEPaJXcGB6gU3G2NUU1dlnF+OdU+w4SZTZggIgBh94aEZBwztCewJOwGlfuAvtmjX2edK4hgH2hTkYl2Y=",
+  "spare": "MEYCIQD2VauKqlO3B8hBKFQHpO8Ry1gmbyIIbonaRYe7hkUEmQIhAOexq5zRw7VQKFbTTLc9H2oP1q7CHyFYp93VXnkvHwCW",
+  "developer": "MEYCIQCimgRUz+6OnhhLIP3hzG6hqRJXaGKJYO+QN3DVkeoz+QIhAKd4wGQio0oSYrCChDFSACnHhiS+FkTb1c3wDfFsXfd5"
+ }
+}

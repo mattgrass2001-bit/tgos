@@ -1,14 +1,16 @@
 #!/usr/bin/bash
 # Plain names for drives, and which of them a person sees (85-tgos-drives.rules, D-590). udev starts it for each disk and partition, with what it knows of the device as variables.
-# It opens no drive. It reads what udev found already, /sys, /etc/fstab, and prints lines for udev:
+# It opens no drive. It reads what udev found already, /sys, /etc/fstab, what is mounted, and prints lines for udev:
 #   TGOS_DRIVE=2 TB SSD         what it is, in the words it is sold with, the same in every language. Files writes it below the name
 #   TGOS_DRIVE_EXTERNAL=1       it can be taken out: on USB, or a memory card
-#   UDISKS_NAME=2 TB SSD        its name in every program, when nobody gave it one. A name that a person gave it stays
+#   TGOS_DRIVE_FORMAT=1         the menu of it in Files has "Format…". Nothing on a disk that TGOS runs from has it (tgos-drives looks at the drive once more, and asks)
+#   UDISKS_NAME=2 TB SSD        its name in every program, when nobody gave it one. A name that a person gave it stays. A disk with partitions has none: System Monitor keeps
+#                               the speeds of disks by this name, and two of one size and kind would be one there
 #   UDISKS_IGNORE=1 or 0        whether programs leave it out of their lists. Programs for partitions show it in any case
 #
-# usage: tgos-drive-names KERNEL-NAME          SYS and ETC are other folders in the tests
+# usage: tgos-drive-names KERNEL-NAME          SYS, ETC, PROC and DEV are other folders in the tests
 export LC_ALL=C
-name=$1 sys=${SYS:-/sys} etc=${ETC:-/etc}
+name=$1 sys=${SYS:-/sys} etc=${ETC:-/etc} proc=${PROC:-/proc} dev=${DEV:-/dev}
 shopt -s nullglob
 
 here=$sys/class/block/$name
@@ -19,19 +21,23 @@ read -r sectors <"$path/size" && read -r whole <"$disk/size" || exit 0
 (( sectors && whole )) || exit 0                          # a card reader without a card
 
 external= kind=SSD
-if [[ $path =~ /usb[0-9]+/ ]]; then
-  external=1 kind=USB
-elif [[ ${disk##*/} == mmcblk* ]]; then
+if [[ ${disk##*/} == mmcblk* ]]; then                      # before USB: the card slot of some laptops hangs on USB inside
   type=; [[ ! -r $disk/device/type ]] || read -r type <"$disk/device/type"
   if [[ $type == SD* ]]; then external=1 kind=SD; else kind=eMMC; fi          # built-in storage of small PCs and handhelds has the same kernel name as a card
+elif [[ $path =~ /usb[0-9]+/ ]]; then
+  external=1 kind=USB
+elif [[ ${disk##*/} == md* ]]; then
+  kind=RAID
 else
   turns=0; [[ ! -r $disk/queue/rotational ]] || read -r turns <"$disk/queue/rotational"
   [[ $turns != 1 ]] || kind=HDD
 fi
 
-# The size as it is printed on the box: a stick of "32 GB" has 30.8, a drive of "500 GB" has 500.1. A partition that is alone, or nearly the whole disk, stands for the disk
+# The size as it is printed on the box: a stick of "32 GB" has 30.8, a drive of "500 GB" has 500.1. A partition that is nearly the whole disk stands for the disk, and so does
+# what is alone on a stick or a card, however small it is
 parts=("$disk/${disk##*/}"*/partition)
-(( ${#parts[@]} > 1 && sectors * 100 < whole * 85 )) || sectors=$whole
+alone=; (( ${#parts[@]} > 1 )) || alone=1
+[[ ! ($alone && $external) ]] && (( sectors * 100 < whole * 85 )) || sectors=$whole
 mb=$(( sectors * 512 / 1000000 )) size=
 if (( mb < 950 )); then
   size="$mb MB"
@@ -43,7 +49,7 @@ else
   for gb in 120 128 160 240 250 256 320 480 500 512 640 750 800 960; do
     (( mb < gb * 995 || mb > gb * 1010 )) || size="$gb GB"
   done
-  if [[ ! $size && $external ]]; then
+  if [[ ! $size && $external ]] && (( sectors == whole )); then
     for gb in 1 2 4 8 16 32 64 128 256 512; do (( mb < gb * 880 || mb > gb * 1010 )) || size="$gb GB"; done
   fi
   [[ $size ]] || size="$(( (mb + 500) / 1000 )) GB"
@@ -51,22 +57,64 @@ fi
 echo "TGOS_DRIVE=$size $kind"
 [[ ! $external ]] || echo "TGOS_DRIVE_EXTERNAL=1"
 
+# Whether TGOS runs from this disk: from anything on it, also when that is encrypted, in LVM or a RAID, or one file system together with another disk
+runs_from_it() {
+  local todo=("${disk##*/}") all=" " one next as from at list
+  while (( ${#todo[@]} )); do
+    one=${todo[0]} todo=("${todo[@]:1}")
+    [[ $all != *" $one "* ]] || continue
+    all+="$one "
+    [[ ! -r $sys/class/block/$one/dm/name ]] || { read -r as <"$sys/class/block/$one/dm/name"; all+="$as "; }
+    for next in "$sys/class/block/$one"/holders/* "$sys/class/block/$one"/*/partition; do next=${next%/partition}; todo+=("${next##*/}"); done
+    for list in "$sys"/fs/btrfs/*/devices/"$one"; do for next in "${list%/*}"/*; do todo+=("${next##*/}"); done; done
+  done
+  for list in "$proc/self/mounts" "$etc/fstab"; do         # a start partition can be mounted later than this runs. fstab knows of it already
+    [[ -r $list ]] || return 0
+    while read -r from at _; do
+      [[ $at =~ ^/(sysroot|boot|boot/efi|efi|var|home|var/home)?$ ]] || continue
+      [[ $all != *" ${from##*/} "* ]] || return 0
+      from=${from//\"/}; [[ $from == UUID=?* ]] || continue
+      for one in $all; do [[ ! $dev/disk/by-uuid/${from#UUID=} -ef $dev/$one ]] || return 0; done
+    done <"$list"
+  done
+  return 1
+}
+[[ $kind == RAID || ${disk##*/} == dm-* ]] || runs_from_it || echo "TGOS_DRIVE_FORMAT=1"
+
 # What the running system is made of: its own start partition is no drive of a person, and its big one has a name that the installer made up
+mounted() {                                               # mounted KERNEL-NAME: whether a line of the mounts names it
+  local from _ as=
+  [[ ! -r $sys/class/block/$1/dm/name ]] || read -r as <"$sys/class/block/$1/dm/name"
+  while read -r from _; do [[ ${from##*/} != "$1" && ( ! $as || ${from##*/} != "$as" ) ]] || return 0; done <"$proc/self/mounts"
+  return 1
+}
 system= label=$ID_FS_LABEL
-if [[ $ID_FS_UUID && -r $etc/fstab ]]; then
+if [[ -r $etc/fstab ]]; then
   while read -r what where _; do
-    [[ ${what//\"/} == "UUID=$ID_FS_UUID" ]] || continue
+    what=${what//\"/}; [[ $what == UUID=?* ]] || continue
     case $where in
-      /boot | /boot/efi | /efi) echo "UDISKS_IGNORE=1"; exit 0 ;;
-      / | /sysroot | /var | /home | /var/home) system=1 ;;
+      /boot | /boot/efi | /efi) [[ ${what#UUID=} != "$ID_FS_UUID" ]] || { echo "UDISKS_IGNORE=1"; exit 0; } ;;
+      / | /sysroot | /var | /home | /var/home)
+        [[ ${what#UUID=} != "$ID_FS_UUID" ]] || system=1
+        # It can lie on several disks. Those that the mounts don't name would be closed drives in the lists, beside the one that is open
+        for own in "$name" "$path"/holders/*; do
+          own=${own##*/} all=$sys/fs/btrfs/${what#UUID=}/devices
+          [[ -e $all/$own ]] && ! mounted "$own" || continue
+          for other in "$all"/*; do ! mounted "${other##*/}" || { echo "UDISKS_IGNORE=1"; exit 0; }; done
+        done ;;
     esac
   done <"$etc/fstab"
 fi
 [[ ! $system || ! ${label,,} =~ fedora|bazzite|tgos|^root$ ]] || label=
 
-# The start partition of a stick is the only thing on it, as on many sticks that start a program for disks: without this the stick would be nowhere
-if [[ $external && $number && $ID_FS_USAGE == filesystem && ${ID_PART_ENTRY_TYPE,,} =~ ^(c12a7328-f81f-11d2-ba4b-00a0c93ec93b|0xef)$ ]]; then
-  (( ${#parts[@]} != 1 )) || echo "UDISKS_IGNORE=0"
+# What the base leaves out of the lists although it is a person's: the start partition that is the only thing on a stick, as on many that start a program for disks: without this
+# the stick would be nowhere. And a stick or drive with an ordinary partition that goes only by its name for the recovery partition of a PC, as Windows' own recovery stick does
+if [[ $external && $ID_FS_USAGE == filesystem ]]; then
+  case ${ID_PART_ENTRY_TYPE,,} in
+    c12a7328-f81f-11d2-ba4b-00a0c93ec93b | 0xef) [[ ! $alone ]] || echo "UDISKS_IGNORE=0" ;;
+    "" | 0x1 | 0x4 | 0x6 | 0x7 | 0xb | 0xc | 0xe | ebd0a0a2-b9e5-4433-87c0-68b6b72699c7)
+      [[ $UDISKS_IGNORE != 1 || ! ( $alone || ${ID_FS_LABEL,,} == recovery ) ]] || echo "UDISKS_IGNORE=0" ;;
+  esac
 fi
 
 [[ ! $label ]] || exit 0
@@ -78,4 +126,4 @@ if [[ ! $external && $ID_FS_TYPE =~ ^(ntfs|BitLocker)$ ]] && (( number > 2 )); t
     (( other != number - 1 || (room != 32768 && room != 262144) )) || { echo "UDISKS_NAME=Windows"; exit 0; }
   done
 fi
-echo "UDISKS_NAME=$size $kind"
+[[ ! $number && ( ! $ID_FS_USAGE || $ID_PART_TABLE_TYPE ) ]] || echo "UDISKS_NAME=$size $kind"

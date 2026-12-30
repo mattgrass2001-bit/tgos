@@ -8,6 +8,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import threading
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import SimpleNamespace
@@ -463,6 +464,7 @@ def typing(tmp_path):
     config, ibus = tmp_path / ".config", put(tmp_path, "ibus.desktop")
     put(tmp_path, "bin/kwriteconfig6", f"""#!{sys.executable}
 import sys
+import threading
 from types import SimpleNamespace
 from pathlib import Path
 file, key, value = Path(sys.argv[2]), sys.argv[6], sys.argv[7]
@@ -483,7 +485,7 @@ file.write_text("\\n".join(lines) + "\\n")
             put(config, "kwinrc", kwinrc)
         if locale is not None:
             put(config, "plasma-localerc", locale)
-        done = subprocess.run(["sh", "-c", f'. "{script}"; echo "${{XMODIFIERS:-}}"; set | grep -c tgos_typing'], capture_output=True, text=True,
+        done = subprocess.run(["sh", "-c", f'. "{script}"; echo "${{XMODIFIERS:-}}"; command -v tgos_typing | wc -l'], capture_output=True, text=True,
                               env={"HOME": str(tmp_path), "PATH": f"{tmp_path}/bin:/usr/bin:/bin", "LANG": language})
         words, left = done.stdout.splitlines()
         assert done.stderr == "" and left == "0"
@@ -680,8 +682,15 @@ def desktop(monkeypatch, tmp_path):
             return self.gone
 
     class Transaction:
-        def connect(self, *_):
-            pass
+        """Calls back with exactly what libflatpak gives along: a handler with one argument more or less fails in GTK's log only."""
+        def __init__(self):
+            self.tells = {}
+
+        def connect(self, signal, what):
+            self.tells[signal] = what
+
+        def get_operations(self):
+            return [self.part]
 
         def add_install(self, *what):
             self.what = what
@@ -690,8 +699,15 @@ def desktop(monkeypatch, tmp_path):
             d.transactions.append((self.what, self.place.quiet))
             if stop.gone:
                 raise FlatpakError("stopped")
+            self.part = SimpleNamespace(get_ref=lambda: self.what[1], get_download_size=lambda: 130)
+            self.tells["ready"](self)
+            steps = {}
+            self.tells["new-operation"](self, self.part, SimpleNamespace(set_update_frequency=lambda _: None, connect=steps.__setitem__))
+            for percent in 25, 50:
+                steps["changed"](SimpleNamespace(get_progress=lambda percent=percent: percent))
             if d.fails:
                 raise d.fails
+            self.tells["operation-done"](self, self.part, "commit", 0)
             app(tmp_path / ".local/share/flatpak/exports/share", "org.mozilla.firefox", "x-scheme-handler/https;")
 
     def transaction(place, _stop):
@@ -761,6 +777,34 @@ def test_firefox_comes_by_itself_with_the_connection_and_opens_the_link_that_wai
     desktop.flatpak()
     assert desktop.transactions == [(INSTALLED, True)], "nobody asked for it, so nobody is asked for a password"
     assert desktop.opened == [("org.mozilla.firefox.desktop", "https://example.org/")] and not desktop.mark.exists() and desktop.launched_app.over and desktop.launched_app.holds == 0
+
+
+def test_the_bar_of_the_window_moves_during_the_download(desktop):
+    """It stood still at 0 % until a whole part was there: the handler of the progress had one argument too many (the review of 2026-12-29)."""
+    wants(desktop)
+    desktop.start(browser)
+    bar = desktop.launched_app.window.bar
+    desktop.flatpak()
+    assert [x.args[0] for x in bar.set_fraction.call_args_list] == [0, 0, 0.25, 0.5, 1]
+
+
+def test_what_the_service_opens_outlives_it_and_only_the_download_steps_back(desktop, monkeypatch):
+    """The timer's own program can hold the window. systemd ended Firefox together with it, a moment after it was opened with the link that waited (the review of 2026-12-29)."""
+    service = (FILES / "usr/lib/systemd/user/tgos-browser.service").read_text()
+    assert "\nExitType=cgroup\n" in service and "\nPartOf=graphical-session.target\n" in service
+    assert not re.search(r"(?m)^(Nice|IOScheduling\w+|CPU\w+)=", service), "Firefox would keep it as long as it is open"
+    slowed = []
+    monkeypatch.setattr(browser.os, "setpriority", lambda *what: slowed.append(what))
+    wants(desktop)
+    desktop.start(browser, "--by-itself")
+    desktop.flatpak()
+    assert slowed == [(os.PRIO_PROCESS, threading.get_native_id(), 10)], "one thread, not the program"
+    slowed.clear()
+    (tmp := browser.data_folders()[0] / "applications/org.mozilla.firefox.desktop").unlink()
+    desktop.start(browser)
+    desktop.press("Get Firefox")
+    desktop.flatpak()
+    assert not slowed and tmp.exists(), "who asked for it waits for it"
 
 
 def test_the_timer_brings_it_without_a_window_and_never_over_a_metered_connection(desktop):

@@ -1,0 +1,215 @@
+the-login-screen-on-a-full-disk: cases 5.8, KI-229. VIRTUAL. 2026-12-29 08:06:32Z, seed 1798529349, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: round 1: with room the journal goes to the disk
++++ ok: round 1: with room the login screen opens
++++ ok: /var is full but for 49152 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 37 s, the end of the first login screen 0 s, filling the disk and the start of the second 7 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 1: with no free block the login screen opens
++++ ok: round 2: with room the journal goes to the disk
++++ ok: round 2: with room the login screen opens
++++ ok: /var is full but for 1646592 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 52 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ FAILED: round 2: with no free block the login screen opens
+● plasmalogin.service - Plasma Login Manager
+     Loaded: loaded (/usr/lib/systemd/system/plasmalogin.service; enabled; preset: enabled)
+    Drop-In: /usr/lib/systemd/system/service.d
+             └─10-timeout-abort.conf
+     Active: active (running) since Tue 2026-12-29 08:11:26 UTC; 23s ago
+ Invocation: a88a542252a644a88a4e6fd656d4bfab
+       Docs: man:plasmalogin(1)
+             man:plasmalogin.conf(5)
+    Process: 2210 ExecStartPre=udevadm settle --timeout=10 (code=exited, status=0/SUCCESS)
+   Main PID: 2212 (plasmalogin)
+      Tasks: 2 (limit: 6744)
+     Memory: 7.3M (peak: 7.9M)
+        CPU: 364ms
+     CGroup: /system.slice/plasmalogin.service
+             └─2212 /usr/bin/plasmalogin
+
+Dec 29 08:11:42 tgos-lab plasmalogin-helper[4145]: pam_unix(plasmalogin-greeter:session): session opened for user plasmalogin(uid=966) by (uid=0)
+Dec 29 08:11:42 tgos-lab plasmalogin-helper[4145]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/bin/startplasma-login-wayland"
+Dec 29 08:11:45 tgos-lab plasmalogin[2212]: Auth: plasmalogin-helper exited with 2
+Dec 29 08:11:45 tgos-lab plasmalogin-helper[4462]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+                                                   Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+                                                   If this causes problems, reconfigure your locale. See the locale(1) manual
+                                                   for more information.
+Dec 29 08:11:45 tgos-lab plasmalogin-helper[4462]: pam_unix(plasmalogin-greeter:session): session opened for user plasmalogin(uid=966) by (uid=0)
+Dec 29 08:11:45 tgos-lab plasmalogin-helper[4462]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/bin/startplasma-login-wayland"
+Dec 29 08:11:48 tgos-lab plasmalogin[2212]: Auth: plasmalogin-helper exited with 2
+Dec 29 08:11:48 tgos-lab plasmalogin-helper[4779]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+                                                   Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+                                                   If this causes problems, reconfigure your locale. See the locale(1) manual
+                                                   for more information.
+Dec 29 08:11:48 tgos-lab plasmalogin-helper[4779]: pam_unix(plasmalogin-greeter:session): session opened for user plasmalogin(uid=966) by (uid=0)
+Dec 29 08:11:48 tgos-lab plasmalogin-helper[4779]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/bin/startplasma-login-wayland"
+--- what waits in the kernel
+   4902       0 Dsl  -                              /usr/bin/kwin_wayland --no-lockscreen --no-global-shortcuts --no-kactivities --inputmethod plasma-keyboard --locale1
+759 systemd-journal
+cat: /proc/759/stack: Operation not permitted
+    PID ELAPSED STAT WCHAN                          COMMAND
+   1600      31 Ss   -                              /usr/lib/systemd/systemd --user
+   1621      31 S    -                              (sd-pam)
+   1666      30 Ss   -                              /usr/bin/dbus-broker-launch --scope user
+   1705      30 S    -                              dbus-broker --log 11 --controller 10 --machine-id 0fe8ac16c61d47dcbaab8b9c0941eb2d --max-bytes 100000000000000 --max-fds 25000000000000 --max-matches 5000000000
+   1738      30 Ssl  -                              /usr/libexec/gvfsd
+   2098      28 Ssl  -                              /usr/bin/pipewire
+   2099      28 Ssl  -                              /usr/bin/wireplumber
+   4788       0 Ssl+ -                              /usr/bin/startplasma-login-wayland
+   4902       0 Ssl  -                              /usr/bin/kwin_wayland --no-lockscreen --no-global-shortcuts --no-kactivities --inputmethod plasma-keyboard --locale1
+   4958       0 Rsl  -                              /usr/libexec/plasma-login-greeter
+   4959       0 Ssl  -                              /usr/bin/plasma-login-wallpaper
+   4975       0 Sl   -                              /usr/bin/plasma-keyboard
+Tue 2026-12-29 08:11:38 UTC 3679 966 966 SIGBUS none /usr/libexec/kactivitymanagerd    -
+Tue 2026-12-29 08:11:38 UTC 3651 966 966 SIGBUS none /usr/libexec/plasma-login-greeter -
+Tue 2026-12-29 08:11:41 UTC 4011 966 966 SIGBUS none /usr/libexec/kactivitymanagerd    -
+Tue 2026-12-29 08:11:41 UTC 3983 966 966 SIGBUS none /usr/libexec/plasma-login-greeter -
+Tue 2026-12-29 08:11:44 UTC 4336 966 966 SIGBUS none /usr/libexec/kactivitymanagerd    -
+Tue 2026-12-29 08:11:44 UTC 4306 966 966 SIGBUS none /usr/libexec/plasma-login-greeter -
+Tue 2026-12-29 08:11:46 UTC 4655 966 966 SIGBUS none /usr/libexec/kactivitymanagerd    -
+Tue 2026-12-29 08:11:47 UTC 4619 966 966 SIGBUS none /usr/libexec/plasma-login-greeter -
+/var/lib/plasmalogin:
+total 0
+drwxr-x---. 1 plasmalogin plasmalogin  38 Dec 29 08:07 .
+drwxr-xr-x. 1 root        root        786 Dec 29 07:28 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin 292 Dec 29 08:07 .cache
+drwx------. 1 plasmalogin plasmalogin 242 Dec 29 08:08 .config
+drwx------. 1 plasmalogin plasmalogin  20 Dec 29 08:07 .local
+
+/var/lib/plasmalogin/.cache:
+total 5916
+drwxr-xr-x. 1 plasmalogin plasmalogin     292 Dec 29 08:07 .
+drwxr-x---. 1 plasmalogin plasmalogin      38 Dec 29 08:07 ..
+drwxr-xr-x. 1 plasmalogin plasmalogin      16 Dec 29 08:07 glow
+-rw-r--r--. 1 plasmalogin plasmalogin  563016 Dec 29 08:07 ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+drwxr-xr-x. 1 plasmalogin plasmalogin      16 Dec 29 08:07 kwin
+-rw-r--r--. 1 plasmalogin plasmalogin 5488744 Dec 29 08:11 kwinsession.kcache
+drwx------. 1 plasmalogin plasmalogin     338 Dec 29 08:09 mesa_shader_cache
+drwxr-xr-x. 1 plasmalogin plasmalogin     176 Dec 29 08:07 plasma-keyboard
+drwxr-xr-x. 1 plasmalogin plasmalogin     232 Dec 29 08:07 plasma-login-greeter
+drwxr-xr-x. 1 plasmalogin plasmalogin     176 Dec 29 08:07 plasma-login-wallpaper
+---------------------- /var/lib/plasmalogin/.cache/glow
+---------------C------ /var/lib/plasmalogin/.cache/kwinsession.kcache
+---------------C------ /var/lib/plasmalogin/.cache/mesa_shader_cache
+---------------C------ /var/lib/plasmalogin/.cache/ksycoca6_en-POSIX_94ydzULRsOzf6dHFqV2mppqcp68=
+---------------C------ /var/lib/plasmalogin/.cache/kwin
+---------------C------ /var/lib/plasmalogin/.cache/plasma-keyboard
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-wallpaper
+---------------C------ /var/lib/plasmalogin/.cache/plasma-login-greeter
+--- its journal
+[   43.261809] systemd[1600]: Starting tgos-sign-in-again.service - Start the sign-in screen anew...
+[   43.303328] systemd[1600]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[   43.423499] systemd[1600]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[   43.423768] systemd[1600]: plasma-login-kwin_wayland.service: Consumed 1.436s CPU time over 1.676s wall clock time, 226.8M memory peak.
+[   44.448413] systemd[1600]: Finished tgos-sign-in-again.service - Start the sign-in screen anew.
+[   44.454648] plasmalogin[2212]: Auth: plasmalogin-helper exited with 2
+[   44.494421] plasmalogin-helper[4462]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+                                         Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+                                         If this causes problems, reconfigure your locale. See the locale(1) manual
+                                         for more information.
+[   44.497146] plasmalogin-helper[4462]: pam_unix(plasmalogin-greeter:session): session opened for user plasmalogin(uid=966) by (uid=0)
+[   44.511745] plasmalogin-helper[4462]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/bin/startplasma-login-wayland"
+[   44.528606] wireplumber[2099]: spa.bluez5: BlueZ system service is not available
+[   44.650540] systemd[1600]: selinux: avc:  denied  { stop } for auid=n/a uid=966 gid=966 cmdline="" function="method_enqueue_unit_job_many" scontext=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcontext=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system permissive=0
+[   44.650571] systemd[1600]: SELinux access check scon=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcon=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system perm=stop state=enforcing function=method_enqueue_unit_job_many path=n/a cmdline=n/a: Permission denied
+[   44.661693] systemd[1600]: selinux: avc:  denied  { stop } for auid=n/a uid=966 gid=966 cmdline="" function="method_enqueue_unit_job_many" scontext=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcontext=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system permissive=0
+[   44.661720] systemd[1600]: SELinux access check scon=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcon=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system perm=stop state=enforcing function=method_enqueue_unit_job_many path=n/a cmdline=n/a: Permission denied
+[   44.695895] systemd[1600]: Starting plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[   44.836310] kwin_wayland[4586]: KWIN environment variables: QList("KWIN_USE_OVERLAYS=0")
+[   44.872686] kwin_wayland[4586]: No backend specified, automatically choosing drm
+[   44.876193] kwin_wayland[4586]: Accepting client connections on sockets: QList("wayland-0")
+[   44.948136] kwin_wayland[4586]: MESA: info: could not get caps: Function not implemented
+[   44.948136] kwin_wayland[4586]: MESA: error: vdrm_device_connect failed
+[   44.948136] kwin_wayland[4586]: radv/amdgpu: failed to initialize device.
+[   44.997825] kwin_wayland[4586]: MESA: info: could not get caps: Function not implemented
+[   44.997825] kwin_wayland[4586]: MESA: error: vdrm_device_connect failed
+[   44.997825] kwin_wayland[4586]: radv/amdgpu: failed to initialize device.
+[   45.127416] systemd[1600]: Started plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[   45.129328] systemd[1600]: Started plasma-login.service - Plasma Login.
+[   45.130438] systemd[1600]: Started plasma-wallpaper.service - Plasma Wallpaper on Login screen.
+[   45.130635] systemd[1600]: Reached target plasma-login-wayland.target.
+[   45.175564] kwin_wayland[4586]: XKB: [XKB-107] inet:442:58: unrecognized keysym "XF86ElectronicPrivacyScreenOn"
+[   45.175600] kwin_wayland[4586]: XKB: [XKB-107] inet:443:58: unrecognized keysym "XF86ElectronicPrivacyScreenOff"
+[   45.175607] kwin_wayland[4586]: XKB: [XKB-107] inet:444:58: unrecognized keysym "XF86ActionOnSelection"
+[   45.175613] kwin_wayland[4586]: XKB: [XKB-107] inet:445:58: unrecognized keysym "XF86ContextualInsert"
+[   45.175619] kwin_wayland[4586]: XKB: [XKB-107] inet:446:58: unrecognized keysym "XF86ContextualQuery"
+[   45.355259] plasma-keyboard[4633]: qtvirtualkeyboard currently is not supported at client-side, use QT_IM_MODULES=qtvirtualkeyboard at compositor-side.
+[   45.525633] systemd[1600]: Starting plasma-kactivitymanagerd.service - KActivityManager Activity manager Service...
+[   45.806505] kactivitymanagerd[4655]: KActivities: Database can not be opened in WAL mode. Check the SQLite version (required >3.7.0). And whether your filesystem supports shared memory
+[   45.816602] kactivitymanagerd[4655]: The database seems to be corrupted, trying to load the latest working version
+[   45.976298] systemd[1600]: plasma-kactivitymanagerd.service: Main process exited, code=dumped, status=7/BUS
+[   45.976579] systemd[1600]: plasma-kactivitymanagerd.service: Failed with result 'core-dump'.
+[   45.977357] systemd[1600]: Failed to start plasma-kactivitymanagerd.service - KActivityManager Activity manager Service.
+[   46.078337] systemd[1600]: plasma-login.service: Main process exited, code=dumped, status=7/BUS
+[   46.079918] systemd[1600]: Stopped target plasma-login-wayland.target.
+[   46.081366] systemd[1600]: Stopping plasma-wallpaper.service - Plasma Wallpaper on Login screen...
+[   46.101967] systemd[1600]: Stopped plasma-wallpaper.service - Plasma Wallpaper on Login screen.
+[   46.102141] systemd[1600]: plasma-wallpaper.service: Consumed 1.032s CPU time over 971ms wall clock time, 264.6M memory peak.
+[   46.109152] systemd[1600]: plasma-login.service: Failed with result 'core-dump'.
+[   46.109494] systemd[1600]: Stopped plasma-login.service - Plasma Login.
+[   46.109624] systemd[1600]: plasma-login.service: Consumed 741ms CPU time over 979ms wall clock time, 107M memory peak.
+[   46.109630] systemd[1600]: plasma-login.service: Triggering OnFailure= dependencies.
+[   46.111136] systemd[1600]: tgos-sign-in-again.service: multiple trigger source candidates for exit status propagation (plasma-login.service, plasma-login-kwin_wayland.service), skipping.
+[   46.111615] systemd[1600]: Starting tgos-sign-in-again.service - Start the sign-in screen anew...
+[   46.156122] systemd[1600]: Stopping plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[   46.261392] systemd[1600]: Stopped plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[   46.261646] systemd[1600]: plasma-login-kwin_wayland.service: Consumed 1.423s CPU time over 1.565s wall clock time, 226.3M memory peak.
+[   47.289376] systemd[1600]: Finished tgos-sign-in-again.service - Start the sign-in screen anew.
+[   47.294898] plasmalogin[2212]: Auth: plasmalogin-helper exited with 2
+[   47.344530] plasmalogin-helper[4779]: Detected locale "C" with character encoding "ANSI_X3.4-1968", which is not UTF-8.
+                                         Qt depends on a UTF-8 locale, and has switched to "C.UTF-8" instead.
+                                         If this causes problems, reconfigure your locale. See the locale(1) manual
+                                         for more information.
+[   47.347269] plasmalogin-helper[4779]: pam_unix(plasmalogin-greeter:session): session opened for user plasmalogin(uid=966) by (uid=0)
+[   47.363531] plasmalogin-helper[4779]: Starting Wayland user session: "/etc/plasmalogin/wayland-session" "/usr/bin/startplasma-login-wayland"
+[   47.381493] wireplumber[2099]: spa.bluez5: BlueZ system service is not available
+[   47.508318] systemd[1600]: selinux: avc:  denied  { stop } for auid=n/a uid=966 gid=966 cmdline="" function="method_enqueue_unit_job_many" scontext=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcontext=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system permissive=0
+[   47.508359] systemd[1600]: SELinux access check scon=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcon=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system perm=stop state=enforcing function=method_enqueue_unit_job_many path=n/a cmdline=n/a: Permission denied
+[   47.521819] systemd[1600]: selinux: avc:  denied  { stop } for auid=n/a uid=966 gid=966 cmdline="" function="method_enqueue_unit_job_many" scontext=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcontext=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system permissive=0
+[   47.521843] systemd[1600]: SELinux access check scon=system_u:system_r:xdm_t:s0-s0:c0.c1023 tcon=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023 tclass=system perm=stop state=enforcing function=method_enqueue_unit_job_many path=n/a cmdline=n/a: Permission denied
+[   47.561628] systemd[1600]: Starting plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version)...
+[   47.695739] kwin_wayland[4902]: KWIN environment variables: QList("KWIN_USE_OVERLAYS=0")
+[   47.740250] kwin_wayland[4902]: No backend specified, automatically choosing drm
+[   47.744171] kwin_wayland[4902]: Accepting client connections on sockets: QList("wayland-0")
+[   47.814344] kwin_wayland[4902]: MESA: info: could not get caps: Function not implemented
+[   47.814344] kwin_wayland[4902]: MESA: error: vdrm_device_connect failed
+[   47.814344] kwin_wayland[4902]: radv/amdgpu: failed to initialize device.
+[   47.862489] kwin_wayland[4902]: MESA: info: could not get caps: Function not implemented
+[   47.862489] kwin_wayland[4902]: MESA: error: vdrm_device_connect failed
+[   47.862489] kwin_wayland[4902]: radv/amdgpu: failed to initialize device.
+[   48.016085] systemd[1600]: Started plasma-login-kwin_wayland.service - KDE Window Manager (Login Manager Version).
+[   48.018178] systemd[1600]: Started plasma-login.service - Plasma Login.
+[   48.019349] systemd[1600]: Started plasma-wallpaper.service - Plasma Wallpaper on Login screen.
+[   48.019660] systemd[1600]: Reached target plasma-login-wayland.target.
+[   48.067655] kwin_wayland[4902]: XKB: [XKB-107] inet:442:58: unrecognized keysym "XF86ElectronicPrivacyScreenOn"
+[   48.067682] kwin_wayland[4902]: XKB: [XKB-107] inet:443:58: unrecognized keysym "XF86ElectronicPrivacyScreenOff"
+[   48.067689] kwin_wayland[4902]: XKB: [XKB-107] inet:444:58: unrecognized keysym "XF86ActionOnSelection"
+[   48.067695] kwin_wayland[4902]: XKB: [XKB-107] inet:445:58: unrecognized keysym "XF86ContextualInsert"
+[   48.067698] kwin_wayland[4902]: XKB: [XKB-107] inet:446:58: unrecognized keysym "XF86ContextualQuery"
+[   48.281131] plasma-keyboard[4975]: qtvirtualkeyboard currently is not supported at client-side, use QT_IM_MODULES=qtvirtualkeyboard at compositor-side.
++++ ok: round 3: with room the journal goes to the disk
++++ ok: round 3: with room the login screen opens
++++ ok: /var is full but for 1662976 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 51 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 3: with no free block the login screen opens
++++ ok: round 4: with room the journal goes to the disk
++++ ok: round 4: with room the login screen opens
++++ ok: /var is full but for 1679360 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 49 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 4: with no free block the login screen opens
++++ ok: round 5: with room the journal goes to the disk
++++ ok: round 5: with room the login screen opens
++++ ok: /var is full but for 413696 bytes
++++ ok: free on /var while the screen comes up: 0 bytes
+the restart took 37 s, the end of the first login screen 0 s, filling the disk and the start of the second 6 s
++++ ok: the journal of this start stays in memory, and it says so (KI-235)
++++ ok: round 5: with no free block the login screen opens
++++ ok: with room again, the command that the journal names brings the log of this whole start to the disk
+RESULT: FAIL (30 checks passed, 1 failed)

@@ -286,6 +286,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-360](#d-360) | No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own | accepted for the version after 0.1.10, changes [D-012](#d-012); UNIT, VIRTUAL with test keys; the real keys are unchanged so far | 2026-12-23 |
 | [D-361](#d-361) | With one USB stick, the safe copy of the keys for updates is a closed file in a cloud drive. Two sticks stay the better way | accepted, for the version after 0.1.10; UNIT with test keys | 2026-12-23 |
 | [D-362](#d-362) | The way back from the version with the new update keys is made and tested before that version goes to all PCs: 0.1.10 under a higher number, with the new keys. It is not signed ahead | accepted, for version 0.9; UNIT, VIRTUAL with test keys | 2026-12-24 |
+| [D-363](#d-363) | New update keys are made without the first ones. GitHub's first key signs along for PCs with 0.1.6 to 0.1.10, and nothing of the project deletes it | accepted, for the version after 0.1.10; changes [D-360](#d-360), points 1, 3, 4 and 6; UNIT with test keys | 2026-12-29 |
 | [D-370](#d-370) | An attack of the security suite counts only when it was refused for its own reason; anything else is "not tested" and holds a release. The judge names the build by its image and digest | accepted, for the version after 0.1.10; UNIT, the suite also VIRTUAL | 2026-12-23 |
 | [D-376](#d-376) | Going back, and making the running version the next start, do what the person approved: the very entry, the loaded copy that goes, and no place in the boot menu from before the password | accepted, for the version after 0.1.10; UNIT | 2026-12-23 |
 | [D-377](#d-377) | A version that was only offered stands apart in the list of skipped versions, because released programs skip everything under `entries` | accepted, for the version after 0.1.10; UNIT, with the released programs | 2026-12-23 |
@@ -324,12 +325,31 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-430](#d-430) | While a version that somebody picked in the boot menu runs, updates wait for the one that starts next, on seven days at most, and that one is never loaded once more | accepted, for version 0.9, adds to [D-305](#d-305); UNIT, VIRTUAL | 2026-12-24 |
 | [D-435](#d-435) | TGOS is written in American English, and a check in the unit tests keeps it so | accepted; UNIT | 2026-12-24 |
 | [D-440](#d-440) | The base's scripts for SD cards leave built-in disks alone, and nothing runs `ntfsfix` by itself | accepted, for version 0.9, adds to [D-271](#d-271); VIRTUAL | 2026-12-24 |
-| [D-450](#d-450) | Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out | accepted, for version 0.9; UNIT | 2026-12-24 |
+| [D-441](#d-441) | Each built-in drive is mounted for itself, and none that a hibernated Linux may still use | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-442](#d-442) | The installer stops before it writes, and says what is wrong in plain words | accepted, for version 0.9; VIRTUAL (the finished ISO in text mode) | 2026-12-24 |
+| [D-443](#d-443) | Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question | accepted, for version 0.9, adds to [D-440](#d-440); VIRTUAL | 2026-12-24 |
+| [D-444](#d-444) | Nothing on TGOS's disk is taken into use because of its type in the partition table | accepted, for version 0.9; VIRTUAL | 2026-12-24 |
+| [D-450](#d-450) | Console mode runs in the desktop's own session, and is a folder of the build that can be left out | accepted, for version 0.9, changed by [D-459](#d-459); UNIT | 2026-12-24 |
 | [D-451](#d-451) | The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-452](#d-452) | A service of the person reads the controllers, and hears only the center button while a game is in front | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-453](#d-453) | What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it | accepted, with [D-450](#d-450); UNIT | 2026-12-28 |
 | [D-454](#d-454) | Console mode has limits for speed that fail, measured in two ways | accepted, with [D-450](#d-450); UNIT | 2026-12-24 |
 | [D-457](#d-457) | Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does | accepted, with [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-459](#d-459) | Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there | accepted, for version 0.9, changes [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-605](#d-605) | Holding the center button on the desktop opens console mode, on by default, and what listens for it hears nothing else | accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459), its time changed by [D-611](#d-611); UNIT | 2026-12-29 |
+| [D-606](#d-606) | Console mode has a compiled page in Settings, which asks console mode's own program for its two switches | accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); UNIT | 2026-12-29 |
+| [D-607](#d-607) | Whatever console mode opens over a program lies over it, and programs get KWin's own full screen | accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-608](#d-608) | Console mode's small messages lie over a running game in a window of their own, which is there only as long as the message | accepted, for version 0.9, adds to [D-607](#d-607); UNIT | 2026-12-29 |
+| [D-609](#d-609) | Console mode has a switch for KDE's own question for the password after sleep and breaks, on by default, and turning it off asks first | accepted, for version 0.9, adds to [D-450](#d-450) and [D-273](#d-273); UNIT | 2026-12-29 |
+| [D-610](#d-610) | Console mode draws every letter for the dots of the screen, and never enlarges or shrinks one | accepted, for version 0.9, adds to [D-450](#d-450); UNIT | 2026-12-29 |
+| [D-611](#d-611) | The center button opens console mode after three seconds, and a notice with a dial shows them | accepted, for version 0.9, changes [D-605](#d-605); UNIT | 2026-12-29 |
+| [D-612](#d-612) | The ring on the way in and out has its lengths in one place, and takes twice as long | accepted, for version 0.9, adds to [D-459](#d-459); UNIT | 2026-12-29 |
+| [D-613](#d-613) | Valve's controllers have signs of their own, and console mode takes none away from Steam | accepted, for version 0.9, adds to [D-455](#d-455); UNIT | 2026-12-29 |
+| [D-614](#d-614) | While console mode is open, the center button of an Xbox controller over Bluetooth has another code in the kernel's own table, so Steam no longer hears it | accepted, for version 0.9, adds to [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
+| [D-615](#d-615) | While the menu lies over a game, console mode holds the controller for itself, and only then | accepted, for version 0.9, changes [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
+| [D-616](#d-616) | The menu over a game is a window that never becomes the one in use, and behind a game there is plain ground | accepted, for version 0.9; UNIT, with the base's KWin | 2026-12-29 |
+| [D-618](#d-618) | The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game | accepted, for version 0.9; UNIT, with the base's KWin. Not measured on a graphics card | 2026-12-30 |
+| [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
 | [D-465](#d-465) | An EK certificate with one of three known encoding defects is read from a corrected copy; its signature counts over the original bytes only | accepted, for version 0.9, adds to [D-042](#d-042); UNIT, with one genuine certificate each of Intel and AMD | 2026-12-24 |
 | [D-466](#d-466) | A withdrawal that cannot be read refuses: the kernel that its entry names, or every kernel where none can be told | accepted, for version 0.9, adds to [D-106](#d-106) and [D-121](#d-121); UNIT | 2026-12-24 |
 | [D-467](#d-467) | A file that a verifier's list does not name is not called exchanged; the result says how old the list is | accepted, for version 0.9; UNIT | 2026-12-24 |
@@ -340,6 +360,11 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-482](#d-482) | Sober, the unofficial way to play Roblox on Linux, stands in the list's record with its makers' and Roblox's words, and is not named to players | accepted | 2026-12-24 |
 | [D-483](#d-483) | What a player has to know about one game besides its status stands in dated fields of the list; an open part of a closed game makes a group of its own; only Valve's own choice of a Proton version is passed on | accepted; UNIT | 2026-12-24 |
 | [D-484](#d-484) | The service that counts controller input sleeps between its calls, and the kernel keeps the sticks' reports from it | accepted; UNIT | 2026-12-29 |
+| [D-485](#d-485) | A unit of the system that failed in a start of the release run fails its stage; two are allowed on the NVIDIA image, because the VM has no card, and one with Secure Boot off | accepted, from version 0.9 on; UNIT, VIRTUAL | 2026-12-24 |
+| [D-486](#d-486) | The release run updates the published NVIDIA edition to the new one and goes back | accepted, from version 0.9 on; VIRTUAL | 2026-12-24 |
+| [D-487](#d-487) | A unit test may be left out only for a reason that stands in a list; any other stops the release build and the check of a pull request | accepted, from version 0.9 on; UNIT | 2026-12-24 |
+| [D-488](#d-488) | A run of the publishing workflow from before moves nothing back; the way back needs the name of the version that is taken back | accepted, adds to [D-028](#d-028) and [D-304](#d-304); UNIT, and the real skopeo against a lab registry | 2026-12-24 |
+| [D-489](#d-489) | A tool of our own searches for personal data and only names what it finds; the unit tests read the whole repository with it | accepted; UNIT | 2026-12-24 |
 | [D-510](#d-510) | Our pages for signing in, for the lock and for restarting lie over KDE's own, which come when ours can't | accepted, with [D-415](#d-415) | 2026-12-24 |
 | [D-511](#d-511) | What these pages do, and what they leave out | accepted, with [D-510](#d-510) | 2026-12-24 |
 | [D-512](#d-512) | The sign-in screen has each person's keyboard layout, from the accounts service | accepted, with [D-510](#d-510) | 2026-12-24 |
@@ -375,9 +400,10 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-532](#d-532) | A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose | accepted, with [D-530](#d-530); UNIT | 2026-12-24 |
 | [D-533](#d-533) | A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files | accepted, for version 0.9; UNIT | 2026-12-24 |
 | [D-534](#d-534) | What a player has no use for is taken out of sight and stays in the system | accepted, for version 0.9; UNIT | 2026-12-24 |
-| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; UNIT | 2026-12-28 |
-| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; UNIT | 2026-12-28 |
-| [D-552](#d-552) | Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; UNIT | 2026-12-28 |
+| [D-545](#d-545) | Steam's windows are minimized while a full-screen game covers them, by a KWin script that is on by itself | accepted for 0.9; the measurement on a real card is still open | 2026-12-28 and 29 |
+| [D-550](#d-550) | FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off | accepted, for version 0.9; VIRTUAL, and PHYSICAL for one choice that stayed | 2026-12-28 |
+| [D-551](#d-551) | A terminal shows a star for each character of a password | accepted, for version 0.9; VIRTUAL, and in use on the development PC (PHYSICAL) | 2026-12-28 |
+| [D-552](#d-552) | Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board | accepted, for version 0.9; VIRTUAL for the drivers, UNIT for the port; a third driver taken out on 2026-12-29 | 2026-12-28 |
 | [D-553](#d-553) | When a setting is on by itself: it gives something that works, the PC can tell that it is right here, nobody loses something, and a choice stays | accepted; the rule for [the list of settings](tweaks.md) | 2026-12-28 |
 | [D-555](#d-555) | Every text is written for adults who use computers: no explanations of computing basics and no talking down | accepted; UNIT | 2026-12-28 |
 | [D-560](#d-560) | "Pair Device…" opens a window of our own in the place of KDE's wizard | accepted, with [D-415](#d-415); UNIT | 2026-12-28 |
@@ -388,8 +414,16 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-580](#d-580) | A shortcut is a link where a link does the job, and a starter where it does not | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-581](#d-581) | The menus of a right click have the entries of Windows 10 in its order, and leave out what would do nothing here | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-582](#d-582) | The menus are put in order by an add-on for KDE's menus and a small module, and by a few changes of the desktop's own files | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-583](#d-583) | "End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-624](#d-624) | "End Task" can end what System Monitor can end: KDE's own program does it, with the administrator's password, and somebody sees that a program is still closing | accepted, for version 0.9, adds to [D-583](#d-583); UNIT | 2026-12-30 |
+| [D-585](#d-585) | The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has | accepted, for version 0.9; UNIT and VIRTUAL | 2026-12-29 |
+| [D-590](#d-590) | Files lists the drives that a person has, each with a plain name, and not the parts of the system | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
+| [D-591](#d-591) | A drive that can be taken out has an icon on the desktop for as long as it is plugged in | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
+| [D-592](#d-592) | “Format…” is in the menu of every drive except those that TGOS runs from | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
+| [D-593](#d-593) | No “Unsupported filesystem” for a USB drive or a card with exFAT | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 | [D-595](#d-595) | A press on a notice opens what it is about, from a list of ours, and never changes anything | accepted, for version 0.9; UNIT | 2026-12-29 |
 | [D-596](#d-596) | An urgent notice that can wait goes behind a game after 15 seconds | accepted, for version 0.9; UNIT | 2026-12-29 |
+| [D-597](#d-597) | A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive | accepted, for version 0.9; VIRTUAL | 2026-12-29 |
 
 ## Records
 
@@ -2319,7 +2353,7 @@ Open decisions that only the maintainer can take are not recorded here until the
 - **Context:** Games on a second drive fail in several ways: the drive is not mounted at login, it is NTFS, it is read-only, it belongs to root, or it was mounted with `noexec`. A cure would mean writing `/etc/fstab` or a mount unit, or changing
   an owner, for a drive that a program cannot identify in a cloud container and that may hold Windows' data.
 - **Decision:** `ujust check-game-drives` only reads Steam's list of libraries and the table of mounts, and prints what is wrong and the command to run (`chown`, an `/etc/fstab` entry with `nofail`). It changes nothing, starts nothing and asks
-  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program.
+  for no password; a test runs it, over runs that reach every branch, under an audit hook that fails on any write, rename, removal or started program. Since version 0.9 it starts one program, `lsblk`, when a folder is not there ([D-441](#d-441)).
 - **Rejected alternatives and why:** (1) A recipe that mounts the drive at every start (an `/etc/fstab` line or a unit): a wrong line can stop a start, the drive may be a Windows drive that must not be touched (CONTRIBUTING.md rule 5), and nobody
   has tried it on a TGOS PC. (2) A recipe that changes the owner of the library: on a drive that holds other things it changes more than the games. (3) No check, only a paragraph: the causes look alike to the person (Steam shows "not installed" for most of them).
 - **Consequences:** The person runs the printed command. The recipe is useful only where Steam's list exists. Whether the messages are right on a PC is [UNTESTED] (KI-76).
@@ -3863,6 +3897,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     image on the bootc path (an update of kernel parameters). GRUB shows its menu at each restart, so a person can choose
     General; an unattended PC loops ([KI-151](known-issues.md)). UNIT; the lab repeats E-231 C with counting
     **[UNTESTED]**.
+  - *Changed for 0.9 ([D-460](#d-460)):* a start that ends because it could not be measured chooses General mode for the next start by itself and says why, so a TPM that gives no answer or refuses no longer
+    makes a PC loop. An update's first starts are left to GRUB's count, which ends in the version before.
   - Not taken: `rd.shell=0` or `rd.emergency=reboot`. The cap makes every value extended from an initrd shell one that K-11
     refuses, and the initrd's shell without a password is the base's on every entry.
 - **Consequences:**
@@ -4685,6 +4721,8 @@ Open decisions that only the maintainer can take are not recorded here until the
     [evidence/fixes/boot-counting/sources](../evidence/fixes/boot-counting/sources/).
   - Where `kernel.panic` still has the noted value, the end unit sets it to 0 and then applies the system's own sysctl.d
     setting again (`systemd-sysctl --prefix=kernel.panic`). A value that something else set since is left alone.
+  - The note stays until the PC restarts, with the word "ended" in it. Until `dev-g00708f6` the end unit deleted it, and a sandboxed service that
+    started in that moment failed ([KI-757](known-issues.md)).
 - **Why:**
   - A panic before the check is a start that failed, and only a restart lets the count end it.
   - After a passed check, a panic is there for the person at the PC to read. Bazzite's default stops on it, and its `ujust` ramoops recipe
@@ -7374,6 +7412,7 @@ does (2026-12-22)**
 **An SD card is mounted when the PC is unlocked, not before (2026-12-23)**
 
 - **Status:** accepted, for the version after 0.1.10 (E-550). VIRTUAL: 17 of 17 checks with a developer build; the published 0.1.9 fails 4 of them; **[UNTESTED]** on a PC.
+- **Changed by** [D-443](#d-443): the card waits for the person of the first account, not for just anybody, and a built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start, before the login. With [D-440](#d-440) the build compares six files.
 - **Context:** Bazzite has root repair and mount every SD card, and every disk with the name `steamgames`, as soon as it is plugged in, so that games on it are ready. It does so also at the login screen and while the screen is locked
   ([KI-318](known-issues.md)). The kernel's file systems are not made for disks that somebody prepared to do harm, and a stranger at a locked PC should not reach them. With an encrypted disk ([D-269](#d-269)) the lock screen is all that protects a PC that
   runs.
@@ -8353,7 +8392,8 @@ does (2026-12-22)**
   6. **Errors from before the first look are told once,** with the sentence that they may be old. That stays so until somebody has seen the notice.
   7. **An ordinary notice, which waits for the end of a game** ([D-386](#d-386)) and then stays until it is closed, because the next login does not repeat it. If the desktop still hides it after six hours, it goes into the desktop's list, is not noted as told, and comes again.
      `tgos-show-notice` now says so with its exit code, and it waits until two looks in a row find the screen free, as the dashboard's notices do.
-  8. **A home folder that has gone read-only is told at once, over a game too.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps. This is looked for while the ordinary notice waits, too.
+  8. **A home folder that has gone read-only is told at once, over a game too, with one notice and one order: copy the important files first, then restart.** btrfs stops writing when it can't keep its own lists in order. Whatever a player does from then on is lost, and only a restart helps, but a disk that refuses new data may not start the PC again. Folders that were being written may not open before the restart: then the restart comes first. If the PC doesn't start, the installer's stick is the way to the files. This is looked for while the ordinary notice waits, too, and that one is taken back then.
+     What btrfs has counted for the same disk brings no second notice before the restart. The errors of another disk are told as ever, so that nothing is copied to it. (Changed on the day of this decision, E-876. The first wording said "Restart the PC now, then copy your important files", and came together with item 3's "Copy your important files to another disk now".)
   9. **The start after it tells it too** (added on 2026-12-24, E-982). Whoever saw no notice, or thought the PC had frozen and switched it off, had up to then a report about a freeze or a power loss with "there's nothing to fix". When `/var` or the home folders take no more writes, root leaves an empty file on `/boot`, which is a
      file system of its own: `/boot/tgos/read-only-<boot id>`, or `home-read-only-<boot id>` where only the home folders' own disk stopped, so that nobody copies the files of the good disk onto the failing one. It looks every four to five minutes (`tgos-disk-watch.timer`), at the beginning of the shutdown, and once more when the programs have ended and saved their last files. A disk can also give no answer at all, and then nothing can end
      a program that waits for it: the look runs in a program of its own, and after 12 seconds nobody waits for that one any longer. An installed TGOS has `/boot` read-only, so the program makes it writable for itself alone, among the mounts of its own unit. The next start makes the report "The disk stopped saving files" of it, deletes the file, and shows one urgent notice that begins with the copy of the important files: to
@@ -8695,20 +8735,20 @@ does (2026-12-22)**
 
 **No key for tested versions stays on GitHub or on a PC: they are signed by hand from a USB stick, and the developer builds have a key of their own (2026-12-23)**
 
-- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT; VIRTUAL, E-702). **The real keys are unchanged:** making the new ones and taking the old one away are steps by hand ([guide](update-keys.md)). Until they are done, every
-  version is signed as before. It changes [D-012](#d-012) (one common key, signed on GitHub) and uses the change of keys of [D-177](#d-177).
-- **Context:** both private keys are on the development PC, and the main one is a secret of the GitHub repository ([KI-13, KI-14](known-issues.md#security-residual-risks)). Whoever can push can add a workflow that reads every secret of the repository. A push token was on a PC in everyday use, where every
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT; VIRTUAL, E-702). **The real keys are unchanged:** making the new ones is a step by hand ([guide](update-keys.md)). Until it is done, every
+  version is signed as before. *(Changed by [D-363](#d-363): the first main key is never taken away from GitHub.)* It changes [D-012](#d-012) (one common key, signed on GitHub) and uses the change of keys of [D-177](#d-177).
+- **Context:** both private keys were made on the development PC, and the main one is a secret of the GitHub repository ([KI-13, KI-14](known-issues.md#security-residual-risks)). Whoever can push can add a workflow that reads every secret of the repository. A push token was on a PC in everyday use, where every
   program of that account can read it. So one stolen token was enough for both things a thief needs: the key, and the right to publish under the address that every PC follows. The same key also signed each untested developer build.
 - **Decision:**
-  1. **A key for developer builds only.** PCs accept it for `tgos-dev` and `tgos-nvidia-dev` and nowhere else. It is the only key that GitHub is meant to hold.
+  1. **A key for developer builds only.** PCs accept it for `tgos-dev` and `tgos-nvidia-dev` and nowhere else. It is the only key that GitHub is meant to hold. *(By [D-363](#d-363) GitHub also keeps the first main key, for good.)*
   2. **Tested versions are signed off GitHub**, with `tools/update-keys.py sign` from a USB stick. The result, `release/signatures/VERSION.json`, is public. GitHub's job checks it against the tested digests and the keys of every published version, and puts it next to the images.
      A stolen GitHub login can still upload an image, but no PC accepts it as a tested version.
-  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates.
+  3. **A new main key and a new spare** replace the first two in the same version, because those must count as possibly copied. The first main key signs along, so PCs with 0.1.6 to 0.1.10 keep getting updates. *(By [D-363](#d-363) GitHub's job makes this signature, not the stick.)*
   4. **Two sticks with two passphrases on paper.** The working stick has the main keys. The safe stick has all of them and lies somewhere else. The program makes the passphrases (20 characters, 100 bits), so that a found stick is worth nothing.
-     With one stick, the safe copy is a file ([D-361](#d-361)).
+     With one stick, the safe copy is a file ([D-361](#d-361)). *(By [D-363](#d-363) both hold new keys only: the working stick `main`, the safe copy `main` and `spare`.)*
   5. **What is signed comes from the PC that ran the release run.** The person types both digests, whole; the program compares them with the list on GitHub, reads the images, and refuses to sign when they would make PCs trust any other key. (Twelve
      characters were enough at first. A review showed that another image with the same twelve is found in hours.) After a release run on GitHub's machines there is no second source, and the guide says so.
-  6. **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
+  6. *(Replaced by [D-363](#d-363) before the real keys were made: GitHub's old key stays, and `finish` is gone.)* **Nothing is removed before both sticks were read back and opened.** `finish` deletes GitHub's old key only after that, only when `stable` is 0.1.10 or later and the newest developer builds have the new keys, and only after a typed word. It does not wait for the version
      with the new keys: until then the stick can sign a repair of 0.1.10, and the main key leaves GitHub weeks earlier. The price: in that time a PC with 0.1.10 cannot go to the developer builds.
 - **Rejected alternatives and why:**
   1. *A GitHub environment with a required reviewer for the present secret.* It stops a mistake, not a thief: a token with the scope `repo` can approve a waiting deployment and change the environment's rules (GitHub's documentation, read on 2026-12-23). The
@@ -8738,7 +8778,7 @@ does (2026-12-22)**
   1. `make --one-stick` writes the working copy on the stick, and the safe copy into one file, `TGOS-safe-copy-XXXXXX.zip` with the start of its SHA-256 in the name, for a cloud drive. The keys in it are closed one by one with the passphrase "safe" (100 bits, only on paper). The place learns what the file is for, its date and the public
      keys, and it holds the closed keys; without the passphrase it cannot open them.
   2. The program deletes the PC's own copy and wants the file back. It takes only a file that came to this PC after that and is the same, byte for byte, then opens it and tries every key. This is weaker than taking a stick out: the program cannot see where the file was.
-  3. The working stick keeps the file's SHA-256. So `check` and `finish` see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
+  3. The working stick keeps the file's SHA-256. So `check` and `finish` *(gone since [D-363](#d-363))* see every change, also in the pages that are no keys. Both want the file downloaded once more, because a download of last month does not show that the cloud drive still has it. The stick notes the day on
      which the file was last good. `sign` shows it at each release and asks for a check after 60 days, because a file can vanish from a cloud drive without a sign.
   4. The file has no program in it, and nothing in it is run or unpacked by hand: whoever gets into its place could change it. A new stick is made from it with `copy`, which writes the keys anew and reads the stick back. A new working stick gets the main keys only, and a new passphrase, so that the
      spare does not go to every release and a lost stick stays closed. `copy` also doubles a working stick, for the day on which the safe copy is gone. No text of the program calls a stick worthless because the project has other keys:
@@ -8752,7 +8792,7 @@ does (2026-12-22)**
   1. *Both copies on one stick.* One lost or broken stick would end the updates of every PC for good.
   2. *The second copy on the development PC, or only on a phone.* They are in one house with the stick, and often in one place. On the PC, every program of that account could also copy the file and wait for the passphrase.
   3. *The second copy on GitHub.* The login that D-360 protects against could read and delete it, and the repository is public.
-  4. *Only the printed page.* It is offline, but four keys have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
+  4. *Only the printed page.* It is offline, but four keys *(two since [D-363](#d-363))* have to be typed again without a mistake, and nobody has tried it. It stays the last resort.
   5. *Waiting for a second stick.* Better for the safe copy, worse for every PC if the freeze comes first. A version that shipped the old keys cannot be changed.
 - **Evidence:** E-703; [record](../evidence/update-keys/README.md#with-one-usb-stick-e-703); `tests/test_update_keys.py`.
 
@@ -8776,6 +8816,38 @@ does (2026-12-22)**
 - **Consequences:** one more release run for the first version with the new keys, and for no other: later versions have the same keys. The next ordinary version gets the number after it. The take-back has the update program of 0.1.10, which does not compare numbers (D-304 came later). So as long as PCs run it, whoever has the GitHub login can lead them to an
   older version that their keys have signed, and that is the withdrawn one. PCs with 0.1.10 are in the same state today, with 0.1.6 to 0.1.9. D-304's part was left out to keep the content the one that was tested, and the next ordinary version should follow soon.
 - **Evidence:** E-704, [record](../evidence/update-keys/README.md#a-way-back-from-the-version-with-the-new-keys-e-704).
+
+### D-363
+
+**New update keys are made without the first ones, and GitHub's first key stays and signs along (2026-12-29)**
+
+- **Status:** accepted, for the version after 0.1.10. The code is ready and shown with test keys (UNIT, E-706). Four independent reviews read it and one attack tried it (E-947), and their points are repaired. The real keys are unchanged so far. It changes points 1, 3, 4 and 6 of [D-360](#d-360), before any real key was made that way.
+- **Context:** D-360 copied the first two keys onto the new sticks, so that the maintainer could sign for PCs with 0.1.6 to 0.1.10, and then deleted the main one from GitHub. That had two costs. `make` had to be given the first keys, so a key that was possibly copied was carried on to each new stick. And the program, the guide and the
+  roadmap each had a step that deletes a secret which GitHub cannot give back, and on which every PC with 0.1.6 to 0.1.10 depends.
+- **Decision:**
+  1. **`make` needs none of the first keys.** It makes the new main key, the new spare and the key for developer builds. The working stick has the main key, the safe copy the main key and the spare, and nothing else.
+  2. **GitHub's first key signs along.** The person signs a version with the new main key. `sign` finds out which published versions do not know that key, and writes them into the file with the signatures (`github_signs_for`). GitHub's job then adds the signature of `TGOS_SIGNING_KEY`, checks the result as a PC of every published version would, and fails when one of them would refuse it. Both images are checked before either gets the version's number. When the secret is missing or another key, nothing gets that number.
+     A developer build is signed by both keys on GitHub for the same reason.
+  3. **Nothing of the project deletes, renames or replaces that secret.** `finish` is gone. `make` stops when the secret is missing, and says so when it changed while it ran. The job for developer builds stops or warns when it is missing or not the key that PCs know (point 4). A unit test looks through the programs, scripts, workflows and documents for a command that deletes or sets it, and [CONTRIBUTING.md](../CONTRIBUTING.md) has the rule.
+  4. **The way across does not depend on the key for longer than it must.** Signatures stay good. The first developer build with the new keys carries both signatures, and so does the first tested version. From then on a PC with 0.1.6 to 0.1.10 can get over by hand, also when the key is lost ([the table](update-keys.md#the-first-key-on-github-stays)). So `make` comes as early as possible, and version tags are never deleted ([D-177](#d-177)).
+     Until a tested version with other keys than 0.1.10's is out and the source has the next number, `latest` of the developer builds moves only to a build that a PC with 0.1.10 accepts: without the first key the job stops. Otherwise the next push after a loss would close the only way across. Afterward it warns, because the tested version is the way then, and a developer build keeps its own number (`:gCOMMIT`).
+  5. **A version that needs the lost key can still go to the PCs with the new keys:** `sign --leave-behind` with the versions that only the lost key reaches. The job that moves `stable` reads that list from the file with the signatures. It goes past the named PCs with a warning, and stops when it would cut off any other. Only the way back from a bad version is never stopped ([D-360](#d-360)).
+     Before, this job stopped in any case when the PCs on `stable` would refuse the new version. So `stable` could have stayed on 0.1.10 for good after a loss.
+  6. **Keys are made a second time only while no build with the first set is out, tested or not.** From the first developer build on, PCs trust that set, and its developer key on GitHub is the last one that signs for them if both copies are lost. `make` stops when the project has new keys. When GitHub has a developer key, or when `gh` cannot tell, it reads the newest developer build, and stops when that has a key of its own or cannot be read.
+     An attack on the finished change found this case (E-947). When GitHub has no developer key, nothing can be destroyed, and `make` does not look.
+- **What stays true for PCs with 0.1.6 to 0.1.10:** they trust the first two keys until they run a later version, so whoever has the GitHub login can give *them* a false update, as today. PCs with the version after it do not trust those keys: a signature of `TGOS_SIGNING_KEY` alone is refused there (E-701, E-702, E-706).
+- **What happens when the key or the account is lost:** see [KI-401](known-issues.md) and the [guide](update-keys.md#when-something-goes-wrong). The gravest time is until the first developer build with the new keys.
+- **Rejected alternatives and why:**
+  1. *Copy the first keys onto the sticks, as D-360 had it.* A signature would then not depend on GitHub's secret. But keys that count as possibly copied would go on to each new stick, and the program has to carry a second pair for as long as one PC with 0.1.10 exists. The first main key has to be reachable for GitHub's job anyway, as long as developer builds shall reach those PCs.
+  2. *A workflow that hands the key out in a closed form.* This is exactly what a thief would do, the closed text would be public for good, and rule 6 of [CONTRIBUTING.md](../CONTRIBUTING.md) keeps scripts away from the keys for that reason.
+  3. *A small version 0.1.11 first, which brings nothing but the new keys.* It would be a bridge a few days earlier. It costs a release run and a restart of every PC, and the first developer build with the new keys is a bridge already.
+  4. *Keep `finish` for later.* Nobody can say when the last PC with 0.1.10 is gone, because TGOS reports nothing. A command that must not be used is a trap.
+- **Consequences:**
+  - Whoever takes over the GitHub account can read the first key for good. That reaches PCs with 0.1.6 to 0.1.10 and the developer builds from before the change only.
+  - GitHub cannot give the secret back, so the token on the development PC should not be able to change or delete secrets once `make` is done.
+  - Each release needs both: the stick, and GitHub's secret. When one is missing, nothing is published, and the message says which.
+  - A repair of 0.1.10 that comes before the new keys is signed by GitHub alone, as before.
+- **Evidence:** E-706, [record](../evidence/update-keys/README.md#new-keys-without-the-first-ones-e-706); `tests/test_update_keys.py`; [lab/key-cases.py](../lab/key-cases.py), case 9.16.
 
 ### D-370
 
@@ -9495,17 +9567,172 @@ does (2026-12-22)**
 - **Context:** the base's scripts for SD cards ([D-271](#d-271)) start for each disk with the name `mmcblk*`. A built-in eMMC disk has such a name too. So root ran `ntfsfix` on a Windows there at each start, also when it was asleep, `fsck -y` on the partitions of other systems,
   and mounted an EFI partition that was not in use so that every program could write to it ([KI-505](known-issues.md)). For a disk with NTFS `ntfsfix` is wrong in any case: it empties the journal of a sleeping Windows, and marks a sound disk as damaged.
 - **Decision:**
-  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in".
+  1. `tgos-wait-for-unlock` goes on only for an SD card (the kernel's type `SD`) and for a disk whose path in `/sys` goes through a USB port. No answer counts as "built in". ([D-443](#d-443) adds one kind of built-in disk.)
   2. `card-wait.py` takes `ntfsfix` out of the base's script. The driver `lowntfs-3g` looks for a sleeping Windows by itself and mounts read-only then.
   3. The build stops when the base's script does not have exactly that one `ntfsfix`.
 - **Rejected alternatives and why:**
-  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the five files, and a rule cannot be tried as easily as a program.
+  1. A rule of udev's in the place of the base's. A change of the base's rule would then go past the build's check of the base's files, and a rule cannot be tried as easily as a program.
   2. The property `HOTPLUG` of `lsblk`, or `removable` in `/sys`. In a VM both say 0 for a USB disk when the mainboard does not say what its port is for. Games on a USB disk would then stay away on some PCs.
   3. `ntfsfix` only when Windows is not asleep. It would still mark each sound disk as damaged, and what the driver itself does not write to (a journal that Windows left open) may belong to a Windows that is asleep.
   4. Not mounting NTFS cards at all. People keep games on them.
 - **Consequences:** a built-in eMMC disk opens with a click **[UNTESTED]**, as Windows' partition on an SSD does. A card with NTFS that a sleeping Windows still uses is read-only until Windows was shut down completely, and so is one that was pulled out of a running
-  Windows without "Eject", until it was in Windows once more. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
+  Windows without "Eject", until it was in Windows once more. If that Windows is gone for good, one `ntfsfix` by hand ends it when the sleeping Windows is on another disk, and `ujust check-game-drives` says so. When it sleeps on this very disk (`hiberfil.sys` at its top), the disk stays read-only, and the advice is to copy the games. A card that was pulled out while many files were written to it may not open anymore; before, `ntfsfix`
+  repaired that at the next start. A notice says who can repair it. A Steam library on a partition of its own on a built-in eMMC disk is missing after each start until the drive is opened. The base's service for built-in drives still mounts the named ext4 and btrfs partitions of SSDs and hard disks at each start.
 - **Evidence:** E-870, [record](../evidence/fixes/windows-on-a-built-in-disk/README.md), `tests/test_card_wait.py`, `tests/test_sleeping_windows.py`, the VM case `a-card-waits-until-the-pc-is-unlocked`.
+
+### D-441
+
+**Each built-in drive is mounted for itself, and none that a hibernated Linux may still use (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-871). UNIT with the base's own script, and VIRTUAL in a small VM with the base's kernel, udev, systemd and service, and in the whole image against 0.1.10
+- **Context:** the base mounts every built-in ext4 and btrfs partition with a name at each start, as root, in `/run/media/system`. It mounted the drives of a second Linux that was hibernated, whose memory still held what it had open there. It ended at the first drive that could not be mounted, such as the second
+  of two drives with one name ([KI-506](known-issues.md)). It left out partitions with a number above 9, and mounted the second disk of a system that lies on two disks once more ([KI-507](known-issues.md)).
+- **Decision:**
+  1. `image/build/built-in-drives.py` changes the base's script, and the build stops when that script is another one.
+  2. While a swap on any disk of the PC holds a hibernated Linux, no btrfs is mounted, and no ext4 that was not closed properly. The journal names the drive and the reason, and so does `ujust check-game-drives`. When the list of the PC's drives doesn't come in time, that command says so, and sends nobody to open a drive.
+  3. A drive that is refused does not stop the others. The second drive with a name gets a folder with eight characters of its file system's UUID. `/var/lib/tgos/drive-places.json` keeps who has which, for built-in drives only.
+  4. A btrfs over several disks has one folder, and the file system of the running system has none. A partition may have any number.
+  5. `ujust check-game-drives` looks for a missing library on the mounted drives, by the number that Steam gives each library. It names a drive that needs a name or a partition, and says when another library is at the path of Steam's list.
+  6. A USB disk with the name `steamgames` is left to the script that opens it after the login ([D-443](#d-443)), also when `lsblk` calls it built-in. Steam's list has the place where that one mounts it.
+- **Rejected alternatives and why:**
+  1. A program of our own in the place of the base's. It would repeat the choice of the drives, their options and the unit, and `ujust automounting` switches the base's service.
+  2. To look only at the disk that has the swap. The sleeping Linux can have drives on other disks open.
+  3. To leave out every ext4 while there is such a swap. An image that nobody will ever wake would then keep clean games drives away.
+  4. To take an ext4 that was last mounted at `/` and is not closed for a sign of a hibernation into a swap file. A power loss leaves the same marks.
+  5. To leave out every btrfs that is mounted somewhere already. A person's pool in `/etc/fstab` is mounted a second time today, and Steam's list may have that place.
+  6. To call a folder with the same name the missing library. Nearly every library is called `SteamLibrary`.
+- **Consequences:** a hibernation into a swap file or an encrypted swap is not seen, nor an ext4 that the sleeping Linux has mounted read-only, nor a swap on a disk that the kernel finds only after the service has looked. A btrfs games drive stays away while the PC has an old image in a swap; the check names the partition to delete. A drive that is left alone still opens with one click in the
+  file manager. The second of two drives with one name is at a new place, so its library has to be added to Steam once.
+- **Evidence:** E-871, [record](../evidence/fixes/built-in-drives/README.md), `tests/test_built_in_drives.py`, the VM case `built-in-drives-at-the-start`.
+
+### D-442
+
+**The installer stops before it writes, and says what is wrong in plain words (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-872). VIRTUAL in software emulation, with Fedora's real Anaconda 45.30 on a small medium of our own, and on 2026-12-29 with the finished ISO in text mode.
+- **Context:** three times the installer let a person go on to a damage or a dead end. In text mode "Use All Space" was marked, so whoever pressed only "continue" planned to erase the disk with Windows on it ([KI-508](known-issues.md)). It took 500 MB of free space for enough, made its partitions, and the copy stopped
+  when the disk was full. It accepted a login name that the system uses itself, and the new system had no account ([KI-510](known-issues.md)). And it installed on a PC that started the stick the old BIOS way, where TGOS never meets the requirements ([KI-509](known-issues.md)).
+- **Decision:**
+  1. The installer's defaults have `clearpart --none`. Text mode then marks "Use Free Space". Whoever wants to erase the disk still can, by choosing it.
+  2. Less than 27.5 GiB for `/` is an error, and the installation cannot begin. Less than 40 GiB is a warning. So is a `/boot` below 1 GiB, and one below 700 MiB is an error. All are Anaconda's own rules in a settings file, and they hold for each way to partition. They count the size of the volume, not its free room: a btrfs that is kept and nearly full passes ([KI-510](known-issues.md)).
+     The first number was 28 GiB for some hours. It refused a TGOS with exactly 30 GB for `/` (27.94 GiB), and 27.5 GiB still refuses a disk sold as "32 GB".
+  3. A stick that is started the old BIOS way shows what to do in the place of the entries that install. The installer looks once more by itself before its first page, for a stick with a boot menu of its own. The way for a rescue stays open.
+  4. Each of the 89 names of accounts and groups in the image is a folder in `/` of the installer, because Anaconda refuses such names by itself ("User name is reserved for system: power"). The build stops when the image has a name that the list lacks.
+  5. At its end the installer looks whether an account has a password. If none has, it stops with words that say so, and does not say "complete". A group of the system typed into the field for groups ends that way: the name of the account is fine, and Anaconda goes on without the account.
+- **Rejected alternatives and why:**
+  1. A changed copy of Anaconda's pages. Each new version of Anaconda would have to be compared with it, and a fault there erases disks.
+  2. 40 GiB as an error. It refused installations that work: a TGOS with 30 GB for `/` over itself with its `/home` kept, and a disk sold as "64 GB" with LVM.
+  3. A script that looks at the disks and warns by itself. It would guess what the person is about to choose; the check of the finished plan knows it.
+  4. To install the old way with a warning. The person would find out after the installation, and turning Secure Boot on then stops both systems.
+  5. A list of forbidden names in Anaconda's settings. There is no such setting.
+  6. To stop also when only `root` has a password. Whoever sets one has chosen that page, and the installer allows it (IN-71).
+- **Consequences:** a disk sold as "32 GB" is refused. A PC without UEFI cannot get TGOS from the ISO, and neither can the disk of a Windows that starts the old way: Anaconda needs a GPT there. The words about too little room are Anaconda's own and short, and in the graphical installer they stand behind a bar at the bottom. "Use All Space" still erases the disk without another question.
+- **Evidence:** E-872, [record](../evidence/fixes/installer-stops-in-time/README.md), [login names](../evidence/fixes/login-names/README.md), `tests/test_installer.py`, `tests/test_interactive_iso.py`, the cases `text-mode-next-to-windows`, `too-little-free-space` and `started-the-old-bios-way` of `lab/install-cases.py`.
+
+### D-443
+
+**Nothing on a card is deleted, opened to everybody or taken from the person at the screen without a question (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-875). VIRTUAL: nine damaged cards in a small VM with the base's own programs: the base writes to eight, this version to none; and the main case in the whole image. The rule beside a hibernated Linux: UNIT.
+- **Context:** the base's script for SD cards ([D-271](#d-271), [D-440](#d-440)) runs as root and asks nobody. Four things in it do harm. For a card with FAT or exFAT it ran `fsck -y`, which deletes a file whose entry is damaged, or cuts it short, and then mounted the card so that
+  it could be written to ([KI-513](known-issues.md)). It set the top folder of a card with another system on it, such as the one of a Raspberry Pi, to `777`, and that stays on the card. It opened every card for the first account of the PC, so a second person at the screen could
+  not read their own ([KI-514](known-issues.md)). And D-271 and D-440 had moved a built-in disk with the name `steamgames` away from the place that Steam's list has.
+- **Decision:**
+  1. `tgos-card-check` looks at a card with FAT or exFAT with `fsck -n`, which writes nothing. With errors that harm a file the card is opened read-only. So is one whose first of two file tables is damaged: the kernel reads only that one, and new files would go over the old ones. The same goes for a look that broke
+     off or was not done after five minutes. On an SD card with ext4 the kernel plays the journal back, in a short mount that no other program sees, and then `fsck.ext4 -n` looks. Where a repair would take a file away the card is read-only too. Otherwise `fsck.ext4 -p` comes in the place of `-y`. It alone is not enough: it stops at a damaged entry of a file, but of one that reads as empty it deletes the name and says that the card is repaired, and what it can't play back of a journal it throws away without a word. A journal that the kernel refuses stays as it is, and the card is opened read-only without it (`noload`). A card with its lock switch on is always opened read-only. When something is left in the journal of a locked card, a notice says that what was saved last may be missing until the switch is off. A notice comes once it is known whether the card could be mounted, and names the way: copy the files, then repair the card in the app Disks. For a first table that is damaged behind its beginning it says not to repair the card: the repair goes by that table and empties the files. It names the desktop's own button "Try to Fix" and leads to the help page. After a look that took too long it says only that, and how to open the card for writing. A card that was pulled out while nothing was written to it is opened as usual.
+  2. The top folder is opened to everybody, and gets Steam's folders, only when the card is as good as empty or has Steam's games on it (`tgos-card-folders free`).
+  3. While another person than the first account is at the screen, a card stays closed. They open it in the file manager, without a password. It opens by itself when the first account is at the screen and nobody else has it open. The other way around there is no such change: a card that was opened for the first account stays that person's until it is taken out.
+  4. A built-in disk with the name `steamgames` and ext4 or btrfs is mounted at the start as in every version before. One that comes later waits for the unlocked screen like a USB disk.
+  5. A card with NTFS is not looked at. When a card cannot be opened a notice says so, whatever is on it, and what can repair it. For btrfs it says not to repair it, and the [help page](when-something-goes-wrong.md) says how to read it.
+  6. Beside a hibernated Linux no card and no disk with that name is repaired or mounted by itself, because that Linux may still have it open. An ext4 that was closed properly is. The other built-in drives have the same rule ([D-441](#d-441)).
+  7. For exFAT, too, not every remark is harm: an empty file whose entry has no chain, as some devices write it, holds nothing that a repair could take. Every other error is harm, also a wrong checksum of a name, because Linux then cannot open the file.
+- **Rejected alternatives and why:**
+  1. A question before the repair. The script runs before anybody can answer, and a player cannot weigh it without knowing which files are concerned. The notice comes when the files can be copied.
+  2. Read-only for every card that `fsck.fat -n` finds something on. Its exit code is the same for the mark "was pulled out" and for a damaged file. Many cards have that mark, and all of them would be read-only from then on. So the program goes by the words of dosfstools 4.2.
+     Words that it does not know count as harmless when the look came to its end: nothing is repaired in either case.
+  3. The same for ext4, f2fs and btrfs. An ext4 card that was pulled out needs its journal played back, which a look alone does not do, so the look comes after that. The checks of f2fs and btrfs stay as the base has them.
+  4. A list of the folders by which a system on a card is known. Too many are missed: a `/boot` partition, Debian's `@rootfs`, a separate `/home`.
+  5. `fsck.ext4 -p -E journal_only` for the journal of a card with ext4. It was built in at first. With one damaged block in the journal it plays back what comes before, clears the rest and ends with 0 or 1; with a journal of the kind `fast_commit` it loses what was saved last on a sound card. The kernel stops at the damaged place and leaves everything there, and it knows `fast_commit`.
+  6. A repair by itself where nothing can be lost, such as the second file table over the first. Which of the two is the newer one is a guess.
+  7. Mounting for whoever is at the screen. The base's options for FAT, exFAT and NTFS have the number 1000 in them, and so has its request to udisks; Steam's folders on the card belong to one account in any case.
+- **Consequences:** a damaged card with FAT or exFAT can be read and not written to until somebody repairs it. That includes a card that was pulled out while a file was being written to it, once the file's entry has a length. Before that nothing on the card points to its data, and no look can find it. One whose start is damaged is not opened at all, although `fsck -y` would often have brought it back from the second copy; the
+  notice says that the app Disks can repair it. A card with ext4, btrfs or f2fs that has files on it and a top folder of root's stays read-only for the person there. A top folder that an earlier version has opened stays open.
+- **Evidence:** E-875, [record](../evidence/fixes/damaged-cards/README.md), `tests/test_card_check.py`, `tests/test_card_wait.py`, `tests/test_card_folders.py`, the VM case `cards-with-errors-and-cards-of-others`.
+
+### D-444
+
+**Nothing on TGOS's disk is taken into use because of its type in the partition table (2026-12-24)**
+
+- **Status:** accepted, for version 0.9 (E-874). VIRTUAL: in the whole image the other Linux keeps its session over two starts, and TGOS starts beside its home folders and server data. With 0.1.10 the session is gone after one start, and the start with the two partitions ends in emergency mode.
+- **Context:** `systemd-gpt-auto-generator` looks at the partition table of the disk with the running system at each start. On an unencrypted TGOS it switched on the first swap partition there, and wrote mounts at `/home` and `/srv`
+  for partitions with the types "Linux home" and "Linux server data". TGOS makes no such partitions. They belong to another Linux on the same disk. When that one is hibernated, switching its swap on ends its session: unsaved work is lost. And both places are links in
+  this image, where systemd refuses to mount, so that the start of TGOS ends in emergency mode ([KI-512](known-issues.md)).
+- **Decision:** the build puts a link to `/dev/null` in the place of that program (`image/build/build.sh`, section 7d), after the initramfs is built, and stops when the program is not there. What stands in `/etc/fstab` is used as before: TGOS's own file systems, and a swap or a drive that a person adds.
+- **Rejected alternatives and why:**
+  1. `systemd.swap=no` on the kernel's command line. It also switches off a swap that a person wrote into `/etc/fstab`, and leaves the two mounts.
+  2. `systemd.gpt_auto=no` there. It does the same as the link, but changes the measured command line of every PC.
+  3. A condition for the one swap unit. Its name has the disk's number in it, and the mounts would stay.
+  4. Only a swap without a hibernated session. The swap of another Linux is not TGOS's to use in any case, and an encrypted TGOS never used it.
+- **Consequences:** a swap partition that a player made for TGOS and did not write into `/etc/fstab` is not used anymore. TGOS has its swap in the PC's memory. A hibernated Linux on TGOS's disk keeps the mark in its swap, by which TGOS knows that its drives have to be left alone.
+- **Evidence:** E-874, [record](../evidence/fixes/another-linux-on-the-disk/README.md), `tests/test_nothing_by_partition_type.py`, the VM case `another-linux-on-the-disk-of-tgos`.
+
+### D-460
+
+**A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer (2026-12-24)**
+
+- **Status:** accepted, for version 0.9. Shown in VMs (VIRTUAL, E-901 to E-903) and in unit tests. No PC with such a chip was at hand.
+- **Context:** since [D-115](#d-115) a Protected Gaming Mode start goes on only when its system was measured into the TPM; the unit that measures restarts the PC when it fails. "No TPM 2.0" was read from the firmware's own table (ACPI `TPM2`): without that table nothing is measured and the start goes on, with it a
+  measurement that fails ends the start. A firmware can name a TPM that Linux finds no device for: a chip that has failed or was taken out, or one that the board only lists. Then every default start waited 90 seconds and restarted the PC, without end on a PC with one version, such as after an installation
+  ([KI-535](known-issues.md), E-900). GRUB's count ([D-135](#d-135)) does not help there, and with two versions it ends in the older one, which has the same trouble. The only way out was General mode in GRUB's menu, which is shown for five seconds and which nothing pointed to.
+- **Decision:**
+  1. The start still ends. Nothing about the measurement, its `FailureAction=reboot-force` or the verdict changes, and nothing is measured in place of what could not be.
+  2. Between the failure and the restart the initramfs runs `tgos-cannot-measure` (`ExecStopPost=` of the two units that measure there). It chooses this version's General mode entry for the next start, once, as `tgos mode general` does: `next_entry` in GRUB's environment. It says so for 30 seconds on the start
+     picture, on the text screen and in the kernel's log. Where it cannot choose the entry, it asks for General mode in the boot menu, or for another entry when the menu has none for this version.
+  3. The program finds `/boot` where the kernel's line names it (`boot=`, which bootc writes) or where the system's own `/etc/fstab` does. systemd's barrier fails before the system's disk is mounted, and an installation from the ISO has no `boot=`. There the program takes the partition that GRUB read
+     the kernel from (`BOOT_IMAGE=(hd0,gpt2)…`), on each disk that an `rd.luks.uuid=` word names and on the disk that holds this system. It makes that partition's device read-only (`blockdev --setro`; ext4 deletes files that were open at a power loss also with `ro,noload`), looks at it, and writes there only if the boot
+     menu on it has an entry with this start's own `ostree=` and `root=` words. `ostree=` alone is the same on every PC with one version, and it is the first word of the line after an installation from the ISO. The same search follows when the line in `/etc/fstab` leads nowhere (`LABEL=`, a disk that is gone).
+  4. What the next start is depends on what the chip did before. GRUB's environment says that: `tgos_start_measured` names the versions whose Protected Gaming Mode starts were recorded, up to three of those in the menu, by the checksum of their kernel and initramfs (the one in `ostree=`). `tgos mode --after-check` writes it once greenboot's check has passed. With the last one alone, an older version that somebody started once by hand made the newer one
+       look like one that never recorded a start, and the PC left it when the chip failed right after that.
+     - **GRUB goes back by itself to one of them at the end of its count, and this version is none:** nothing is chosen. The new version could be the reason, for example with a kernel that has no driver for this chip. So an update's first starts are left to GRUB's count ([D-112](#d-112)), with a chip that refuses and without a device alike, and after four of them GRUB starts the version before, in Protected Gaming Mode. Each says
+       for 10 seconds that TGOS tries this version again and goes back by itself if that doesn't help, and the last that TGOS goes back to the version that worked before. The program reads the versions and their order from ostree's files of the boot menu, as GRUB does.
+       It notes how far the count was (`tgos_count_seen`). A next start that finds the same number is on a PC whose GRUB does not count, because its boot menu is older than greenboot's part of it or cannot be written to. Nothing would end that, so such a start goes on with the next two points. `tgos-failed-updates` empties the note whenever it begins a count.
+     - **Somebody picked this version in the boot menu, below the first line, and the chip has recorded starts of one of the versions:** nothing is chosen, the count is as it was before this start, and the PC says for 10 seconds that TGOS goes back to the version that it normally starts, which GRUB does. The same version picked a second time in a row leads to its General mode.
+     - **This version was recorded before, and the last start was not one that failed like this:** the PC says "TGOS tries one more time" and restarts plainly, once (`tgos_start_measured=again:` and the versions). One refusal can be over at the next start. The start after it that is not recorded either leads to General mode.
+     - **Anything else leads to General mode at once,** and the environment gets a word for why: `refused` (the chip is there), `silent` (the firmware's table is there, and no device) or `failed` (neither). That includes a PC whose version before could record nothing either. 0.1.9 and 0.1.10 write no such note, so an update that replaces one of them on such a PC helps itself at once,
+       instead of being counted back into a version that restarts without end; and a chip that refuses every start does not throw out every update.
+     - Where it chooses the next start, and where the version was picked by hand, the program gives GRUB's count back the one that this start took, because the start did not end because of the version that is counted. A chip that fails during an update's last counted start would send a good update back otherwise.
+     - In a boot menu that `grub2-mkconfig` wrote (`ujust regenerate-grub`, or an old Bazzite; KI-185, KI-233), the end of a count goes over the chosen entry, while bootupd's menu reads the choice last. There the program gives an ended count (`-1`) one more start, and notes what it ended for as `tgos-failed-updates` does (`tgos_left=ended:`), which reads it from the `-1` otherwise.
+     - An environment that is damaged or cut is written anew. GRUB reads nothing from a damaged one either; of one that is only cut short the program keeps the lines, as GRUB does.
+  5. In a General mode start whose firmware names a TPM 2.0 that Linux has no device for, `tgos mode --after-check` chooses General mode for the next start too, once greenboot's check has passed. So the PC does not try Protected Gaming Mode, wait and restart each time it is switched on. When the chip answers again,
+     nothing is chosen, and the start after is Protected Gaming Mode as always. `tgos mode protected --reboot` and the dashboard's button try it at once; without `--reboot` the choice of Protected Gaming Mode stays for the next start too. It does not choose General mode in a version that has recorded nothing yet while the
+     version before it has: then the next start is a try of Protected Gaming Mode, which GRUB counts, so an update that cannot use the chip does not stay because its first start was a General one.
+  6. A start waits 10 seconds for a chip without a device, not 90 (`JobRunningTimeoutSec=` for `dev-tpm0.device` and `dev-tpmrm0.device`, in the initramfs and in the system). The drivers of a PC's usual TPMs are built into the kernel, so their devices are there before systemd starts.
+  7. "Gives no answer" has one meaning everywhere: the firmware's table `TPM2` is there, and `/sys/class/tpmrm` is empty (`tgos.mode.chip_silent`). That includes a chip in its failure mode, where Linux lists `tpm0` and no `tpmrm0`: systemd measures nothing there either. `tgos status`, the dashboard, the notice at the
+     login, `tgos mode`, `tgos why` and `tgos games` say so and what to do. The words are "The BIOS says this PC has a security chip (TPM), but it isn't answering", because nothing here knows whether there is a chip. TPM-1 fails as before.
+     A chip that is there and did not record the last Protected Gaming Mode start is named too (one of the three words in a General start, with a chip that Linux lists now): the same places say so, and none of them says that a restart leads back to Protected Gaming Mode. That includes a chip that answers at each start only after the initramfs has given up.
+  8. The same command brings TGOS's General entries up to date after each passed check, and `tgos-updates back` does it right after it has turned the versions round. Every start and every clean shutdown writes them, but when greenboot or a person makes the version before the default in between, ostree's folder in each entry
+     gets another name (`boot.0` or `boot.1`). After the reset button, General mode would lead nowhere then, just when a start that cannot be measured needs it. The same is left behind when the power goes between ostree's writing of the boot menu and TGOS's. Then `tgos-cannot-measure` finds this version's entry under the other name and changes that one digit.
+  9. GRUB reads `/boot` without ext4's journal, and a file that was just replaced is in the journal alone for about half a minute ([D-176](#d-176)). TGOS therefore writes `/boot` out (`sync -f`) after each change of GRUB's environment and of its part of the menu. When `/boot` has no room for a second copy, a file that keeps its size is written in place.
+  10. `tools/switch-from-bazzite.py` stops on such a PC and says why: TGOS's first start there would have no General entry yet.
+- **Rejected:** (1) To go on in Protected Gaming Mode without the measurement: PCR 11 would be open to whoever gets root, and the mode would claim what it does not hold. (2) `OnFailure=` for the message: systemd starts such a unit beside the restart, not before it. (3) To count such starts in GRUB: GRUB cannot tell
+  why a start ended, and greenboot's count is in the same file. [D-135](#d-135) rejected a count of every start for its own reasons, and this decision does not need one. (4) Only the message, with the choice left to the person: a PC without a monitor, or one that nobody sits at, would go on restarting. (5) To look through all disks for `/boot`: it would touch file systems that belong to
+  other systems. Where only GRUB's word names the partition, one on the system's own disk is looked at (point 3), and it is not written to before it has been recognized. One that the kernel's line or the system's `/etc/fstab` names is taken as this system's own. (6) To make General mode the default entry: the default entry is what an update, greenboot and the way back work with, and the PC would not find
+  back by itself. (7) A note that says only whether some version was recorded (`1` or `0`, the first form of this change): after `ujust tgos-updates back` to 0.1.10 it brought the endless restarts back, because the note was the newer version's. (8) General mode after the first start that is not recorded: a refusal that is over at the next start would leave a sound PC in General mode.
+- **Consequences:**
+  - The initramfs writes to `/boot` for the first time, only after a measurement has failed: GRUB's environment, a file of a fixed size, and after a power loss one digit of TGOS's own part of the menu, both in place. Only a damaged environment is written as a whole. Whoever can write to `/boot` could choose that entry before too, and General mode is offered in the boot menu to anybody at the PC. It meets no requirement and says so.
+  - A chip that is there and refuses every time costs a try of Protected Gaming Mode after each General mode start: about 30 seconds with the reason on the screen, and a restart. It is not kept in General mode, because the refusal can end at the next start.
+  - An update whose kernel cannot use the chip costs four starts of about half a minute each. Then the version before runs, and the dashboard lists the update as one that did not start. An update from 0.1.9 or 0.1.10 goes to General mode instead and stays installed: the way back is `ujust tgos-updates back`. So does an update that arrives after two starts in a row that the chip did
+    not record, because the note then no longer says that the version before could.
+  - A chip that records nothing and a broken update together cost up to nine starts instead of four: each try of Protected Gaming Mode gives the count back, and only the General mode starts run it down.
+  - A choice of General mode stays when `ujust tgos-updates back` turns the menu around afterward: one General start costs less than another start that fails.
+  - What is left: (a) A first start after `bootc install`, or after a switch from Bazzite with 0.1.10's script, has no General entry. The message asks for another entry of the menu. After a switch that is Bazzite's; with one version only the firmware's settings are left, to turn the TPM off there. TGOS's installer writes the
+    entry itself. The same happens on the way back from Bazzite with `bootc rollback`, because TGOS takes its entries out of the menu when it is left. In all of these the PC restarts until somebody chooses. So the program writes `menu_show_once_timeout=60` there, which the base's GRUB menus read and take away again: the next menu
+    stands for a minute, where bootupd's own would stand for one second. Everything else in the environment stays. (b) When the power goes in the seconds between ostree's writing of the boot menu and TGOS's, at the shutdown that loads an update, that update's own entry is missing; its count ends in the version before, whose entry point 8 repairs. A General mode start that was chosen before (on a PC whose chip is silent, that is each one) and is due just then leads nowhere, once: that start stops in the emergency shell, and the one after a restart goes on as above. Where GRUB cannot write its environment that happens at every start, until somebody picks the older version's ordinary line in the menu.
+    (c) Four starts in a row that are cut before greenboot's check, on a PC whose other version is 0.1.10 or older, end in that version, which restarts without end as before ([D-135](#d-135)). General mode in the boot menu is the way out. `ujust tgos-updates back` leads there too, when the chip is dead and not only the newer version's kernel is at fault. (d) A system on two disks (btrfs), on LVM or on a RAID, without encryption, installed from the ISO: nothing in the initramfs says on which disk `/boot` is before the system is
+    mounted. The same holds for a `/boot` that is no ext4 partition of its own. The PC says why and asks for General mode in the boot menu, at every start. (e) A chip that stops recording only after the initramfs: systemd's own measurements in the system restart the PC without a word of TGOS ([KI-537](known-issues.md)). (f) A chip that refuses exactly at a good update's first four starts, and recorded the version before, sends that update back; it is
+    listed as one that did not start and can be loaded again. (g) An update that cannot use the chip stays, in General mode, when nothing says that the version before could: when that one was only ever started in General mode, when somebody picked the update twice in a row in the boot menu after it had been left, or when a refusal or a silence that is over by now came in the very session that loaded the update, or when the power went in the seconds after greenboot's check of the update's own General mode start. The way back is `ujust tgos-updates back`.
+    The same holds for any such update on a PC whose GRUB does not count, and there the missing entry of (b) leaves the update asking for another entry of the boot menu at every start. It is the same where the menu does count, when GRUB's environment is lost together with that entry: nothing counts then, and the version before has to be picked in the boot menu.
+- **Evidence:** E-900 to E-904, [record](../evidence/no-security-chip/README.md), `tests/test_cannot_measure.py`, the cases with the number KI-535 of `lab/edge-cases.py` and `lab/install-cases.py`.
 
 ### D-465
 
@@ -9559,7 +9786,7 @@ does (2026-12-22)**
      `shim-allowlist.json` and `grub-allowlist.json` know no withdrawal: a build that is no longer accepted is taken out, or gets a day. A key that looks like one was read past, and the build stayed accepted. Now a verifier does not start with such a list, and the list of another installed version does not
      name the build that such a key stands beside.
   9. The list of revoked TPM certificates ([D-119](#d-119)) follows the same rules: with a key twice it cannot be read, which refuses every EK certificate, and it counts whatever state the index beside it is in. Each such list that covers the folder counts: beside the folder as it is named, beside each name that a link leads to, also a link to one certificate, and in the folders below, whose certificates are read too. It counts for every stored certificate, in whichever order lists and certificates are read.
-     A key that this list does not have makes it unreadable, wherever it stands. A key that looks like a withdrawal in the `index.json` beside it withdraws nothing, and `tgos verifier` says so. A root that signed itself is withdrawn by removing its file, any other CA only by the list, because a TPM can send that CA's certificate itself.
+     A key that this list does not have makes it unreadable, wherever it stands. A key that looks like a withdrawal in the `index.json` beside it withdraws nothing, and `tgos verifier` says so. A root that signed itself is withdrawn by removing every copy of its file, any other CA only by the list, because a TPM can send that CA's certificate itself.
      An entry counts when it has the certificate's serial number and its issuer's key verifies the signature. Where the signature cannot be checked, because the library does not know its algorithm or a system's settings refuse it (SHA-1), the serial number and the issuer's name decide alone; an entry without a name does not count then.
      A verifier does not start with a list of well-known keys (`data/wellknown-keys/index.json`) that has a withdrawal or a refusal in it: a key that is no longer accepted is taken out.
 - **Why a misspelled key counts and an unknown one does not:** a PC that went back to an older version also reads the lists of the newer one, which may have keys that the older does not know. An unknown key alone must not refuse it. A key counts as a misspelling when it, or one of its words, has four fifths in common with `withdrawn`, `revoked` or `refusal` (Python's `difflib`), so a new key must not look like one either: `reusable` does.
@@ -9579,8 +9806,8 @@ does (2026-12-22)**
      accepted, for example because a newer release brought a GRUB that the verifier does not know, no file was compared: K-10 then says that, and points to MB-2 and K-1. While a part of the list cannot be read, neither text accuses anybody: that part may be the one for this start, and the advice begins with it. Where the
      damaged list is a verifier's, the advice says that its keeper has to replace it, because the player cannot.
   3. A kernel that was withdrawn gets its own advice, to install the update, and not the one about changed start files. The dashboard and `tgos why` name the check after its reason: withdrawn, a damaged list, or files that the list does not name.
-     The advice of MB-2 and K-1 begins there with the verifier's list of GRUB builds, as K-10's does with its list. It said first that the PC had gone back to an older version. K-1 does the same with the list of shim builds, when a first program that the list does not name is all that is wrong.
-     The dashboard and `tgos why` call the check after that too, also on a PC that went back to an older version and kept its newer GRUB: the boot program isn't on the list. They said that the kernel wasn't checked with a well-known key, which was not so.
+     The advice of MB-2 and K-1 begins there with the verifier's list of GRUB builds, as K-10's does with its list. It said first that the PC had gone back to an older version. K-1 does the same with the list of shim builds, when a first program that the list does not name is all that is wrong; the verifier reads that list only when it starts.
+     The dashboard and `tgos why` call the check after that too, also on a PC that went back to an older version and kept its newer GRUB or shim: the boot program isn't on the list. They said that the kernel wasn't checked with a well-known key, which was not so.
   4. The signed check carries `newest_release`, `cause` and `unreadable` in its evidence, so that a game server can tell its own old list from a changed PC. `tgos verifier` prints the newest release when it starts.
 - **Rejected:** to pass or to skip K-10 for a release that is newer than the list. The PC's own word would be the only sign that it is newer.
 - **Evidence:** E-912, [record](../evidence/fixes/honest-pcs/README.md).
@@ -9737,11 +9964,88 @@ does (2026-12-22)**
   which the dashboard cut a note, so the limit is now 1000.
 - **Evidence:** E-881, `tests/test_passphrase_advice.py`.
 
+
+### D-485
+
+**A unit of the system that failed in any start of the release run fails its stage (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). UNIT with 0.1.10's own logs, and VIRTUAL: in a rehearsal of the stages on December 24 the healthy version passed, and the same version with a service that fails at each start was refused.
+- **Context:** the release run starts its VMs about thirty times. After each start `systemctl is-system-running` wrote its answer into the log, and nothing judged it. A version in which a service of ours fails at every start passed as long as the start counted as good for the attestation:
+  "degraded" stood in the log and the stage said PASS. Only services that systemd starts again and again were found ([KI-228](known-issues.md)).
+- **Decision:** `vm_state` in `lab/lib.sh` asks after each start for systemd's word and for the names of the failed units, and `lab/release_judge.py` wants "running" with no name, exactly once for each start: after the update, the rollback and the roll-forward, after an update that did not come up,
+  on stock Bazzite and back, in the start with which each later stage begins, five minutes into a protected start, after each restart of the runtime checks, in each of the ten phases of the security suite, on the NVIDIA image, and on the installed system: after its first start, at the end of the installation test, and in both modes in
+  step 5. No answer, "starting", or "degraded" without names is a failure too. Not judged are the first start of the version before, which is not under test, and the start after which the suite puts the VM back.
+- **The exceptions:** the VM has no NVIDIA card, so `nvidia-cdi-refresh.service` and `nvidia-cdi-refresh.path` fail there on the NVIDIA image and nowhere else. In the suite's phase with Secure Boot off the kernel does not trust the key of Bazzite's own modules and refuses them, so `systemd-modules-load.service` fails, as it did
+  in 0.1.2 to 0.1.10. These names are allowed there; any other name fails the stage. The records of these versions say "running" for every other start of the desktop image, also in General mode (`evidence/M5/*/release-run.log`, `evidence/M6/*/phases/`).
+- **Rejected alternatives and why:** (1) A list of our own services to look at: a service of Bazzite's that our change breaks would be missed, and so would a new one of ours that nobody added. (2) To let the health check of a start (greenboot) refuse such a start: a PC would then go back to the older
+  version because of a small service that the person never needed.
+- **Consequences:** when Bazzite ships a service that fails in every VM, the release run stops until somebody has looked at it, and either the cause is repaired or its name joins the exceptions with a reason. A record of the suite from before this decision does not pass the judge anymore, because it lacks the names. Units of the person's own session are not read.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_release_judge.py`, `tests/test_together_releases.py`.
+
+### D-486
+
+**The release run updates the published NVIDIA edition to the new one and goes back (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). VIRTUAL: the stage passed in a rehearsal on December 24, from the published 0.1.10 to a build of this change and back.
+- **Context:** the stage `nvidia` changes a PC with the desktop edition to the new NVIDIA image. Nobody with an NVIDIA card does that when a version comes out: their PC has the NVIDIA edition already. That way was only tried after the release, with GitHub's own images (`lab/github-nvidia-test.sh`), when every PC could load it already.
+  Failed units, services that start again and again, and the rule that updates must be signed were not looked at on the NVIDIA image at all.
+- **Decision:** a new stage `nvidia-update` of `lab/release-test.sh` begins at the snapshot of the version before. The PC gets that version's published NVIDIA image from GitHub's registry, whose digest must be the one in `release/tested-images.json`, then this build's by a signed update, then goes back with `bootc rollback`.
+  Each of the three starts is judged like those of the desktop edition. The stage `nvidia` stays, as the way of somebody who changes editions, and its restarts are read too. A release needs both.
+- **Rejected alternatives and why:** (1) To start from an image of the old version that the lab builds: people have the published one. (2) The security suite on the NVIDIA image too: it takes a quarter of an hour, and both images get the same TGOS files from the same build script. On the NVIDIA image the runtime state and the remote attestation are read after each start.
+- **Consequences:** about 25 minutes more for each release run, and it needs GitHub's registry. The VM has no NVIDIA card, so what the driver does with one is not shown ([criteria for 1.0](release-criteria-1.0.md)).
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_release_judge.py`, `tests/test_together_releases.py`.
+
+### D-487
+
+**A unit test may be left out only for a reason that stands in a list (2026-12-24)**
+
+- **Status:** accepted, from version 0.9 on (E-970). UNIT.
+- **Context:** the release build of 0.1.10 ran the unit tests in the lab's container and said "passed". 25 of its tests had left themselves out, because `node`, `just`, `dash` and `shasum` were not installed there. The check of a pull request searched its log for a few phrases such as "not installed", and did not know the others.
+- **Decision:** `tests/allowed-skips.txt` has the reasons for which a test may be left out, each with the place where it does run. `tools/skips.py` reads the log of the unit tests and names every other one. It stops the release build (`lab/release-build.sh`) and the check of each pull request. A log in which the count of the
+  tests that were left out does not fit the reasons it lists fails too, and so does one with tests that were left out by `xfail` or by a choice on the command line. The lab's container has the four programs now. Since December 29 the check of each pull request runs with Python 3.15 and with bash as `sh`, as the lab's container and TGOS do.
+- **Rejected alternatives and why:** (1) No test may be left out at all: some need the lab's kernel, a device, or a user who is not root, and no single place has everything. (2) A number, "at most 15": one test that goes missing and another that is repaired cancel each other out.
+- **Consequences:** a new test that leaves itself out for a new reason needs a line in the list. The words in the list are compared as text, so a reason that merely contains one of them passes.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_skips.py`.
+
+### D-488
+
+**A run of the publishing workflow from before moves nothing back (2026-12-24)**
+
+- **Status:** accepted (E-970). UNIT, and the real `skopeo` against a registry in the lab. **[UNTESTED]** on GitHub: the next change of `stable` is the first run with it.
+- **Context:** GitHub offers "Re-run" on each run of a workflow for 30 days. Pressed on the run that once made 0.1.8 `stable`, it gave 0.1.8 to every PC again, with a warning in the log and nothing else. The same button on an older run for `dev` published that older build as the newest. When the registry did not answer the
+  question which version `stable` gives, the job took that for "none" and left out every comparison. And when it failed between the two editions, nothing said that they were now different.
+- **Decision:**
+  1. A run that is started again (`GITHUB_RUN_ATTEMPT` above 1) moves `stable` only when the desktop edition, which moves first, already gives its version. So it can finish a move that stopped halfway and do nothing else. When only the NVIDIA edition gives its version, another run stopped halfway since then, and nothing moves.
+  2. A new run moves `stable` to a lower number only when the field `back_from` names the version that `stable` gives now, and the later one when the two editions differ.
+  3. A run on a commit whose `release/tested-images.json` does not know the version that `stable` gives stops: the commit is too old to judge.
+  4. The registry has to say which version `stable` gives, or that there is none. Any other answer stops the run after three tries.
+  5. The two editions are checked before anything moves. After a copy that failed the registry is asked again, and the message says which version each edition gives now: `skopeo` writes the image first and its signature after that, so `stable` can have moved although the copy failed.
+  6. A run for `dev` publishes only when its commit is still the newest one of `dev`.
+- **Rejected alternatives and why:** (1) No way back to a lower number at all: withdrawing a bad version is what that way is for ([D-304](#d-304)). (2) A check box "yes, go back": it would be set once and then again by habit, or by a repeated run, which keeps its fields. The name of the bad version is wrong as soon as `stable` has moved.
+  (3) To ask GitHub's interface whether a newer run exists: that needs a right the job does not have, and says nothing about a run on an old commit.
+- **Consequences:** a push to `dev` during a build means that this build is not published and the newer one is, which was the case before too, because a newer push cancels the older run. A run uses the scripts of its own commit. So the rules hold for runs on a commit that has them, and not for a repeated run of `dev` from before this
+  change, nor for "Run workflow" on `main` or on the tag `v0.1.10` until `main` has the change with the next release ([KI-581](known-issues.md)). A repeated run of `dev` can stop the build of the newest commit, because both have the same place in GitHub's queue; then the message says so.
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_update_source.py`, `lab/github-scripts-test.sh`.
+
+### D-489
+
+**A tool of our own searches for personal data and only names what it finds (2026-12-24)**
+
+- **Status:** accepted (E-970). UNIT.
+- **Context:** rule 4 of [CONTRIBUTING.md](../CONTRIBUTING.md) named one search to run before each push. Of 23 made-up lines with personal data, such as Linux tools print them, it found 7: no serial number, no name of a Wi-Fi network, no MAC address with dashes, no name of a PC.
+  It read only the difference between two states, so what one commit adds and the next removes went past it, although both are public with the branch.
+- **Decision:** `tools/personal-data.py` reads what each commit adds, its message, its authors' addresses and the names of its files, or whole files, and names the place, the kind and the text. It changes nothing and decides nothing. Values that are made up, public or from a lab VM stand in `tools/personal-data-known.txt`, one line each, if possible only for a folder.
+  `tests/test_personal_data.py` tries it with made-up lines of each kind, as Linux and Windows tools print them, and reads every file of the repository in each run of the unit tests, except for machine-ids: one of a lab VM looks like the one of a PC.
+- **Rejected alternatives and why:** (1) A program from elsewhere, such as `gitleaks`: those look for passwords and keys, which GitHub's push protection does already, and not for what `lsblk` or `dmidecode` print. (2) To cut the values out by itself: raw evidence is not rewritten, and a wrong cut spoils it. (3) A hook that refuses the push: a hook is
+  not part of a clone, so it would protect one PC and look as if it protected all.
+- **Consequences:** a person still has to run it before the push; the unit tests on GitHub find a leak when it is public already, though before it is on `dev`. In the file of a program, a name that is one plain word without quotes counts as a variable, so a real one written so is missed. It finds no person's name, nothing in a picture, and no serial number without a word that says so ([the list](build-and-test.md#recording-results)).
+- **Evidence:** E-970, [record](../evidence/fixes/release-checks/README.md), `tests/test_personal_data.py`.
+
 ### D-450
 
-**Console mode is an ordinary program in the desktop's own session, and a folder of the build that can be left out (2026-12-24)**
+**Console mode runs in the desktop's own session, and is a folder of the build that can be left out (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, for version 0.9; UNIT, not yet on a whole virtual PC. Changed by [D-459](#d-459) on 2026-12-29: Plasma's desktop no longer runs on behind it, and after signing in it starts in the desktop's place and not on top of it. The session, the compositor and the rest of this record stay.
 - **Context:** people who play at a television want an interface for a controller, with the look of the desktop. What TGOS protects hangs on the desktop's session: the lock, devices that wait while the PC is locked ([D-273](#d-273)), password windows, the memory limits ([D-280](#d-280)), and the only compositor in
   which matches with Easy Anti-Cheat for Linux v2 are on record.
 - **Decision:**
@@ -9757,7 +10061,7 @@ does (2026-12-22)**
 
 **The launcher starts the game, KDE's list of windows says whose window is whose, and "Quit" closes the game's windows only (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** in Protected Gaming Mode a program may open the memory of what it started ([INV-22](security-invariants.md#inv-22)), so a console that starts games could read all of them. And a console that takes every new window for the game closes a browser with it: the first version did.
 - **Decision:**
   1. The person's systemd opens the launcher's entry of the start menu with the address of the game. Console mode is no parent of a game or a launcher, and nothing of it goes into a game: no library, no Vulkan layer, no made-up device.
@@ -9772,11 +10076,11 @@ does (2026-12-22)**
 
 **A service of the person reads the controllers, and hears only the center button while a game is in front (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC, with a made-up controller.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL, with a made-up controller.
 - **Context:** Qt Quick has no way to read a controller in the base. KWin's own controller plugin makes keys and a pointer out of it, also for games, and stays off ([D-057](#d-057)).
 - **Decision:** `tgos-console-service` reads the controllers through the devices that the person may read anyway. It has no right of its own and makes no key, pointer or controller. While the console's window is in front it tells the buttons on the session bus. While something else is in front it has the kernel leave out everything but
   the center button (`EVIOCSMASK`), so nothing else reaches it. While the PC is locked it tells nothing.
-- **Rejected:** (1) SDL inside the screens: the image is built without a compiler, and a hang there would stop the picture. (2) To hold the controller for ourselves while the menu lies over a game, so that the game hears nothing: it needs an answer from a real PC first ([KI-525](known-issues.md)).
+- **Rejected:** (1) SDL inside the screens: the image is built without a compiler, and a hang there would stop the picture. (2) To hold the controller for ourselves while the menu lies over a game, so that the game hears nothing: it needs an answer from a real PC first ([KI-525](known-issues.md)). Decided anew on 2026-12-29: [D-615](#d-615).
 - **Consequences:** Linux gives every program every button. So a game may hear the buttons that are meant for our menu, and Steam hears the center button too ([KI-525](known-issues.md), [KI-526](known-issues.md)).
 - **Evidence:** E-890, `tests/test_pad.py`.
 
@@ -9784,10 +10088,11 @@ does (2026-12-22)**
 
 **What a controller could not take back is asked on the television first, and comes back by itself where nobody can see it (2026-12-28)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** somebody on the couch has no mouse and no keyboard. A black picture after a new resolution, Bluetooth that goes off with the only controller, or a question of KDE's behind the console leave them with nothing that answers.
 - **Decision:**
-  1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails.
+  1. A new resolution, refresh rate, HDR or variable refresh rate goes back after 15 seconds unless somebody says that it can be seen. The service does it, not the screens, and it tries again when the first try fails. While a picture is on trial there is a note of the old one, and an entry in the person's autostart list. So when the
+     PC goes off before the answer, the next sign-in starts the service once and the old picture comes back. The entry goes with the answer, or after 30 days. It is the one thing of console mode that can run at a sign-in without having been switched on. The note goes by the screen and not by its socket, as KWin's own record does.
   2. Turning off Bluetooth, forgetting a network and going to the desktop ask first, with the answer that changes nothing chosen.
   3. When the PC turns off, KWin asks every window to close and says in a notice for a mouse which ones did not. The console's window stays while another one that KWin has asked is open ([D-457](#d-457)) and asks on the television: go back, or turn off anyway. Both are KWin's own two answers. It closes as the last one.
 - **Rejected:** (1) To end the programs that don't close at once: what they ask may be about unsaved work. (2) KDE's own logout question: it needs a mouse.
@@ -9798,7 +10103,7 @@ does (2026-12-22)**
 
 **Console mode has limits for speed that fail, measured in two ways (2026-12-24)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC. No graphics card has drawn it yet.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL. No graphics card has drawn it yet.
 - **Context:** the first concept hitched when somebody changed the tabs of the library, and a hitch on a television is seen by a whole room.
 - **Decision:** `bench/consoleperf.py` goes through every screen with a library of 300 games and reads from Qt when each picture was done: 50 ms to the first one and no stop longer than two refreshes on a graphics card, 100 ms each without one, and nothing may be drawn while nobody presses anything. `bench/uiperf.py` measures a shorter way
   through the installed system as it does for the desktop ([how](interface-performance.md)). Movements are springs that can turn around at any moment. The library is drawn once, unseen, before it is opened for the first time.
@@ -9806,11 +10111,38 @@ does (2026-12-22)**
 - **Consequences:** a change that breaks a limit fails its test. How smooth it is on a television is still open ([the steps](console-mode.md#what-only-a-real-pc-can-answer)).
 - **Evidence:** E-893, [record](../evidence/console-mode/README.md).
 
+### D-455
+
+**The buttons of a controller are where the base's own SDL has them, and a stick is told from a pedal by where it rests (2026-12-29)**
+
+- **Status:** accepted, with [D-452](#d-452); VIRTUAL, with made-up controllers.
+- **Context:** the meaning of a button came from its code and the driver's name. On controllers without a driver of their own the bottom button went back instead of opening, some did nothing at all, and the center button of an Xbox One S over Bluetooth was not heard, because it comes as a key. A pedal at rest counted as a stick that
+  is held, and moved the choice without end.
+- **Decision:**
+  1. A driver whose codes we know wins. Then comes SDL's line for the maker's and the product number, then the codes. The image build takes SDL's list out of the base's own `libSDL3.so.0` (`packaging/console/controllers.py`), and stops when it finds too little of it.
+  2. The key for a home page (`KEY_HOMEPAGE`) counts as the center button too, also over a game. When a controller has none that we know, the screens don't speak of it.
+  3. What calls itself a joystick has a stick when its axes X and Y rest in the middle for 0.3 seconds. A pedal rests at one end. Such a stick may be held for 6 seconds at most.
+  4. When the kernel had to throw events away, the service asks it what is still held, and takes back only what is not.
+- **Rejected:** (1) A copy of SDL's list in the repository: it grows old. (2) To ask the player to press the button for yes. (3) SDL's list alone to tell a stick from a pedal: cheap pads lose their lever, and some wheels run away.
+- **Consequences:** a new SDL that keeps its list in another way stops the build here. Three lines that SDL 3.4.22 joins by mistake are used as their authors meant them. What stays wrong: [KI-529](known-issues.md).
+- **Evidence:** E-895, [record](../evidence/console-mode/README.md#controllers-e-895), `tests/test_pad.py`.
+
+### D-456
+
+**The games are read in a process of their own, with four seconds for all launchers (2026-12-29)**
+
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
+- **Context:** a drive that doesn't answer, for example a network share that is gone, held the reading in the kernel. The library stayed empty for good, and so did every other answer of the service: the TV's picture, updates and the security checks.
+- **Decision:** the service starts a second process for each reading. Each launcher has its own thread there, and after four seconds what has been found counts and the rest is named as left out. Every question of the screens is answered on its own, so a slow one holds up no other.
+- **Rejected:** threads alone: one that hangs in the kernel can't be ended, and then the service could not end either.
+- **Consequences:** while a drive hangs, each reading takes the full four seconds, and Steam's own folder on such a drive makes all of Steam late.
+- **Evidence:** E-896, [record](../evidence/console-mode/README.md#the-library-the-picture-updates-and-security-e-896), `tests/test_library.py`, `tests/test_console.py`.
+
 ### D-457
 
 **Only windows that KWin asks to close hold up a restart, and a game counts as running for as long as its unit does (2026-12-29)**
 
-- **Status:** accepted, with [D-450](#d-450); UNIT, not yet on a whole virtual PC.
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
 - **Context:** console mode kept its own window open as long as any other window was there ([D-453](#d-453)). KWin 6.8.4 asks only Wayland windows to close when the PC goes off. Steam and most games are X11 windows: nobody asked them, so they never closed, and each restart with one of them open took two minutes and a
   question that made no sense. And a window that closes said "the game has ended", which is wrong for a game whose own launcher closes long before the game opens.
 - **Decision:**
@@ -9824,6 +10156,261 @@ does (2026-12-22)**
 - **Rejected:** (1) To ask X11 windows to close ourselves: KWin doesn't on the desktop either, and a game that then asks something would hold the PC up again. (2) To read the notice of KWin for the names of the programs: it comes after 10 seconds, and its text is translated.
 - **Consequences:** console mode shows no question for a program in an X11 window with unsaved work. Whether such a program is asked is up to KDE's session, as on the desktop: one that takes part in the X11 session protocol is asked, and its question lies over console mode's "Restarting…"; one that doesn't ends without a question. For the first kind KDE offers no way to call the restart off, so the screen can only be hidden, and says so. The menu Power says that turning off quits the games that run. A game without Wine from another launcher than Steam still counts as ended after 6 seconds without a window. So does one of Epic's own launcher, or after 30 when it had been open for less than a minute: that launcher runs in Wine itself, so Wine's server says nothing about the game.
 - **Evidence:** E-898, [record](../evidence/console-mode/README.md#what-the-next-review-found), `tests/test_console.py`, `lab/console/screens.qml`.
+
+### D-458
+
+**A switcher by holding the center button, made from KDE's list of windows and without pictures of what is in them (2026-12-29)**
+
+- **Status:** accepted, with [D-450](#d-450); VIRTUAL.
+- **Context:** between a game, a chat and a browser the only way led over the desktop, with a mouse. Windows 11 has [Task View for this in its Xbox mode](https://support.microsoft.com/help/5070297), by holding the Xbox button.
+- **Decision:**
+  1. The center button counts when it comes up, and after half a second as held. Held, it shows everything that is open side by side, anywhere: over a game, over a program and on our own screens. The menu has a line for it too, for a controller that sends no hold.
+  2. What was in front last stands first. When somebody comes from a window, the controller stands on the second card, so that holding the button and pressing A goes back and forth between two. Home and Desktop stand at the end.
+  3. The list is KDE's own, the one of the taskbar. A card has the game's picture from the launcher, or the program's icon, and a name. Windows that ask for a password and windows of the system are never in it.
+  4. X closes a window as its own button on the desktop would. What could be a game asks first: games close without asking about what isn't saved. That is every window of a launcher's unit, every one that fills the screen, every Windows program, and every one of which nobody can say whose it is.
+  5. Nothing about the game changes: it isn't paused, nothing goes into it, and one game at a time stays the rule for starting one ([D-451](#d-451)).
+- **Rejected:** (1) Live pictures of the windows: KWin gives those to a program with the right to record the screen, and console mode has no right that other programs lack. (2) KWin's own switcher (Alt+Tab, overview): it can't be used with a controller unless its controller plugin makes keys ([D-057](#d-057)). (3) A second press in quick
+  succession: every single press would have to wait for it.
+- **Consequences:** the menu comes when the button is let go, not when it goes down. Steam hears the button as well ([KI-526](known-issues.md)).
+- **Evidence:** E-1138, [record](../evidence/console-mode/README.md#the-switcher-e-1138), `tests/test_pad.py`, `lab/console/screens.qml`.
+
+### D-459
+
+**Console mode takes the place of Plasma's shell, in the same session, and one of the two is always there (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, changes [D-450](#d-450); VIRTUAL.
+- **Context:** in its first version console mode was a full-screen program over the desktop. The desktop, its bar, the start menu and its notices ran on behind it: they took memory, could come to the front, and asked things that need a mouse. Somebody at a television wants an interface of its own and not a window.
+- **Decision:**
+  1. The session stays the one of the desktop, with KWin as its compositor. Only Plasma's shell (`plasma-plasmashell.service`: the desktop, bar, start menu, tray and notices) ends when console mode opens, and starts again when it closes. No window notices the exchange, and nothing that runs has to close.
+  2. One of the two is always there. The desktop ends after console mode's first picture is on the screen, and console mode closes after the desktop's bar is there. When the desktop doesn't come within its time, console mode stays and asks.
+  3. `tgos-console-mode.service`, a unit of the person's systemd, runs console mode. Its last step (`ExecStopPost`) brings the desktop back however it ended, a watchdog ends one that hangs, and `OnFailure=` starts the desktop also when nothing of ours works anymore. When neither of the two starts, KDE's own screen for signing out comes.
+  4. Meanwhile console mode does what the shell did and a couch needs: it takes the notices, through the same part of KDE as the shell, tells the volume, and lists the programs that sit in the tray.
+  5. To start in console mode after signing in stays an entry in the person's own autostart list. It is read before the desktop starts, which then doesn't start at all. After a crash the next sign-in leads to the desktop, once.
+  6. The desktop isn't ended while it has a file of the person open for writing, because things that are copied on the desktop itself are copied by it.
+- **Changed on 2026-12-29** (E-1166): the first crash or hang in ten minutes opens console mode again, and no desktop starts in between. What `ExecStopPost` runs decides it. It leaves a file in the runtime folder, which keeps the desktop from starting as the one of the sign-in does, and has `tgos-console-again.service` start console mode. That unit's own `OnFailure=` is the desktop too.
+  A second crash within ten minutes leads to the desktop with the notice, and so does everything that goes wrong on this way. Not after somebody has chosen the desktop, not while the session ends, and not when somebody stops the unit. The file `console-failed` is still written at each crash and goes as soon as console mode has its picture again: if somebody turns the PC off in front of a black screen in between, the next sign-in leads to the desktop.
+  Rejected: (1) systemd's `Restart=on-failure`: it starts again unless something of ours keeps it from that, so a fault in our part would mean a loop in place of the desktop, and `StartLimitBurst=` also counts the times somebody opens it by hand. (2) To start the unit from its own last step: after a crash at the start systemd takes that for the start that has just failed.
+- **Rejected:** (1) A session of its own on the sign-in screen: every way between the two would sign out and close all programs. (2) To lay console mode over everything as part of the shell (layer shell): new windows, such as one that asks for a password, would open underneath it. It stays an ordinary window for KWin. (3) To let systemd exchange the two (`Conflicts=`):
+  the desktop would end before console mode has drawn anything, and nobody could say that it doesn't come back. (4) Plasma Bigscreen and gamescope: for the reasons in [D-450](#d-450).
+- **Consequences:** what lives in the shell is missing meanwhile: the clipboard's history, things on the desktop, the start menu, the menus of tray programs, the buttons of a notice ([KI-533](known-issues.md)). For every account a drop-in lies on Plasma's unit: it keeps the desktop from starting while a file in the runtime folder says that console mode comes first, and lets the programs that were started from the desktop go on when only the desktop ends. The build stops when Plasma's units have other names.
+- **Evidence:** E-1140, [record](../evidence/console-mode/README.md#console-mode-in-the-desktops-place-e-1140), `tests/test_console_shell.py`, `lab/console/screens.qml`.
+
+### D-605
+
+**Holding the center button for five seconds on the desktop opens console mode, on by default, and what listens for it hears nothing else (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-452](#d-452) and [D-459](#d-459); VIRTUAL, with a made-up controller. [D-611](#d-611) made the five seconds three and shows that they count.
+- **Context:** somebody on the couch has the controller in the hand, and the start menu wants a mouse. Steam already uses a short press of the center button, also on the desktop and in games.
+- **Decision:**
+  1. `tgos-console-button.service`, a unit of the person's systemd, runs with the desktop session, and not on the sign-in page. It opens the controllers read-only, by the same tests as D-452, and the kernel leaves out everything but the center button (`EVIOCSMASK`): in a game nothing wakes it up. While the PC is locked, or nobody can say whether it is, no controller is open.
+  2. After five seconds without letting go it has systemd start `tgos-console-mode.service`, and nothing in between shows that it counts. The clock stands still while the PC sleeps, and the kernel is asked once more whether the button is down. A shorter press does nothing here. All controllers that are held at that moment count as one press, because Steam shows each controller a second time.
+  3. Nothing opens while the PC is locked, another person's desktop is on the screen, the session ends, or console mode is open already.
+  4. It is on by default. The switch for it masks the unit (`systemctl --user mask`), so while it is off nothing of it runs and no controller is open. systemd's own file for that is the only place where it is written down.
+- **Rejected:** (1) Let `tgos-console-service` do it: it would run in every session, with GLib and all of console mode's questions, and its modules alone take 38 MB. (2) A shortcut in Steam's own layouts: it works only while Steam runs, and we would write into Steam's files. (3) A shorter time: it would get in the way of Steam's menu.
+  (4) A setting in a file of ours that the program reads: the program would have to run to find out that it isn't wanted.
+- **Consequences:** a small program runs in every session (19 MB). Some controllers turn themselves off when the center button is held for longer, an Xbox controller after about six seconds as reports on the web say. Whether five are enough before that is [step 18](console-mode.md#what-only-a-real-pc-can-answer) for a real PC.
+- **Evidence:** E-1163, [record](../evidence/console-mode/README.md#the-center-button-on-the-desktop-e-1163), `tests/test_console_button.py`.
+
+### D-606
+
+**Console mode has a compiled page in Settings, which asks console mode's own program for its two switches (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-459](#d-459) and [D-501](#d-501); VIRTUAL.
+- **Context:** the switches for console mode were in its own settings only, so somebody had to be in console mode to find them.
+- **Decision:**
+  1. The page is a plugin for KDE's System Settings with KDE's own forms. It follows light and dark, the size of the screen and the keys by itself. It stands at the top of the list, below "Quick Settings".
+  2. It is compiled in the first stage of the image build, with the parts of the look (D-501). Its folder is `packaging/console/settings`, so a version without console mode has no page. `qmllint` reads the page there against the base's own forms: a new base that no longer knows a word of it stops the build.
+  3. It holds no setting. `tgos-console-settings` reads and changes them with the same lines of Python as console mode's own page. Everything the page starts runs beside it, and console mode is started by the person's systemd.
+- **Rejected:** (1) A page without a compiler: KDE Frameworks 6 has no pages that are QML alone (read), and an entry in `plasma/systemsettings/externalmodules` opens a window of its own instead of a page. (2) A page in the dashboard: console mode is no question of security, and somebody who looks for a setting opens Settings.
+  (3) To place it below "Game Controller": that page is in the list only while a controller is connected.
+- **Consequences:** one more package for the compile step, `kf6-kcmutils-devel`, whose version has to follow the base ([how](../packaging/look/README.md#the-compiled-parts)).
+- **Evidence:** E-1164, [record](../evidence/console-mode/README.md#the-page-in-settings-e-1164), `tests/test_console_settings.py`.
+
+### D-607
+
+**Whatever console mode opens over a program lies over it, and programs get KWin's own full screen (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-458](#d-458) and [D-459](#d-459); VIRTUAL.
+- **Context:** the menu lay over the game, and the settings from the menu took its place. A program from the desktop kept the size of its window, so the home screen could be seen around it. A window that asked for a password could end up behind our screens, where nothing led back to it.
+- **Decision:**
+  1. One order: our page, the program, a question of somebody else's, our menu and everything it leads to. As long as somebody has come from a program, no page of ours is drawn, and when nothing lies over that program anymore, it is in front again.
+  2. B goes one step back. The center button closes everything that lies over the program and leads into it.
+  3. The settings are the same page twice: a page from the home screen, a panel at the right edge from the menu over a program.
+  4. A program that comes to the front, and a game that has been there in a window for 2.5 seconds, is asked into KWin's own full screen, once each, over the list of windows that KDE's task bars use. On the way to the desktop it is asked back. Not asked: a window that can't be maximized, the questions of launchers and of KDE, and Steam, which would go on drawing behind a game.
+  5. The windows that ask for passwords and files are in the switcher, and the menu leads back to them. Our screens never answer them.
+- **Rejected:** (1) To make windows as large as the screen without KWin's full screen: KWin then keeps them in the layer of ordinary windows, and a program doesn't know that it fills the screen. (2) To change the size of every window, also of questions: they are made for one size. (3) To type into a password window with the controller: that needs a made-up keyboard, which console mode doesn't have ([D-452](#d-452)).
+- **Consequences:** a browser hides its tabs and its address, as with F11, until the desktop is back or somebody presses that key. A game that is asked into full screen may show the change of size for a moment.
+- **Evidence:** E-1142, [record](../evidence/console-mode/README.md#panels-full-screen-and-a-walk-with-the-controller-e-1142), `tests/test_console_screens.py`, and the lab case `the-console-mode-over-other-programs`.
+
+### D-608
+
+**Console mode's small messages lie over a running game in a window of their own, which is there only as long as the message (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-607](#d-607); UNIT, not on an installed system yet, and without a graphics card.
+- **Context:** during a game nothing said that the controller's battery was low or that the controller was gone, and somebody who turned the volume with a key, a remote or a headset saw nothing. On the desktop Plasma shows the volume. In console mode Plasma's desktop isn't running, and our own messages were drawn behind the game.
+- **Decision:**
+  1. A second window of console mode (`Above.qml`) lies on the compositor's layer over all others, through KDE's own QML module `org.kde.layershell`, which the base has. It holds the same message that our own screens show, at the top right and in the same size.
+  2. It takes no key, no pointer and no touch. The game stays the window in use and keeps its full screen.
+  3. It is on the screen for as long as a message shows, about five seconds, and is taken away as soon as the message has faded. There is no window in between.
+  4. Four things are told there: the controller's battery is low, the last controller is gone, one is back, and the volume when something else than console mode turned it. Notices of other programs still wait in the menu.
+  5. The last controller counts as gone when its device has been away for two seconds. A cable that is put into a wireless controller makes it go and come back, and that is told to nobody. Controllers that a program has made don't count.
+  6. With the desktop there it isn't loaded, and Plasma shows the volume. When it can't be loaded, everything else goes on without it.
+- **Rejected:** (1) Plasma's own sign for the volume: it belongs to `plasmashell`, which is the desktop that console mode has taken the place of. (2) A layer inside the game, as MangoHud and Steam's overlay have it: it would be loaded into every game, and console mode puts nothing into a game ([what always holds](console-mode.md#what-always-holds)). (3) An ordinary window: KWin
+  gives it the focus or puts it behind a game that fills the screen. (4) A window that stays there and is transparent between the messages: KWin would have to put two pictures together during the whole game. (5) An effect inside KWin: a fault in it would take the whole session along.
+- **Consequences:** as long as a message shows, KWin puts the game's picture and the message together and can't pass the game's picture on to the screen as it is. What that costs, and whether it can be seen when it begins and ends, was measured with no graphics card ([KI-762](known-issues.md)). A program that records or streams the whole screen has the message in its picture.
+- **Evidence:** E-1165, [record](../evidence/console-mode/README.md#messages-over-a-running-game-e-1165), `tests/test_console_screens.py`, `tests/test_pad.py`, and the lab case `the-console-mode-over-other-programs`, which passed with it on an installed system in a VM (VIRTUAL).
+
+### D-609
+
+**Console mode has a switch for KDE's own question for the password after sleep and breaks, on by default, and turning it off asks first (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-450](#d-450) and [D-273](#d-273); UNIT, not on an installed system yet.
+- **Context:** the PC locks after five minutes and after sleep, and only a keyboard opens it ([KI-761](known-issues.md)). For a PC at a television in one's own home that is the thing that sends people off the couch most often. KDE has a setting for it, on a page that is made for a mouse.
+- **Decision:**
+  1. The switch is "Ask for your password after sleep and breaks" on the page "Console mode" of console mode's settings. It is on, as before.
+  2. It is KDE's own setting and no other: `Autolock` and `LockOnResume` in `kscreenlockerrc`, written with `kwriteconfig6`, and KWin is told as KDE's page "Screen Locking" does it (`configure` on the session bus). On sets both, off clears both, and it shows on when either is on. When KWin doesn't hear it, the change is taken back.
+  3. Turning it off asks first, in plain words, and the answer that changes nothing comes first. Turning it on doesn't ask.
+  4. When whoever looks after the PC has locked one of the two (`[$i]`), the switch isn't there.
+  5. No code of ours comes into the lock, its page or the check of the password.
+- **What it changes:** with the switch off, the account is open to whoever wakes the PC, on the desktop too. The PC is then never locked by itself, so what waits for the unlocking no longer waits: new USB devices ([D-273](#d-273)), PCI and Thunderbolt devices ([D-274](#d-274)) and SD cards ([D-271](#d-271)) work at once.
+- **What stays:** locking by hand, signing in after a start, the passphrase of an encrypted disk, and the password of an administrator. It has nothing to do with attestation: no check reads it and no verdict changes.
+- **Rejected:** (1) A PIN with the controller's buttons on the lock page: that is new code in the lock, which nobody outside the project has reviewed, and a mistake there opens the PC or shuts it for good. It needs that review first. (2) The same for an administrator's password: every program of the account can read a controller's buttons, so it would hear the password. That stays with a real keyboard.
+  (3) To turn it off by itself while console mode is open: nobody would know that the PC is open. (4) Two switches, one for each of KDE's two: on a couch it is one question.
+- **Consequences:** the question before sleep no longer says that a keyboard is needed when the switch is off.
+- **Evidence:** E-1166, [record](../evidence/console-mode/README.md#open-again-after-a-crash-and-the-switch-for-the-password-e-1166), `tests/test_console_service.py`, `lab/console/screens.qml`.
+
+### D-610
+
+**Console mode draws every letter for the dots of the screen, and never enlarges or shrinks one (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-450](#d-450); UNIT, in a container with the base's real KWin at 3840 by 2160 and 175 %. The repair on a real screen is not recorded yet.
+- **Context:** on the development PC the letters on many buttons looked enlarged, on `dev-g07d02b7`, after a first repair (reported, not recorded). The cause: the screens are laid out for 1920 by 1080 and enlarged as a whole. KDE's Kirigami, which comes with the first program icon, sets the way Qt draws letters for the whole
+  program. From then on new ones were pictures made at 1.75 dots to a point and stretched to 2. Those from before were curves and stayed clean, so only some letters looked bad, and which ones depended on what had been opened first.
+- **Decision:** all words of console mode are one part, `Words.qml`. It makes the letters at the size in which they stand on the screen, with Qt's native way, and takes back every enlargement around it. A page that comes or goes moves and no longer grows, and a button that grows or gives way hands its size to its words. A test in a real Qt looks at every
+  word of every case, also in the middle of a movement, and fails when one is stretched. Another one fails when a file has words that are not this part.
+- **Rejected:** (1) Curves for all letters: small ones look softer that way. Three ways were compared on the development PC's own screen, and native letters at their true size were chosen there. (2) Leaving Kirigami out: the icons of programs come through it. (3) To set KDE's choice back: the next release may set it at another moment.
+- **Consequences:** a word gets its letters anew when the size of the screen changes. In the middle of a movement a word can stand between two dots for a few pictures.
+- **Evidence:** E-1168, [record](../evidence/console-mode/README.md#letters-for-the-dots-of-the-screen-e-1168), `tests/test_console_screens.py`, `tests/test_console.py`.
+
+### D-611
+
+**The center button opens console mode after three seconds, and a notice with a dial shows them (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, changes [D-605](#d-605); UNIT, with a made-up controller.
+- **Context:** five seconds with nothing on the screen feel like a button that doesn't work. That is what happened on the development PC: the first tries were let go too early (reported, not recorded).
+- **Decision:**
+  1. Three seconds instead of five.
+  2. From half a second on, a notice at the top right says "Keep holding to open", with a dial that fills up in the time that is left. It has the shape and the colors of the ring that opens console mode. It comes over a game and with "Do Not Disturb" on, because somebody asks for it at that moment, and no list keeps it.
+  3. Let go too early: the notice goes, and the journal says how long the button was held. When console mode opens, the notice goes as soon as console mode has a window. When nothing comes, it goes four seconds after the dial is full. The desktop counts these itself, so it goes also when the program has ended.
+  4. The program that listens sends the notice through systemd's library, as it does everything else, and does not wait for an answer. It still reads the one button and makes nothing up.
+  5. While the PC is locked, or anything else speaks against opening, there is no notice.
+- **Rejected:** (1) A window of our own for the dial: it would be a second program over a game. (2) A notice that is sent again for each step of the dial: the desktop would have to take in dozens of messages in two and a half seconds, and one is enough. (3) To show the dial at once: every short press for Steam's menu would flash it.
+- **Consequences:** whoever holds the center button for longer than half a second for something of Steam's, together with another button for example, sees the notice, also over a game. The switch in Settings turns all of it off.
+- **Evidence:** E-1169, [record](../evidence/console-mode/README.md#three-seconds-and-a-dial-that-shows-them-e-1169), `tests/test_console_button.py`, `tests/test_look_notices.py`.
+
+### D-612
+
+**The ring on the way in and out has its lengths in one place, and takes twice as long (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-459](#d-459); UNIT, in a container without a graphics card.
+- **Context:** both animations were over before one could look at them: 1.8 seconds on the way in and 0.85 on the way out (reported from the development PC as too fast, not recorded).
+- **Decision:** one number in `Look.qml`, `beat`, is the length of one beat of the ring, and all five parts of both ways are multiples of it. It is 1.75 seconds now: about 3.1 seconds in and at least 1.7 out. A press still ends the way in at once, and with animations turned off there is no ring.
+- **Rejected:** a length of its own for each of the five parts. Changed alone, one of them would run into the next.
+- **Consequences:** a desktop that is ready sooner waits for the ring, up to about 1.7 seconds, and console mode shows its home screen after 3.1 seconds unless somebody presses a button. Both are made ready behind the ring.
+- **Evidence:** E-1170, [record](../evidence/console-mode/README.md#the-slower-ring-e-1170), `lab/console/screens.qml`.
+
+### D-613
+
+**Valve's controllers have signs of their own, and console mode takes none away from Steam (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-455](#d-455); UNIT, with made-up controllers. The rest is read in the source of Linux 7.3, `drivers/hid/hid-steam.c`.
+- **Context:** the signs at the bottom of the screens followed Xbox and PlayStation controllers, and every other one got one of the two. The kernel of the base has a driver for the Steam Controller of 2015, the one of 2026 and the Steam Deck.
+- **Decision:** they are a kind of their own. The letters are where an Xbox controller has them, and that is what is printed there. The one of 2015 shows an arrow for the button that the others mark with three lines. The finger on the left pad, which the driver reports as a second d-pad, is not taken for one. There is no logo of Valve's.
+  While Steam runs, it takes these controllers for itself and the kernel removes the ordinary device, so no other program hears them. Console mode doesn't fight for it ([KI-768](known-issues.md)).
+- **Rejected:** (1) To speak with the controller as Steam does: two programs would send it orders at the same time. (2) To make up a controller out of it: console mode makes no input up ([D-452](#d-452)).
+- **Consequences:** with Steam open in the background, console mode can't be opened or used with a controller of Valve's, unless Steam itself passes the presses on.
+- **Evidence:** E-1171, [record](../evidence/console-mode/README.md#valves-own-controllers-e-1171), `tests/test_pad.py`.
+
+### D-614
+
+**While console mode is open, the center button of an Xbox controller over Bluetooth has another code (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, adds to [D-452](#d-452); UNIT, with the kernel of the base in a small virtual PC. No real Steam has met it yet ([step 4](console-mode.md#what-only-a-real-pc-can-answer)).
+- **Context:** on the development PC Steam answered the center button too, also with its own setting for that button turned off: its overlay came in a game, and Big Picture tried to start (reported, not recorded). Every program with the right to read a controller hears all of its buttons, and Steam has that right.
+  Steam reads this controller through the same event node as we do: the node past it (`hidraw`) belongs to root alone.
+- **Decision:** the kernel keeps a table for such a controller that says which code each button has. Any program that may read the controller may change it (`EVIOCSKEYCODE_V2`), and udev does that for keyboards. While the screens of console mode are open, two lines of it are swapped: the center button gets `BTN_C`, the code of a button
+  that these controllers announce and don't have, and that one gets the center button's. Console mode listens for `BTN_C`. The controller has the same list of buttons as before, so nobody who opens it finds another controller, and the numbers of all other buttons stay.
+  - It changes the kernel's table and nothing else: nothing is sent to the controller, no press is made up, and nothing of another program is touched.
+  - It covers a second controller, one that connects or comes back while console mode is open, and a game or a Steam that runs already. A center button that is held in that moment comes up for everybody, by the kernel's own rule.
+  - It is given back when the screens close, when the PC is locked, and when the service ends in whatever way. `shell.py` looks once more before the desktop comes back, and the program that waits for the button on the desktop looks at each controller that it opens. `give` goes by what the table says, not by what somebody remembers. When the controller
+    disconnects, the kernel forgets the change.
+- **Which controllers:**
+
+  | Controller | Covered | Why |
+  |---|---|---|
+  | Xbox Wireless Controller over Bluetooth, `045e:0b13` and `045e:0b20`, and `045e:02fd` with its older report | yes | the kernel reads them with `hid-microsoft`, which has such a table. Only the first was tried |
+  | The Elite Series 2 and older Xbox controllers over Bluetooth | no | their reports differ, and nobody has looked at one |
+  | Xbox controllers by cable or with Microsoft's receiver | no | `xpad` and `xone` have no table |
+  | PlayStation's | no | `hid-playstation` has no table, and Steam reads them past their buttons |
+  | Nintendo's | no | `hid-nintendo` has no table |
+  | Valve's | no | Steam takes them for itself ([D-613](#d-613)) |
+
+- **Rejected:** (1) To hold the controller all the time (`EVIOCGRAB`): the game would hear nothing. (2) A made-up controller that passes everything on but the center button: no virtual input ([D-452](#d-452)). (3) To change Steam's settings or files: the setting is off already, and the files are Steam's. (4) A HID-BPF program or a patch for
+  the drivers without a table: a new part in the kernel, which needs its own decision.
+- **Consequences:** a Steam game can't use the center button while console mode is open, which is what is wanted. For the controllers that aren't covered Steam goes on hearing the first press ([KI-526](known-issues.md)). What an anti-cheat that runs could see: that two entries of this table are swapped, if it asks the controller for it. Whether one asks isn't known, and
+  no maker has said anything about it.
+- **Evidence:** E-1172, [record](../evidence/console-mode/README.md#the-center-button-is-console-modes-alone-e-1172), `src/tgos/console/own.py`, `tests/test_console_own.py`.
+
+### D-615
+
+**While the menu lies over a game, console mode holds the controller, and only then (2026-12-29)**
+
+- **Status:** accepted, for version 0.9, changes [D-452](#d-452), which had put this off; UNIT, with the kernel of the base in a small virtual PC.
+- **Context:** with [D-616](#d-616) the game stays the window in use below our menu, so it would act on every press that is meant for the menu ([KI-525](known-issues.md)).
+- **Decision:** while the menu, the switcher, the settings or a question lie over a game, the service has the kernel give the controller's events to it alone (`EVIOCGRAB`).
+  - It begins when no button is down and the sticks and triggers rest, and after two seconds in any case, so the game never keeps a stick that was pushed. A press before that is the game's and does nothing in the menu.
+  - It ends when the menu closes and the button that closed it is up again, or after one second. The game doesn't hear that press either.
+  - It ends with the program, in whatever way: closing, a crash, being killed. A service that hangs is ended by a signal of the kernel after eight seconds, which it puts off every two seconds while it works. It ends when the PC is locked, which sleep does first, and when the controller disconnects.
+  - It covers what our own test takes for a game controller, never a keyboard or a mouse.
+  - Where a game may read the controller past its buttons (`hidraw`: PlayStation's, some of Nintendo's), nobody can hold it. There the menu is a window in use, as before ([D-616](#d-616)).
+- **Rejected:** (1) To hold it while nobody has opened anything: a game would hear nothing at all. (2) To freeze the game: never ([what always holds](console-mode.md#what-always-holds)). (3) To leave it as it was: the game would play along with the menu.
+- **Consequences:** nobody hears a press that wasn't made, and while somebody plays nothing is held. What an anti-cheat that runs could see: that another program of the same person has the controller for itself for as long as the menu is open (its own `EVIOCGRAB` would be refused), and that no button arrives meanwhile. We know of no maker's word on that.
+- **Evidence:** E-1174, [record](../evidence/console-mode/README.md#the-controller-is-held-while-the-menu-lies-over-a-game-e-1174), `src/tgos/console/pad.py`, `tests/test_pad.py`.
+
+### D-616
+
+**The menu over a game never becomes the window in use, and behind a game there is plain ground (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT, with the base's KWin in a container. It replaces the way of E-1141 over a game; over any other program that way stays.
+- **Context:** on the development PC the menu made some games leave the full screen, and another program showed behind the small window (reported, not recorded). Many a Windows game leaves the full screen when it is no longer the window in use, and our menu took that place.
+- **Decision:**
+  1. The menu and all that opens from it move into a window of their own on KWin's layer over all others. It takes no keys and never becomes the window in use. The mouse works in it, and a click in it doesn't reach the game.
+  2. Console mode's main window lies right behind the game as plain ground, so no other program can be seen beside a game that got smaller.
+  3. A game that got smaller by itself while something else was in use gets the full screen back when it is the window in use again: within a second, and five times in a row at most, so nobody fights with a game that wants to be small.
+  4. Three things still need our own window in front, over the game: a text field, because somebody may type on a real keyboard, the question before the PC turns off, and the end of the last controller, because only the keyboard is left then. When KWin takes the menu's window away, as it does when the screen goes, the controller is the
+     game's again at once, and the center button opens the menu anew.
+  5. With a controller that can't be held ([D-615](#d-615)) the menu is a window in use, as before. Then 2 and 3 still hold.
+- **Rejected:** (1) A layer or a library inside the game that draws the menu: nothing of ours goes into a game. (2) To refuse the change of size: KWin can force it, and a game that believes to be small would draw into a corner. (3) To tell the game that it is still in use: a lie to the game.
+- **Consequences:** keys typed on a real keyboard go to the game while the menu lies over it; Escape doesn't close the menu there ([KI-770](known-issues.md)). An anti-cheat that lists windows could see one of ours over the game, as with every overlay on Linux that is a window; no TGOS text says that one allows it.
+- **Evidence:** E-1173, [record](../evidence/console-mode/README.md#the-menu-takes-nothing-from-the-game-e-1173), `packaging/console/qml/Over.qml`, `Main.qml`, `Windows.qml`, `lab/console/screens.qml`.
+
+### D-618
+
+**The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game (2026-12-30)**
+
+- **Status:** accepted, for version 0.9; UNIT, with the base's KWin in a container without a graphics card. What it costs on a graphics card isn't measured ([KI-773](known-issues.md), [KI-774](known-issues.md)).
+- **Context:** console mode had no way to show how a game runs. The programs that do it on Linux (MangoHud, Steam's overlay) load a library or a Vulkan layer into the game, and console mode puts nothing into one ([INV-22](security-invariants.md), [what always holds](console-mode.md#what-always-holds)).
+- **Decision:**
+  1. KWin tells its scripts when a window has handed over a new picture. A script of ours, `pictures.js`, counts them for the window in use, and says once a second how many came and how long the longest wait for one was. Console mode's service loads it over KWin's own interface for scripts while the overlay is over a game, and takes it away again.
+  2. The overlay (`Meter.qml`) is a window of ours at the top left, on KWin's layer over all others. It takes no key, no pointer and no touch, never becomes the window in use, and is there only while a game is.
+  3. Three steps: off, the frame rate, everything. "Everything" adds the longest wait of each of the last 30 seconds, and the graphics card, the processor and the memory from KDE's sensors. What the PC doesn't say has no line. With the frame rate alone no sensor is read, so what reads them can be told apart from what draws over the game.
+  4. It draws itself once a second and no more often: everything in it changes at the same moment, nothing in it moves, and it has no shadow and no blur. A test counts its pictures and fails above that.
+  5. It is off until somebody turns it on: with one press in the menu over a game, or in console mode's settings. The choice stays.
+- **What the number is:** the pictures that reach the compositor. A game that draws more than it hands over, without vertical sync, shows a higher number in MangoHud. The script's clock knows whole milliseconds, which is too coarse for a "1% low" at a high frame rate, so the overlay doesn't show one.
+- **Rejected:** (1) MangoHud or a Vulkan layer of our own: code in the game. (2) Steam's own counter: only in Steam's games, and it needs Steam's overlay. (3) To follow the screen's pictures in the kernel: it needs root, and it counts the screen and not the game. (4) To redraw it 20 times a second in a size that KWin gives to the
+  plane for the pointer, so that the game's pictures could go to the screen as they are: it costs more where that doesn't work, and only a graphics card can show whether it does ([KI-773](known-issues.md)).
+- **Consequences:** KWin runs a few lines of ours for each picture of the game while the overlay shows. An anti-cheat that lists windows could see one of ours over the game, as with every overlay that is a window; no TGOS text says that one allows it.
+- **Evidence:** E-1177, [record](../evidence/console-mode/README.md#the-performance-overlay-e-1177), `src/tgos/console/pictures.py`, `packaging/console/qml/pictures.js`, `Meter.qml`, `Sensors.qml`, `tests/test_console_pictures.py`, `lab/console/screens.qml`.
 
 ### D-510
 
@@ -10209,7 +10796,7 @@ does (2026-12-22)**
 
 - **Status:** accepted, with D-415. Shown in a VM (VIRTUAL, E-1033).
 - **Context:** KDE's notices have a title bar, a line for the time and small buttons, their list is behind a bell in the tray, and the calendar is behind the clock. In the look they were the parts that people see most often and that looked least like the rest.
-- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold, and its program says when a card comes and what waits while a game fills the screen. The list stands above the
+- **Decision:** what is seen is written anew: the card, the list and the month. What must not go wrong stays KDE's: its service receives and keeps the notices, its settings hold (one default is ours since 2026-12-29: a notice whose sender is unknown, such as a script's, is in the list too), and its program says when a card comes and what waits while a game fills the screen. The list stands above the
   calendar in one panel behind the clock. While it is open no cards are on the screen, but for a notice that KDE's settings keep out of the list.
 - **Rejected:** (1) KDE's files with changes, as for the buttons of the bar (D-419): nearly every line would have changed. (2) A service of our own: programs and KDE's settings talk to KDE's one, and a fault in it loses messages. (3) A bell beside the clock: two buttons side by side for what is one
   panel. The bell stands in the clock's button while there is something new.
@@ -10302,7 +10889,7 @@ does (2026-12-22)**
 
 **The other pop-ups are our own files over KDE's programs (2026-12-25)**
 
-- **Status:** accepted, with D-515. UNIT only: a run in a VM is owed (KI-477).
+- **Status:** accepted, with D-515. VIRTUAL (E-458).
 - **Context:** beside the new notices and the status panel, KDE's tray list, clipboard, devices, media player and choice of screens each had another shape, other buttons and other margins.
 - **Decision:** the same way as in D-515 for all of them: KDE's compiled programs keep the lists, mount the disks and set the screens, and the pages are ours. Nothing of KDE's is removed, so a version without the look has all of it back. The sounds are drawn by a program at the build, as the
   icons are: no recorded file with a license of its own is needed, and the bytes are the same every time. Sign-in and sign-out are silent.
@@ -10365,7 +10952,7 @@ does (2026-12-22)**
 
 **The programs for photos, videos, music, PDF files and sums are KDE's own, as packages of Fedora in a layer of the image of their own (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** a TGOS installed from its ISO has no program for any of these: a photo opens nothing, a video opens nothing (E-1060). Bazzite's own installer brings such programs as Flatpaks, TGOS's does not, and a PC that is offline at its first start could not load them.
 - **Decision:** Koko (Photos), Haruna (Videos), Elisa (Music), Okular (PDF Viewer) and Kalk (Calculator).
   1. They are in the image, as Fedora's packages: 22 with what they need, 84 MB installed. A PC loads about 75 MB for them, once for each Bazzite: 32 MB are the programs, the rest is rpm's list of all packages, which is one file. They open files at the first sign-in without a connection, take the colors, fonts and buttons of the system, and come and go with its versions.
@@ -10381,7 +10968,7 @@ does (2026-12-22)**
 
 **Firefox comes from Flathub, by itself on a new PC only; until then a button stands in its place (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** without a browser every link in the dashboard opens nothing (IN-06), Plasma drops the browser's place in the bar for good at the first sign-in (UI-26), and the sign-in page of a Wi-Fi cannot be shown, so the PC cannot go online to get one (GL-06).
 - **Decision:**
   1. Firefox is Mozilla's own Flatpak. It gets its updates from Flathub within hours, which matters more for a browser than for any other program.
@@ -10397,7 +10984,7 @@ does (2026-12-22)**
 
 **A new account gets the system's choice of programs and of typing; an account from before keeps what it had, also what it never chose (2026-12-24)**
 
-- **Status:** accepted, with [D-530](#d-530); UNIT.
+- **Status:** accepted, with [D-530](#d-530); VIRTUAL (E-1068).
 - **Context:** KDE asks an account's own list first and the system's after it. Most people never write their own: a player from the Store opened their videos because it was the only one. With five programs in the image and a list of the system, that player would lose its files with an update.
 - **Decision:** `kde-mimeapps.list` names the programs for 100 kinds of files. Before the desktop of an account from before starts for the first time with it, `apps-for-this-account` works out what opened each kind until now, as KDE does it, and writes that into the account's own list, behind what is there. An account in Japanese, Korean or Chinese gets IBus, which is in the
   base and which nothing starts there, as its way of typing, once for each language; one that has chosen another way, or none, keeps it. A language that the account gets later is added to IBus's list, which IBus writes only once. Korean begins with Hangul and
@@ -10410,7 +10997,7 @@ does (2026-12-22)**
 
 **A file that nothing here opens gets an answer: installers for Windows and for another Linux, and office files (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** the first thing that people from Windows do is to download an installer and open it. An `.exe` opened a list of programs to choose from, a `.deb` and a `.docx` opened as an archive, and no page of TGOS said how programs are installed (RR-10, RR-11).
 - **Decision:** a small window says what the file is and has one button to what works here: the page of that program in the Store for about thirty known names, Steam, Heroic or Lutris for game launchers, a search in the Store for others, LibreOffice for office files. It reads the file's name only, runs nothing and changes nothing. A program that somebody adds for such
   files is asked before it.
@@ -10422,22 +11009,41 @@ does (2026-12-22)**
 
 **What a player has no use for is taken out of sight and stays in the system (2026-12-24)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL (E-1068).
 - **Context:** the start menu had two text editors, two viewers of logs, an editor for menus and a tool for Homebrew, and Settings offered the looks of Valve, Fedora and KDE's old versions, pages for cameras that do not show up as a drive and for copying audio CDs.
 - **Decision:** `tidy.py` marks them as hidden with KDE's own means, or takes away the one file by which KDE lists them. KDE's request for donations in December is off; the credit to KDE with the way to its site is in "About This PC".
 - **Rejected:** (1) To remove the packages: other programs need some of them, an account that uses one of the looks would lose it, and `rpm-ostree` would show a changed base. (2) To hide them for each account: a new version could not bring one back.
 - **Consequences:** a hidden program starts by its command and stays where it was pinned. A crash of one brings no notice, because the notices ([D-405](#d-405)) take a program without a place in the start menu for one that runs in the background. An account that uses more than one activity keeps their page in Settings. The base's lock for two pages of Settings covers these two only, so an account can take a hidden page back.
 - **Evidence:** E-1066, [record](../evidence/everyday-programs/README.md), `tests/test_look_apps.py`.
 
+### D-545
+
+**Steam's windows are minimized while a full-screen game covers them, by a KWin script that is on by itself (2026-12-28)**
+
+- **Status:** accepted for version 0.9 (2026-12-29; before that for its developer builds only). That it hides the real Steam behind a real game: PHYSICAL (E-1089). What it does to the stutter: a model. **The measurement on a real card is still open.**
+- **Context:** with HDR on, about 10 pictures a second stay too long on the screen ([KI-695](known-issues.md), E-1087). KWin has to draw the game's pictures then, and Steam's window behind the game draws as often as the game. That takes 3 percent of the
+  card and starts extra drawings of KWin's, and so the pictures reach the screen early and late in turn. A minimized Steam draws nothing.
+- **Decision:** the KWin script `org.tgos.steamrests` minimizes Steam's windows when the window with the focus has filled a screen and covered them for a second, and brings them back at their old place as soon as that ends. It is for Steam alone. It
+  leaves alone what somebody minimized, Big Picture, and a window of which a part can be seen. KWin gives the focus after a game as it does without the script: Steam is back before KWin looks for the next window. It is on with HDR off too, where it saves Steam's share of the card. System Settings >
+  Window Management > KWin Scripts turns it off.
+- **The rule about measuring:** [D-054](#d-054) and [D-553](#d-553) ask for a measurement before a gain in smoothness becomes a default. At first the script was to stay on in the release only when a real card shows the gain. On 2026-12-29 it was decided
+  to keep it on in 0.9 without that, as an exception. The reasons: the recordings show what Steam's window does (E-1087), the model says that hiding it helps (E-1088), one game with it was reported as "mostly smooth" with two stutters of unknown cause (E-1089, not a measurement), and it is
+  easy to turn off. No text claims a measured gain. Still to do: the same place of one game with HDR on, recorded once with the script and once without. If that shows no gain, the script has to go or needs a new reason.
+- **Rejected:** (1) KWin with one picture in flight (`KWIN_DRM_DISABLE_TRIPLE_BUFFERING=1`): one line, and as good in the model, but above 150 pictures a second up to 30 percent are never shown. (2) A change of KWin's source so that covered windows no longer start a
+  drawing: worse in the model (34.9 instead of 13.6), because Steam goes on drawing, and a KWin of our own to maintain. (3) A frame limit: it works in the model, but costs frames, has to fit each game, and TGOS has no way to set one for games without Proton. (4) HDR off
+  while a game runs: it gives up what the screen was bought for. (5) To minimize every covered window: a call or a video would go away. (6) To hand the picture on without drawing it: not possible with HDR on an AMD card with this KWin and kernel (E-1086).
+- **Consequences:** Steam's entry in the bar looks minimized during a game. Steam can come back with a wrong zoom after a long game (an open report to Valve), and maximizing it again repairs that. Another covered program that draws all the time still has the old effect.
+- **Evidence:** E-1087 to E-1089, [record](../evidence/fixes/game-stutter/README.md), `tests/test_steam_rests.py`.
+
 ### D-550
 
 **FSR 4 is on by itself for Radeon RX 9000 cards, with the versions of Proton that can do it, and an "off" stays off (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL with a made-up card, and PHYSICAL for a fixed version that somebody had chosen, which stayed through the update (E-1093). No game was tried.
 - **Context:** Bazzite has a switch for FSR 4 in Windows games (`ujust global-fsr4`, in Setup Portal "Configure FSR 4 Upscaling"). It is off, and nothing tells the owner of a card that it is there. It writes `PROTON_FSR4_UPGRADE` into a file of the account. "Off" deleted that file, so nobody could tell "off" from "never chosen".
 - **Decision:**
   1. A generator of systemd (`20-tgos-upscaling`) sets `PROTON_FSR4_UPGRADE=1` at each sign-in when the PC has a Radeon RX 9000 card. It comes before the account's own files, so whatever somebody wrote there counts.
-  2. Where the default counts, `ujust global-fsr4 disable` writes `0` in the place of deleting the file. On every other PC it goes on deleting it, because `0` would also take away what Proton-CachyOS does by itself there. The recipe's status names what the next sign-in gives, also where this switch has written nothing.
+  2. Where the default counts, or a `0` is written down already (a card in a case of its own can be unplugged), `ujust global-fsr4 disable` writes `0` in the place of deleting the file. On every other PC it goes on deleting it, because `0` would also take away what Proton-CachyOS does by itself there. The recipe's status names what the next sign-in gives, also where this switch has written nothing.
      `image/build/fsr4-default.py` changes these places of the recipe and stops the build when they are different.
   3. Other cards stay as they are. For RX 7000 the same makers ask for a second, separate decision or do it by themselves, and FSR 4 costs those cards more.
 - **Rejected:** (1) A file in `/usr/lib/environment.d`: it would set the variable on every PC. (2) `FSR4_UPGRADE=1` for Valve's Proton: on RX 9000 it makes a game show FSR 4.1.1 and draw with FSR 3 ([KI-700](known-issues.md)). (3) A file in each account: it can't be told from the person's own, and a new version could not change it. (4) To measure first
@@ -10449,29 +11055,33 @@ does (2026-12-22)**
 
 **A terminal shows a star for each character of a password (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT.
+- **Status:** accepted, for version 0.9; VIRTUAL, and in use on the development PC (PHYSICAL, E-1093).
 - **Context:** `sudo` shows nothing while somebody types, which looks as if the keyboard were dead. The guide had to say so twice. Every window that asks for a password shows dots, and so does the question for an encrypted disk. Bazzite has a switch for it, `ujust password-feedback`.
 - **Decision:** the image has the file that this switch writes, `/etc/sudoers.d/enable-pwfeedback`, with the same text, owner and mode (0644). So "off" takes it away, an update does not bring it back, and a PC that had it on has no changed setting. The build checks sudo's rules with `visudo`.
 - **Rejected:** (1) Mode 0440, as sudo's manual advises: a PC that had it on before would count a difference (K-14), and the file holds no secret. (2) A line in `/etc/sudoers`: Bazzite's switch could not take it back.
 - **Consequences:** somebody who looks over a shoulder sees how long the password is, as at the sign-in. The faults of `sudo` with this setting (CVE-2019-18634 and before) are repaired since 1.8.31; the base has 1.9.17.
+  `visudo -c` without a file name asks for mode 0440 and ends with 1 ("bad permissions"), as it does after Bazzite's switch; `sudo` obeys the file all the same.
+  With the stars `sudo` counts bytes: a letter such as ö shows two stars, one Backspace takes back half of it, and Ctrl+W no longer clears the line. Two presses, or Ctrl+U, do. The guide says so. `passwd` and `mokutil` ask for a new password without stars.
 - **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
 
 ### D-552
 
-**Three drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
+**Two drivers that the base keeps from loading are loaded for the devices that have no other, and the port of an NVMe disk does not wake a PC with a Gigabyte B550 or A520 board (2026-12-28)**
 
-- **Status:** accepted, for version 0.9; UNIT, and [UNTESTED] with every one of these devices.
-- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Three times that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle), and older Logitech wheels
-  (`hid-logitech` for `hid-logitech-new`, and that one for the G923's driver). Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
+- **Status:** accepted, for version 0.9; VIRTUAL for the two drivers with made-up devices (E-1093), UNIT for the port, and [UNTESTED] with every one of these devices.
+- **Context:** lists of the base keep drivers from loading, each for the sake of another device. Twice that leaves a device without any driver, although one is in the image: newer Wi-Fi cards by Broadcom (`brcmfmac`, kept away for `wl`, which is kept away too), and USB Wi-Fi adapters with MT7612U (`mt76x2u`, for the Xbox dongle).
+  Separately, on some Gigabyte boards for AM4 processors the port of the NVMe disk wakes the PC as soon as it sleeps; Bazzite has `ujust toggle-gigabyte-wake-fix`, which is off.
 - **Decision:**
   1. One rule of udev for each: when such a device is there, `modprobe` loads its driver by name, which a list does not stop. The rules name the devices that no other driver knows.
-  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone. The Logitech rule does nothing when the line against `hid-logitech-new` is gone, that driver is loaded, or a unit or rule
-     of one's own names it. For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
+  2. A choice counts first, and each rule asks for it with `grep`. A line of one's own against the driver in `/etc/modprobe.d` is obeyed, and so is `modprobe.blacklist=`. The Broadcom rule does nothing after `ujust configure-broadcom-wl enable`, or wherever the line against `wl` is gone.
+     For the adapters, `xone_dongle` is loaded first, so that an Xbox dongle in the same PC stays with it.
   3. On Gigabyte's B550 and A520 boards the port directly above an NVMe disk loses the right to wake the PC. No other port and no other board changes. Where a file of one's own names `/proc/acpi/wakeup`, the rule leaves the port to that file: the unit in the Arch wiki turns the switch around at each start, and after the rule it would let the port wake the PC again.
+     A script in `/usr/local`, `/opt` or a home folder can't be read yet at most starts, so the unit that starts it counts, when its command speaks of the wake or the sleep. A script with another name is not seen.
   4. The build stops when one of the base's lists changes, because a rule is then superfluous or meets another driver.
-- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) `hid-logitech-new` for the wheels: it has more effects, but it comes from outside the kernel, takes the G923 too, and is refused in Protected
-  Gaming Mode while Secure Boot is off (PG-01). (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs that write there undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
-- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)). It also answers the open part of [KI-26](known-issues.md).
+- **Rejected:** (1) To take the lines out of the base's lists: where somebody has chosen the other driver, both would load, and the first to come would get the device. Four Broadcom chips are known to both drivers. (2) A third rule, for older Logitech wheels.
+  It was part of this decision for one day. The base's lists name both drivers for these wheels, and we took that for "no driver". But the initramfs loads one of them, `hid-logitech-new`, at each start, because the list against it is in `/etc`, and an initramfs that is built for every PC has no list of `/etc`. The log of the development PC showed it on
+  2026-12-29 (E-1093). That driver knows all 28 numbers of the other one, so the rule never did anything, and it is gone. The build stops when the base changes one of the two files behind this. (3) `/proc/acpi/wakeup` for the port, as guides and Bazzite do it: writing there turns the switch around, so two programs that write there undo each other. (4) All Gigabyte boards: the ones for AM5 need another remedy.
+- **Consequences:** a rule is taken back with a link of its name to `/dev/null` in `/etc/udev/rules.d` ([the page](tweaks.md)). Broadcom's cards can refuse a sleep with `brcmfmac` ([KI-702](known-issues.md)).
 - **Evidence:** E-1092, E-1093, [record](../evidence/fixes/tweaks-on-by-default/README.md), `tests/test_tweaks_on_by_default.py`.
 
 ### D-553
@@ -10509,7 +11119,7 @@ does (2026-12-22)**
 
 **"Pair Device…" opens a window of our own in the place of KDE's wizard (2026-12-28)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** the status panel and Settings lead to `bluedevil-wizard`: a page of text, a plain list and "Next", in English of another kind than the rest. It is a compiled program with its pages inside, so no file of ours can stand in their place, and the style changes only their colors.
 - **Decision:** a small GTK window, `add-bluetooth-device`, like the ones for the browser and for installers. It shows what is near, controllers, headsets and keyboards first, and one press on a device pairs, trusts and connects it. It answers BlueZ's questions (a code to compare, to type there or here) only for the device
   that was pressed in it, and it stops the search and takes back a half-finished pairing when it closes. A program of ours stands before KDE's command in the image, and an entry of the same name before KDE's.
@@ -10521,7 +11131,7 @@ does (2026-12-22)**
 
 **KDE's window for the password of a Wi-Fi or a VPN stays, and our style gives it plain words in English (2026-12-28)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** the window comes from a plug-in of `kded6` and said "Provide the secrets for the VPN connection". KDE's translations can't change an English text, and the plug-in has its texts inside.
 - **Decision:** the style, which is loaded in that program anyway, changes four texts of this one window right before it is drawn, when they are word for word KDE's English ones. An entry `org.kde.kded6.desktop` of ours, in the place of KDE's, gives the bar a picture for it.
 - **Rejected:** (1) An agent of our own for NetworkManager's passwords: whatever sits there sees every one of them, and it would have to know each kind of VPN. (2) A changed copy of the plug-in: it has to follow every version of KDE. (3) To leave it: the words are the first that somebody reads after a mistyped password.
@@ -10532,7 +11142,7 @@ does (2026-12-22)**
 
 **A program that is made with QML is redrawn by patches of its own files, which our style brings along (2026-12-29)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** Music, Photos, Videos, Calculator and System Updater draw their windows with QML files that are compiled into the program. The style reaches their buttons and fields, but not a gradient, a round button or a word that stands in such a file.
 - **Decision:** `packaging/look/build/style/qml/programs/PACKAGE.patch` changes files of one program. The build takes the originals out of the very program that goes into the image (`originals.py`), applies the patch without any tolerance, and puts the result into our style, which Qt asks before the program's own copy. A patch that doesn't fit stops
   the build and names the file.
@@ -10555,7 +11165,7 @@ does (2026-12-22)**
 
 **Qt no longer thickens bold letters by itself, in the whole session (2026-12-29)**
 
-- **Status:** accepted, with D-415; UNIT.
+- **Status:** accepted, with D-415; VIRTUAL (E-458).
 - **Context:** Qt 6.12.1 thickens the bold letters of a font that has every weight in one file a second time: a third more ink, measured ([record](../evidence/the-look/side-by-side.md#bold-letters-that-were-thickened-twice)). The look's font is such a file, and so is most of Noto.
 - **Decision:** `QT_NO_SYNTHESIZED_BOLD=1` for the session, in `/usr/lib/environment.d/60-tgos-bold-letters.conf`.
 - **Rejected:** (1) The font as one file for each weight: only our own font would be right, not Noto. (2) A changed Qt: its updates would wait for us. (3) Weight 600 everywhere: KDE's programs ask for 700 themselves.
@@ -10587,10 +11197,11 @@ does (2026-12-22)**
 - **Left out, because it has no counterpart or would do nothing:** "Run as administrator" (a program of the system asks for the password by itself, and a downloaded one gets no such rights by a click), "Restore previous versions" (there is no history of files),
   "Give access to" and "Include in library", "Scan with Defender", "Cast to Device", the sizes of tiles. "Print", "Edit" and "Rotate" are in the programs that "Open" starts. "Open file location" of a program in the start menu would show its entry in
   a folder of the system. At the start button: Event Viewer, Device Manager and Computer Management. At the bar: Toolbars, "Lock the taskbar", and the entries that put all windows side by side.
-- **Different from Windows:** "Search" at the start button opens the start menu, whose search it is. "Show Desktop Icons" is for the screen that was pressed on. A folder's menu keeps KDE's "Create New".
+- **Different from Windows:** an entry that opens a program has the name that the program has in the start menu. So the bar's menu says "System Monitor", as the program's window does, and the search finds it as "task manager", too.
+  Until 2026-12-29 the entry said "Task Manager", and what opened had another name. "Search" at the start button opens the start menu, whose search it is. "Show Desktop Icons" is for the screen that was pressed on. A folder's menu keeps KDE's "Create New".
   A starter that KDE would ask about before it runs has no entry for pinning. On a screen below about 700 points the start button's menu leaves out its first group, and the menu of a folder what it has no room for.
 - **Consequences:** the menus are longer than KDE's by two or three entries.
-- **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md).
+- **Evidence:** E-1115, E-1119, [record](../evidence/right-click-menus/README.md).
 
 ### D-582
 
@@ -10606,6 +11217,143 @@ does (2026-12-22)**
 - **Consequences:** two more compiled parts that follow the base ([D-501](#d-501)).
 - **Evidence:** E-1115, [record](../evidence/right-click-menus/README.md), `tests/test_look_menus.py`.
 
+### D-583
+
+**"End Task" on the taskbar ends all of a program at once, by its unit, and never what has a window of its own or belongs to the desktop (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT. [D-624](#d-624) adds programs of the administrator's and of other accounts, and programs in units of the desktop.
+- **Context:** "Close" asks a program to close. One that hangs does not answer, and KDE's own question whether to end it comes only after a wait and ends one process. Windows 11 has "End Task" in the same menu.
+- **Decision:** the entry stands above "Close", which keeps its place. A press ends the program with SIGKILL, without a question, as the word says. What ends is the unit that systemd has for the program: KDE, Flatpak and Steam give each program or game one, so
+  helper processes, a sandbox and Proton with its Wine go too, but not what the program has sent off for good (`nohup`, a daemon). First all of it is stopped (SIGSTOP), so that nothing starts anew meanwhile. The tree of the processes decides where others share the unit,
+  and it ends too little rather than another program with unsaved work:
+  1. Another program with a window is in the same unit, such as Heroic or Lutris and its game. It goes on, also when its launcher ends, and so does the sandbox that both are in. Windows programs of one Wine share its server, so there only the process with the window ends.
+  2. The program was started by one that starts others, by a list of names: a launcher that sits in the tray while its game runs, KDE Connect, Flatpak's helper for programs outside of a sandbox. That one goes on, unless the window is its own: Steam ends with all that stands between it and its window.
+  3. The program was started in a terminal: it ends with what it started itself. The shell goes on, and so does a text editor in the terminal that it was opened from.
+  4. It is a terminal, or has one in it: the kernel tells the shells that their terminal is gone, as when the window is closed.
+- **Never:** a part of the desktop, of the system or of another account, by the unit and the owner of the process, and never the bar that waits for the end. The menu then has no entry. The helper has the rights of the person and no others.
+- **No false notice:** the end is written into the journal, and `tgos why` then says that a game was ended from outside. SIGKILL leaves no crash record.
+- **When the kernel does not let go,** because the program waits for a drive or a graphics card that does not answer, a notice says after five seconds that it can't be ended yet.
+- **Rejected:** (1) Only the process of the window: Steam opens its window anew, and helpers go on unseen. (2) SIGTERM first and SIGKILL later: that is what "Close" is for, and a program that hangs would stay for seconds. (3) Always the whole unit: the launcher would take the game with it, and
+  a program from a terminal the terminal. (4) To read which Wine a process belongs to from its environment: that reads the memory of a game, which nothing in TGOS does ([INV-22](security-invariants.md)).
+- **Consequences:** what is not saved is lost. Programs that share a process end together: all windows of one browser, and a web page that was installed as an app with them.
+- **Evidence:** E-1118, [record](../evidence/right-click-menus/README.md#end-task-e-1118), `tests/test_end_task.py`.
+
+### D-624
+
+**"End Task" can end what System Monitor can end: KDE's own program does it, with the administrator's password, and somebody sees that a program is still closing (2026-12-30)**
+
+- **Status:** accepted, for version 0.9, adds to [D-583](#d-583); UNIT.
+- **Context:** three things that System Monitor could do and "End Task" could not. (1) On the development PC a game hung, "End Task" ended the processes around it and not the game itself: it was closing already, its first thread was through, and for such a process
+  the kernel says "zombie", though another thread still waits for the graphics card. It was gone some twenty seconds after the press, and in that time nothing said so. (2) A program with the administrator's rights, such as a partition editor, had no "End Task". (3) Neither had a program that runs in a unit of the
+  desktop, such as a browser that a link in a Flatpak has started.
+- **Decision:**
+  1. A process with living threads counts as alive, whatever the kernel calls it.
+  2. The entry is there for every program with a window but the desktop's own. `end-task` keeps the rights of the person. What they may not end goes to KDE's own program, `org.kde.ksysguard.processlisthelper`, which is in the base: System Monitor and KWin use the same one, and polkit asks for the
+     administrator's password each time. The question names the program. It comes before anything has ended when the window's own process needs it, and after the rest when only a helper is left that does not end by itself.
+     One question is open at a time, for all bars together: KDE's library gives an answer to everyone who waits for one to the same action, so a yes for one program would count for a second one.
+  3. Outside of the units that KDE gives to programs only the tree of the processes counts, never the unit. What a unit of the desktop was made for, which is its first process, and a list of the desktop's names stay out of it.
+  4. Nobody can end a process that waits in the kernel. After one second its window goes down to its button on the bar, because it can lie over the whole screen. After three seconds a notice says that the program is still closing, after 30 that restarting the PC helps if it stays, and the notice goes
+     when the program is gone.
+- **No new rights:** no program of ours runs as root for this, and no rule of polkit changes. A name that a program gives itself is cut to 60 characters and loses its markup before it stands in the question ([KI-415](known-issues.md)).
+- **Rejected:** (1) A program of our own that ends processes as root: one more way to root, for something that KDE has. (2) `pkexec kill`: its question names a command and not the program. (3) To take the window away from its program in KWin: KWin offers that only with a click on the window, and a window that is
+  gone would look as if the program were. (4) "End Task" for the bar, KWin and the rest of the desktop, as in System Monitor: a wrong click would end the session. System Monitor still can.
+- **Consequences:** the program that the password was typed for loses what is not saved, also in the middle of work on a disk.
+- **Evidence:** E-1185, [record](../evidence/right-click-menus/README.md#what-system-monitor-can-end-e-1185), `tests/test_end_task.py`.
+
+### D-585
+
+**The base's Xwayland is exchanged for Terra's signed 24.1.15 as long as it has known flaws, and the build refuses one that has (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; UNIT and VIRTUAL.
+- **Context:** every X11 program and every Proton game draws through Xwayland. The base ships a release candidate of it, 26.0.99.903 of October 2026, without the repairs of X.Org's advisory of November 10, 2026 ([KI-735](known-issues.md)). Bazzite takes the package with
+  the highest number out of Terra's repository, and Terra went back to the 24.1 series, whose numbers are lower. So the flawed version stays until one of the two changes something.
+- **Decision:**
+  1. The image build puts `terra-xorg-x11-server-Xwayland-24.1.15-1.fc45` in its place: the version that Terra builds for Fedora 45, with the same three patches for games as the base's package, signed by the same key.
+  2. The package lies in the repository, 1.1 MB. Terra's repository drops the older builds of a series, so a tagged version of TGOS could not be built again from it after the next update there. The build asks for Terra's signature with a list of keys that holds this one key.
+  3. `packaging/xwayland/repaired.sh` says which versions are repaired: 24.1.15 and later, and 26.0.99.904 and later. A base with a repaired one keeps it, and the build prints a `NOTE`. The check at the end of the build looks at the finished image and stops for every other version, from wherever it came.
+  4. dnf's lock in the image names the new version, so an image that somebody builds on TGOS with `dnf upgrade` does not get the flawed one back.
+- **Rejected:** (1) To wait for the base: nothing shows that it changes soon, and the flaws are public. (2) Fedora's own `xorg-x11-server-Xwayland` 24.1.15, which Fedora keeps for good: it lacks the three patches, two of SteamOS for Steam's window and one for the
+  pointer in games, and it is another package than the one that Bazzite's next build exchanges. (3) 26.1.0, the newest: Fedora 45 itself stays with the 24.1 series and nobody signs a 26.1.0 for it, so it would be a package of our own to build and to watch. (4) To fetch the package during the build, as
+  the everyday programs are ([D-530](#d-530)): there Fedora's build server keeps the old files, here nobody does.
+- **Consequences:** 24.1 is the older series. Explicit sync, tearing and pictures without a copy are the same. Lost is a part of what 26 does with screens of different scales: beside a screen with a larger scale, a 3440x1440 screen no longer offers its own resolution to games.
+  Gained is that Shift and Ctrl which a program sends inside gamescope arrive ([the whole list](../evidence/fixes/xwayland/README.md#what-24115-lacks)). After the next advisory somebody has to raise the numbers in `repaired.sh`; no tool looks for that. Four repairs that X.Org made in December, without an advisory, are in no signed package for Fedora 45 yet
+  ([list](../evidence/fixes/xwayland/README.md#newer-repairs-that-neither-has)). When a base brings a repaired 26.x,
+  the build takes it, and both points turn around.
+- **Evidence:** E-1120, E-1121, [record](../evidence/fixes/xwayland/README.md), `tests/test_xwayland.py`, the lab case `x11-programs-and-steam-on-the-desktop`.
+
+### D-590
+
+**Files lists the drives that a person has, each with a plain name, and not the parts of the system (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; VIRTUAL.
+- **Context:** the list beside Files had "/", the system's own partition under its label, the start partition of TGOS, and "931.5 GiB Internal Drive", and none of them said where a person's files are. A flash
+  drive made for starting a PC (Ventoy, GParted, an installer) was not in the list at all: udisks hides every start partition, and such a drive has nothing else.
+- **Decision:** a udev rule (`85-tgos-drives.rules`, `tgos-drive-names`) tells udisks which partitions belong to the system or to a start and gives each drive the name that is on its box: "2 TB SSD", "1 TB HDD", "32 GB USB". A
+  name that somebody gave a drive stays. A drive that can be taken out and holds nothing but a start partition is listed. In Files and in the windows for opening and saving, the drive that the system is on opens the home folder, and each
+  drive has a second line with its kind and its free space. That part is KDE's library `KIOFileWidgets`, built with a patch in the compile step of the look ([D-501](#d-501)).
+- **Consequences:** the library has to be the base's version. `run.sh` stops the build when it is not, or when a function is gone that the base's library gives to programs. Start, reserved and recovery partitions of Windows stay hidden in Files, and
+  programs for partitions show everything as before. The rule opens no drive and changes nothing on one.
+- **Rejected:** (1) To hide entries in each account's own list of places: a new drive would come with its old name, and an update of KDE writes the list anew. (2) To give drives a label: it would be a change on somebody's drive. (3) To replace KDE's
+  library Solid, which has a fault that keeps the name out of other lists ([KI-742](known-issues.md)): the whole desktop and the sign-in load it.
+- **Evidence:** E-1128, E-1130, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drive_names.py`, `tests/test_look_build.py`.
+
+### D-591
+
+**A drive that can be taken out has an icon on the desktop for as long as it is plugged in (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; VIRTUAL.
+- **Context:** the card of KDE that comes with a drive goes after a few seconds. After that, nothing in sight said that a drive is there or how to open it.
+- **Decision:** `tgos-drives watch`, a service of the signed-in person, puts a file for each such drive into the Desktop folder and takes it away with the drive. The icon opens the drive, takes files that are dropped on it, and has
+  "Eject" in its menu. A drive without anything that opens has an icon too, and a press on it says why. Showing an icon mounts nothing. The service ends a minute after the last such drive is gone, and udev starts it with the next one.
+  The drive that TGOS runs from has no icon and is not ejected.
+  - Each icon carries a mark, made from the PC and from the UUID of what is on the drive. A press on it means this drive only: `/dev/sdb` is the next one's name as soon as the first is gone.
+  - The icons stay when the person signs out or the service ends, because Plasma forgets the place of an icon as soon as its file is gone. What was taken out meanwhile goes at the next sign-in.
+  - Copies of an icon and renamed ones go with the drive. An icon that was thrown away stays away until the drive is plugged in again; a folder in `~/.local/state/tgos/drives` for each Desktop folder keeps count of that.
+- **Consequences:** the icons are in the Desktop folder in Files as well. Icons that a power loss left behind go at the next sign-in. Console mode has none. The name of a drive comes from whoever made it: it stands in the file as a name only, and the
+  program replaces a link in the file's place and never writes through it. Whoever switches the service off deletes the icons that are there by hand.
+- **Rejected:** (1) A widget on the desktop: it lies above the icons, and one more part of Plasma runs all the time. (2) A folder link to the place where the drive is mounted: every drive would have to be mounted when it comes, also one that nobody trusts.
+  (3) To take the icons away at each sign-out: they would lose their places, and a program that is killed leaves them anyway.
+- **Evidence:** E-1129, E-1130, E-1131, [record](../evidence/clear-drives/README.md), `tests/test_drives_on_the_desktop.py`.
+
+### D-592
+
+**“Format…” is in the menu of every drive except those that TGOS runs from (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; VIRTUAL.
+- **Context:** Windows has "Format…" in the menu of a drive. In TGOS it took the program Disks, in which the PC's own drives stand beside the one that is meant. A flash drive that was made for starting a PC has room for files only in a small part, and all of
+  it is usable only after its partitions are deleted.
+- **Decision:** the menu of a drive in Files and of its icon on the desktop has "Format…".
+  - **A USB drive or a card** is formatted as a whole. A window names the drive and its size, says that everything on it is deleted and how much that is, and has the focus on Cancel. Then udisks writes a new partition table and one exFAT partition over all
+    of it, which TGOS, Windows and macOS read, and the empty drive opens.
+  - **A volume of a drive that is built in** goes to Disks, whose own dialog formats this one partition after it has named it and asked. What is beside it on the drive stays. TGOS refuses before that when a system is installed on the drive.
+  - **No disk that TGOS runs from has the entry.** `tgos-drive-names` finds these disks by what is mounted and by `/etc/fstab`, through LUKS, LVM, RAID and a Btrfs on several disks, and gives every other one the udev note `TGOS_DRIVE_FORMAT`. In doubt there
+    is no note, and Files shows the entry only with it.
+  - `tgos-drives` looks at everything anew before the question and again before the first write, whatever the note says. It has to be the drive that the question was about: the kernel's count of plugged-in drives (`diskseq`), the size, and each partition with
+    its UUID. Nothing of the running system may be on it: no mount outside of the person's own, no swap, no joined volume in use, no line in `fstab` or `crypttab`.
+  - `diskseq` is looked at again before each further step, because udisks can wait for 20 seconds in between, and another stick gets the name of one that was taken out.
+  - It closes what is on the drive itself and waits until udisks is through with writing. A drive with a file open is not formatted, and the window names the program.
+  - "Format" can be pressed only 0.7 seconds after the question is there: the second half of a double click must not answer it.
+  - A drive with the folder that [`tools/update-keys.py`](../tools/update-keys.py) makes gets a question of its own. The program reads the names at the top of the drive for that, and never what is in the folder.
+- **Consequences:** TGOS never asks for the administrator's password for a USB drive or a card, and what needs one is refused. Disks asks for it. For the question TGOS opens each closed volume for a moment, to say how much is on it.
+- **Rejected:** (1) To propose formatting as soon as a drive cannot be read, as Windows does: somebody's files may still be on it. (2) FAT32: no file above 4 GB. NTFS: a Mac only reads it. (3) udisks' own option `tear-down` for closing the drive before it is
+  formatted: udisks 2.12.0 asks for an administrator's password for it and unmounts nothing. (4) The time at which udisks first saw the drive as its identity: udisks has one object for two equal sticks without a serial number, and the time stays the first
+  one's. (5) To format built-in drives in TGOS's own window as well: which file system and what name depends on what the partition is for, and Disks asks both.
+- **Evidence:** E-1130, E-1132, [record](../evidence/clear-drives/README.md#format-e-1132), `tests/test_drives_format.py`, `tests/test_drive_names.py`.
+
+### D-593
+
+**No “Unsupported filesystem” for a USB drive or a card with exFAT (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; VIRTUAL.
+- **Context:** Bazzite's service `ntfs-nag` shows "Unsupported filesystem" for each NTFS or exFAT volume that is opened, says that games on it will cause problems, and stays on the screen until somebody presses a button. The first run of "Format…" in a whole
+  virtual PC showed it over the drive that TGOS had just formatted ([D-592](#d-592)). Most flash drives and larger cards are sold with exFAT, for files between PCs.
+- **Decision:** the service leaves out exFAT on USB drives and cards, by the `SUBSYSTEMS` that `lsblk` names. NTFS anywhere, and exFAT on a drive that is built in, get the notice as before. The build changes the one line of Bazzite's script
+  (`image/build/own-name.py`).
+- **Consequences:** somebody who puts a Steam library on an external drive with exFAT no longer hears from this notice that it is a bad place. `ujust check-game-drives` says so for each library.
+- **Rejected:** (1) To switch the service off: a library on Windows' own disk is the mistake that it is for. (2) To format with Btrfs or ext4: Windows and macOS can't read it. (3) `HOTPLUG`
+  of `lsblk`, which the first version used: it says 0 for a USB drive when the mainboard doesn't say what the port is for, as in the virtual PC.
+- **Evidence:** E-1130, `tests/test_own_name.py`, [record](../evidence/clear-drives/README.md#a-whole-virtual-pc-e-1130).
+
 ### D-595
 
 **A press on a notice opens what it is about, from a list of ours, and never changes anything (2026-12-29)**
@@ -10617,8 +11365,11 @@ does (2026-12-22)**
   of the base with the page of Settings, of About This PC or of TGOS Security that fits, and the hint `x-tgos-opens` with which TGOS's warnings name a place of that list. At the end comes the program that sent it, at the
   window that was used last. "USB Device Detected" asks what was plugged in. A press is no answer: a notice with buttons stays, and the three buttons that a press does use only open a page.
 - **Rejected:** (1) A command in the hint: any program could then start one with somebody's click. (2) To keep each helper running for as long as its notice is there. (3) To open every file that came: a download can be a program.
-- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base (`packaging/look/check.py`, `nowhere`).
-- **Evidence:** E-1133, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
+- **Consequences:** a new notice of KDE without a place in the list opens nothing or its program. The build stops when a page, a program or a notice in the list is gone from the base, or when the base hides the page
+  (`packaging/look/check.py`, `nowhere`).
+- **Added the same day (E-1136):** what opens comes to the front, also when its window was open already. A warning that stays until somebody closes it, and that leads out of TGOS Security, leaves the screen with the press and stays in the
+  list: its words name the disk, and Disks doesn't. A press on a notice with a half typed reply only goes on with the reply.
+- **Evidence:** E-1133, E-1136, [record](../evidence/notice-clicks/README.md), `tests/test_notice_clicks.py`.
 
 ### D-596
 
@@ -10631,3 +11382,19 @@ does (2026-12-22)**
 - **Rejected:** (1) The same for every urgent notice: a failing disk and files that cannot be saved get worse with each minute. (2) To take the notice away and send it again later: it would be lost with its sender. (3) Only to change the window's kind:
   KWin 6.8.4 gives a window its place when it comes and not when its kind changes, so it leaves for 0.4 seconds and comes back.
 - **Evidence:** E-1134, [record](../evidence/notice-clicks/README.md#two-urgent-notices-and-a-game-e-1134), `tests/test_notice_clicks.py`.
+
+### D-597
+
+**A drive that is plugged in has one notice, in the corner where all notices come, and a press on it opens the drive (2026-12-29)**
+
+- **Status:** accepted, for version 0.9; VIRTUAL for the notice and the press (E-1137), UNIT for how it takes the place of the system's own.
+- **Context:** Plasma shows "USB Device Detected" in the corner as soon as a device is there. About a second later, when the drive can be read, its item in the tray closes that notice and opens its panel. The look had a small card at
+  the bar in place of the panel, so that nobody loses the keyboard (D-516). The thing to press on still moved from one corner of the screen to another, and looked different there.
+- **Decision:** the item in the tray shows nothing by itself. It sends a notice with the name that Files has for the drive, in the place of the system's own, and remembers which drive each notice is about. A press on it opens that drive, on the
+  screen and in the list. A press on "USB Device Detected" opens the drive as soon as it is there, and Files after five seconds when none comes. The notice goes when the drive is pulled out. The panel opens after a press when
+  the drive needs a repair or can't be opened, because it says why. "Show popup when new device is plugged in" turns the notice off, as it did with the card.
+  The notice of the drive takes a press at once when "USB Device Detected" was at its place until a moment ago. Any other notice takes none in its first half second (UI-16).
+- **Rejected:** (1) To keep the system's notice and only make it open the drive: it doesn't say which drive it is, and an SD card or a disc has none. (2) An action of the notice, as programs offer one: Plasma takes it away when the notice
+  leaves the screen, and in the list a press would do nothing. (3) To open the drive by itself: somebody who plays loses the game's window.
+- **Consequences:** a stick with two partitions has two notices, one for each, a second apart when both have the same name. While notices are held back, by a game or by Do Not Disturb, the drive is in the list and its sign in the bar.
+- **Evidence:** E-1135, E-1137, [record](../evidence/notice-clicks/README.md#one-notice-for-a-drive-e-1135), `tests/test_look_devices.py`, `tests/test_notice_clicks.py`.

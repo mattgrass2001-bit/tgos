@@ -200,6 +200,7 @@ class PC:
         self.root, self.calls, self.at_switch, self.switch_raises = tmp, [], None, switch_raises
         (tmp / "run").mkdir()
         (tmp / "run/ostree-booted").write_text("")
+        (tmp / "sys/firmware/efi").mkdir(parents=True)
         (tmp / "etc/containers").mkdir(parents=True)
         (tmp / "etc/containers/policy.json").write_text(json.dumps(BAZZITE, indent=4) if policy is None else policy)
         (tmp / "etc/containers/policy.json").chmod(0o644)
@@ -295,6 +296,20 @@ def test_nothing_is_changed_without_a_yes_in_a_dry_run_or_when_tgos_cannot_follo
     assert "Nothing was changed" in capsys.readouterr().out
 
 
+def test_a_pc_that_started_without_uefi_is_stopped_before_anything_else(tmp_path, root, capsys):
+    """IN-12: TGOS would go on starting the BIOS way there, and could never have Secure Boot. "Turn Secure Boot on" would be wrong advice."""
+    pc = PC(tmp_path, sb="EFI variables are not supported on this system")
+    (tmp_path / "sys/firmware/efi").rmdir()
+    before = {f: (tmp_path / f).read_bytes() for f in pc.files()}
+    for argv in ([], ["--dry-run"], ["--yes"]):
+        assert sw.main(argv, pc, lambda q: pytest.fail("asked"), tmp_path) == 1
+        assert capsys.readouterr().out.splitlines() == [f"Stop: {sw.NO_UEFI}", "Nothing was changed."]
+    assert pc.calls == [] and {f: (tmp_path / f).read_bytes() for f in pc.files()} == before
+    says = [sw.NO_UEFI.index(x) for x in ("save your files on another disk", "leave CSM on for now", "On a disk of its own", "/mbr-to-gpt", "On the same disk as this Bazzite, mbr2gpt refuses: change nothing",
+                                          "turn CSM off", "the entry with UEFI in its name")]
+    assert says == sorted(says)                                      # in the order of the steps: a conversion can't be undone, and Windows doesn't start without CSM
+
+
 def test_no_switch_when_the_rule_could_not_be_written(tmp_path, root, capsys):
     pc = PC(tmp_path)
     (tmp_path / "etc/pki").write_text("a file where the keys' folder belongs")
@@ -352,3 +367,25 @@ def test_epic_guides_parameters_given_twice_with_tgos_still_meet(mode, first):
     argv = STOCK_ARGV + (EPIC + PROTECTED if first == "bazzite" else PROTECTED + EPIC)
     mb, c, v = appraise(argv, mode)
     assert v["state"] == "met", (v, {i: (c[i].status, c[i].detail) for i in v["failing"] + v["unverified"]})
+
+
+# --- a security chip that the firmware names and Linux cannot use (KI-535, D-460) --------------------------------------------------------
+@pytest.mark.parametrize("table, devices", [(True, None), (True, []), (True, ["tpmrm0"]), (False, None), (False, ["tpmrm0"])])
+def test_a_chip_that_gives_no_answer_stops_the_switch(tmp_path, root, capsys, table, devices):
+    """TGOS's first start is Protected Gaming Mode and cannot be measured then, and TGOS writes its General mode entry only in a start that works: the PC would restart without end."""
+    from tgos import mode
+    pc = PC(tmp_path)
+    if table:
+        (tmp_path / "sys/firmware/acpi/tables").mkdir(parents=True)
+        (tmp_path / "sys/firmware/acpi/tables/TPM2").write_bytes(b"TPM2")
+    for d in devices or []:
+        (tmp_path / "sys/class/tpmrm" / d).mkdir(parents=True)
+    if devices == []:
+        (tmp_path / "sys/class/tpmrm").mkdir(parents=True)
+    silent = mode.chip_silent(*(tmp_path / str(p).lstrip("/") for p in (mode.TPM2_TABLE, mode.TPM_DEVICES)))
+    assert silent is (table and not devices) and (sw.chip_problem(tmp_path) is not None) is silent
+    assert sw.main(["--yes"], pc, input, tmp_path) == (1 if silent else 0)
+    said = capsys.readouterr().out
+    assert ("Stop: The BIOS says this PC has a security chip (TPM), but it isn't answering." in said) is silent and ("Nothing was changed." in said) is silent
+    assert not silent or 0 < said.index("get its BitLocker recovery key before you do that") - said.index("turn the TPM off")          # Windows may ask for it after that
+    assert (pc.at_switch is None) is silent

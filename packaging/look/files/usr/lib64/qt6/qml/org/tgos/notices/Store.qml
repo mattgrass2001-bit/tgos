@@ -17,6 +17,8 @@ QtObject {
 
     // Those that have left the screen without anybody touching them since the list was last looked at. KDE's own number stops counting at the first one that is still on the screen
     property int unread: 0
+    property int waiting: 0             // and those that have not been on the screen yet, because there is no room
+    onWaitingChanged: Qt.callLater(count)
     readonly property int kept: list.count
     readonly property int running: list.activeJobsCount
     property int away: 0                 // copy jobs that go on and whose card somebody has put away, and how far they are
@@ -40,7 +42,16 @@ QtObject {
     }
 
     function count(): void {
-        const role = Notices.Notifications, since = list.lastRead, rows = list.count;
+        const role = Notices.Notifications, rows = list.count, now = Date.now(), last = list.lastRead;
+        // The clock was set back. What stood in the list then has been seen, and what comes from now on is news again, with the one that has just come
+        if (last > now + 1000) {
+            for (let i = 0; i < rows; ++i) {
+                const at = list.index(i, 0), when = list.data(at, role.CreatedRole);
+                if (when > now && when <= last) { list.setData(at, true, role.ReadRole) }
+            }
+            list.lastRead = new Date(now - 10000);
+        }
+        const since = list.lastRead;
         let found = 0, jobs = 0, sum = 0;
         for (let i = 0; i < rows && running > jobs; ++i) {
             const at = list.index(i, 0);
@@ -56,7 +67,7 @@ QtObject {
             // all of them are asked: one that its program has brought up to date keeps its old place in the list
             if (when > since && !list.data(at, role.IsGroupRole) && !list.data(at, role.ReadRole) && (list.data(at, role.ExpiredRole) || list.data(at, role.WasAddedDuringInhibitionRole))) { ++found }
         }
-        unread = open ? 0 : found;
+        unread = open ? 0 : found + waiting;
     }
     readonly property Connections news: Connections {
         target: store.list

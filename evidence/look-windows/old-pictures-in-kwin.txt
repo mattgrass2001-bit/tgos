@@ -1,0 +1,17 @@
+# Old copies of a dragged window in the buffers of the base's KWin 6.8.4, 2026-12-29 (E-1016, UNIT: a container without a graphics card, drawn by the processor, 1920 by 1080).
+# A red window is dragged out of the right half over a window in the left half. After each part of the way the six buffers in rotation are compared at rest with a picture drawn anew.
+
+The window in the left half                                                           pictures with old copies
+says it is solid and is                                                                0 of 72
+says that it can be seen through, and can                                              0 of 72
+says it is solid, but lets 10 % through (made for this)                               62 of 72, again 61 of 72
+  the same, one buffer only                                                            0 of 72
+  the same, with 99 % opacity from KWin, which then draws what lies beneath             0 of 72
+glass and solid parts, with blur behind the whole window (made for this)              43 of 72
+  the same, one buffer only                                                           48 of 72
+  the same without blur                                                                5 of 72 (its solid part was declared 0.3 s after a change of size)
+Konsole                                                                                0 of 36
+Dolphin, KWrite, System Settings, a window of GTK 4, of GTK 3 (Wayland, X11), Chromium (Wayland, X11)    0 of 36 each
+  in the same run, as a check: the window that lets 10 % through                      15 of 36
+
+How strong a copy can be at most, one buffer: a window that lets 3 % through 2.7 %, 10 % 9.8 %, 50 % 49.8 %, 75 % 74.9 %, a solid one 0. So a copy is never stronger than the window beside is transparent.

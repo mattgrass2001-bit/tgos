@@ -1,0 +1,39 @@
+drives-that-come-and-go: cases D-590, D-591. VIRTUAL. 2026-12-29 07:25:45Z, seed 1798529086, 216f6e93c0b056b30c90e72e242f67b66142c563, as installed
+the PC runs sha256:65147d89249abbc87ede5029838e0f6560a08ea66b1808db53cd8e36ad4e99eb: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: without such a drive there is no icon, and no process that waits for one
++++ ok: two sticks are plugged in, and each has an icon with a plain name, also the one that only has a start partition
+picture: drives-01-two-sticks.png
++++ ok: nothing on them was opened by itself: []
+picture: drives-02-opened.png
++++ ok: its icon opens it in Files: ['/run/media/tgos/GPARTED vfat']; ['GPARTED — Files']
++++ ok: a file that is dropped on the icon is copied onto the stick
+picture: drives-03-name-taken.png
++++ ok: one with a name that is taken replaces nothing: a window asks first
+picture: drives-04-in-use.png
++++ ok: while a program reads from it it isn't ejected, and the window names the program: “GPARTED” is still in use / sleep has files on it open. Close it and try again. / Close / Eject / Minimize / Maximize
+picture: drives-05-ejected.png
++++ ok: “Eject” closes it, and its icon goes, also a copy of it with another name: “GPARTED” can be taken out now / Everything is written. / Close / Minimize / Maximize 2 GB USB
++++ ok: everything is on the stick that was taken out in that moment: 101fef0daf6cba5b 101fef0daf6cba5b
++++ ok: an icon stays when the process ends, so that it keeps its place: 2 GB USB 
++++ ok: a stick that nobody opened is pulled out, its icon goes, and it is the same to the last byte
+picture: drives-06-blank.png
++++ ok: a blank stick has an icon too, and its window says why nothing opens:  TGOS finds nothing on this 1 GB USB drive / If it's new, format it to use it for files. If files should be on it, it's damaged or has a format that TGOS can't read. Try it in another PC first. / Close / Format… / Minimize / Maximize
+picture: drives-07-password.png
++++ ok: an encrypted stick asks for its password, and a wrong one is told:  “1 GB USB” can't be opened / That isn't its password. / Close / Try Again / Minimize / Maximize
+picture: drives-08-unlocked.png
++++ ok: the right one opens it: ['/run/media/tgos/PRIVATE ext4']; ['PRIVATE — Files']
++++ ok: and it is one drive with one icon, which has the name of what is in it
++++ ok: it is pulled out without a word, and its icon goes
++++ ok: nothing of it is left open: []
++++ ok: a card in a built-in reader has an icon
++++ ok: it opens too: ['/run/media/tgos/PHOTOS vfat']
++++ ok: and taken out
++++ ok: a minute after the last one the process ends
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
++++ ok: no protection of the system stopped these programs, and none of them failed
++++ ok: the PC is cut off with a stick in it, and the icon's file is left: 
++++ ok: the desktop is open
++++ ok: the next time somebody signs in without it, it is gone
+RESULT: PASS (28 checks passed, 0 failed)

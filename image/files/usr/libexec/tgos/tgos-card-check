@@ -1,0 +1,131 @@
+#!/usr/bin/bash
+# Looks for errors on a card with FAT, exFAT or ext4, and tells the person at the screen (KI-513, D-443). The base's script for SD cards calls it (image/build/card-wait.py).
+#
+#   tgos-card-check play DEVICE                 has the kernel play back the journal of a card with ext4. Exit code 0: nothing is left in it. 7: it can't be played back, and is still there. 8: the card's lock switch is on. 9: like 8, and there is something in the journal
+#   tgos-card-check look TYPE DEVICE            writes nothing. TYPE is vfat, exfat or ext4. Exit code 0: nothing that harms a file. 4: there is something. 5: the look did not come to its end. 6: like 4, and a repair makes it worse. 7: like 4, on a card with ext4, whose journal was played back before
+#   tgos-card-check open CODE NAME              the notice after a look that ended with CODE: the card is mounted read-only
+#   tgos-card-check closed CODE NAME DEVICE     the same, when the card could not be mounted. CODE is its file system, such as "ntfs" or "btrfs", when no look found an error
+#
+# The base ran `fsck -y` there as root, without a question. For a file with a damaged entry that means: delete it, or cut it short. The photos were still on the card, and a program that looks for
+# lost files would have found them. With a code other than 0 the base's script mounts the card read-only.
+#
+# A card that was pulled out while nothing was written has marks of that, and maybe room that belongs to no file: no file is harmed by it, and such a card is opened as usual. For exFAT
+# `fsck.exfat -n` makes that difference itself, but for REMARK, an empty file that some devices write in another way.
+# `fsck.fat -n` ends with 1 for both, so its words have to say it (dosfstools 4.2). HARM has the ones where a repair would cut or delete something, or where the
+# first of the two tables is damaged: the kernel reads only that one, and would write new files over the old ones. Without its last line it has given up, for example because the card can't be read.
+set -uo pipefail
+export LC_ALL=C
+HARM='[Tt]runcat|share clusters|Deleting (dir|entry)|Setting to EOF|Assuming EOF|large number of bad entries|Duplicate directory entry|unreadable|bytes instead of|Internal error|Bad FAT32 root|No root directory|Root directory has|using second FAT|Expected a valid|Invalid '"'"
+REMARK='^ERROR: .*: empty, but has no Fat chain at 0x[0-9a-f]+\. Fix \(y/N\)\? n$'
+END=': [0-9]+ files, [0-9]+/[0-9]+ clusters$'
+GOES='(Clear|Salvage)\? no|^(Superblock .*journal|[Jj]ournal (superblock|inode|version|is )|External journal|[Ff]ilesystem journal)'
+STAYS='^(Unattached zero-length inode [0-9]+|Feature orphan_present is set but orphan file is clean|Orphan file \(inode [0-9]+\) block [0-9]+ is not clean)\.'
+
+# fsck.ext4 throws away what it can't play back, ends with 0 or 1 and says nothing of it: a journal of the kind fast_commit, and all that comes after a damaged place. The kernel knows both kinds,
+# and leaves a damaged journal where it is.
+play() {
+  local device=$1 how=nosuid,nodev,noexec,errors=remount-ro,noinit_itable
+  if [[ $(blockdev --getro "$device" 2>/dev/null) == 1 ]]; then
+    ! left "$device" || return 9
+    return 8
+  fi
+  left "$device" || return 0
+  # Mounted where only this one program sees it, or the desktop would take the card for opened. It is closed when the program ends. A journal of the kind fast_commit is refused with `ro`.
+  unshare --mount mount -t ext4 -o "ro,$how" "$device" /tmp || unshare --mount mount -t ext4 -o "$how" "$device" /tmp
+  ! left "$device" || { echo "The journal of $device can't be played back."; return 7; }
+}
+
+# On a card with the mark of an error and the list above, the kernel plays the journal back and then refuses the card. The word stays there, and the journal has no beginning anymore.
+left() {
+  local says
+  says=$(timeout -k 5 60 dumpe2fs -h "$1" 2>/dev/null)
+  grep '^Filesystem features:.* needs_recovery' <<<"$says" >/dev/null && ! grep -E '^Journal start: +0$' <<<"$says" >/dev/null
+}
+
+look() {
+  local kind=$1 device=$2 said ended remarks
+  # A card with a made-up folder keeps fsck busy for hours. Meanwhile no other card is opened: the base has one lock for all.
+  # Of a garbled file table fsck.fat says gigabytes. After 4 MB nobody listens any longer, which ends it, and a look that was ended counts as harm.
+  # KILL: with damaged tables of groups fsck.ext4 1.47.4 locks itself up and doesn't hear the first signal. It has written nothing.
+  said=$(timeout -k 5 300 "fsck.$kind" -n "$device" 2>&1 | head -c 4000000; exit "${PIPESTATUS[0]}"); ended=$?
+  head -c 4000 <<<"$said"
+  # exfatprogs 1.4.5 names an entry that it doesn't know as an error, leaves it out, and ends with 0 all the same: the file or folder is not on the opened card.
+  # With 4 it may mean only empty files that some devices write in another way: then every error is such a remark, and it counts as many files.
+  if [[ $kind == exfat && $ended == [04] ]]; then
+    remarks=$(grep -cE "$REMARK" <<<"$said")
+    (($(grep -c '^ERROR' <<<"$said") == remarks)) || return 4
+    ((ended == 0)) || { ((remarks > 0)) && grep -qE ": files corrupted $remarks, files fixed 0\$" <<<"$said"; } || return 4
+    return 0
+  fi
+  ((ended != 124 && ended != 137)) || { echo "The look at $device was ended after five minutes."; return 5; }
+  # Of an entry that is empty, although a file has it, `fsck.ext4 -p` deletes the name without a question and ends with 1, "repaired". And a journal whose head is damaged it throws away.
+  # Of such a journal alone the look ends with 0. Where the repair would stop by itself (4), it stops after this look as well. With another code the look has broken off. GOES has what it says of both. STAYS is no loss, with its "Clear" in the same line
+  # or the next: a file without a name and without a length, and the list of files that were deleted while a program had them open, which the kernel leaves as it is on a card that had an error.
+  if [[ $kind == ext4 ]]; then
+    [[ $ended == [04] ]] && ! sed -E "/$STAYS/{/Clear\? no\$/d;N;/\nClear\? no\$/d}" <<<"$said" | grep -E "$GOES" >/dev/null || return 7
+    return 0
+  fi
+  ((ended != 0)) || return 0
+  # What it quotes is chosen by the card, and the names of files stand in lines of their own.
+  # No `grep -q` behind the pipe: it stops at the first word that it knows, `sed` ends with an error then, and with `pipefail` a card with many errors would count as a sound one.
+  # Room that belongs to no file harms none, but for two cases. The two tables differ: the first one has lost the end of a file or of a folder that the second one still has.
+  # Or not one file has a name: the top folder reads as empty, and the card would look like a new one. The app Disks brings its files back as FSCK0000.REC and so on.
+  [[ $kind != vfat ]] || ! { grep -q '^Reclaimed' <<<"$said" && grep -qE 'FATs differ|: 0 files, [0-9]+/[0-9]+ clusters$' <<<"$said"; } || HARM='^'
+  [[ $kind != vfat || $ended != 1 ]] || ! grep -qE "$END" <<<"$said" || sed -E 's/"[^"]*"//g; /^\//d' <<<"$said" | grep -E "$HARM" >/dev/null || return 0
+  # FAT has the table that says where the files are twice. When only the beginning of the first one is damaged, a repair takes the second. With another fault in the first one it takes that for the good
+  # one, and empties the files whose places it has lost. The second one, or a program that looks for lost files, would have them.
+  # When fsck.fat gives up, so does the app Disks, which starts the same program.
+  [[ $kind != vfat ]] || ! grep -qiE 'using first FAT|Giving up' <<<"$said" || return 6
+  return 4
+}
+
+tell() {
+  local how=$1 code=$2 name title body why opens=disks                                # what a press on the notice opens, by a name of org/tgos/notices/Ways.qml
+  if [[ $how == closed ]]; then
+    (($(blockdev --getsize64 "$4" 2>/dev/null || echo 0) > 0)) || return 0          # pulled out meanwhile: it may have no error at all
+    ! findmnt -rno TARGET "$4" >/dev/null || how=theirs                              # the person was faster and has opened it in the file manager
+    [[ $how != theirs || $code != [a-z]* ]] || return 0                                # ... and nothing is known to be wrong with it
+  fi
+  # The card chooses its own name: letters, digits and a few signs of it are shown, so that it cannot speak in TGOS's words.
+  name=$(printf %s "$3" | iconv -c -f UTF-8 -t UTF-8 | tr '\n' _ | LC_ALL=C.UTF-8 sed -E 's/[^[:alnum:] ._-]/_/g; s/^(.{32}).*/\1/')
+  title="The card${name:+ $name} has errors"
+  [[ $code == [467] ]] || title="The card${name:+ $name} couldn't be checked"
+  [[ $code != 9 ]] || title="The card${name:+ $name} is locked"
+  body='You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
+  [[ $how == open ]] || body="It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files."
+  [[ $how != theirs ]] || body='Nothing on it was changed. Save nothing new on it, and copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.'
+  case $code in
+    5)                                                                               # nothing is known to be wrong with it, so Disks has nothing to do for a card that opens
+      [[ $how == closed ]] || opens=files
+      why="The check took longer than five minutes, so TGOS doesn't know if the card has errors."
+      [[ $how != open ]] || body="You can read it, and nothing on it was changed. $why To save something on it, close it in the file manager and open it there again."
+      [[ $how != theirs ]] || body="Nothing on it was changed. $why" ;;
+    6)
+      opens=updates
+      why='a repair can empty the other files for good. The help page on the Updates page of TGOS Security says how to get them back.'
+      body="Nothing on it was changed. Copy the files that still open to another drive. Save nothing new on the card, and don't press \"Try to Fix\": $why"
+      [[ $how != closed ]] || body="It can't be opened, and nothing on it was changed. Don't press \"Try to Fix\": ${why/the other files/its files}" ;;
+    9)                                                                               # nothing is wrong with it either
+      opens=files
+      body="You can read it, but what was saved on it last may be missing. To get it back, turn its lock switch off and put the card in again."
+      [[ $how != closed ]] || body="It can't be opened while its lock switch is on. Turn the switch off and put it in again." ;;
+    ntfs)
+      body='Nothing on it was changed. Windows can check the card for errors: right-click it there, "Properties", "Tools", "Check". Without Windows the app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition.' ;;
+    btrfs)
+      opens=updates
+      body="If files on it matter to you, don't repair it and save nothing on it. The help page on the Updates page of TGOS Security says how to get them back." ;;
+    [a-z]*) body='The app Disks can repair it: choose the card there, and "Repair Filesystem" in the menu of its partition. A repair can delete damaged files.' ;;
+  esac
+  # The journal of a card with ext4 was played back before the look, so something was written.
+  [[ $code != [57] ]] || { body=${body/nothing on it was changed/no file on it was deleted}; body=${body/Nothing on it was changed/No file on it was deleted}; }
+  [[ $code != [a-z]* ]] || title="The card${name:+ $name} can't be opened"
+  systemd-run --quiet --collect --no-block --uid=1000 --setenv=XDG_RUNTIME_DIR=/run/user/1000 --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
+    "${0%/*}/tgos-show-notice" --urgency=normal --expire-time=60000 --icon=media-flash-sd-mmc --hint=string:x-tgos-opens:$opens "$title" "$body"
+}
+
+case "$#${1-}" in
+  2play) play "$2" ;;
+  3look) look "$2" "$3" ;;
+  3open | 4closed) tell "$@" ;;
+  *) sed -n '4,7s/^#   //p' "$0" >&2; exit 2 ;;
+esac

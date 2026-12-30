@@ -34,22 +34,23 @@ BLUE_HELP = ("The blue screen", "It's the key setup screen, and it shows up once
                                 "arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for "
                                 "Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is "
                                 "usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.")
-BLUE_CHECKS = ("The blue screen", "It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the "
+BLUE_CHECKS = ("The blue screen", "It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. Nothing shows while you type it. When the "
                                   "blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose \"Change Secure Boot state\" with the arrow keys. It asks for three "
                                   "characters of your password by their numbers: type each one and press Enter. When it asks \"Enable Secure Boot\" press the down arrow once for Yes, then Enter, and "
                                   "Enter once more for Reboot. The keys are those of a US keyboard.")
-TERMINAL_HELP = ("The commands", "Run them in Terminal, which is in the start menu. If it asks for your "
+TERMINAL_HELP = ("The commands", "Run them in Terminal, which is in the start menu. If sudo asks for your "
                                 "password, each character shows as a star. "
                                 "If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.")
 REPORT_HELP = ("Reporting it", f"Go to {PROJECT}/issues and press \"New issue\". Write what happened and what it says here. You need a free GitHub account, and everyone can read what you write.")
 
 
 MODE_NAMES = {"protected": "Protected Gaming Mode", "general": "General mode"}
+UNTIL_NEXT = "It only lasts until the next restart, which takes you back to Protected Gaming Mode."
 MODE_WORDS = {
     "protected": "Your PC will start in Protected Gaming Mode, the mode for games that check its security.",
-    "general": "General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. It only lasts until the next restart, which takes you back to "
-               "Protected Gaming Mode.",
+    "general": f"General mode is for working on the system itself. Games that check your PC's security may refuse to start in it. {UNTIL_NEXT}",
 }
+STAYS_GENERAL = "TGOS stays in it until the security chip (TPM) answers."          # instead of that, when it isn't answering now (KI-535)
 ABOUT = ("It shows whether this PC meets the security requirements: what Epic publishes for Easy Anti-Cheat on Linux, plus a few things that only TGOS asks for. TGOS checks this itself. "
          "Whether a game lets you play is up to its publisher and its anti-cheat.")
 
@@ -71,6 +72,7 @@ def set_advanced(home: Path, on: bool, env=os.environ) -> None:
 
 RESTART = "Restart into Protected Gaming Mode, the normal start of TGOS."
 GUIDE = f"{PROJECT}/blob/main/docs/install-and-recovery.md"
+MBR2GPT = "https://learn.microsoft.com/windows/deployment/mbr-to-gpt"
 RESTORE = ("The normal start of TGOS has lost a protection setting, and a restart alone doesn't bring it back. In Terminal, run `ujust tgos-restore-parameters`. "
            "Then restart.")
 BOOT_PROGRAM_NEWER = ("The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked "
@@ -85,6 +87,11 @@ PRINTED = "Include what `sudo tgos status --json` prints in Terminal."
 AFTER = f"{START_AGAIN} If this comes back, a program may have changed the record after the start. Report it to TGOS. {PRINTED}"
 NO_RECORD = "TGOS can only check this once the problem with the record of the PC's start is fixed."
 NO_CHIP = "TGOS can only check this once the security chip (TPM) works."                  # ... when that is the reason why there is no record
+OLD_START = ("This PC started the old way, which the BIOS settings call CSM or Legacy. Secure Boot needs the new way, UEFI, and a TGOS that was installed the old way can't start with it. So TGOS has to be "
+             "installed again. First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows doesn't start without "
+             f"it. If it has a disk of its own, convert it with Microsoft's tool mbr2gpt. Microsoft shows how: {MBR2GPT}. If it's on the same disk as TGOS, the tool refuses: change nothing, and ask for help "
+             f"first at {PROJECT}/issues. If there's no such Windows, or once it's converted, turn off CSM in the BIOS settings, start the PC from your TGOS stick and choose its entry with UEFI in its name. "
+             f"The guide shows how to install: {GUIDE}#2-install-from-the-iso")
 BOOT_ORDER = "Restart. If this comes back, run `sudo bootupctl update` in Terminal, and make sure in the BIOS settings that TGOS comes first in the boot order."
 
 ENFORCE = "The PC's firmware has to enforce it."
@@ -117,9 +124,14 @@ SENTENCES = {
     REMEDIATION["secureboot"]: "In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with "
                                "Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load "
                                "some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.",
+    REMEDIATION["bios_start"]: OLD_START,
+    REMEDIATION["bios_start_too"]: OLD_START,                        # the same words, so that the page says "same step as above"
     REMEDIATION["pk_test_key"]: "The main key of this PC's Secure Boot is a test key that's publicly known. With it, someone who has administrator rights on this PC could add Secure Boot "
                                 "keys of their own. Install the newest BIOS from the board's maker, or ask the maker for one that replaces this key. Until then the result stays the same: TGOS would notice a start with a key like that.",
     REMEDIATION["tpm"]: "Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.",
+    REMEDIATION["tpm_silent"]: "The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS "
+                               "settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, "
+                               "go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.",
     REMEDIATION["sbat"]: "Install TGOS updates, and run `fwupdmgr update` in Terminal.",
     REMEDIATION["no_mark_general"]: RESTART,
     REMEDIATION["no_mark"]: RESTORE_IF,
@@ -135,6 +147,9 @@ SENTENCES = {
                                      "later. If it does know your version:",
     REMEDIATION["grub_not_listed"]: BOOT_PROGRAM_NEWER,
     REMEDIATION["shim_not_listed"]: BOOT_PROGRAM_NEWER,
+    REMEDIATION["shim_newer"]: "This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. If you didn't go back: in "
+                              "Terminal, `sudo bootupctl update` puts this version's boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart. "
+                              "If this comes back after that:",
     REMEDIATION["no_record"]: "Install TGOS updates and restart normally. Then have the PC checked again. If that doesn't help, report it to TGOS.",
     REMEDIATION["no_import_word"]: RESTORE,
     REMEDIATION["old_grub"]: "In Terminal, `sudo bootupctl update` puts the newer boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart.",
@@ -338,6 +353,7 @@ NOTES = {
 NOT_OUT_YET = "was not out yet"                                                       # boardinfo.flaw_note: no update for this board when the maker was last asked
 ADD_STRICT = "Add iommu.strict=1 (Protected Gaming Mode sets it)."                 # the policy engine's advice for IO-2; what it means depends on the mode
 STRICT_IN_GENERAL = "Restart into Protected Gaming Mode: it uses the strictest setting."
+STRICT_LATER = "Protected Gaming Mode uses the strictest setting."
 DETAILS = re.compile(r"\b([Tt])he details\b")                                          # plain.py stands above the Advanced view's own details; here they are one switch away
 SEE_DETAILS = re.compile(r" The details (?:say (?:why|what was missing)|name it)\.")
 CODES = re.compile(r" \((?:[A-Z]+-\d+(?:, | and |))+\)")                              # " (K-3, K-5 and IO-1)"
@@ -404,6 +420,7 @@ def checks_of(m: DashboardModel) -> whygame.Checks:
         if r is not None and i in c.open and (rests := whygame.RESTS_ON.match(r.detail)):
             c.rests[i] = rests[1]
     c.mode, c.virtual, c.by_signs = mode_of(m), bool(v.virtual or v.state == "met_on_virtual_tpm"), m.platform.by_signs
+    c.refused = m.mode.not_recorded
     return c
 
 
@@ -461,6 +478,7 @@ BY_ADVICE = {
     REMEDIATION["files_not_reached"]: whygame.FILES_NOT_REACHED,
     REMEDIATION["grub_not_listed"]: whygame.LOADER_UNKNOWN,
     REMEDIATION["shim_not_listed"]: whygame.LOADER_UNKNOWN,
+    REMEDIATION["shim_newer"]: whygame.LOADER_UNKNOWN,
     measured._R_GRUB_UNLISTED: whygame.LOADER_UNKNOWN,
     measured._R_NO_LIST: whygame.NO_LIST,
 }
@@ -590,7 +608,8 @@ def parts(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
             good = "It's on."
         failed, unclear = [i for i in ids if i in c.failed and i not in unproven], [i for i in ids if i in c.open or i in unproven]
         if ids == ("PM-2",) and not failed and all(i in unproven for i in unclear) and c.mode != "protected":
-            out.append(Item("warn" if c.mode in MODE_OFF else "unknown", title, MODE_OFF.get(c.mode, "TGOS can't tell whether it's on.")))
+            off = "It's off: it can't start without the security chip (TPM)." if c.chip_silent else MODE_OFF.get(c.mode, "")
+            out.append(Item("warn" if off else "unknown", title, off or "TGOS can't tell whether it's on."))
         elif failed:
             off = all(_off(i, c) for i in failed)
             out.append(Item("fail", title, "It's not fully protected in General mode." if off else "It needs your attention: see above."))
@@ -661,7 +680,9 @@ def notes(m: DashboardModel, c: whygame.Checks, by: dict[str, CheckRow]) -> list
         elif (r.id, r.status) == ("IO-2", "warn"):
             title, text, _ = CHECKS["IO-2", "warn"]
             fix = r.remediation if r.remediation != ADD_STRICT else ""
-            out.append(Item(look, title, text, todo(fix) if fix else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
+            waits = c.mode == "general" and (c.chip_silent or c.refused)         # no advice to restart then: it would come back here (D-460)
+            out.append(Item(look, title, f"{text} {STRICT_LATER}" if waits and not fix else text,
+                            todo(fix) if fix else "" if waits else f"What to do: {STRICT_IN_GENERAL if c.mode == 'general' else RESTORE_IF}", r.id))
         elif r.id == "K-6" and r.evidence.get("unread_blacklist"):
             fixed = [str(n) for n in r.evidence["built_in"]] if isinstance(r.evidence.get("built_in"), list) else []
             names = whygame.clean(", ".join(n for n in map(str, r.evidence["unread_blacklist"]) if n not in fixed), 120)
@@ -784,8 +805,11 @@ def build(m: DashboardModel) -> SimpleView:
             out.text = f"It didn't meet the security requirements: {some} {verb} off in that mode. {needs}".strip() + now
         else:
             first = f"{needs} Fix {'that' if count == 1 else 'those'}, then restart" if count else "Restart"
-            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. {first} into Protected Gaming Mode to play them."
-        out.button = "refresh" if old else "protected"
+            out.text = f"It doesn't meet the security requirements: {some} {verb} off in this mode, so some games may refuse to start. " + (
+                needs if c.chip_silent else                                       # no restart ends General mode then (KI-535, D-460)
+                f"The security chip (TPM) didn't record the last start in Protected Gaming Mode. Shut the PC down completely, then switch it on to try again. {needs}".strip() if c.refused else
+                f"{first} into Protected Gaming Mode to play them.")
+        out.button = "refresh" if old or c.chip_silent or c.refused else "protected"
     elif c.failed:
         out.title = f"{this} {'did' if old else 'does'}n't meet the security requirements{last}"
         out.text, out.button = f"{needs} {refuse}".strip(), "refresh"

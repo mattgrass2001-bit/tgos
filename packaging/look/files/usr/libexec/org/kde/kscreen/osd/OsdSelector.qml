@@ -63,6 +63,7 @@ Item {
 
             // Where the screens stand beside each other now, Enter changes nothing. Else no line is marked: a key that was meant for something else must not turn a screen off
             function begin(): void {
+                fresh.restart();
                 const screens = Array.from(Application.screens), own = screens.find(one => /^(eDP|LVDS|DSI)/.test(one.name)), other = screens.find(one => one !== own);
                 const sign = screens.length !== 2 || !own ? "" : other.virtualX < own.virtualX ? "osd-sbs-left" : other.virtualX > own.virtualX ? "osd-sbs-sright" : "";
                 const place = sign === "" ? -1 : list.choices.findIndex(one => one.iconName === sign);
@@ -78,7 +79,15 @@ Item {
                 const next = at + by;
                 if (around || (next >= 0 && next < lines.length)) { choose((next + lines.length) % lines.length) }
             }
+            // It opens by itself too, over a game. The arrow keys that belong to the game move nothing at first, and a space bar right behind one of them doesn't switch a screen off
+            Timer { id: fresh; interval: 500 }
+            Timer { id: resting; interval: 500 }
             function pressed(event): bool {
+                if ([Qt.Key_Down, Qt.Key_Up, Qt.Key_Left, Qt.Key_Right, Qt.Key_Tab, Qt.Key_Backtab].includes(event.key)) {
+                    if (fresh.running) { return true }
+                    resting.restart();
+                }
+                if (event.key === Qt.Key_Space && resting.running) { return true }
                 switch (event.key) {
                 case Qt.Key_Down: case Qt.Key_Right: case Qt.Key_Tab: step(1, !event.isAutoRepeat); return true;
                 case Qt.Key_Up: case Qt.Key_Left: case Qt.Key_Backtab: step(-1, !event.isAutoRepeat); return true;
@@ -107,6 +116,7 @@ Item {
                     actions: root.actions
                     screens: Math.max(2, Application.screens.length)        // with one lit there is a second one that is not
                     marked: board.lines[board.at] ?? null
+                    still: resting.running
                     onReached: line => board.at = board.lines.indexOf(line)
                     onChosen: action => root.clicked(action)
                 }

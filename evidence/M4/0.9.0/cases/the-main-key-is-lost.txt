@@ -1,0 +1,20 @@
+the-main-key-is-lost: cases 9.4, 9.5. VIRTUAL. 2026-12-29 07:26:06Z, f7b15820238a6668f456f7b8e8d97a15e042dda8
+the PC runs sha256:26d78af1bd11f4368780c4c826edefd93dc61a8190ef6c3c10f1fc500ff7c3c4: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+--- stable leads to "two" (ships BC, signed with B): A is lost, and the spare B signs for the first time
+uupd.service: exit 0
++++ ok: the update "two" is loaded (+two | *one)
++++ ok: "two" runs: no service is started again and again
+"two" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "two" runs (boot menu: *two | one; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:940b0864c52c4b90cd292698e8e93e2e1d5e74d9946fc04fb2ee99f697024a10 greenboot_next_deployment_id=sha256:940b0864c52c4b90cd292698e8e93e2e1d5e74d9946fc04fb2ee99f697024a10 boot_counter=4)
++++ ok: the PC trusts BC now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
+--- stable leads to "three" (ships BC, signed with B): B is the main key now
+uupd.service: exit 0
++++ ok: the update "three" is loaded (+three | *two | one)
++++ ok: "three" runs: no service is started again and again
+"three" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "three" runs (boot menu: *three | two; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:8d955569ea41541a67db7d7d1013c7c904da25b49b13af19b822847170ddf409 greenboot_next_deployment_id=sha256:8d955569ea41541a67db7d7d1013c7c904da25b49b13af19b822847170ddf409 boot_counter=4)
++++ ok: the PC trusts BC now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

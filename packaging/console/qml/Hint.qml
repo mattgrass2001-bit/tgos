@@ -13,5 +13,5 @@ Row {
         border { width: 2; color: "#73ffffff" }
         Sign { anchors.centerIn: parent; button: hint.button }
     }
-    Text { anchors.verticalCenter: parent.verticalCenter; text: hint.text; textFormat: Text.PlainText; color: Look.text; font { pixelSize: 32; weight: Font.DemiBold } }
+    Words { anchors.verticalCenter: parent.verticalCenter; text: hint.text; textFormat: Text.PlainText; color: Look.text; size: Look.plain; weight: Font.DemiBold }
 }

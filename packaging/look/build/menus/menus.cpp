@@ -1,4 +1,5 @@
 // The module org.tgos.menus: what the right-click menus of the desktop, the start button, the start menu and the bar cannot do in QML.
+#include "endtask.h"
 #include "shortcut.h"
 #include "words.h"
 
@@ -13,13 +14,17 @@
 #include <KUrlMimeData>
 
 #include <QAction>
+#include <QFile>
 #include <QMenu>
 #include <QMetaEnum>
 #include <QMimeData>
 #include <QQmlExtensionPlugin>
 #include <QStandardPaths>
 #include <QVariantMap>
+#include <QWindow>
 #include <qqml.h>
+
+#include <algorithm>
 
 //! the folder behind desktop:/, which has no path of its own
 static QString pathOf(const QUrl &folder)
@@ -123,6 +128,28 @@ public:
         }
     }
 
+    //! whether "End Task" has something to end in PROCESS
+    Q_INVOKABLE bool canEnd(int process) const
+    {
+        return EndTask::can(process);
+    }
+
+    //! ends the program NAME at once: all that belongs to the PROCESSES of its windows, and nothing of the OTHERS, which have windows too. BAR is the window that was clicked
+    Q_INVOKABLE void endTask(const QList<int> &processes, const QList<int> &others, const QString &name, QWindow *bar)
+    {
+        for (EndTask *at : std::as_const(m_ending)) {
+            if (std::any_of(processes.cbegin(), processes.cend(), [at](int process) { return at->processes().contains(process); })) {
+                at->again();
+                return;
+            }
+        }
+        auto task = new EndTask(processes, name, bar, this);
+        m_ending << task;
+        connect(task, &EndTask::held, this, [this, processes] { Q_EMIT held(processes); });
+        connect(task, &QObject::destroyed, this, [this, task] { m_ending.removeOne(task); });
+        task->start(others);
+    }
+
     Q_INVOKABLE void openFolder(const QString &path) const
     {
         auto job = new KIO::OpenUrlJob(QUrl::fromLocalFile(path), QStringLiteral("inode/directory"));
@@ -130,7 +157,13 @@ public:
         job->start();
     }
 
+Q_SIGNALS:
+    //! "End Task" has ended these, but the kernel still holds one of them: its window is in the way
+    void held(const QList<int> &processes);
+
 private:
+    QList<EndTask *> m_ending;
+
     //! by the start menu's own name for it: "applications:org.kde.dolphin.desktop", "applications:/a/file.desktop", or the browser, whichever it is
     static KService::Ptr entry(const QString &id)
     {

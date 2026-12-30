@@ -1,0 +1,15 @@
+== none: title pressed while hi is typed, then h
+   framecase|Seed|active=false|minimized=false|wants=false
+   cards : Mara none
+   heard NotificationReplied (1, 'hih')
+   heard NotificationClosed (1, 3)
+   cards after Enter: 
+== own: title pressed while hi is typed, then h
+   framecase|Seed|active=false|minimized=false|wants=false
+   cards : Mara own
+   heard NotificationReplied (2, 'hih')
+   heard NotificationClosed (2, 3)
+   cards after Enter: 
+== in the list
+   framecase|Seed|active=false|minimized=false|wants=false
+   krunner||active=true|minimized=false|wants=false

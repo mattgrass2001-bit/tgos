@@ -1,0 +1,47 @@
+the-settings-that-are-on-by-default: cases D-550, D-551, D-552. VIRTUAL. 2026-12-29 10:31:33Z, seed 1798539258, 015a1833118e4ee0e682847e1c59e650f92d683c, localhost/tgos:new (id a12bf1f6db83fe9661c926c610dbcd8445997c3f5b37b78bcf67c4febe929dde) after localhost/tgos:pc (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+the PC runs sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+the board: Gigabyte Technology Co., Ltd. B550 AORUS ELITE V2
+also loaded:
++++ ok: the older version: FSR 4 is not set; sudo shows "nothing"; drivers for the two devices and for wheels: hid_logitech_new; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled enabled
+[1mEnabled[0m Broadcom Wireless, please reboot for changes to take effect
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c "echo GPP0 > /proc/acpi/wakeup"
+[Install]
+WantedBy=multi-user.target
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | 0.1.10)
++++ ok: the version that turns them on: no service is started again and again
+the version that turns them on: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version that turns them on (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:a151bc4cf6bf1dc9719583d65bcbf8e7f7a2b3860e2974e055af4c202411d4a5 greenboot_next_deployment_id=sha256:a151bc4cf6bf1dc9719583d65bcbf8e7f7a2b3860e2974e055af4c202411d4a5 boot_counter=4 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
++++ ok: the desktop is open
+the board: Gigabyte Technology Co., Ltd. B550 AORUS ELITE V2
+also loaded: xone_dongle
++++ ok: after the update: a fixed version of FSR 4, Broadcom's own driver and a unit against the wake were chosen and stay, the rest is new: FSR 4 is 4.0.0; sudo shows "****"; drivers for the two devices and for wheels: mt76x2u hid_logitech_new; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled enabled
+[1mDisabled[0m Broadcom Wireless, please reboot for changes to take effect
+blacklist mt76x2u
++++ ok: the desktop is open
+the board: Gigabyte Technology Co., Ltd. B550 AORUS ELITE V2
+also loaded:
++++ ok: nothing is chosen but a line against the driver of the USB adapter, so the defaults count for the rest: FSR 4 is 1; sudo shows "****"; drivers for the two devices and for wheels: brcmfmac hid_logitech_new; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled disabled
++++ ok: Setup Portal gets the answer that FSR 4 is on: enable-manifest
++++ ok: tgos status: exit 3
+Global FSR 4 is now off, and it stays off after updates. To use it in a single game, set PROTON_FSR4_UPGRADE=1 %command% as its launch option.
+If you installed a local provider, it has been kept for future use. To remove it manually, delete this file:
+/var/home/tgos/.local/share/amd/fsr/4.1.2/amdxcffx64.dll
+To apply your new global settings, log out and back in or restart your device.
+Make sure your game launchers, including Steam, are fully closed and reopened before testing a game.
+disabled pwfeedback. restart your terminal to see changes
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | before)
++++ ok: the next update: no service is started again and again
+the next update: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next update (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d4931dc3100b3b38f8d7f9dc59cfc3de994bdd6d9b86fed10e01348c35706a1f tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f greenboot_next_deployment_id=sha256:d4931dc3100b3b38f8d7f9dc59cfc3de994bdd6d9b86fed10e01348c35706a1f boot_counter=4)
++++ ok: the desktop is open
+the board: Gigabyte Technology Co., Ltd. B550 AORUS ELITE V2
+also loaded:
++++ ok: what was turned off stays off: FSR 4 is 0; sudo shows "nothing"; drivers for the two devices and for wheels: hid_logitech_new; the port of the NVMe disk may wake the PC, before and after udev has seen the disk: enabled enabled
++++ ok: Setup Portal gets the answer that FSR 4 is off: disable
++++ ok: tgos status: exit 3
+RESULT: PASS (18 checks passed, 0 failed)

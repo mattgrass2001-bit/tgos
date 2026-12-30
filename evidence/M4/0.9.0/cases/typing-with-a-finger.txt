@@ -1,0 +1,19 @@
+typing-with-a-finger: cases D-516. VIRTUAL. 2026-12-29 09:43:46Z, seed 1798535503, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: a click with the mouse brings no keys on the screen
+picture: finger-01-keys-dark.png
++++ ok: a finger on a field does (dark)
++++ ok: and the window goes out of their way: its lower edge is at 704
+picture: finger-02-typed-dark.png
++++ ok: what the keys write is in the field: typed: name tgos
++++ ok: the key at the end takes them away
+picture: finger-01-keys-light.png
++++ ok: a finger on a field does (light)
++++ ok: and the window goes out of their way: its lower edge is at 704
+picture: finger-02-typed-light.png
++++ ok: what the keys write is in the field: typed: note sea
++++ ok: the key at the end takes them away
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: PASS (12 checks passed, 0 failed)

@@ -37,12 +37,13 @@ class Bus:
     def __init__(self, monkeypatch, lock=False):
         self.lock, self.names, self.said, self.objects, self.subscribed, self.watches, self.monitors = lock, set(), [], {}, [], {}, []      # lock: None: nobody says whether the screen is locked
         self.taken, self.ended, self.asked = False, False, 0
+        self.kwin = []                          # what KWin was asked for
         self.numbers, self.timers, self.files, self.idle = itertools.count(1), {}, {}, queue.Queue()
         self.poke, self.now = os.pipe(), 0.0
         self.main = threading.current_thread()
         gio = SimpleNamespace(
             BusType=SimpleNamespace(SESSION=2), bus_get_sync=lambda *_: self, DBusNodeInfo=SimpleNamespace(new_for_xml=lambda text: SimpleNamespace(interfaces=[text])), DBusSignalFlags=SimpleNamespace(NONE=0),
-            DBusCallFlags=SimpleNamespace(NONE=0, NO_AUTO_START=1), BusNameWatcherFlags=SimpleNamespace(NONE=0), BusNameOwnerFlags=SimpleNamespace(DO_NOT_QUEUE=4), FileMonitorFlags=SimpleNamespace(NONE=0),
+            DBusCallFlags=SimpleNamespace(NONE=0, NO_AUTO_START=1), BusNameWatcherFlags=SimpleNamespace(NONE=0), BusNameOwnerFlags=SimpleNamespace(NONE=0, DO_NOT_QUEUE=4), FileMonitorFlags=SimpleNamespace(NONE=0),
             bus_watch_name_on_connection=self.watch, bus_unwatch_name=lambda n: self.watches.pop(n, None), bus_own_name_on_connection=self.own, File=SimpleNamespace(new_for_path=lambda path: SimpleNamespace(monitor_directory=self.monitor)))
         glib = SimpleNamespace(
             Error=Error, Variant=Variant, VariantType=str, PRIORITY_HIGH=-100, IO_IN=1, IO_HUP=16, IO_ERR=8, MainLoop=lambda: self, idle_add=self.later, source_remove=self.remove,
@@ -114,7 +115,7 @@ class Bus:
         return n
 
     def own(self, _bus, name, _flags, _got, lost):
-        if self.taken:
+        if self.taken and lost:
             self.later(lost)
         self.names.add(name)
         return next(self.numbers)
@@ -131,6 +132,9 @@ class Bus:
             raise Error
         return Variant("(b)", (self.lock,))
 
+    def flush_sync(self, _):
+        self.kwin.append("sent")
+
     def emit_signal(self, to, path, _face, name, values):
         assert threading.current_thread() is self.main and to is None
         self.said.append((name, *(values.unpack() if values else ())))
@@ -143,7 +147,10 @@ class Bus:
 
     # --- what others do
     def call(self, who, path, method, *values):
-        """Calls a method of the program under test. What it answers comes into the list that this gives back."""
+        """Calls a method of the program under test. What it answers comes into the list that this gives back. Or the program itself asks KWin for something."""
+        if who == "org.kde.KWin":
+            self.kwin.append((values[0], *(values[1].unpack() if values[1] else ())))
+            return None
         got = []
         self.objects[path][0](self, who, path, "", method, Variant("", values), SimpleNamespace(return_value=lambda v: got.append(v.unpack() if v else ())))
         return got

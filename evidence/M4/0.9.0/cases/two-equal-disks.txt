@@ -1,0 +1,55 @@
+two-equal-disks: cases 3.1. VIRTUAL. 2026-12-29 07:04:22Z, tgos-45.20261221-tgos.0.9.0-x86_64-installer.iso (sha256 b163c6f9eed35bb7b8aa7fe8bf4723b4097c5b48f51e0b5c4e480c513a74c2ef), 5506799579d70b71a13efd11f2a2d8dac3303e66
+picture: two-equal-disks-1-language.png
+picture: two-equal-disks-2-overview.png
+picture: two-equal-disks-3-destination.png
+picture: two-equal-disks-4-pointer-on-disk-1.png
+picture: two-equal-disks-5-pointer-on-disk-2.png
++++ ok: the installer has written nothing to the other disk before it was told to
+    TGOS: ostree leaves the boot loader configuration to bootupd (sysroot.bootloader=none)
+installation on the second disk: the installer has finished after 1219 s
++++ ok: installation on the second disk: the installation goes through
++++ ok: every byte of the other disk is as before
+both disks in the PC, the first start: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: both disks in the PC, the first start: the start is healthy
++++ ok: both disks in the PC, the first start: tgos status: exit 3
++++ ok: both disks in the PC, the first start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+both disks in the PC, the next start: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: both disks in the PC, the next start: the start is healthy
++++ ok: both disks in the PC, the next start: tgos status: exit 3
++++ ok: both disks in the PC, the next start: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
+NAME        MODEL          SERIAL       SIZE FSTYPE MOUNTPOINTS
+sr0         QEMU DVD-ROM   QM00005     1024M        
+zram0                                   2,9G swap   [SWAP]
+nvme1n1     QEMU NVMe Ctrl TGOSLAB0001   44G        
+├─nvme1n1p1                             100M vfat   
+├─nvme1n1p2                              16M        
+└─nvme1n1p3                            43,9G ntfs   
+nvme0n1     QEMU NVMe Ctrl TGOSLAB0002   44G        
+├─nvme0n1p1                             600M vfat   /boot/efi
+├─nvme0n1p2                               2G ext4   /boot
+└─nvme0n1p3                            41,4G btrfs  /var/home
+                                                    /var
+                                                    /sysroot/ostree/deploy/default/var
+                                                    /sysroot
+                                                    /etc
+NAME        MODEL          SERIAL       SIZE FSTYPE MOUNTPOINTS
+sr0         QEMU DVD-ROM   QM00005     1024M        
+zram0                                   2,9G swap   [SWAP]
+nvme1n1     QEMU NVMe Ctrl TGOSLAB0002   44G        
+├─nvme1n1p1                             600M vfat   /boot/efi
+├─nvme1n1p2                               2G ext4   /boot
+└─nvme1n1p3                            41,4G btrfs  /var/home
+                                                    /var
+                                                    /sysroot/ostree/deploy/default/var
+                                                    /sysroot
+                                                    /etc
+nvme0n1     QEMU NVMe Ctrl TGOSLAB0001   44G        
+├─nvme0n1p1                             100M vfat   
+├─nvme0n1p2                              16M        
+└─nvme0n1p3                            43,9G ntfs
+the two in other places: the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the two in other places: the start is healthy
++++ ok: the two in other places: tgos status: exit 3
++++ ok: the two in other places: the account from the installer has user and group numbers for containers: ['tgos:524288:65536', 'tgos:524288:65536']
++++ ok: and after three starts too
+RESULT: PASS (13 checks passed, 0 failed)

@@ -81,12 +81,14 @@ def test_a_result_without_an_answer_is_no_empty_phrase(text, empty):
 # D-555 (CONTRIBUTING.md "Writing style"): written for adults who use computers. Only the clearest phrases; the rest needs a reader.
 TALKS_DOWN = re.compile(r"an operating system is\b|is the program that runs your|is a window where you type|a guard that|don['’]t worry|do not worry|don['’]t panic|no worries"
                         r"|\bsimply (?:press|click|type|restart|open|tap|choose|pick)\b|(?<!not )\bjust (?:press|click|tap|open|start|keep|restart|play|type|run)\b|you['’]re (?:all )?set\b"
-                        r"|\bcongratulations\b|happy gaming|\bhave fun\b|\bsit back\b|\bit(?: is|['’]s) easy\b", re.I)
+                        r"|\bcongratulations\b|happy gaming|\bhave fun\b|\bsit back\b|\bit(?: is|['’]s) easy\b"
+                        r"|\bin the middle of your controller\b|\balways brings you back\b|\bwhen(?:ever)? you['’]re ready\b|\byou can keep playing\b|\byou install show up here\b|\bafter that it opens from here\b", re.I)
 LOOK = sorted(p for d in ("packaging/look/files", "packaging/apps/files") for p in (REPO / d).rglob("*") if p.is_file() and (p.suffix == ".qml" or "libexec" in p.parts))
+CONSOLE = sorted(p for d in ("packaging/console/qml", "packaging/console/settings", "src/tgos/console") for p in (REPO / d).iterdir() if p.suffix in (".qml", ".py"))
 EVERY_PAGE = PAGES + [REPO / "docs/protected-gaming-mode.md"] + sorted((REPO / "release").glob("notes-*.md"))
 
 
-@pytest.mark.parametrize("path", PROGRAMS + LOOK, ids=lambda p: str(p.relative_to(REPO)))
+@pytest.mark.parametrize("path", PROGRAMS + LOOK + CONSOLE, ids=lambda p: str(p.relative_to(REPO)))
 def test_a_program_does_not_talk_down(path):
     found = [f"line {n}: {m[0]!r} in {text[max(0, m.start() - 60):m.end() + 40]!r}" for n, text in said(path) for m in TALKS_DOWN.finditer(text)]
     assert not found, "write for an adult who uses computers (D-555):\n" + "\n".join(found)
@@ -101,6 +103,7 @@ def test_a_page_does_not_talk_down(path):
 
 @pytest.mark.parametrize("text,down", [
     ("An operating system is the program that runs your PC.", True), ("Many games come with a guard that checks.", True), ("Don't worry.", True),
+    ("The button in the middle of your controller always brings you back here.", True), ("Restart when you’re ready.", True), ("Games you install show up here.", True), ("Hold the center (home) button for 3 seconds.", False),
     ("Just start it again.", True), ("So just play on.", True), ("Simply click Next.", True), ("You're set", True), ("It's easy.", True),
     ("Do not just press Enter here.", False), ("Start it again.", False), ("It just started.", False), ("The disk was set up.", False),
 ])

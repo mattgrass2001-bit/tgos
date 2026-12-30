@@ -13,20 +13,21 @@ from test_look import LOOK, SHARE, check, program, with_what_a_notice_opens
 REPO = LOOK.parents[1]
 FILES = LOOK / "files"
 WAYS = (FILES / "usr/lib64/qt6/qml/org/tgos/notices/Ways.qml").read_text()
-CARD, LIST = ((FILES / f"usr/lib64/qt6/qml/org/tgos/notices/{name}.qml").read_text() for name in ("Card", "List"))
+CARD, LIST, ANSWERS = ((FILES / f"usr/lib64/qt6/qml/org/tgos/notices/{name}.qml").read_text() for name in ("Card", "List", "Answers"))
 POPUP = (SHARE / "plasma/plasmoids/org.kde.plasma.notifications/contents/ui/Popup.qml").read_text()
+CAME = (SHARE / "plasma/plasmoids/org.kde.plasma.devicenotifier/contents/ui/Came.qml").read_text()
 DRIVE = (SHARE / "plasma/plasmoids/org.kde.plasma.devicenotifier/contents/ui/Drive.qml").read_text()
 usb = program(FILES / "usr/libexec/tgos/tgos-newest-usb")
 JOB, STOPPED = 2, 2                     # Notices.Notifications.JobType and .JobStateStopped here
 KDE = {"configurable": True, "desktopEntry": "org.kde.kded6"}
 
 
-def ways(notes):
+def ways(notes, drives="null"):
     """The rules of the page itself, without the types that node doesn't know."""
     parts = [re.search(rf"(?m)^    function {name}\(.*(?:\}}|\{{\n(?s:.*?)^    \}})$", WAYS)[0] for name in ("to", "program", "result", "shown")]
     parts += [re.search(rf"(?ms)^    readonly property var {name}: (.*?[)\]])$", WAYS)[0].replace("readonly property var", "var").replace(f"{name}:", f"{name} =", 1) for name in ("places", "windowless")]
     code = re.sub(r"(\w+): (?:var|string)\b", r"\1", re.sub(r"\): \w+ \{", ") {", "\n".join(parts)))
-    script = f"const Notices = {{ Notifications: {{ JobType: {JOB}, JobStateStopped: {STOPPED} }} }};\n{code}\nconsole.log(JSON.stringify({json.dumps(notes)}.map(to)))"
+    script = f"const Notices = {{ Notifications: {{ JobType: {JOB}, JobStateStopped: {STOPPED} }} }}, drives = {drives};\n{code}\nconsole.log(JSON.stringify({json.dumps(notes)}.map(to)))"
     r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     return json.loads(r.stdout)
@@ -76,33 +77,92 @@ def test_a_press_leads_to_what_the_notice_is_about():
     assert [(note, way) for (note, wanted), way in zip(CASES, got) if way != wanted] == []
 
 
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_a_press_on_the_notice_about_a_drive_opens_that_drive():
+    """By the number that Plasma gave it, also from the list: the part of the tray that sent it knows which drive it is about. Another notice with the same words goes where its kind goes."""
+    about = re.search(r"function about\(number: var\): string (\{.*\})", CAME)[1]
+    sender = f"{{ about: number => {{ const numbers = {{ '/a/sdb1': 7, '/a/sdc1': 9 }}; {about[1:-1]} }} }}"
+    came = kde("plasma_workspace", "deviceAdded", "drive-removable-media-usb")
+    assert ways([{**came, "notificationId": n} for n in (7, 8, 9)], sender) == ["drive /a/sdb1", "usb", "drive /a/sdc1"]
+    # copy jobs are numbered separately, and both begin with 1: a press on "Copying finished" opened the stick
+    assert ways([{**job(), "notificationId": 7}], sender) == ["item file:///a/b.zip"]
+    assert 'case "drive": return drives?.open(what) === true;' in WAYS
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_a_press_that_is_too_early_waits_for_the_right_drive():
+    """The system's notice is there a second or two before the drive can be opened. A press on it brought Files with its old folder."""
+    on = re.search(r"function on\(disk: string, udi: string\): bool (\{.*\})", CAME)[1]
+    cases = [("sdb", "/a/sdb1"), ("sdb", "/a/sdb"), ("sdb", "/a/sdba1"), ("sdb", "/a/sdc1"), ("", "/a/sdc1")]
+    r = subprocess.run(["node", "-e", f"const on = (disk, udi) => {on}; console.log(JSON.stringify({json.dumps(cases)}.map(c => on(...c))))"], check=True, capture_output=True, text=True)
+    assert json.loads(r.stdout) == [True, True, False, False, True]
+    assert 'if (kind === "files" && ways.drives) { ways.drives.want(disk ?? "") }' in WAYS and "if (wish.running && on(wish.disk, udi)) {" in CAME
+    assert 'interval: 5000; onTriggered: Ways.start("org.kde.dolphin", true)' in CAME, "one that never comes: Files says what is there"
+
+
 def test_a_press_only_opens_something():
     """No command, no button that decides, no file that is started, and nothing out of a notice reaches a command line."""
-    assert re.findall(r"runner\.connectSource\((.*)\);", WAYS) == ['"tgos-dashboard --page " + what', '"/usr/libexec/tgos/tgos-newest-usb"']
+    assert re.findall(r"runner\.connectSource\((.*)\);", WAYS) == ['"systemd-run --user --collect --quiet -- /usr/bin/tgos-dashboard --page " + what', '"/usr/libexec/tgos/tgos-newest-usb"']
     pages = set(re.findall(r'"page (.*?)"', WAYS))
     simple = re.search(r"(?m)^SIMPLE_PAGES = \((.*?)\)", (REPO / "src/tgos/dashboard/__main__.py").read_text())[1]
     assert pages == set(re.findall(r'"(\w+)"', simple)) == {"overview", "games", "updates", "problems"}
     assert set(re.findall(r'"press (\S+?)"', WAYS)) == {"1", "see_more", "opt2"}
-    assert WAYS.count("connectSource(") - WAYS.count("disconnectSource(") == 2 and not re.search(r"invokeAction|openUrlExternally\((?!what)", WAYS)
+    assert WAYS.count("connectSource(") - WAYS.count("disconnectSource(") == 2 and not re.search(r"invokeAction|openUrlExternally\((?!file\))", WAYS)
     assert "opt2" in WAYS and "opt1" not in WAYS
 
 
 def test_a_notice_that_asks_something_stays_and_gets_no_answer():
-    assert "property bool goesOn: answers.length > 0 || note.hasReplyAction === true || job && !ended" in CARD
+    assert "property bool goesOn: answers.length > 0 || note.hasReplyAction === true || job && !ended || lasts" in CARD
     assert "if (!go() && !goesOn && !note.resident) { Store.list.close(at) }" in LIST
-    assert re.search(r"if \(card\.goesOn\) \{\s*if \(putAway \|\| !job && stays > 0 && !model\.transient\) \{ leave\(\) \}.*\s*\} else if \(model\.resident\)", POPUP)
+    assert re.search(r"if \(card\.goesOn\) \{\s*if \(putAway \|\| !job && !model\.transient && \(stays > 0 \|\| card\.lasts && inList\)\) \{ leave\(\) \}.*\s*\} else if \(model\.resident\)", POPUP)
 
 
 def test_a_notice_stays_when_nothing_could_be_opened():
     """A second look found it: a program that isn't installed, or one that Plasma doesn't find by its name, took the notice with it."""
-    assert "return !Ways.go(way);" in CARD and 'case "program": return start(what);' in WAYS and "return best !== undefined;" in WAYS
+    assert "return !Ways.go(way);" in CARD and 'case "program": return start(what, true);' in WAYS and "return best !== undefined;" in WAYS
     assert 'function open(): void { if (card.way === "" ? raise() : !card.go()) { opened() } }' in POPUP
 
 
 def test_a_folder_goes_to_files_and_is_never_opened_by_its_kind():
     """What a program calls a folder can be a file, or an address that starts something: a second look started a program with one."""
-    assert re.findall(r'.*openUrlExternally.*', WAYS) == ['        case "file": return Qt.openUrlExternally(what);']
-    assert "if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() }" in POPUP, "a file that is held over a notice waits for the window to drop it on"
+    assert re.findall(r'.*openUrlExternally.*', WAYS) == ['            if (asked.there) { Qt.openUrlExternally(file) } else { files("ShowItems", file) }']
+    assert "if (card.unsent) { place.raise() } else if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() }" in POPUP, "a file that is held over a notice waits for the window to drop it on"
+
+
+def test_a_deleted_picture_shows_its_folder():
+    """The program for pictures brought an error in a window. Card.qml asks before it opens one from the picture of a notice, too."""
+    assert re.search(r'case "file": view\(what\); break;', WAYS) and "if (/^file:/.test(url)) { Ways.view(String(url)) } else { Qt.openUrlExternally(url) }" in CARD
+    assert "if (asked.file.busy) { return }" in WAYS and "told.connect(answer);" in WAYS
+
+
+def test_what_a_press_opens_comes_to_the_front():
+    """Files and TGOS Security that were open already, behind another window or minimized, only asked for attention in the bar, and a second press on the same page did nothing at all."""
+    assert re.search(r'case "page":\s*start\("org\.tgos\.Dashboard", false\);', WAYS)
+    assert "() => raising.restart(), () => ways.start(\"org.kde.dolphin\", true));" in WAYS and 'onTriggered: ways.start("org.kde.dolphin", false)' in WAYS
+    # the sign that a program is about to start is no window, and Plasma's list leaves the program itself out as long as it is there
+    assert "!is(role.IsStartup)" in WAYS and "hideActivatedLaunchers: false" in WAYS and "is(role.IsDemandingAttention) ? Infinity" in WAYS
+
+
+def test_a_reply_that_is_being_typed_is_not_thrown_away():
+    assert "function open(): void { if (unsent) { wantsKeyboard() } else if (ready && openable) { opened() } }" in CARD
+
+
+def test_a_lasting_warning_stays_in_the_list():
+    """It went with the press, and with it the name of the disk that fails. A page of TGOS Security says the same as its notice."""
+    line = re.search(r"property bool lasts: (.*)", CARD)[1]
+    assert line == """note.hints?.["x-tgos-opens"] !== undefined && note.timeout === 0 && !way.startsWith("page ")"""
+
+
+def test_a_notice_of_a_sandboxed_program_goes_with_the_press():
+    """Plasma closes only what came over the session bus. The numbers of the portal's notices begin at 2^31."""
+    assert "portal: Number(note.notificationId) >= 0x80000000" in CARD and "function answered(): void { if (portal && !note.resident) { model.close(at) } }" in CARD
+    assert "model.invokeAction(at, name, after); answered()" in CARD and "owner.model.reply(owner.at, reply.text, owner.after); owner.answered()" in ANSWERS
+    assert re.search(r"model\.invokeDefaultAction\(at, after\);\s*if \(portal\) \{ Ways\.expect\(note\.desktopEntry\) \}\s*answered\(\);", CARD), "a program that has ended is started"
+
+
+def test_a_slow_double_click_opens_one_thing():
+    """The first press takes a notice away, and the next one moves to its place, below the pointer."""
+    assert re.search(r"onYChanged: \{[^}]*\}\s*before = y;\s*if \(still && there\) \{ card\.ready = false; awake\.restart\(\) \}", POPUP) and "awake: Timer { interval: 500; onTriggered: card.ready = true }" in POPUP
 
 
 def test_the_window_of_a_program_is_found_by_its_name():
@@ -123,11 +183,11 @@ def test_an_urgent_notice_that_can_wait_steps_aside_for_a_game():
 def test_every_urgent_or_lasting_notice_of_tgos_says_where_a_press_leads():
     """The programs that send them have ended by then, and Plasma takes an action away with the program that offered it."""
     named = set(re.findall(r'"x-tgos-opens/(\w+)"', WAYS))
-    for file in ("image/files/usr/libexec/tgos/tgos-twin-disk", "image/files/usr/libexec/tgos/tgos-keyboard-notice", "image/files/usr/libexec/tgos/tgos-disk-health", "packaging/look/files/usr/libexec/tgos/welcome"):
+    for file in ("image/files/usr/libexec/tgos/tgos-twin-disk", "image/files/usr/libexec/tgos/tgos-keyboard-notice", "image/files/usr/libexec/tgos/tgos-disk-health", "image/files/usr/libexec/tgos/tgos-card-check", "packaging/look/files/usr/libexec/tgos/welcome"):
         text = (REPO / file).read_text()
         for call in re.findall(r"--urgency=(?:critical|normal|\{urgency\}).*", text):
             assert "x-tgos-opens:" in call or "{OPENS}" in call, (file, call[:90])
-        assert set(re.findall(r"x-tgos-opens:(\w+)", text)) | set(re.findall(r"\{OPENS\}(\w+)", text)) <= named
+        assert set(re.findall(r"x-tgos-opens:(\w+)", text)) | set(re.findall(r"(?:\{OPENS\}|\bopens=)(\w+)", text)) <= named
     assert '"x-tgos-opens": GLib.Variant("s", notice.page)' in (notices := (REPO / "src/tgos/dashboard/notice.py").read_text())
     assert set(re.findall(r'\bpage(?:: str)? ?= ?"(\w+)"', notices)) <= named
 
@@ -159,26 +219,32 @@ def plug(root, name, when, number, parts, device_class="00", extra=()):
 
 
 @pytest.mark.parametrize("parts, extra, wanted", [
-    ([("08", "06", "50")], ["1-1:1.0/host6/target6:0:0/6:0:0:0/block/sdz/sdz1"], "files"), ([("08", "06", "50")], [], "files"), ([("06", "01", "01")], [], "files"),
+    ([("08", "06", "50")], ["1-1:1.0/host6/target6:0:0/6:0:0:0/block/sdz/sdz1"], "files sdz"), ([("08", "06", "50")], [], "files"), ([("06", "01", "01")], [], "files"),
     ([("ff", "5d", "01")], ["1-1:1.0/input/input9/js0"], "controller"), ([("01", "01", "00"), ("03", "00", "00")], [], "sound"), ([("02", "06", "00")], ["1-1:1.0/net/eth1"], "network"), ([("07", "01", "02")], [], "printer"),
-    ([("e0", "01", "01")], [], "bluetooth"), ([("03", "01", "01")], [], "keyboard"), ([("03", "01", "02"), ("03", "01", "01")], [], "mouse"), ([("0e", "01", "00")], [], "other"), ([], [], "other")])
+    ([("e0", "01", "01")], [], "bluetooth"), ([("03", "01", "01")], [], "keyboard"), ([("03", "01", "02"), ("03", "01", "01")], [], "mouse"), ([("0e", "01", "00")], [], "other"), ([], [], "other"),
+    # a wireless receiver is the same for a keyboard and a mouse, and a webcam brings a microphone
+    ([("03", "01", "01"), ("03", "01", "02"), ("03", "00", "00")], [], "other"), ([("0e", "01", "00"), ("0e", "02", "00"), ("01", "01", "00")], [], "other")])
 def test_the_newest_device_is_named(parts, extra, wanted, tmp_path, capsys):
-    plug(tmp_path, "usb1", 90, 0, [("09", "00", "00")], "09")
-    plug(tmp_path, "1-2", 100, 5, [("03", "01", "01")])
-    plug(tmp_path, "1-1", 2000, 7, parts, extra=extra)
-    plug(tmp_path, "1-3", 9000, 8, [("09", "00", "00")], "09")                       # the hub of a dock comes with its devices
-    usb.main(tmp_path, tmp_path / "no-such-program")
+    plug(tmp_path, "usb1", 90_000, 0, [("09", "00", "00")], "09")
+    plug(tmp_path, "1-2", 100_000, 5, [("03", "01", "01")])
+    plug(tmp_path, "1-1", 2_000_000, 7, parts, extra=extra)
+    plug(tmp_path, "1-3", 2_100_000, 8, [("09", "00", "00")], "09")                       # the hub of a dock comes with its devices
+    usb.main(tmp_path)
     assert capsys.readouterr().out == wanted + "\n"
 
 
-@pytest.mark.parametrize("code, said", [(0, ""), (1, "files\n")])
-def test_a_drive_is_opened_by_the_program_for_drives(code, said, tmp_path, capsys):
-    plug(tmp_path, "1-1", 5, 7, [("08", "06", "50")], extra=["1-1:1.0/host6/target6:0:0/6:0:0:0/block/sdz/sdz1"])
-    drives = tmp_path / "tgos-drives"
-    drives.write_text(f'#!/bin/sh\necho "$@" > {tmp_path}/asked\necho "words for nobody"\nexit {code}\n')
-    drives.chmod(0o755)
-    usb.main(tmp_path, drives)
-    assert (tmp_path / "asked").read_text() == "open /dev/sdz\n" and capsys.readouterr().out == said
+@pytest.mark.parametrize("later, wanted", [(200_000, "other"), (599_999, "other"), (600_000, "keyboard")])
+def test_two_devices_at_once_open_the_page_of_all_devices(later, wanted, tmp_path, capsys):
+    """KDE shows one notice for both, with the name of the first."""
+    plug(tmp_path, "1-1", 5_000_000, 7, [("08", "06", "50")])
+    plug(tmp_path, "1-2", 5_000_000 + later, 8, [("03", "01", "01")])
+    usb.main(tmp_path)
+    assert capsys.readouterr().out == wanted + "\n"
+
+
+def test_a_drive_is_only_named_and_the_tray_opens_it():
+    """tgos-drives opened it here first. It doesn't wait: a press a second too early brought a window that said "This drive isn't there"."""
+    assert not re.search(r"subprocess|Popen|os\.exec|tgos-drives", (FILES / "usr/libexec/tgos/tgos-newest-usb").read_text())
 
 
 def test_nothing_plugged_in_or_pulled_out_again_is_no_fault(tmp_path, capsys):
@@ -209,3 +275,15 @@ def test_the_build_stops_when_a_page_or_a_program_is_gone(tmp_path):
     entries = tmp_path / "usr/share/applications"
     (entries / "org.kde.klipper.desktop").write_text("[Desktop Entry]\nExec=klipper\n")
     assert check.nowhere(tmp_path) == ["org.kde.klipper without a window of its own: a press on its notice could open it now"]
+
+
+@pytest.mark.parametrize("file", ["etc/xdg/kdeglobals", "usr/share/kde-settings/kde-profile/default/xdg/kdeglobals"])
+def test_the_build_stops_when_the_base_hides_a_page(file, tmp_path):
+    """The page for controllers is there and hidden: Settings opened its first page instead."""
+    page = tmp_path / check.MODULES / "org/tgos/notices/Ways.qml"
+    page.parent.mkdir(parents=True)
+    page.write_text(WAYS)
+    with_what_a_notice_opens(tmp_path)
+    (tmp_path / file).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / file).write_text("[KDE Control Module Restrictions][$i]\nkcm_gamecontroller=false\nkcm_mouse=true\nkcm_bolt[$i]=false\n")
+    assert check.nowhere(tmp_path) == ["the page kcm_bolt, which the base hides and a press on a notice opens"]

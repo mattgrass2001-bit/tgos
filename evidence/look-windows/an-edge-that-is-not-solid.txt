@@ -1,0 +1,73 @@
+A line of an old picture at the edge of a window that draws its own frame (KI-622, UNIT, 2026-12-29)
+
+The base's KWin 6.8.4 in a container without a graphics card, a screen of 3840 by 2160 at 175 %, three picture buffers in turn. A window of GTK 4 (libadwaita, with the style of the look) lies on the
+wallpaper. A red window of 720 by 430 lies over its upper part, is dragged by a few points, then by 700 at once, and rests. KWin's own buffer is read and compared with a picture that it draws anew.
+"row N": the colors of row N of the screen at three places of the window's width; the window's inside is (32, 35, 42), and its first row is the third of the five. "points": how many are not as they should be.
+The same drag in 60 small steps leaves 95 to 118 points and no red: every picture draws the row again, and each time only about a seventh of what was there stays.
+
+1. As it is, the window at five heights. It keeps 43 points above itself for its shadow; 43 times 1.75 is 75.25, so its first row covers three quarters of a row of the screen.
+
+line0: 1236 points are not as they should be, (1241, 520, 3840, 2160)
+0 297 row 518 (28, 48, 77) (22, 32, 48) (29, 46, 75)
+0 297 row 519 (39, 57, 84) (33, 43, 57) (41, 57, 83)
+0 297 row 520 (63, 31, 37) (63, 31, 37) (33, 37, 45)
+0 297 row 521 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+0 297 row 522 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line1: 1239 points are not as they should be, (1241, 520, 3840, 2160)
+1 297.142857 row 518 (28, 48, 77) (22, 32, 48) (29, 46, 75)
+1 297.142857 row 519 (39, 57, 84) (33, 43, 57) (41, 57, 83)
+1 297.142857 row 520 (63, 31, 37) (63, 31, 37) (32, 36, 43)
+1 297.142857 row 521 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+1 297.142857 row 522 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line2: 1239 points are not as they should be, (1241, 519, 3840, 2160)
+2 296.571429 row 517 (27, 47, 75) (21, 30, 47) (29, 47, 75)
+2 296.571429 row 518 (39, 58, 85) (34, 43, 57) (40, 56, 83)
+2 296.571429 row 519 (63, 31, 37) (63, 31, 37) (32, 36, 43)
+2 296.571429 row 520 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+2 296.571429 row 521 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line3: 1233 points are not as they should be, (1242, 521, 3840, 2160)
+3 297.714286 row 519 (28, 48, 77) (22, 31, 47) (28, 46, 74)
+3 297.714286 row 520 (39, 57, 84) (33, 42, 57) (40, 57, 83)
+3 297.714286 row 521 (63, 31, 37) (63, 31, 37) (32, 36, 43)
+3 297.714286 row 522 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+3 297.714286 row 523 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line4: 1245 points are not as they should be, (1241, 522, 3840, 2160)
+4 298 row 520 (28, 47, 76) (21, 30, 47) (30, 47, 75)
+4 298 row 521 (39, 57, 85) (33, 42, 57) (40, 57, 83)
+4 298 row 522 (63, 31, 37) (63, 31, 37) (32, 36, 43)
+4 298 row 523 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+4 298 row 524 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+
+2. With 60 points around it (a transparent shadow of 60 added in its style; 60 times 1.75 is 105) and 561 points high instead of 560. The first row is as it should be. The last one, row 1501 or 1500, has the
+line now, because 561 times 1.75 is 981.75.
+
+line0: 452 points are not as they should be, (1241, 1501, 3840, 2160)
+0 297 row 518 (34, 54, 82) (28, 37, 53) (34, 51, 79)
+0 297 row 519 (39, 57, 85) (33, 43, 58) (41, 57, 83)
+0 297 row 520 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+0 297 row 521 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+0 297 row 522 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line1: 198
+1 297.142857 row 518 (34, 54, 82) (28, 37, 53) (34, 51, 79)
+1 297.142857 row 519 (39, 57, 85) (33, 43, 58) (41, 57, 83)
+1 297.142857 row 520 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+1 297.142857 row 521 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+1 297.142857 row 522 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line2: 452 points are not as they should be, (1241, 1500, 3840, 2160)
+2 296.571429 row 517 (32, 52, 80) (26, 36, 52) (34, 52, 79)
+2 296.571429 row 518 (40, 58, 85) (34, 43, 58) (40, 57, 83)
+2 296.571429 row 519 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+2 296.571429 row 520 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+2 296.571429 row 521 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line3: 198
+3 297.714286 row 519 (33, 53, 82) (27, 37, 52) (33, 51, 78)
+3 297.714286 row 520 (39, 57, 85) (33, 42, 57) (40, 57, 83)
+3 297.714286 row 521 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+3 297.714286 row 522 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+3 297.714286 row 523 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+line4: 198
+4 298 row 520 (33, 52, 81) (26, 36, 52) (35, 52, 79)
+4 298 row 521 (39, 58, 85) (33, 42, 58) (40, 57, 83)
+4 298 row 522 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+4 298 row 523 (32, 35, 42) (32, 35, 42) (32, 35, 42)
+4 298 row 524 (32, 35, 42) (32, 35, 42) (32, 35, 42)

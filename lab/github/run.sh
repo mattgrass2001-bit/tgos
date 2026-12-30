@@ -3,10 +3,11 @@
 #
 #   lab/github/run.sh machine              packages, room on the disk, KVM
 #   lab/github/run.sh pc TAG               a TGOS PC in a VM (tgos-dev) with the published image tgos-dev:TAG or tgos:TAG
-#   lab/github/run.sh installer TAG        TGOS's installer: made from tgos-dev:latest, or the published one of a version
+#   lab/github/run.sh installer TAG        TGOS's installer: made from tgos-dev:latest, with "this-build" from the image built here, or the published one of a version
 #   lab/github/run.sh ready TAG CASE...    what these cases need: pc or installer
 #   lab/github/run.sh cases CASE...        lab/edge-cases.py run --installed on the PC. With the word "updates" in front: the cases that load updates, which are made
 #                                          from the image and served by a registry on this machine. With "installs" in front: lab/install-cases.py with the installer;
+#                                          with "installs-on-this-build", with an installer made from the whole image built here;
 #                                          with "installs-0.1.8", with the published installer of that version, or with "installs-0.1.10-of-run-ID", before it is published, with
 #                                          the one that release run ID made (needs $GH_TOKEN). "on-0.1.8" in front: on a PC with that version;
 #                                          "on-dev-COMMIT": with the developer build of that commit ("g" and 7 digits); "on-this-checkout": with today's developer
@@ -29,6 +30,9 @@
 #                                          (bench/memshort/run.py); no TGOS PC either
 #                                          "kernel-layer [ROUNDS]": a small VM with the base's kernel whose code is sealed from outside while a stand-in for a broken-into kernel tries to
 #                                          change it (lab/kernel-layer/run.py); "kernel-layer-whole [audit] [seal] [check]": the same seal under the TGOS PC (lab/kernel-layer/whole.py)
+#                                          "release-stages OLD STAGE...": stages of the release test (lab/release-test.sh) from the published version OLD to this checkout's own images, in the
+#                                          lab's container as in a release run, and "release-tests": what step 1 checks before it builds (lab/github/release-run.sh, rehearse and tests).
+#                                          For a change to those scripts; it takes no TGOS PC of this script
 #   lab/github/run.sh part KEPT KIND HOURS ALL_HOURS [MINUTES]    one part of a run that is longer than a job may be (.github/workflows/lab-long.yml). KIND: "pc", a PC
 #                                          that is not restarted (lab/long-run.py), or "prompt", the disk's password prompt that nobody answers. What the next part
 #                                          needs is left in the folder KEPT: kept.tar, and from the first part of "pc" base.tar.zst, the disk as installed
@@ -50,7 +54,7 @@ machine() {
   mkdir -p "$W/podman" /var/lib/containers/storage; mount --bind "$W/podman" /var/lib/containers/storage
   apt-get update -qq
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-system-x86 qemu-utils ovmf swtpm swtpm-tools podman netavark aardvark-dns skopeo gdisk mtools btrfs-progs \
-    xorriso isomd5sum squashfs-tools cpio dosfstools ntfs-3g socat openssl openssh-client zstd cryptsetup-bin >/dev/null
+    xorriso isomd5sum squashfs-tools cpio dosfstools exfatprogs ntfs-3g socat openssl openssh-client zstd cryptsetup-bin >/dev/null
   pip3 install -q --break-system-packages --ignore-installed "cryptography>=43" virt-firmware==26.12.1      # Ubuntu's own is too old for the verifier
   # Ubuntu's AppArmor profile keeps swtpm in libvirt's folders
   [[ ! -e /etc/apparmor.d/usr.bin.swtpm ]] || apparmor_parser -R /etc/apparmor.d/usr.bin.swtpm || true
@@ -154,7 +158,7 @@ installer() {
     return
   fi
   image "$1"
-  if [[ $1 != latest ]]; then step "the published installer of $1"; finished_installer "$1"; return; fi
+  if [[ $1 != latest && $1 != this-* ]]; then step "the published installer of $1"; finished_installer "$1"; return; fi
   step "what lab/image-iso.sh needs"
   # It checks every package of the installer with rpmkeys and reads what a new version of it says. Ubuntu's is too old: TGOS's own runs in TGOS's files.
   mkdir -p "$tools" "$W/tools-changes/upper" "$W/tools-changes/work" /usr/share/pki/rpm-gpg
@@ -185,11 +189,14 @@ ready() {
       this_build new
       unpacked new >/dev/null; podman image unmount --all >/dev/null ;;
     installs) installer "$1" ;;
+    installs-on-*) installer "${2#installs-on-}" ;;
     installs-*) installer "${2#installs-}" ;;
     on-*) pc "${2#on-}" ;;
     keys) pc "$1" keys ;;
     keys-on-*) pc "${2#keys-on-}" keys ;;
     memory | kernel-layer) step "the base's kernel"; apt-get install -y -qq --no-install-recommends busybox-static gcc libc6-dev python3-pytest >/dev/null; python3 -I "$REPO/tools/unpack-base.py" "$W/base" | tail -1 ;;
+    release-stages) "$REPO/lab/github/release-run.sh" machine; "$REPO/lab/github/release-run.sh" previous "$3" ;;
+    release-tests) "$REPO/lab/github/release-run.sh" machine ;;
     sweep | compare-bases) ;;      # no TGOS PC: a kernel from the base image and a VM of its own for each word, or files only
     *) pc "$1" ;;
   esac
@@ -251,6 +258,8 @@ compare_bases() {  # compare_bases VERSION
 
 cases() {
   if [[ $1 == sweep ]]; then shift; sweep "$@"; return; fi
+  if [[ $1 == release-stages ]]; then "$REPO/lab/github/release-run.sh" rehearse "${@:2}"; return; fi
+  if [[ $1 == release-tests ]]; then "$REPO/lab/github/release-run.sh" tests; return; fi
   if [[ $1 == compare-bases ]]; then compare_bases "$2"; return; fi
   if [[ $1 == installs* ]]; then
     shift; step "installations: $*"

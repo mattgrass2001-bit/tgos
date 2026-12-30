@@ -22,18 +22,18 @@ def test_every_language_of_the_start_menu_has_every_word():
     keys = re.findall(r'"(\w+)"', kept.split("const KEYS")[1].split("]")[0])
     for language, words in LISTS.items():
         assert len(words) == len(NAMES) and all(words), language
-        assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo"}, language
+        assert {n for n, w in zip(NAMES, words) if "%1" in w} == {"ShortcutName", "CopiedTo", "NotEnded", "NeedsPassword", "StillClosing"}, language
         assert "/" not in words[NAMES.index("ShortcutName")], "it is the name of a file"
         for ours, theirs in (("Pin", "pin"), ("Unpin", "unpin"), ("PinBar", "pinBar"), ("UnpinBar", "unpinBar"), ("Search", "search")):
             assert words[NAMES.index(ours)] == of_the_menu[language][keys.index(theirs)], f"{language}: the same thing has the same name in Files and in the start menu"
 
 
 def test_every_word_is_shown_somewhere():
-    asked = "".join(p.read_text() for p in [*MENU.glob("*.qml"), LOOK / "desktop.py"])
+    asked = "".join(p.read_text() for p in [*MENU.glob("*.qml"), LOOK / "desktop.py", LOOK / "taskbar.py"])
     named = set(re.findall(r'\bword\("(\w+)"\)', asked))
     assert named <= set(NAMES), "a word that is in no list shows as nothing"
-    code = FILES + OTHER + (BUILD / "filemenu/shortcut.cpp").read_text()
-    assert [n for n in NAMES if n not in named and f"Word::{n})" not in code] == []
+    code = FILES + OTHER + "".join((BUILD / part).read_text() for part in ("filemenu/shortcut.cpp", "menus/endtask.cpp"))
+    assert [n for n in NAMES if n not in named and not re.search(rf"\bWord::{n}\b", code)] == []
 
 
 def test_the_build_asks_for_every_name_that_the_menus_know_kdes_entries_by(tmp_path):
@@ -83,6 +83,17 @@ def test_a_short_name_is_not_found_at_the_end_of_a_longer_one(name, longer, tmp_
         assert said in check.right_click(tmp_path)
         (tmp_path / folder).write_bytes(b"\0\0" + f"{name}\0".encode(code_page))
         assert said not in check.right_click(tmp_path)
+
+
+def test_an_entry_that_opens_a_program_has_the_programs_name():
+    """The bar's menu said "Task Manager" and opened a program whose window and whose place in the start menu say "System Monitor"."""
+    button = (MENU / "main.qml").read_text()
+    opening = [part for part in re.findall(r"(?s)PlasmaCore\.Action \{(.*?)\n    \}\n", button) if re.search(r'more\.start\("', part)]
+    assert opening
+    for part in opening:
+        program = re.search(r'more\.start\("([\w.-]+)"\)', part)[1]
+        assert f'about: root.more?.program("{program}")' in part and 'text: (about.name ?? "").replace(/&/g, "&&")' in part and "word(" not in part, program
+    assert not any("Task Man" in word for word in LISTS["en"])
 
 
 def test_the_menu_of_a_tile_comes_with_the_release_of_the_button():

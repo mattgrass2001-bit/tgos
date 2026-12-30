@@ -1,0 +1,41 @@
+a-disk-that-had-errors-is-told-of: cases KI-425, D-395. VIRTUAL. 2026-12-29 12:17:36Z, seed 1798546615, f105d7e91c8fa7da7d570d20fd53a18506de75e1, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the timer starts the check soon after the login
++++ ok: healthy disks are not told of: [] ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '0', 'generation_errs', '0']
++++ ok: the damaged file is told of: ['Some data from the disk vdb came back damaged'] ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '3', 'generation_errs', '0']
+picture: a-disk-with-damaged-data.png
++++ ok: reading it again counts again and is not told again: ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '5', 'generation_errs', '0'] ['Some data from the disk vdb came back damaged']
++++ ok: the desktop is open
++++ ok: after a restart the counts are still there, and nothing is said: ['write_errs', '0', 'read_errs', '0', 'flush_errs', '0', 'corruption_errs', '5', 'generation_errs', '0'] []
++++ ok: the home folder lies on a third disk, and nothing is said: /dev/mapper/lab-dies rw,relatime,seclabel,discard=async,space_cache=v2,subvolid=256,subvol=/home []
++++ ok: no such message is on the screen before: none
++++ ok: the third disk takes no more data, and btrfs makes the home folder read-only: now: ro write_errs 11 read_errs 0 flush_errs 0 corruption_errs 0 generation_errs 0 vdc
++++ ok: the desktop has taken the urgent message, and it is on the screen: ["TGOS can't save your files right now"], 224 points high
+what a screen reader finds: []; Traceback (most recent call last):
+  File "/var/home/tgos/lab-reader.py", line 3, in <module>
+    import gi
+  File "<frozen importlib._bootstrap>", line 1358, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1243, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 1169, in _find_spec
+  File "<frozen importlib._bootstrap_external>", line 1274, in find_spec
+  File "<frozen importlib._bootstrap_external>", line 1248, in _get_spec
+  File "<frozen importlib._bootstrap_external>", line 1368, in find_spec
+  File "<frozen importlib._bootstrap_external>", line 1411, in _fill_cache
+OSError: [Errno 5] Input/output error: '/var/home/tgos'
+2177 /usr/libexec/at-spi-bus-launcher
+2202 /usr/libexec/at-spi2-registryd --use-gnome-session
+org.a11y.Bus                                     2177 at-spi-bus-laun tgos :1.31         user@1000.service -       -
+org.freedesktop.a11y.Manager                     1882 kwin_wayland    tgos :1.21         user@1000.service -       -
++++ ok: it is the only one, although btrfs has counted errors of the disk vdc (MX-01): ["TGOS can't save your files right now"]
++++ ok: the player's file can still be copied to another disk: copied now: a-picture-of-the-player
+picture: a-disk-that-takes-no-more-data.png
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 5; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
++++ ok: the disk still refuses every write, and an ordinary mount can't open it: as usual: mount: /tmp/usual: can't read superblock on /dev/mapper/lab-dies.
+       dmesg(1) may have more information after failed mount system call.
+rescued: a-picture-of-the-player
++++ ok: the help page's command opens it, and the player's file is where the page says
++++ ok: tgos status: exit 3
+RESULT: PASS (18 checks passed, 0 failed)

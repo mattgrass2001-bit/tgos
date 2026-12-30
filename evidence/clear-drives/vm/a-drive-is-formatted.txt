@@ -1,0 +1,31 @@
+a-drive-is-formatted: cases D-592. VIRTUAL. 2026-12-29 09:39:15Z, seed 1798537106, ac121635d96bb9d98366365ace08f1c626d070e3, as installed
+the PC runs sha256:97eb874fdb6e5e0196fac32f5669f6ef3bd07e42f8a866dbb61b5c3e93878d39: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 this-build on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: “Format…” is offered for the drives beside the system's own (/dev/vda): ['/dev/sda', '/dev/sda1', '/dev/sdb', '/dev/sdb1', '/dev/nvme2n1', '/dev/nvme2n1p1', '/dev/nvme2n1p2', '/dev/nvme0n1', '/dev/nvme0n1p1', '/dev/nvme1n1', '/dev/nvme1n1p1', '/dev/nvme1n1p2']
++++ ok: it goes from all of a disk that the system has spread to: ['/dev/sda', '/dev/sda1', '/dev/sdb', '/dev/sdb1', '/dev/nvme0n1', '/dev/nvme0n1p1', '/dev/nvme1n1', '/dev/nvme1n1p1', '/dev/nvme1n1p2']
++++ ok: and asked for by hand, the disk of the system (/dev/vda) is refused: This 47 GB HDD can't be formatted / TGOS runs from it. / Close / Minimize / Maximize
++++ ok: and asked for by hand, what is beside the system's second half (/dev/nvme2n1p2) is refused: This 6 GB SSD can't be formatted / TGOS runs from it. / Close / Minimize / Maximize
+picture: format-00-menu-of-the-system.png
++++ ok: nothing in the menu of the system's drive (47 GB HDD) leads to it: 
+picture: format-01-menu.png
+picture: format-02-question.png
++++ ok: “Format…” in the menu of a drive in Files asks first. The question names the drive and its size, and says that everything on it goes: Format “GPARTED”? / Everything on this 4 GB USB drive is deleted and can't be brought back. That's 16.4 kB. Then it's empty and works with TGOS, Windows, and Mac. / Cancel / Format / Minimize / Maximize / Close
++++ ok: Enter is “Cancel”: nothing is deleted, and the stick is closed again: []
+picture: format-03-in-use.png
++++ ok: while a program reads from it nothing is deleted, and the window names the program: “GPARTED” wasn't formatted / sleep has files on it open. Close it and try again. / Close / Try Again / Minimize / Maximize
+picture: format-04-done.png
++++ ok: then all of it is one empty place for files, open in Files: ['/run/media/tgos/7FF3-C0DE exfat'], 4291821568 bytes of 4294967296
++++ ok: and no notice calls its file system unsupported (D-593): active
++++ ok: every other disk is the same to the last byte
+picture: format-05-another-system.png
++++ ok: a disk with another system is refused: “WORK” can't be formatted / Windows or another system is installed on this drive. If you don't need it anymore, use the program Disks. / Close / Minimize / Maximize
+picture: format-06-disks.png
++++ ok: of a disk that is built in, Disks asks about the one partition, and nothing is deleted before that: GUID Partition Table / Partitioning / 3.2 GB (3,221,225,472 bytes) / Size / data / Serial Number / QEMU NVMe Ctrl (8.2.2) / Model / Volumes / Linux Filesystem / Partition Type / FED3-E62A / UUID / /dev/nvme0n1p1 / Device / FAT (32-bit version) — Not Mounted / Contents / 2.1 GB (2,147,483,648 bytes) / Format / Previous / Location / ARCHIVE / Volume / Partition 1 of 3.2 GB Disk — QEMU NVMe Ctrl / Confirm the details of the current volume before proceeding. / Warning: all data on the volume will be lost
+picture: format-07-key.png
++++ ok: the drive with the key of the updates is named: Format the drive with the TGOS update key? / Everything on this 2 GB USB drive is deleted and can't be brought back. That's 20.5 kB. It holds the key that signs the updates of TGOS. Format it only if you have another copy of that key. Then it's empty and works with TGOS, Windows, and Mac. / Cancel / Format / Minimize / Maximize / Close
+picture: format-08-another-stick.png
++++ ok: the question was about that stick: another one in its place (/dev/sda, now /dev/sda) isn't formatted: “2 GB USB” wasn't formatted / It was taken out, or something on it has changed since. / Close / Try Again / Minimize / Maximize
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
++++ ok: no protection of the system stopped these programs, and none of them failed
+RESULT: PASS (19 checks passed, 0 failed)

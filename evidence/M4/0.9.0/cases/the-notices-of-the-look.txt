@@ -1,0 +1,50 @@
+the-notices-of-the-look: cases D-515. VIRTUAL. 2026-12-29 10:44:18Z, seed 1798535453, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+picture: notices-01-buttons.png
++++ ok: two notices with all their words and buttons: Start, Web Browser, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 10:46 AM, Tuesday, December 29, 2026, An update is ready, Show the update, Later, Mara, Reply, Mute this chat for one hour
++++ ok: a press on a button tells the program which one: [[1798541240.51, 'ActionInvoked', 1, 'now']]
++++ ok: and the notice goes
+picture: notices-02-reply.png
+picture: notices-02-reply-typed.png
++++ ok: what is typed into a notice reaches the program: [[1798541253.19, 'NotificationReplied', 2, 'sure']]
++++ ok: with a click each tenth of a second a new notice opens only after it could be seen: 0.77 s
+picture: notices-03-copy.png
++++ ok: a real copy has a notice with how far it is: Start, Firefox, Home — Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, Tuesday, December 29, 2026, 10:47 AM, Tuesday, December 29, 2026, Copying, 18%, Pause, Cancel, Close
++++ ok: Cancel ends the copy, and there is no file that looks whole and is not (what is left of it: 13107200)
+picture: notices-04-program-gone.png
++++ ok: a notice whose program has quit stays, without buttons that would do nothing
+picture: notices-05-long.png
+picture: notices-06-game.png
++++ ok: none of ten notices is on a game that fills the screen: 0 lines of it have changed
+picture: notices-07-game-urgent.png
++++ ok: an urgent one is: 163 lines
+picture: notices-08-after-the-game.png
++++ ok: after the game one notice says that ten came: A disk is failing, Gone, A title that is far longer than one line of a notice and has to be read to its very end, wherever that is, Unread Notifications
+1 notices:   210 ms of the processor, longest wait  129 ms, memory 820 MB
+   1 notices:   360 ms of the processor, longest wait   40 ms, memory 837 MB
+   1 notices:   200 ms of the processor, longest wait   77 ms, memory 858 MB
+  10 notices:   610 ms of the processor, longest wait   73 ms, memory 874 MB
+  30 notices:   460 ms of the processor, longest wait  123 ms, memory 906 MB
+ 100 notices:   600 ms of the processor, longest wait  105 ms, memory 930 MB
+within the limits
++++ ok: 139 notices, a hundred of them at once, do not stop the desktop
+picture: notices-09-flood.png
+picture: notices-10-flood-list.png
++++ ok: the panel behind the clock has the list and the whole calendar, also with so many
+picture: notices-10-flood-cleared.png
++++ ok: Clear empties the list, also of those that were still waiting for a place on the screen: Start, Firefox, Files, Steam, Lutris, Store, Security, Settings, Show hidden icons, Network: Connected, Status, 10:48 AM, Tuesday, December 29, 2026, No unread notifications, December 2026, Previous Month, Next Month
++++ ok: Escape closes the panel
+picture: notices-11-list-large.png
++++ ok: on a screen of 1920x1080 the panel has the notices and the calendar: An update is ready, The stick is full, Dust Rally is ready to play, Ada, Jon, Mara
+picture: notices-11-list-large-keyboard.png
++++ ok: the arrow keys go to a notice, Delete closes it, and the panel stays: The stick is full, Dust Rally is ready to play, Ada, Jon, Mara
+picture: notices-11-list-small.png
++++ ok: on a screen of 1280x720 the panel has the notices and the calendar: The stick is full, Dust Rally is ready to play, Ada, Jon
+picture: notices-11-list-small-keyboard.png
++++ ok: the arrow keys go to a notice, Delete closes it, and the panel stays: Dust Rally is ready to play, Ada, Jon
+picture: notices-12-light.png
+picture: notices-12-light-list.png
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: PASS (22 checks passed, 0 failed)

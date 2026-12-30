@@ -41,8 +41,9 @@ def lines(name: str) -> list[list[tuple[str, str, str]]]:
 @pytest.fixture
 def pc(tmp_path):
     """A folder with the files of /etc that the rules ask for, as the base has them."""
-    for name in ("/etc/modprobe.d/default-disable-broadcom-wl.conf", "/etc/modprobe.d/hid-logitech-dd.conf"):
-        put(tmp_path, name, OF_THE_BASE[name])
+    name = "/etc/modprobe.d/default-disable-broadcom-wl.conf"
+    put(tmp_path, name, OF_THE_BASE[name])
+    put(tmp_path, "/proc/cmdline", "quiet rhgb module_blacklist=ryzen_smu,i2c_i801 tgos.mode=protected\n")
     return tmp_path
 
 
@@ -55,7 +56,7 @@ def says_yes(pc: Path, question: str) -> bool:
     """The program of a rule, run on the folder that stands in for the PC. udev takes a program that ends with 0 for a yes."""
     words = shlex.split(question)
     assert words[0] == "/usr/bin/grep" and not set(question) & set("%$\\"), "udev would put something else there"
-    return subprocess.run(["grep", *(f"{pc}{x}" if x.startswith(("/etc/", "/usr/")) else x for x in words[1:])], timeout=30).returncode == 0
+    return subprocess.run(["grep", *(f"{pc}{x}" if x.startswith(("/etc/", "/usr/", "/proc/")) and x != "/proc/acpi/wakeup" else x for x in words[1:])], timeout=30).returncode == 0
 
 
 def run(name: str, device: dict[str, str], pc: Path) -> list[str]:
@@ -82,16 +83,15 @@ def run(name: str, device: dict[str, str], pc: Path) -> list[str]:
 
 # --- drivers that the base keeps from loading (D-552) ----------------------------------------------------------------------------------------
 
-BROADCOM, MEDIATEK, LOGITECH = "72-tgos-broadcom-wifi.rules", "72-tgos-mediatek-wifi.rules", "72-tgos-logitech-wheels.rules"
+BROADCOM, MEDIATEK = "72-tgos-broadcom-wifi.rules", "72-tgos-mediatek-wifi.rules"
 OF_THE_BASE = {
     "/usr/lib/modprobe.d/broadcom-wl-blacklist.conf": "# modules blacklisted for broadcom-wl\nblacklist ssb\nblacklist bcma\nblacklist b43\nblacklist brcmsmac\nblacklist brcmfmac\n",
-    "/etc/modprobe.d/default-disable-broadcom-wl.conf": "blacklist wl\n", "/usr/lib/modprobe.d/xone.conf": "blacklist mt76x2u\n", "/usr/lib/modprobe.d/new-lg4ff.conf": "blacklist hid_logitech",
+    "/etc/modprobe.d/default-disable-broadcom-wl.conf": "blacklist wl\n", "/usr/lib/modprobe.d/xone.conf": "blacklist mt76x2u\n", "/usr/lib/modules-load.d/new-lg4ff.conf": "hid-logitech-new\n",
     "/etc/modprobe.d/hid-logitech-dd.conf": "softdep hid-logitech pre: hid-logitech-dd\n# hid-logitech-new is a fork\nblacklist hid-logitech-new\n",
     "/usr/share/ublue-os/just/50-akmods.just": "      sudo rm -f /etc/modprobe.d/default-disable-broadcom-wl.conf\n"}
 BCM4350 = {"ACTION": "add", "SUBSYSTEM": "pci", "ATTR{vendor}": "0x14e4", "ATTR{class}": "0x028000"}
 MT7612U = {"ACTION": "add", "SUBSYSTEM": "usb", "ATTR{idVendor}": "0e8d", "ATTR{idProduct}": "7612"}
-G29 = {"ACTION": "add", "SUBSYSTEM": "hid", "KERNEL": "0003:046D:C24F.0003"}
-LOADS = {BROADCOM: ["RUN /usr/sbin/modprobe brcmfmac"], MEDIATEK: ["RUN /usr/sbin/modprobe -a xone_dongle mt76x2u"], LOGITECH: ["RUN /usr/sbin/modprobe hid-logitech"]}
+LOADS = {BROADCOM: ["RUN /usr/sbin/modprobe brcmfmac"], MEDIATEK: ["RUN /usr/sbin/modprobe -a xone_dongle mt76x2u"]}
 
 
 @pytest.mark.parametrize("change, does", [
@@ -103,7 +103,6 @@ def test_a_broadcom_wifi_card_gets_the_kernels_driver(pc, change, does):
 
 # Every number that the driver of Linux 7.3.9 knows and no other driver does (the evidence reads them from the kernel in the image).
 ADAPTERS = "0471:7600 056e:400a 057c:8503 0846:9014 0846:9053 0b05:17eb 0b05:180b 0b05:1833 0e8d:7612 0e8d:7632 2357:0137 2c4e:0103".split()
-WHEELS = "C101 C20A C20E C211 C215 C216 C218 C219 C24F C283 C286 C287 C293 C294 C295 C298 C299 C29A C29B C29C C30A C50C C512 C623 C626 C704 CA03 CA04".split()
 
 
 def test_every_mediatek_adapter_gets_its_driver_and_no_other_device(pc):
@@ -115,20 +114,11 @@ def test_every_mediatek_adapter_gets_its_driver_and_no_other_device(pc):
     assert run(MEDIATEK, MT7612U | {"ACTION": "remove"}, pc) == run(MEDIATEK, MT7612U | {"SUBSYSTEM": "hid"}, pc) == []
 
 
-def test_every_older_logitech_wheel_gets_the_kernels_driver_and_no_other_device(pc):
-    """C262 is the G920, C266 and C267 the G923, C52B the receiver of most Logitech mice; 045E is another maker. The kernel writes the numbers in capitals."""
-    asked = {*(f"0003:046D:{x}.0003" for x in (*WHEELS, "C262", "C266", "C267", "C268", "C52B")), "0003:045E:C24F.0003", "0005:046D:C24F.0003"}
-    assert [x for x in sorted(asked) if run(LOGITECH, G29 | {"KERNEL": x}, pc) == LOADS[LOGITECH]] == [f"0003:046D:{x}.0003" for x in WHEELS]
-    assert sorted(re.findall(r"0003:046D:(\w+)\.\*", " ".join(v for line in lines(LOGITECH) for k, _, v in line if k == "KERNEL"))) == WHEELS
-    assert run(LOGITECH, G29 | {"ACTION": "remove"}, pc) == []
-
-
 @pytest.mark.parametrize("name, device, file, text", [
     (BROADCOM, BCM4350, "/etc/modprobe.d/default-disable-broadcom-wl.conf", "# blacklist wl\n"), (BROADCOM, BCM4350, "/etc/modprobe.d/mine.conf", "options x y=1\n  blacklist \tbrcmfmac \n"),
     (MEDIATEK, MT7612U, "/etc/modprobe.d/mine.conf", "blacklist mt76x2u\n"),
-    (LOGITECH, G29, "/etc/modprobe.d/mine.conf", "blacklist hid_logitech\n"), (LOGITECH, G29, "/etc/modprobe.d/mine.conf", "blacklist hid-logitech\n"),
-    (LOGITECH, G29, "/etc/modprobe.d/hid-logitech-dd.conf", "# blacklist hid-logitech-new\n"), (LOGITECH, G29, "/sys/module/hid_logitech_new/version", "1\n"),
-    (LOGITECH, G29, "/etc/systemd/system/wheel.service", "[Service]\nExecStart=/usr/sbin/modprobe hid-logitech-new\n"), (LOGITECH, G29, "/etc/udev/rules.d/90-wheel.rules", 'RUN+="/usr/sbin/modprobe hid_logitech_new"\n')])
+    (BROADCOM, BCM4350, "/proc/cmdline", "quiet modprobe.blacklist=brcmfmac\n"), (BROADCOM, BCM4350, "/proc/cmdline", "modprobe.blacklist=nouveau,brcmfmac,b43 quiet\n"),
+    (MEDIATEK, MT7612U, "/proc/cmdline", "quiet rd.driver.blacklist=nouveau modprobe.blacklist=b43,mt76x2u\n")])
 def test_what_somebody_chose_about_a_driver_counts(pc, name, device, file, text):
     assert run(name, device, pc) == LOADS[name]
     put(pc, file, text)
@@ -145,11 +135,11 @@ def test_broadcoms_own_driver_chosen_with_the_base_s_switch(pc):
 
 
 @pytest.mark.parametrize("file, text", [
-    ("/etc/modprobe.d/mine.conf", "# blacklist brcmfmac\n# blacklist mt76x2u\n# blacklist hid-logitech\nblacklist hid-logitech-hidpp\nblacklist brcmfmac_wcc\n"),
-    ("/etc/modprobe.d/mine.conf.bak", "blacklist brcmfmac\nblacklist mt76x2u\nblacklist hid-logitech\n"), ("/etc/systemd/system/mine.service", "ExecStart=/usr/sbin/modprobe hid-logitech-hidpp\n")])
+    ("/etc/modprobe.d/mine.conf", "# blacklist brcmfmac\n# blacklist mt76x2u\nblacklist brcmfmac_wcc\n"),
+    ("/proc/cmdline", "modprobe.blacklist=brcmfmac_wcc,mt76x2,b43 brcmfmac.debug=1 mt76x2u.x=1\n"), ("/etc/modprobe.d/mine.conf.bak", "blacklist brcmfmac\nblacklist mt76x2u\n")])
 def test_other_settings_change_nothing(pc, file, text):
     put(pc, file, text)
-    assert [run(BROADCOM, BCM4350, pc), run(MEDIATEK, MT7612U, pc), run(LOGITECH, G29, pc)] == [*LOADS.values()]
+    assert [run(BROADCOM, BCM4350, pc), run(MEDIATEK, MT7612U, pc)] == [*LOADS.values()]
 
 
 STANDS_ON = re.search(r"^while read -r list line; do\n.*?^LINES$", BUILD, re.M | re.S)[0]
@@ -184,17 +174,25 @@ def test_only_the_port_above_an_nvme_disk_on_such_a_board_loses_its_wake(pc, cha
     assert run(WAKE, DISK | change, pc) == (["ATTR{../power/wakeup} disabled"] if does else [])
 
 
-@pytest.mark.parametrize("file", ["/etc/systemd/system/wakeup-disable_GPP0.service", "/etc/tmpfiles.d/no-wake.conf", "/etc/rc.d/rc.local", "/usr/local/bin/no-wake"])
+@pytest.mark.parametrize("file", ["/etc/systemd/system/wakeup-disable_GPP0.service", "/etc/tmpfiles.d/no-wake.conf", "/etc/rc.d/rc.local"])
 def test_a_repair_of_ones_own_goes_on_working(pc, file):
     """/proc/acpi/wakeup turns the switch around at each write. After this rule, a unit like the one in the Arch wiki would let the port wake the PC again."""
     put(pc, file, "echo GPP0 > /proc/acpi/wakeup\n")
     assert run(WAKE, DISK, pc) == []
 
 
-@pytest.mark.parametrize("name, device, does", [(WAKE, DISK, ["ATTR{../power/wakeup} disabled"]), (LOGITECH, G29, LOADS[LOGITECH])])
-def test_a_copy_of_the_rule_in_etc_that_somebody_changed_does_not_find_itself(pc, name, device, does):
-    put(pc, f"/etc/udev/rules.d/{name}", (RULES / name).read_text())
-    assert run(name, device, pc) == does
+@pytest.mark.parametrize("line, stays", [
+    ("ExecStart=/usr/local/bin/no-wake.sh", True), ("ExecStart=/bin/bash /home/gamer/fix_GPP0.sh", True), ("ExecStartPre=-/opt/disable-wakeup", True), ("ExecStart=/var/home/gamer/bin/sleepfix", True),
+    ("ExecStart=/usr/local/bin/fan-curve", False), ("ExecStart=/home/gamer/homebrew/services/PluginLoader", False), ("ExecStart=/usr/bin/sleep 5", False), ("Description=wakes /usr/local/bin/x", False)])
+def test_a_script_that_cannot_be_read_yet_counts_by_the_unit_that_starts_it(pc, line, stays):
+    """/usr/local, /opt and /home are in /var. At most starts udev sees the disk before /var is mounted, so the script itself is not there (NB-44 of the round of 2026-12-29)."""
+    put(pc, "/etc/systemd/system/mine.service", f"[Service]\nType=oneshot\n{line}\n")
+    assert run(WAKE, DISK, pc) == ([] if stays else ["ATTR{../power/wakeup} disabled"])
+
+
+def test_a_copy_of_the_rule_in_etc_that_somebody_changed_does_not_find_itself(pc):
+    put(pc, f"/etc/udev/rules.d/{WAKE}", (RULES / WAKE).read_text())
+    assert run(WAKE, DISK, pc) == ["ATTR{../power/wakeup} disabled"]
 
 
 def test_the_build_looks_at_the_programs_of_the_sign_in_and_at_the_changed_recipe():

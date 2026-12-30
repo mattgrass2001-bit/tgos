@@ -20,7 +20,7 @@ Item {
     Accessible.focused: here
 
     Spring { id: focus_; target: tile.here ? 1 : 0; calm: tile.calm }
-    Spring { id: push; target: tile.pressed ? 1 : 0; response: tile.pressed ? 0.09 : 0.26; calm: tile.calm }
+    Spring { id: push; target: tile.pressed ? 1 : 0; response: tile.pressed ? Look.press : Look.quick; calm: tile.calm }
 
     Plate {
         id: plate
@@ -30,6 +30,7 @@ Item {
         radius: Look.key + (Look.tile - Look.key) * tile.grown
         grown: tile.grown
         image: tile.image
+        largest: Qt.size(tile.side * 1.46, tile.side * 1.46)
         word: tile.name.charAt(0)
         wordSize: height * 0.42
     }

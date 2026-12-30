@@ -1,22 +1,28 @@
 """Shows the console mode's screens. The base has Qt and its QML engine but no program that shows a file of ours, and the image is built without a compiler.
 So this calls the few functions of Qt that such a program consists of. They belong to Qt's public interface, which stays the same for all of Qt 6.
 
-One console mode runs at a time: a second start brings the first one to the front.
+`tgos-console` has systemd start it in the desktop's place (tgos-console-mode.service, tgos.console.shell). One console mode runs at a time: a second start brings the first one to the front.
 """
 from __future__ import annotations
 
 import ctypes
 import fcntl
 import os
+import re
 import signal
+import socket
 import subprocess
 import sys
 import threading
 from pathlib import Path
 
+from .shell import REFUSES, UNIT, again, place
+
 APP = "org.tgos.Console"
 SCREENS = Path("/usr/share/tgos/console/Main.qml")
 SHOW_NOTICE = "/usr/libexec/tgos/tgos-show-notice"
+BEATS = 5000            # milliseconds between two signs of life for systemd (WatchdogSec in tgos-console-mode.service)
+MOVES = 100             # what Intro.qml ends Qt's loop with: its ring is there and moves by itself, so the program may be busy with the screens
 ROOM = 512              # bytes for one object of Qt: each holds two pointers, and what else it needs lies elsewhere
 
 
@@ -33,12 +39,13 @@ def string(text: str) -> tuple[QString, ctypes.Array]:
 
 def functions() -> dict:
     """What a program that shows QML consists of. AttributeError or OSError: this Qt has it no more (packaging/console/check.py asks at every build)."""
-    gui, qml = ctypes.CDLL("libQt6Gui.so.6", mode=ctypes.RTLD_GLOBAL), ctypes.CDLL("libQt6Qml.so.6", mode=ctypes.RTLD_GLOBAL)
+    gui, qml, quick = (ctypes.CDLL(f"libQt6{part}.so.6", mode=ctypes.RTLD_GLOBAL) for part in ("Gui", "Qml", "Quick"))
     a_string, anything = ctypes.POINTER(QString), ctypes.c_void_p
     out = {
         "desktop file": (gui._ZN15QGuiApplication18setDesktopFileNameERK7QString, None, [a_string]),
         "application": (gui._ZN15QGuiApplicationC1ERiPPci, None, [anything, ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_char_p), ctypes.c_int]),
         "engine": (qml._ZN21QQmlApplicationEngineC1ERK7QStringP7QObject, None, [anything, a_string, anything]),
+        "load": (qml._ZN21QQmlApplicationEngine4loadERK7QString, None, [anything, a_string]),
         "shown": (qml._ZNK21QQmlApplicationEngine11rootObjectsEv, None, [ctypes.POINTER(QString), anything]),       # a list comes back like a string: pointer, pointer, length
         "exec": (gui._ZN15QGuiApplication4execEv, ctypes.c_int, []),
     }
@@ -47,7 +54,57 @@ def functions() -> dict:
     return {name: function for name, (function, _result, _takes) in out.items()}
 
 
+def tell_systemd(text: str, address: str) -> None:
+    with socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM | socket.SOCK_CLOEXEC) as s:
+        s.sendto(text.encode(), "\0" + address[1:] if address.startswith("@") else address)
+
+
+def beat(tell, loop=None) -> tuple:
+    """Tells systemd that console mode is there, and from then on that it still answers: from the loop in which Qt also takes the presses, so it stops when that one hangs."""
+    loop = loop or ctypes.CDLL("libglib-2.0.so.0")
+    call = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)
+
+    def one(_):
+        try:
+            tell("READY=1\nWATCHDOG=1")
+        except OSError as e:
+            print(f"tgos-console: systemd doesn't hear us: {e}", file=sys.stderr, flush=True)
+        return 1
+
+    def first(_):
+        one(None)
+        return 0
+    kept = call(one), call(first)
+    loop.g_timeout_add.argtypes = [ctypes.c_uint, call, ctypes.c_void_p]
+    loop.g_timeout_add(0, kept[1], None)
+    loop.g_timeout_add(BEATS, kept[0], None)
+    return kept
+
+
+def moving(home: Path, etc: str | None) -> bool:
+    """False: the person has turned animations off in KDE's settings."""
+    for folder in [home, *(Path(p) for p in (etc or "/etc/xdg").split(":") if p)]:
+        try:
+            text = (folder / "kdeglobals").read_text(errors="replace")
+        except OSError:
+            continue
+        if found := re.search(r"^\[KDE\]\n(?:(?!\[).*\n)*?AnimationDurationFactor=([\d.]+)", text, re.M):
+            return float(found[1] or 1) > 0
+    return True
+
+
+def pointer(folder: Path) -> None:
+    """The mouse gets the arrow of console mode (packaging/console/arrow.py), in this program alone. Otherwise Qt has KWin draw the arrow, from the theme that all programs share. Wayland's library knows no
+    theme in this folder but the one it falls back on."""
+    if (folder / "default/cursors/left_ptr").is_file():
+        os.environ["XCURSOR_PATH"] = str(folder)
+        os.environ["QT_WAYLAND_DISABLED_INTERFACES"] = "wp_cursor_shape_manager_v1"
+
+
 def show(file: Path, arguments: list[str]) -> int:
+    address = os.environ.pop("NOTIFY_SOCKET", "")           # for this process alone, and not for the programs it asks
+    os.environ.pop("QT_NO_GLIB", None)
+    pointer(file.with_name("pointer"))
     call = functions()
     words = [str(a).encode() for a in (APP, *arguments)]
     argc, argv = ctypes.c_int(len(words)), (ctypes.c_char_p * (len(words) + 1))(*words, None)
@@ -56,14 +113,26 @@ def show(file: Path, arguments: list[str]) -> int:
     path, _kept_too = string(str(file))
     call["desktop file"](ctypes.byref(name))
     call["application"](app, ctypes.byref(argc), argv, 0x060000)
-    call["engine"](engine, ctypes.byref(path), None)
+    first, _kept_first = string(str(file.with_name("Intro.qml")))
+    before = 0
+    if not any(a.startswith("again=") for a in arguments) and file.with_name("dial.frag.qsb").is_file() and moving(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"), os.environ.get("XDG_CONFIG_DIRS")):
+        call["engine"](engine, ctypes.byref(first), None)
+        call["shown"](ctypes.byref(windows), engine)
+        before = windows.length
+        if before and (code := call["exec"]()) != MOVES:
+            os._exit(code & 0xFF)                           # somebody has ended it before it began
+        call["load"](engine, ctypes.byref(path))
+    else:
+        call["engine"](engine, ctypes.byref(path), None)
+    windows = QString()
     call["shown"](ctypes.byref(windows), engine)
     threading.Thread(target=beware, daemon=True).start()    # Qt's part runs outside of Python's lock, so this holds no frame up
     signal.signal(signal.SIGINT, signal.SIG_DFL)            # Python's own answer to it would wait until Qt is done
     sys.stderr.flush()
-    if not windows.length:
+    if windows.length <= before:
         print(f"tgos-console: {file} can't be shown", file=sys.stderr, flush=True)
         os._exit(1)
+    _beats = beat(lambda text: tell_systemd(text, address)) if address else None
     os._exit(call["exec"]() & 0xFF)                         # without taking Qt apart by hand: the windows are closed and nothing is left to write
 
 
@@ -96,7 +165,7 @@ def beware(run=subprocess.run, end=os._exit) -> None:
             run([SHOW_NOTICE, "--urgency=critical", "--icon=org.tgos.Console", "Console mode can’t open", "Another program stands in its way. Restart your PC and try again."], timeout=40)
         except (OSError, subprocess.TimeoutExpired):
             pass
-        end(1)
+        end(REFUSES)
 
 
 def only_one(folder: str | None) -> int | None:
@@ -124,11 +193,34 @@ def bring_forward() -> int:
     return 0
 
 
+def start(run=subprocess.run) -> int:
+    """Through systemd, which brings the desktop back however console mode ends."""
+    if run(["systemctl", "--user", "--quiet", "is-active", UNIT]).returncode == 0:
+        return bring_forward()
+    code = run(["systemctl", "--user", "start", UNIT]).returncode
+    if code and again().exists():
+        return 0                                # it has crashed at its start, and opens once more by itself
+    if code:
+        run([SHOW_NOTICE, "--icon=org.tgos.Console", "Console mode didn’t open", "Try again. If it stays like this, restart your PC."])
+    return code
+
+
+def came_back() -> list[str]:
+    """For the screens: whether this console mode opens after a crash of the last one, and what was in front then (tgos.console.shell). What that one said of itself no longer counts."""
+    place().unlink(missing_ok=True)
+    try:
+        return ["again=" + again().read_text()]
+    except OSError:
+        return []
+
+
 def main(argv: list[str] | None = None) -> int:
     arguments = sys.argv[1:] if argv is None else argv
     if arguments and arguments[0] in ("-h", "--help"):
         print("tgos-console: opens console mode, the interface for a TV and a controller.")
         return 0
+    if not arguments and not os.environ.get("TGOS_CONSOLE_SCREENS"):
+        return start()
     lock = only_one(os.environ.get("XDG_RUNTIME_DIR"))
     if lock is None:
         return bring_forward()
@@ -136,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     if not screens.is_file():
         print(f"tgos-console: {screens} is missing", file=sys.stderr)
         return 1
-    return show(screens, arguments)
+    return show(screens, arguments + (came_back() if arguments[:1] == ["--in-its-place"] else []))
 
 
 if __name__ == "__main__":

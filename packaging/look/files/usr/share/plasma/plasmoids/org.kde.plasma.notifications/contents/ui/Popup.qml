@@ -17,8 +17,29 @@ QtObject {
     property real x: 0
     property real y: 0
     property bool visible: false
+    // KDE's `Globals` puts a new one on the screen wherever there is a place, also over the bar, and asks whether there's room only when another one changes: so it's asked once more
+    onVisibleChanged: if (visible) { count(false); Qt.callLater(() => Kde.Globals.positionPopups()) }
+    // one that waits until there is room has no card, and the clock's bell says that there is more
+    property bool waits: false
+    function count(it: bool): void {
+        if (it !== waits) {
+            waits = it;
+            Store.waiting += it ? 1 : -1;
+        }
+    }
+    readonly property Timer waiting: Timer { interval: 500; running: !place.visible && !place.job; onTriggered: place.count(true) }
+    Component.onDestruction: { count(false); if (system) { Ways.detected = Date.now() } }
+    // a card that slides away from under a pointer that rests isn't told so
+    property real before: 0
+    onYChanged: {
+        if (card.touched) { card.slid += before - y }
+        before = y;
+        if (still && there) { card.ready = false; awake.restart() }        // it moves to where another one was pressed: the second press of a slow double click isn't meant for it
+    }
+
     readonly property real width: window.width
     readonly property real height: window.height
+    onHeightChanged: Kde.Globals.positionPopups()       // here and not at the window: `Globals` reads this one, and it still has the old height while the window tells of the new one
 
     readonly property var settings: Kde.Globals.notificationSettings
     readonly property bool job: model.type === Notices.Notifications.JobType
@@ -45,6 +66,15 @@ QtObject {
             stepping.start();
         }
     }
+    // The dial of a controller's center button (Holding.qml) leaves when console mode has a window, whose own ring goes on from there. It would lie over it, as every urgent notice does
+    readonly property Connections opening: Connections {
+        target: Kde.Globals.tasksModel
+        enabled: place.held > 0
+        function onRowsInserted(parent, first, last) {
+            const tasks = Kde.Globals.tasksModel, ours = [...Array(last - first + 1).keys()].map(i => tasks.index(first + i, 0, parent));
+            if (ours.some(at => tasks.data(at, Tasks.AbstractTasksModel.IsWindow) === true && tasks.data(at, Tasks.AbstractTasksModel.AppId) === "org.tgos.Console")) { place.leave() }
+        }
+    }
     // a program fills the screen that the notices are on
     function covered(): bool {
         const tasks = Kde.Globals.tasksModel, area = Kde.Globals.screenRect, middle = Qt.point(area.x + area.width / 2, area.y + area.height / 2);
@@ -64,7 +94,8 @@ QtObject {
     // how long it stays: what the program asked for, else what the settings say, and longer when there is a file to drag. 0 is until somebody closes it
     readonly property int usual: settings.popupTimeout + (model.urls?.length > 0 ? 5000 : 0)
     readonly property bool putAway: job && !settings.permanentJobPopups && model.jobState !== Notices.Notifications.JobStateStopped
-    readonly property int stays: model.timeout === -1 || putAway ? usual : model.timeout
+    readonly property int held: model.hints?.["x-tgos-hold"] ?? 0            // the dial of a controller's center button takes so long. KDE gives urgent notices no end, and this one has to go also when nobody takes it away
+    readonly property int stays: held > 0 ? held + 4000 : model.timeout === -1 || putAway ? usual : model.timeout
 
     // The list is open, and this one is in it. The card leaves the screen, and one that stays until somebody closes it is back after the list.
     // What KDE's settings keep out of the list (NotificationFilterProxyModel) has only its card, which makes room for the list
@@ -81,10 +112,15 @@ QtObject {
     readonly property NumberAnimation coming: NumberAnimation { target: place; property: "shown"; from: 0; to: 1; duration: Kirigami.Units.longDuration; easing.type: Easing.OutCubic }
     readonly property Timer settled: Timer { interval: 1; onTriggered: place.still = true }
     readonly property Timer awake: Timer { interval: 500; onTriggered: card.ready = true }
+    readonly property bool drive: model.hints?.["x-tgos-drive"] === true
+    property bool system: false
     onThereChanged: {
         still = false;
         card.ready = false;
         if (there) {
+            // "USB Device Detected" was at this place until a moment ago, and the notice of the drive follows it: a press was meant for a notice, not for a window below it
+            card.ready = drive && Date.now() - Ways.detected < 500;
+            system = !drive && card.way === "usb";
             shown = 0;
             coming.restart();
             settled.restart();
@@ -106,7 +142,7 @@ QtObject {
     function opened(): void {
         const all = Kde.Globals.popupNotificationsModel;
         if (card.goesOn) {
-            if (putAway || !job && stays > 0 && !model.transient) { leave() }        // a question that is in no list would end with it
+            if (putAway || !job && !model.transient && (stays > 0 || card.lasts && inList)) { leave() }        // a question that is in no list would end with it
         } else if (model.resident) {
             model.expired = true;
         } else {
@@ -143,7 +179,6 @@ QtObject {
         height: Math.ceil(card.implicitHeight + 32)
         isCritical: !place.aside && (place.critical || place.lifted || (place.model.urgency === Notices.Notifications.NormalUrgency && !place.settings.inhibitNotificationsWhenFullscreen))
         takeFocus: card.answering
-        onHeightChanged: Kde.Globals.positionPopups()
 
         mainItem: Item {
             // how long it stays, for somebody who has that switched on in KDE's settings
@@ -183,7 +218,7 @@ QtObject {
                     onEntered: drag => { if ((place.model.hasDefaultAction || place.behind !== undefined) && !Kde.DragHelper.dragActive) { holding.restart() } else { drag.accepted = false } }
                     onExited: holding.stop()
                     onDropped: holding.stop()
-                    Timer { id: holding; interval: 250; onTriggered: if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() } }
+                    Timer { id: holding; interval: 250; onTriggered: if (card.unsent) { place.raise() } else if (place.model.hasDefaultAction) { place.open() } else if (place.raise()) { place.opened() } }
                 }
             }
         }
@@ -191,7 +226,7 @@ QtObject {
 
     readonly property Timer leaving: Timer {
         interval: place.listed ? 1 : Math.max(1, place.stays)
-        running: place.stays > 0 && (place.listed || (place.visible && !card.touched && !holding.running)) && !(card.answering && (window.active || card.unsent))
+        running: place.stays > 0 && (place.listed || (place.visible && (!card.touched || place.held > 0) && !holding.running)) && !(card.answering && (window.active || card.unsent))
         onTriggered: place.leave()
     }
     // what has changed is news again

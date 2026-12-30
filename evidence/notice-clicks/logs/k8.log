@@ -1,0 +1,16 @@
+6428.98 KDE's notice 1
+6430.35 dismissed
+   on the screen: HOLIDAY|Open in File Manager from Disks & Devices|~WORK|Open in File Manager from Disks & Devices|
+== the one at the top
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|HOLIDAY — Dolphin|active=true|minimized=false|wants=false
+   on the screen: WORK|Open in File Manager from Disks & Devices|
+== the other one
+   framecase|Seed|active=false|minimized=false|wants=false
+   org.kde.dolphin|HOLIDAY — Dolphin|active=false|minimized=false|wants=false
+   org.kde.dolphin|WORK — Dolphin|active=true|minimized=false|wants=false
+   udisks: 6430.07 in
+   udisks: 6432.50 sdz1 Mount ({},)
+   udisks: 6433.50 mounted
+   udisks: 6437.89 sdz2 Mount ({},)
+   udisks: 6438.89 mounted

@@ -87,18 +87,18 @@ PlasmoidItem {
         take(allGames);
     }
 
-    // the game that was started last: for a while its card says so, and a second press does not send the start to the launcher again
+    // the game that was started last: for a moment its card says so, and a second press does not send the start to the launcher again. Not for longer: the game may have ended at once
     property string starting: ""
-    Timer { id: underway; interval: 20000; onTriggered: root.starting = "" }
+    Timer { id: underway; interval: 5000; onTriggered: root.starting = "" }
     function openGame(game: var): void {
+        if (game.open === starting) {
+            return;
+        }
         // a launcher can need ten seconds before it shows anything, so the screen says at once what is coming
         DBus.SessionBus.asyncCall({
             service: "org.kde.plasmashell", path: "/org/kde/osdService", iface: "org.kde.osdService", member: "showText",
             arguments: [new DBus.string("applications-games"), new DBus.string(words.starting.replace("%1", () => game.through || game.name))]
         });
-        if (game.open === starting) {
-            return;
-        }
         starting = game.open;
         underway.restart();
         if (game.open.startsWith("app:")) {
@@ -290,11 +290,12 @@ PlasmoidItem {
             service: "org.kde.kglobalaccel", path: "/component/kwin", iface: "org.kde.kglobalaccel.Component", member: "invokeShortcut", arguments: [new DBus.string("Show Desktop")]
         })
     }
-    PlasmaCore.Action {
-        id: taskManager
-        text: root.more?.word("TaskManager") ?? ""
-        icon.name: "org.kde.plasma-systemmonitor"
-        visible: Boolean(root.more?.program("org.kde.plasma-systemmonitor").name)
+    PlasmaCore.Action {                                     // Windows has its Task Manager here. An entry that opens a program has the program's own name, as in the start menu
+        id: systemMonitor
+        readonly property var about: root.more?.program("org.kde.plasma-systemmonitor") ?? ({})
+        text: (about.name ?? "").replace(/&/g, "&&")
+        icon.name: about.icon ?? ""
+        visible: Boolean(about.name)
         onTriggered: root.more.start("org.kde.plasma-systemmonitor")
     }
     // the bar that this start button has put its entries into
@@ -324,7 +325,7 @@ PlasmoidItem {
             return;                                         // it was moved to another place
         }
         if (!Array.from(onBar.contextualActions).some(x => x?.objectName === showDesktop.objectName)) {
-            for (const action of [line.createObject(root), showDesktop, taskManager, line.createObject(root)]) {
+            for (const action of [line.createObject(root), showDesktop, systemMonitor, line.createObject(root)]) {
                 onBar.contextualActions.push(action);
             }
         }

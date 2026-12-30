@@ -5,13 +5,13 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk, Pango  # noqa: E402
+from gi.repository import Adw, Gdk, Gtk, Pango  # noqa: E402
 
 SIZE = 460, 380
 
 
 def page(icon: str, title: str, text: str, main=None, other=None, extra: Gtk.Widget | None = None) -> tuple[Gtk.Widget, Gtk.Label]:
-    """MAIN and OTHER are (word, name of an action of the program). Gives the page and its line of text."""
+    """MAIN and OTHER are (word, name of an action of the program), and MAIN may name another look of its button as well. Gives the page and its line of text."""
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.CENTER, margin_start=24, margin_end=24, margin_bottom=24)
     box.append(Gtk.Image(icon_name=icon, pixel_size=64, margin_bottom=10))
     for words in title, text:                                        # not GTK's "dim-label" for the text: in the light look it has 3.9 to 1, and the rule is 4.5
@@ -22,12 +22,13 @@ def page(icon: str, title: str, text: str, main=None, other=None, extra: Gtk.Wid
     if extra:
         extra.set_margin_top(10)
         box.append(extra)
-    row = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, margin_top=16)
+    # with large letters or a long name the two stand one above the other, the main one on top, and a word that is too long for the window goes on in a second line
+    row = Adw.WrapBox(child_spacing=6, line_spacing=6, align=0.5, wrap_policy=Adw.WrapPolicy.NATURAL, wrap_reverse=True, margin_top=16)
     for button in other, main:
         if button:
-            b = Gtk.Button(label=button[0], action_name=f"app.{button[1]}", can_shrink=True)       # a long word ends in "…" and doesn't widen the window
+            b = Gtk.Button(child=Gtk.Label(label=button[0], wrap=True, justify=Gtk.Justification.CENTER, wrap_mode=Pango.WrapMode.WORD_CHAR), action_name=f"app.{button[1]}")
             if button is main:
-                b.add_css_class("suggested-action")
+                b.add_css_class(button[2] if len(button) > 2 else "suggested-action")
             row.append(b)
     box.append(row)
     return box, line
@@ -45,3 +46,15 @@ class SmallWindow(Adw.ApplicationWindow):
         keys = Gtk.ShortcutController(scope=Gtk.ShortcutScope.GLOBAL)
         keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string("Escape"), Gtk.CallbackAction.new(lambda *_: self.close() or True)))
         self.add_controller(keys)
+        self.down = set()
+        held = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        held.connect("key-pressed", self.pressed)
+        held.connect("key-released", lambda *_: self.down.clear())
+        self.connect("notify::is-active", lambda *_: self.down.clear())
+        self.add_controller(held)
+
+    def pressed(self, _keys, key: int, *_) -> bool:
+        """A key that is held presses one button, and not the one on the page after it as well."""
+        again = key in self.down and key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_space)
+        self.down.add(key)
+        return again

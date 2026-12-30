@@ -117,6 +117,10 @@ echo() {{
     return r.returncode, r.stdout + r.stderr, panic, mark, calls
 
 
+def ended(mark: Path) -> bool:
+    return mark.read_text() == "ended\n"
+
+
 def steps(tmp_path: Path) -> list[str]:
     f = tmp_path / "steps"
     return f.read_text().split("\n")[:-1] if f.exists() else []
@@ -203,8 +207,20 @@ def test_the_initramfs_gets_the_program_and_starts_it(tmp_path):
 def test_after_the_check_the_systems_own_setting_comes_back(tmp_path):
     rc, said, panic, mark, calls = end(tmp_path, "30", "30\n")
     assert rc == 0, said
-    assert panic.read_text().strip() == "0" and not mark.exists()
+    assert panic.read_text().strip() == "0" and ended(mark)
     assert calls.read_text().split() == ["--prefix=kernel.panic"]
+
+
+def test_the_note_is_never_away_and_counts_once(tmp_path):
+    """A Flatpak service that started in the moment in which the note was deleted failed: "Can't find source path /run/tgos-panic-restart" (KI-757, two of two starts of the development PC)."""
+    (tmp_path / "run").mkdir()
+    (tmp_path / "run/tgos-panic-restart").write_text("30\n")
+    before = (tmp_path / "run/tgos-panic-restart").stat().st_ino
+    rc, said, panic, mark, calls = end(tmp_path, "30", None)
+    assert rc == 0 and ended(mark) and mark.stat().st_ino == before, said
+    calls.unlink()
+    rc, said, panic, mark, calls = end(tmp_path, "30", None)               # 30 may be somebody's own setting by now
+    assert rc == 0 and said == "" and ended(mark) and not calls.exists() and panic.read_text() == "30\n"
 
 
 def test_a_sysctl_d_setting_wins_over_the_kernels_default(tmp_path):
@@ -217,14 +233,14 @@ def test_a_sysctl_d_setting_wins_over_the_kernels_default(tmp_path):
 def test_a_setting_changed_since_the_initramfs_is_left_alone(tmp_path):
     rc, said, panic, mark, calls = end(tmp_path, "5", "30\n")
     assert rc == 0, said
-    assert panic.read_text().strip() == "5" and not calls.exists() and not mark.exists()
+    assert panic.read_text().strip() == "5" and not calls.exists() and ended(mark)
 
 
 def test_a_note_without_a_line_end_still_counts(tmp_path):
     """Review RP-3: `read` fails at the end of a file without a line end but has read the value."""
     rc, said, panic, mark, calls = end(tmp_path, "30", "30")
     assert rc == 0, said
-    assert panic.read_text().strip() == "0" and calls.exists() and not mark.exists()
+    assert panic.read_text().strip() == "0" and calls.exists() and ended(mark)
 
 
 def test_the_real_root_part_may_write_kernel_parameters():
@@ -264,7 +280,7 @@ def test_both_parts_name_the_same_note_and_the_value_the_end_accepts():
 def test_with_the_answer_yes_a_panic_is_kept_and_restarts_the_pc(tmp_path):
     rc, said, panic, mark, calls = end(tmp_path, "30", "30\n", allow="yes")
     assert rc == 0, said
-    assert panic.read_text().strip() == "10" and (tmp_path / "run/tgos-crash/restart").read_text() == "10\n" and store_on(tmp_path) and not mark.exists()
+    assert panic.read_text().strip() == "10" and (tmp_path / "run/tgos-crash/restart").read_text() == "10\n" and store_on(tmp_path) and ended(mark)
     assert (tmp_path / "crash/armed").read_text() == "my-boot-id\n" and (tmp_path / "crash/armed").stat().st_mode & 0o777 == 0o600
     # Off and on again, always: the store then stands behind the graphics driver, and the panic screen is drawn before the firmware is called.
     # And the note that a report will be this start's is on the disk before that.

@@ -1,0 +1,223 @@
+=== 1. a hibernated Linux, two drives named Games and one named Bob's Games: the base's script
+order: sda linux sdb one sdc two sdd other nvme0n1 fast
+service: failed exit-code
+Failed to start transient mount unit: Unit run-media-system-Games.mount was already loaded or has a fragment file.
+Skipping /dev/sda2: unsupported filesystem type 'swsuspend'
+subprocess.CalledProcessError: Command ['systemd-mount', '--collect', '--no-block', '--options=defaults,noatime,errors=remount-ro,nofail,rw,users,exec,x-gvfs-show', '/dev/sdc1'] returned non-zero exit status 1.
+ublue-os-media-automount.service: Main process exited, code=exited, status=1/FAILURE
+ublue-os-media-automount.service: Failed with result 'exit-code'.
+ublue-os-media-automount.service: Consumed 14.414s CPU time over 1min 1.832s wall clock time, 10.2M memory peak.
+mounted:
+/dev/sda1 /run/media/system/root ext4
+/dev/sda3 /run/media/system/home btrfs
+/dev/sda4 /run/media/system/Clean ext4
+/dev/sda5 /run/media/system/NoJournal ext4
+/dev/sdb1 /run/media/system/Games ext4
+in /run/media/system/Clean: linux4
+in /run/media/system/Games: one1
+in /run/media/system/NoJournal: linux5
+in /run/media/system/home: linux3
+in /run/media/system/root: linux1
+BTRFS info (device sda3): first mount of filesystem f6e7e9d2-15b2-429f-9dc1-a58d991c451c
+EXT4-fs (sda4): mounted filesystem 51e067d6-6cf0-423c-ade5-d1592d8d45f2 r/w with ordered data mode. Quota mode: none.
+BTRFS info (device sda3): deleted orphan free space tree entries
+EXT4-fs (sda1): mounted filesystem 2943ed32-9956-4c8c-b734-bbf3e3882d82 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sdb1): mounted filesystem 11111111-aaaa-4aaa-8aaa-111111111111 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sda5): mounted filesystem 70e68ab2-1a8d-4dc1-aa2a-1fc39fd0904c r/w without journal. Quota mode: none.
+
+=== 2. the same drives with this change
+order: sda linux sdb one sdc two sdd other nvme0n1 fast
+service: active success
+Skipping /dev/sda1: another Linux on this PC is hibernated (/dev/sda2) and may still use it. Start that Linux and shut it down.
+Skipping /dev/sda2: unsupported filesystem type 'swsuspend'
+Skipping /dev/sda3: another Linux on this PC is hibernated (/dev/sda2) and may still use it. Start that Linux and shut it down.
+Skipping /dev/sda5: another Linux on this PC is hibernated (/dev/sda2) and may still use it. Start that Linux and shut it down.
+Skipping /dev/nvme0n1p1: another Linux on this PC is hibernated (/dev/sda2) and may still use it. Start that Linux and shut it down.
+mounted:
+/dev/sda4 /run/media/system/Clean ext4
+/dev/sdb1 /run/media/system/Games ext4
+/dev/sdc1 /run/media/system/Games-22222222 ext4
+/dev/sdd1 /run/media/system/Bob's_Games ext4
+in /run/media/system/Bob's_Games: other1
+in /run/media/system/Clean: linux4
+in /run/media/system/Games: one1
+in /run/media/system/Games-22222222: two1
+places: {"51e067d6-6cf0-423c-ade5-d1592d8d45f2": "Clean", "11111111-aaaa-4aaa-8aaa-111111111111": "Games", "22222222-bbbb-4bbb-8bbb-222222222222": "Games-22222222", "3c56316a-aab0-49e6-a6ad-fc4a0d7f3257": "Bob's_Games"}
+EXT4-fs (sda4): mounted filesystem 51e067d6-6cf0-423c-ade5-d1592d8d45f2 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sdb1): mounted filesystem 11111111-aaaa-4aaa-8aaa-111111111111 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sdc1): mounted filesystem 22222222-bbbb-4bbb-8bbb-222222222222 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sdd1): mounted filesystem 3c56316a-aab0-49e6-a6ad-fc4a0d7f3257 r/w with ordered data mode. Quota mode: none.
+lsblk, as a player without rights:
+NAME      TYPE FSTYPE    SIZE HOTPLUG SUBSYSTEMS       LABEL
+sda       disk           654M       0 block:scsi:pci   
+sda1      part ext4      128M       0 block:scsi:pci   root
+sda2      part swsuspend 128M       0 block:scsi:pci   
+sda3      part btrfs     128M       0 block:scsi:pci   home
+sda4      part ext4      128M       0 block:scsi:pci   Clean
+sda5      part ext4      128M       0 block:scsi:pci   NoJournal
+sdb       disk           134M       0 block:scsi:pci   
+sdb1      part ext4      128M       0 block:scsi:pci   Games
+sdc       disk           134M       0 block:scsi:pci   
+sdc1      part ext4      128M       0 block:scsi:pci   Games
+sdd       disk           134M       0 block:scsi:pci   
+sdd1      part ext4      128M       0 block:scsi:pci   Bob's Games
+nvme0n1   disk           134M       0 block:nvme:pci   
+nvme0n1p1 part btrfs     128M       0 block:nvme:pci   Fast
+Steam's list: /usr/share/lab-libraries.vdf: 4 library folders
+
+/run/media/player/Games1/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. This library is now at "/run/media/system/Games-22222222/SteamLibrary". Add that path in Steam's Storage settings.
+
+/run/media/player/Bob/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. This library is now at "/run/media/system/Bob's_Games/SteamLibrary". Add that path in Steam's Storage settings.
+
+/run/media/system/Games/SteamLibrary
+  Drive: /dev/sdb1 mounted at /run/media/system/Games, file system ext4, read-write; 0 GiB free of 0 GiB
+  PROBLEM: You cannot write in this folder: Steam cannot install or update games here. A drive that was mounted by root belongs to root; the owner of the folder can be changed with `sudo chown "$USER" /run/media/system/Games/SteamLibrary` (it changes this folder only, not what is in it).
+  PROBLEM: Almost no space is left here, so Steam may not be able to update games. Delete a game that you don't play, or move it to another drive in Steam's Storage settings.
+
+/run/media/system/Fast/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. Another Linux on this PC was hibernated instead of shut down, and it may still be using /dev/sda1 (root, 128M) and /dev/sda3 (home, 128M) and /dev/sda5 (NoJournal, 128M) and /dev/nvme0n1p1 (Fast, 128M). TGOS doesn't mount this at the start, because files on it could be damaged. Start the other Linux, shut it down, and start TGOS again. Don't open the drive in the file manager before that. If that Linux is no longer on this PC, open the app Disks, choose the partition /dev/sda2, where it kept its memory, delete it with the minus button, and restart. If your games are on another drive, open that drive in the file manager and run this again.
+
+5 problems in 4 libraries. Nothing was changed.
+
+=== 3. the next start: the hibernated Linux is gone, the others are found in another order, and there are a drive without a name and one without a partition table
+order: sda two sdb other sdc one sdd bare sde plain nvme0n1 fast
+service: active success
+Skipping /dev/sdd1: no label or partlabel
+mounted:
+/dev/nvme0n1p1 /run/media/system/Fast btrfs
+/dev/sda1 /run/media/system/Games-22222222 ext4
+/dev/sdb1 /run/media/system/Bob's_Games ext4
+/dev/sdc1 /run/media/system/Games ext4
+in /run/media/system/Bob's_Games: other1
+in /run/media/system/Fast: fast1
+in /run/media/system/Games: one1
+in /run/media/system/Games-22222222: two1
+places: {"51e067d6-6cf0-423c-ade5-d1592d8d45f2": "Clean", "11111111-aaaa-4aaa-8aaa-111111111111": "Games", "22222222-bbbb-4bbb-8bbb-222222222222": "Games-22222222", "3c56316a-aab0-49e6-a6ad-fc4a0d7f3257": "Bob's_Games", "2208cd16-cee3-4d30-8b05-54a74e862125": "Fast"}
+EXT4-fs (sda1): mounted filesystem 22222222-bbbb-4bbb-8bbb-222222222222 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sdb1): mounted filesystem 3c56316a-aab0-49e6-a6ad-fc4a0d7f3257 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sdc1): mounted filesystem 11111111-aaaa-4aaa-8aaa-111111111111 r/w with ordered data mode. Quota mode: none.
+BTRFS info (device nvme0n1p1): first mount of filesystem 2208cd16-cee3-4d30-8b05-54a74e862125
+BTRFS info (device nvme0n1p1): deleted orphan free space tree entries
+lsblk, as a player without rights:
+NAME      TYPE FSTYPE SIZE HOTPLUG SUBSYSTEMS       LABEL
+sda       disk        134M       0 block:scsi:pci   
+sda1      part ext4   128M       0 block:scsi:pci   Games
+sdb       disk        134M       0 block:scsi:pci   
+sdb1      part ext4   128M       0 block:scsi:pci   Bob's Games
+sdc       disk        134M       0 block:scsi:pci   
+sdc1      part ext4   128M       0 block:scsi:pci   Games
+sdd       disk        134M       0 block:scsi:pci   
+sdd1      part ext4   128M       0 block:scsi:pci   
+sde       disk ext4   134M       0 block:scsi:pci   Plain
+nvme0n1   disk        134M       0 block:nvme:pci   
+nvme0n1p1 part btrfs  128M       0 block:nvme:pci   Fast
+Steam's list: /usr/share/lab-libraries.vdf: 3 library folders
+
+/run/media/player/1234-abcd/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. If it is on another drive, mount that drive (open it in the file manager, or give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again. By itself, TGOS mounts a built-in drive at the start if it has a name and a partition with ext4 or btrfs. This PC has a built-in drive without a name: /dev/sdd1 (ext4, 128M). If your games are on it, open the app Disks, choose the drive and its partition, click the gear and then Edit Filesystem. Type a name of one word, such as Games, and restart. Then add the library again in Steam's Storage settings: the drive is then in /run/media/system, for example /run/media/system/Games. This PC has a built-in drive without a partition: /dev/sde (Plain, 134M). To have it at every start, give it a place in /etc/fstab.
+
+/run/media/player/Games1/SteamLibrary
+  Drive: no mount found for it
+  NOTE: This is an old line in Steam's list. The library is now at "/run/media/system/Games-22222222/SteamLibrary", and Steam has that path too. There is nothing to do.
+
+/run/media/system/Games-22222222/SteamLibrary
+  Drive: /dev/sda1 mounted at /run/media/system/Games-22222222, file system ext4, read-write; 0 GiB free of 0 GiB
+  PROBLEM: You cannot write in this folder: Steam cannot install or update games here. A drive that was mounted by root belongs to root; the owner of the folder can be changed with `sudo chown "$USER" /run/media/system/Games-22222222/SteamLibrary` (it changes this folder only, not what is in it).
+  PROBLEM: Almost no space is left here, so Steam may not be able to update games. Delete a game that you don't play, or move it to another drive in Steam's Storage settings.
+
+3 problems in 3 libraries. Nothing was changed.
+
+=== 4. only the second of the two, and a btrfs over two disks
+order: sda two sdb pool sdc pool-b
+service: active success
+Skipping /dev/sdc1: its btrfs file system has a folder already, from another disk
+mounted:
+/dev/sda1 /run/media/system/Games-22222222 ext4
+/dev/sdb1 /run/media/system/Pool btrfs
+in /run/media/system/Games-22222222: two1
+in /run/media/system/Pool: pool1
+places: {"51e067d6-6cf0-423c-ade5-d1592d8d45f2": "Clean", "11111111-aaaa-4aaa-8aaa-111111111111": "Games", "22222222-bbbb-4bbb-8bbb-222222222222": "Games-22222222", "3c56316a-aab0-49e6-a6ad-fc4a0d7f3257": "Bob's_Games", "2208cd16-cee3-4d30-8b05-54a74e862125": "Fast", "14f0958e-5b46-4ca4-b8f9-765f56d5dcf7": "Pool"}
+BTRFS info (device sdb1): first mount of filesystem 14f0958e-5b46-4ca4-b8f9-765f56d5dcf7
+EXT4-fs (sda1): mounted filesystem 22222222-bbbb-4bbb-8bbb-222222222222 r/w with ordered data mode. Quota mode: none.
+BTRFS info (device sdb1): deleted orphan free space tree entries
+lsblk, as a player without rights:
+NAME  TYPE FSTYPE SIZE HOTPLUG SUBSYSTEMS       LABEL
+sda   disk        134M       0 block:scsi:pci   
+sda1  part ext4   128M       0 block:scsi:pci   Games
+sdb   disk        134M       0 block:scsi:pci   
+sdb1  part btrfs  128M       0 block:scsi:pci   Pool
+sdc   disk        134M       0 block:scsi:pci   
+sdc1  part btrfs  128M       0 block:scsi:pci   Pool
+Steam's list: /usr/share/lab-libraries.vdf: 2 library folders
+
+/run/media/player/Pool/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. This library is now at "/run/media/system/Pool/SteamLibrary". Add that path in Steam's Storage settings.
+
+/run/media/player/Gone/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. If it is on another drive, mount that drive (open it in the file manager, or give it a place in /etc/fstab with the option nofail so that it is mounted at every start) and run this again. By itself, TGOS mounts a built-in drive at the start if it has a name and a partition with ext4 or btrfs.
+
+2 problems in 2 libraries. Nothing was changed.
+
+=== 5, the first try: the script ran before the kernel had found the eMMC storage (cut after the mounts)
+order: sda shared sdb other mmcblk0 0xdeadbeef
+service: active success
+seconds since the start: 342.438300 systemd[1]: Started ublue-os-media-automount.service - Mount partitons automati;368.164680 kernel: mmcblk0: mmc0:0001 QEMU!! 256 MiB;368.261809 kernel:  mmcblk0: p1
+mounted:
+/dev/sda1 /run/media/system/Shared ext4
+/dev/sdb1 /run/media/system/Bob's_Games ext4
+
+=== 5. the hibernated Linux is on built-in eMMC storage
+order: sda shared sdb other mmcblk0 0xdeadbeef
+service: active success
+seconds since the start: 157.173927 kernel: mmcblk0: mmc0:0001 QEMU!! 256 MiB;157.396691 kernel:  mmcblk0: p1;246.327050 systemd[1]: Started ublue-os-media-automount.service - Mount partitons automati
+Skipping /dev/sda1: another Linux on this PC is hibernated (/dev/mmcblk0p1) and may still use it. Start that Linux and shut it down.
+Skipping /dev/mmcblk0p1: not an SSD or NVME device
+mounted:
+/dev/sdb1 /run/media/system/Bob's_Games ext4
+in /run/media/system/Bob's_Games: other1
+places: {"2a360538-64b6-45a0-9abe-17d58d3c83e0": "Bob's_Games"}
+EXT4-fs (sdb1): mounted filesystem 2a360538-64b6-45a0-9abe-17d58d3c83e0 r/w with ordered data mode. Quota mode: none.
+lsblk, as a player without rights:
+NAME      TYPE FSTYPE    SIZE HOTPLUG SUBSYSTEMS             LABEL
+sda       disk           134M       0 block:scsi:pci         
+sda1      part ext4      128M       0 block:scsi:pci         Shared
+sdb       disk           134M       0 block:scsi:pci         
+sdb1      part ext4      128M       0 block:scsi:pci         Bob's Games
+mmcblk0   disk           256M       1 block:mmc:mmc_host:pci 
+mmcblk0p1 part swsuspend 128M       1 block:mmc:mmc_host:pci 
+Steam's list: /usr/share/lab-libraries.vdf: 1 library folder
+
+/run/media/system/Shared/SteamLibrary
+  Drive: no mount found for it
+  PROBLEM: The folder is not there. Another Linux on this PC was hibernated instead of shut down, and it may still be using /dev/sda1 (Shared, 128M). TGOS doesn't mount this at the start, because files on it could be damaged. Start the other Linux, shut it down, and start TGOS again. Don't open the drive in the file manager before that. If that Linux is no longer on this PC, open the app Disks, choose the partition /dev/mmcblk0p1, where it kept its memory, delete it with the minus button, and restart. If your games are on another drive, open that drive in the file manager and run this again.
+
+1 problem in 1 library. Nothing was changed.
+
+=== 6. the first start with this change, with a USB disk that has the name of the built-in drive
+order: sda usb nvme0n1 one
+service: active success
+mounted:
+/dev/nvme0n1p1 /run/media/system/Games ext4
+/dev/sda1 /run/media/system/Games-22222222 ext4
+in /run/media/system/Games: one1
+in /run/media/system/Games-22222222: two1
+places: {"11111111-aaaa-4aaa-8aaa-111111111111": "Games"}
+EXT4-fs (nvme0n1p1): mounted filesystem 11111111-aaaa-4aaa-8aaa-111111111111 r/w with ordered data mode. Quota mode: none.
+EXT4-fs (sda1): mounted filesystem 22222222-bbbb-4bbb-8bbb-222222222222 r/w with ordered data mode. Quota mode: none.
+
+=== 7. the next start, without the USB disk
+order: nvme0n1 one
+service: active success
+mounted:
+/dev/nvme0n1p1 /run/media/system/Games ext4
+in /run/media/system/Games: one1
+places: {"11111111-aaaa-4aaa-8aaa-111111111111": "Games"}
+EXT4-fs (nvme0n1p1): mounted filesystem 11111111-aaaa-4aaa-8aaa-111111111111 r/w with ordered data mode. Quota mode: none.

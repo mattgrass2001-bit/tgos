@@ -103,6 +103,7 @@ medium, now and then, read in the code, 0.1.10 has it
 
 medium, now and then, shown by a run, 0.1.10 has it
 
+- **State:** said on the help page, KI-595
 - **When:** Right click on a folder, Properties, Share, "Make Me a Group Member", then the restart it asks for.
 - **What happens:** The person clicks 'Make Me a Group Member' and restarts. The command behind the button ended without an error, but the account is not in the group `usershares`, so the folder still cannot be shared. The firewall also stays closed for shared folders.
 - **Smallest repair:** Put the group's line into /etc/group when it is missing (a small step at the start), so that KDE's button works. Add a help row for sharing folders with the firewall command, or say there that TGOS does not share folders by a click.

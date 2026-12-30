@@ -1,0 +1,118 @@
+# A whole session of the base in a container, 2026-12-29 (E-1163). The program is the unit's own, with made-up controllers: /tmp/btn gets "plug 0", "down 0", "up 0". ~ stands for the home folder of the made-up person.
+
+=== the steps: on the desktop, with a game in front
+c() { for w in "$@"; do case $w in [0-9]*) sleep $w;; *) echo "${w/:/ }" >>/tmp/btn;; esac; done; }
+st() { echo "   button: $(systemctl --user is-active tgos-console-button) $(systemctl --user show -P NRestarts tgos-console-button)  $1"; }
+st start; systemctl --user status tgos-console-button --no-pager 2>&1 | head -20; c plug:0 1
+systemctl --user set-environment QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1; python3 ~/lab-console/game.py Hades >/dev/null 2>&1 & sleep 3; windows; picture /run/out/1
+P=$(systemctl --user show -P MainPID tgos-console-button); awk '/VmRSS/{print "resident", $2, "kB (with the stand-in for the devices)"}' /proc/$P/status; cat /proc/$P/cgroup
+c down:0 3 up:0 1; units; date +%T.%N; c down:0 4.8; units; c 0.4; units; date +%T.%N; c 1; picture /run/out/2; c 3 up:0 2; units; windows; picture /run/out/3
+systemctl --user show -P ExecMainStartTimestampMonotonic tgos-console-mode; M=$(systemctl --user show -P MainPID tgos-console-mode); echo "parent of console mode: $(ps -o ppid= -p $M) $(ps -o args= -p $(ps -o ppid= -p $M))"
+c down:0 6 up:0 1; units
+desk; sleep 5; units; picture /run/out/4; windows
+c down:0 6 up:0; sleep 2; units; st end
+
+=== what they said
+   button: active 0  start
+● tgos-console-button.service - TGOS console mode: open it with the controller
+     Loaded: loaded (/usr/lib/systemd/user/tgos-console-button.service; static)
+    Drop-In: /usr/lib/systemd/user/service.d
+             └─10-timeout-abort.conf
+             /etc/systemd/user/tgos-console-button.service.d
+             └─log.conf
+     Active: active (running) since Tue 2026-12-29 14:54:52 UTC; 3s ago
+ Invocation: e78ebaae547b49518a8ccfbc5e3d819b
+   Main PID: 507 (tgos-console-bu)
+        CPU: 124ms
+     CGroup: /app.slice/tgos-console-button.service
+             └─507 /usr/bin/python3 -I /usr/libexec/tgos/tgos-console-button
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+Hades|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+resident 19032 kB (with the stand-in for the devices)
+9:name=systemd:/
+8:pids:/
+7:blkio:/
+6:freezer:/
+5:devices:/
+4:memory:/
+3:cpuset:/
+2:cpuacct:/
+1:cpu:/
+0::/app.slice/tgos-console-button.service
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive
+14:55:05.820022649
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive
+   units: plasma-plasmashell=active tgos-console-mode=activating tgos-console=inactive
+14:55:11.131347645
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+Hades|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+1557145454
+parent of console mode:     270 /usr/lib/systemd/systemd --user --log-target=console
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=true|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+Hades|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false|noBorder=false|max=0|dock=false|popup=false|managed=true|out=Virtual-0
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false|noBorder=false|max=0|dock=true|popup=false|managed=true|out=Virtual-0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+   button: active 0  end
+
+=== what the program said
+1542.88 plug 0
+opened /dev/input/event0
+1548.05 down 0
+1551.06 up 0
+1552.10 down 0
+the center button was held for 5 seconds: console mode opens
+1561.93 up 0
+1565.06 down 0
+the center button was held for 5 seconds: nothing opens, console mode is open
+1571.07 up 0
+1584.82 down 0
+the center button was held for 5 seconds: console mode opens
+1590.84 up 0
+
+=== the steps: a crash, switched off, the lock
+c() { for w in "$@"; do case $w in [0-9]*) sleep $w;; *) echo "${w/:/ }" >>/tmp/btn;; esac; done; }
+c plug:0 1
+echo "--- killed"; systemctl --user kill -s KILL tgos-console-button; sleep 12; echo "after: $(systemctl --user is-active tgos-console-button) restarts $(systemctl --user show -P NRestarts tgos-console-button)"
+echo "--- masked, as the switch does it"; systemctl --user mask --now tgos-console-button.service; echo "$(systemctl --user is-active tgos-console-button) $(systemctl --user show -P LoadState tgos-console-button) $(ls -la ~/.config/systemd/user/tgos-console-button.service)"
+c down:0 6 up:0; units
+systemctl --user unmask tgos-console-button.service; systemctl --user start tgos-console-button.service; sleep 1; systemctl --user is-active tgos-console-button
+echo "--- the lock, KWin's own"; c 1; c down:0 2; qdbus-qt6 org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver.Lock & sleep 5; qdbus-qt6 org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver.GetActive; units; c up:0 1 down:0 6 up:0; units
+echo "--- asked by hand while locked"; python3 - <<'X'
+import sys; sys.path.insert(0, "/usr/lib/tgos/src")
+from tgos.console import button; b = button.Bus(); print("why not:", button.why_not(b)); print("ends:", b.yes(*button.SESSION_ENDS), "in front:", b.in_front())
+X
+systemd-analyze --user security tgos-console-button.service --no-pager 2>/dev/null | tail -2
+
+=== what they said
+--- killed
+after: active restarts 1
+--- masked, as the switch does it
+Created symlink '~/.config/systemd/user/tgos-console-button.service' → '/dev/null'.
+inactive masked lrwxrwxrwx 1 player player 9 Dec 29 14:56 ~/.config/systemd/user/tgos-console-button.service -> /dev/null
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive
+Removed '~/.config/systemd/user/tgos-console-button.service'.
+active
+--- the lock, KWin's own
+true
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive
+--- asked by hand while locked
+why not: the PC is locked
+ends: False in front: True
+
+→ Overall exposure level for tgos-console-button.service: 5.9 MEDIUM :-|
+
+=== what the program said
+1611.36 plug 0
+opened /dev/input/event0
+opened /dev/input/event0
+opened /dev/input/event0
+1632.85 down 0
+closed /dev/input/event0
+1639.92 up 0
+1640.92 down 0
+1646.91 up 0

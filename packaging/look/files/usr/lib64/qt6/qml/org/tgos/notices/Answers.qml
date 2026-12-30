@@ -23,7 +23,7 @@ ColumnLayout {
         width: parent?.stacked ? parent.width : Math.min(implicitWidth, parent?.width ?? 0)
     }
 
-    function send(): void { if (reply.text.trim() !== "") { owner.model.reply(owner.at, reply.text, owner.after) } }
+    function send(): void { if (reply.text.trim() !== "") { owner.model.reply(owner.at, reply.text, owner.after); owner.answered() } }
 
     // how far a job has come
     Rectangle {

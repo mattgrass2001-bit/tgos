@@ -1,0 +1,18 @@
+an-old-version-loads-one-that-hangs: cases 2.6, 1.1. VIRTUAL. 2026-12-29 07:24:12Z, seed 1798527320, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:new (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc) after localhost/tgos:pc (id 554b39e93eb56c173f72dd2bc8a72e636f9e710081c32764e044cd09d42f426a)
+the PC runs sha256:845a79959c8583da6201226f28299d7c031b4077762d22d2a9ffef6d2d710d94: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *before | 0.1.10)
++++ ok: OSTREE_VERSION="45.20261221-tgos.0.1.10": the update stops at each of its four starts, then the older version starts by itself (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: back in the older version: no service is started again and again
+back in the older version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: back in the older version (boot menu: *before | hang; check passed: True; grubenv: boot_success=1 tgos_counted=sha256:40e5b6df36aa25eee2c249db7c0466c06ae4c90641092443d8c21c8d623a1fb9 tgos_left=sha256:40e5b6df36aa25eee2c249db7c0466c06ae4c90641092443d8c21c8d623a1fb9)
++++ ok: and it stays: no service is started again and again
+and it stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and it stays (boot menu: *before | hang; check passed: True; grubenv: boot_success=1 tgos_left=sha256:40e5b6df36aa25eee2c249db7c0466c06ae4c90641092443d8c21c8d623a1fb9)
+uupd.service: exit 0
++++ ok: the update "older" is loaded (+older | *before | hang)
++++ ok: the next version arrives: no service is started again and again
+the next version arrives: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next version arrives (boot menu: *older | before; check passed: True; grubenv: boot_success=0 tgos_left=sha256:40e5b6df36aa25eee2c249db7c0466c06ae4c90641092443d8c21c8d623a1fb9 tgos_counted=running:sha256:e8a06702612183d78554c81b2b702f4ae6e418777418e7aafe7189b71b6b9923 greenboot_next_deployment_id=sha256:e8a06702612183d78554c81b2b702f4ae6e418777418e7aafe7189b71b6b9923 boot_counter=4 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
++++ ok: tgos status: exit 3
+RESULT: PASS (10 checks passed, 0 failed)

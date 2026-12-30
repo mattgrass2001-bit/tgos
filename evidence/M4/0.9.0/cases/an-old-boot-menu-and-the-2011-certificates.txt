@@ -1,0 +1,630 @@
+an-old-boot-menu-and-the-2011-certificates: cases KI-260. VIRTUAL. 2026-12-29 08:19:03Z, seed 1798531224, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+SecureBoot enabled
+Subject: C=US, ST=Washington, L=Redmond, O=Microsoft Corporation, CN=Microsoft Corporation UEFI CA 2011
+UUID=5D77-CC97 /boot/efi vfat umask=0077,shortname=winnt 0 2
+on the EFI partition, and in bootupd's note: grub2-1:2.12-81.fc45,shim-16.1-7 instead of grub2-1:2.12-84.fc45,shim-16.1-7
++++ ok: the GRUB on the EFI partition is an older one than the image's
+
+bootupd's note about a menu of its own: None -> none
+Generating grub configuration file ...
+Adding boot menu entry for UEFI Firmware Settings ...
+done
++++ ok: the menu is the one of an old installation (unset ../loader/grub.cfg)
+set pager=1
+if [ -f ${config_directory}/grubenv ]; then
+  load_env -f ${config_directory}/grubenv
+elif [ -s $prefix/grubenv ]; then
+  load_env
+fi
+if [ "${env_block}" ] ; then
+  if [ "${dev}" ]; then
+    set env_block="(${dev})${env_block}"
+  else
+    set env_block="(${root})${env_block}"
+  fi
+  export env_block
+  load_env -f "${env_block}"
+fi
+if [ "${next_entry}" ] ; then
+   set default="${next_entry}"
+   set next_entry=
+   if [ "${env_block}" ] ; then
+     save_env -f "${env_block}" next_entry
+   else
+     save_env next_entry
+   fi
+   set boot_once=true
+else
+   set default="0"
+fi
+if [ x"${feature_menuentry_id}" = xy ]; then
+  menuentry_id_option="--id"
+else
+  menuentry_id_option=""
+fi
+export menuentry_id_option
+if [ "${prev_saved_entry}" ]; then
+  set saved_entry="${prev_saved_entry}"
+  save_env saved_entry
+  set prev_saved_entry=
+  save_env prev_saved_entry
+  set boot_once=true
+fi
+function savedefault {
+  if [ -z "${boot_once}" ]; then
+    saved_entry="${chosen}"
+    if [ "${env_block}" ] ; then
+      save_env -f "${env_block}" saved_entry
+    else
+      save_env saved_entry
+    fi
+  fi
+}
+function load_video {
+  if [ x$feature_all_video_module = xy ]; then
+    insmod all_video
+  else
+    insmod efi_gop
+    insmod efi_uga
+    insmod ieee1275_fb
+    insmod vbe
+    insmod vga
+    insmod video_bochs
+    insmod video_cirrus
+  fi
+}
+terminal_output console
+if [ x$feature_timeout_style = xy ] ; then
+  set timeout_style=menu
+  set timeout=5
+else
+  set timeout=5
+fi
+set tuned_params=""
+export tuned_params
+set tuned_initrd=""
+export tuned_initrd
+if [ -f ${prefix}/user.cfg ]; then
+  source ${prefix}/user.cfg
+  if [ -n "${GRUB2_PASSWORD}" ]; then
+    set superusers="root"
+    export superusers
+    password_pbkdf2 root ${GRUB2_PASSWORD}
+  fi
+fi
+insmod increment
+if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then
+  if  [ "${boot_counter}" = "0" -o "${boot_counter}" = "-1" ]; then
+    set default=1
+    set boot_counter=-1
+  else
+    decrement boot_counter
+  fi
+  if [ "${env_block}" ]; then
+    save_env -f "${env_block}" boot_counter
+  else
+    save_env boot_counter
+  fi
+fi
+insmod part_gpt
+insmod ext2
+search --no-floppy --fs-uuid --set=root 383cd224-4cf9-4cf3-8791-fd3a1bc4deb9
+insmod part_gpt
+insmod fat
+search --no-floppy --fs-uuid --set=boot 5D77-CC97
+if [ -z "${kernelopts}" ]; then
+  set kernelopts="root=UUID=4d6961c5-9c51-4aad-a13f-cc247ef85ddf ro  "
+fi
+insmod blscfg
+blscfg
+if [ "${boot_success}" = "1" -o "${boot_indeterminate}" = "1" ]; then
+  set menu_hide_ok=1
+else
+  set menu_hide_ok=0 
+fi
+if [ "${boot_success}" = "1" ] ; then
+  set boot_indeterminate=0
+elif [ "${boot_indeterminate}" = "1" ]; then
+  set boot_indeterminate=2
+fi
+set boot_success=0
+if [ "${env_block}" ]; then
+  save_env -f "${env_block}" boot_success boot_indeterminate
+else
+  save_env boot_success boot_indeterminate
+fi
+if [ x$feature_timeout_style = xy ] ; then
+  if [ "${menu_show_once}" ]; then
+    unset menu_show_once
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once
+    else
+      save_env menu_show_once
+    fi
+    set timeout_style=menu
+    set timeout=60
+  elif [ "${menu_auto_hide}" -a "${menu_hide_ok}" = "1" ]; then
+    set orig_timeout_style=${timeout_style}
+    set orig_timeout=${timeout}
+    if [ "${fastboot}" = "1" ]; then
+      set timeout_style=menu
+      set timeout=0
+    else
+      set timeout_style=hidden
+      set timeout=1
+    fi
+  fi
+fi
+if [ x$feature_timeout_style = xy ]; then
+  if [ "${menu_show_once_timeout}" ]; then
+    set timeout_style=menu
+    set timeout="${menu_show_once_timeout}"
+    unset menu_show_once_timeout
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once_timeout
+    else
+      save_env menu_show_once_timeout
+    fi
+  fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+        if [ ! insmod bli ]; then
+                echo "bli module not available"
+        fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+	if [ fwsetup --is-supported ]; then
+		menuentry 'UEFI Firmware Settings' $menuentry_id_option 'uefi-firmware' {
+			fwsetup
+		}
+	fi
+fi
+if [ -f  ${config_directory}/custom.cfg ]; then
+  source ${config_directory}/custom.cfg
+elif [ -z "${config_directory}" -a -f  $prefix/custom.cfg ]; then
+  source $prefix/custom.cfg
+fi
+--- before:
+1:2.12-84.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-81.fc45,shim-16.1-7
+  Update: Available: grub2-1:2.12-84.fc45,shim-16.1-7
+Detected: BIOS: 45.20261221-tgos.0.9.0
+Aleph version: 45.20261221-tgos.0.9.0
+Boot method: EFI
+4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d"
+sysroot.bootloader, and where grub.cfg leads: unset ../loader/grub.cfg
+total 20
+-rw-------. 1 root root   53 Dec 29 07:58 bootuuid.cfg
+-rw-r--r--. 1 root root 6137 Dec 29 08:17 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 29 08:21 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 29 07:58 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 29 08:20 grubenv
+boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4
++++ ok: a start from the menu of grub2-mkconfig: no service is started again and again
+a start from the menu of grub2-mkconfig: failed units: bootloader-update.service
+[   15.467103] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   18.237978] tgos-boot-loader-update[1255]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   18.285720] tgos-boot-loader-update[1255]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   18.288980] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   18.289242] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   18.289916] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.430780] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.430789] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.132752] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.202257] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.204338] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.227453] systemd-udevd[464]: Using default interface naming scheme 'v261'.
+[    3.238493] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.292429] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.452420] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.452464] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.487509] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    5.094106] kernel: clocksource: Watchdog remote CPU 1 read timed out
+[    6.682449] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    6.682580] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.683790] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    6.733644] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[    6.734065] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    6.735592] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[    6.735739] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[    6.735916] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[    6.735961] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[    6.746211] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[    6.783826] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[    6.784131] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[    9.171871] kernel: zram: Added device: zram0
+[    9.171992] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    9.172808] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.174098] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    9.174245] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    9.174272] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    9.174287] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    9.174299] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    9.174576] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    9.174591] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    9.174776] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    9.173959] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.176583] kernel: audit: type=1130 audit(1798532495.219:7): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.391793] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    9.390959] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.393119] kernel: audit: type=1130 audit(1798532495.436:13): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+a start from the menu of grub2-mkconfig: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a start from the menu of grub2-mkconfig (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
+[   15.467103] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   18.237978] tgos-boot-loader-update[1255]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   18.285720] tgos-boot-loader-update[1255]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   18.288980] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   18.289242] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   18.289916] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
++++ FAILED: at this start: the boot loader's update service has not failed
++++ FAILED: at this start: the image's GRUB is on the EFI partition
++++ FAILED: the menu is bootupd's own now (unset ../loader/grub.cfg)
+--- after:
+1:2.12-84.fc45
+Running as unit: bootupd.service
+Component EFI
+  Installed: grub2-1:2.12-81.fc45,shim-16.1-7
+  Update: Available: grub2-1:2.12-84.fc45,shim-16.1-7
+Detected: BIOS: 45.20261221-tgos.0.9.0
+Aleph version: 45.20261221-tgos.0.9.0
+Boot method: EFI
+4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d  /boot/efi/EFI/fedora/grubx64.efi
+"fedora/grubx64.efi":{"source":"grub2/1:2.12-84.fc45/EFI/fedora/grubx64.efi","size":4157864,"sha512":"sha512:4486c558c39e6a8fc8d02f3ba5adb7ab2983f34485fb62aa8ae65190b1497123f19128370857954519562004ca8f084c399e5c9aa8c4c36ea810177ec0600a3d"
+sysroot.bootloader, and where grub.cfg leads: unset ../loader/grub.cfg
+total 20
+-rw-------. 1 root root   53 Dec 29 07:58 bootuuid.cfg
+-rw-r--r--. 1 root root 6137 Dec 29 08:17 custom.cfg
+lrwxrwxrwx. 1 root root   18 Dec 29 08:21 grub.cfg -> ../loader/grub.cfg
+-rw-------. 1 root root 3487 Dec 29 07:58 grub.cfg.lab
+-rw-------. 1 root root 1024 Dec 29 08:21 grubenv
+boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4
+set pager=1
+if [ -f ${config_directory}/grubenv ]; then
+  load_env -f ${config_directory}/grubenv
+elif [ -s $prefix/grubenv ]; then
+  load_env
+fi
+if [ "${env_block}" ] ; then
+  if [ "${dev}" ]; then
+    set env_block="(${dev})${env_block}"
+  else
+    set env_block="(${root})${env_block}"
+  fi
+  export env_block
+  load_env -f "${env_block}"
+fi
+if [ "${next_entry}" ] ; then
+   set default="${next_entry}"
+   set next_entry=
+   if [ "${env_block}" ] ; then
+     save_env -f "${env_block}" next_entry
+   else
+     save_env next_entry
+   fi
+   set boot_once=true
+else
+   set default="0"
+fi
+if [ x"${feature_menuentry_id}" = xy ]; then
+  menuentry_id_option="--id"
+else
+  menuentry_id_option=""
+fi
+export menuentry_id_option
+if [ "${prev_saved_entry}" ]; then
+  set saved_entry="${prev_saved_entry}"
+  save_env saved_entry
+  set prev_saved_entry=
+  save_env prev_saved_entry
+  set boot_once=true
+fi
+function savedefault {
+  if [ -z "${boot_once}" ]; then
+    saved_entry="${chosen}"
+    if [ "${env_block}" ] ; then
+      save_env -f "${env_block}" saved_entry
+    else
+      save_env saved_entry
+    fi
+  fi
+}
+function load_video {
+  if [ x$feature_all_video_module = xy ]; then
+    insmod all_video
+  else
+    insmod efi_gop
+    insmod efi_uga
+    insmod ieee1275_fb
+    insmod vbe
+    insmod vga
+    insmod video_bochs
+    insmod video_cirrus
+  fi
+}
+terminal_output console
+if [ x$feature_timeout_style = xy ] ; then
+  set timeout_style=menu
+  set timeout=5
+else
+  set timeout=5
+fi
+set tuned_params=""
+export tuned_params
+set tuned_initrd=""
+export tuned_initrd
+if [ -f ${prefix}/user.cfg ]; then
+  source ${prefix}/user.cfg
+  if [ -n "${GRUB2_PASSWORD}" ]; then
+    set superusers="root"
+    export superusers
+    password_pbkdf2 root ${GRUB2_PASSWORD}
+  fi
+fi
+insmod increment
+if [ -n "${boot_counter}" -a "${boot_success}" = "0" ]; then
+  if  [ "${boot_counter}" = "0" -o "${boot_counter}" = "-1" ]; then
+    set default=1
+    set boot_counter=-1
+  else
+    decrement boot_counter
+  fi
+  if [ "${env_block}" ]; then
+    save_env -f "${env_block}" boot_counter
+  else
+    save_env boot_counter
+  fi
+fi
+insmod part_gpt
+insmod ext2
+search --no-floppy --fs-uuid --set=root 383cd224-4cf9-4cf3-8791-fd3a1bc4deb9
+insmod part_gpt
+insmod fat
+search --no-floppy --fs-uuid --set=boot 5D77-CC97
+if [ -z "${kernelopts}" ]; then
+  set kernelopts="root=UUID=4d6961c5-9c51-4aad-a13f-cc247ef85ddf ro  "
+fi
+insmod blscfg
+blscfg
+if [ "${boot_success}" = "1" -o "${boot_indeterminate}" = "1" ]; then
+  set menu_hide_ok=1
+else
+  set menu_hide_ok=0 
+fi
+if [ "${boot_success}" = "1" ] ; then
+  set boot_indeterminate=0
+elif [ "${boot_indeterminate}" = "1" ]; then
+  set boot_indeterminate=2
+fi
+set boot_success=0
+if [ "${env_block}" ]; then
+  save_env -f "${env_block}" boot_success boot_indeterminate
+else
+  save_env boot_success boot_indeterminate
+fi
+if [ x$feature_timeout_style = xy ] ; then
+  if [ "${menu_show_once}" ]; then
+    unset menu_show_once
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once
+    else
+      save_env menu_show_once
+    fi
+    set timeout_style=menu
+    set timeout=60
+  elif [ "${menu_auto_hide}" -a "${menu_hide_ok}" = "1" ]; then
+    set orig_timeout_style=${timeout_style}
+    set orig_timeout=${timeout}
+    if [ "${fastboot}" = "1" ]; then
+      set timeout_style=menu
+      set timeout=0
+    else
+      set timeout_style=hidden
+      set timeout=1
+    fi
+  fi
+fi
+if [ x$feature_timeout_style = xy ]; then
+  if [ "${menu_show_once_timeout}" ]; then
+    set timeout_style=menu
+    set timeout="${menu_show_once_timeout}"
+    unset menu_show_once_timeout
+    if [ "${env_block}" ]; then
+      save_env -f "${env_block}" menu_show_once_timeout
+    else
+      save_env menu_show_once_timeout
+    fi
+  fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+        if [ ! insmod bli ]; then
+                echo "bli module not available"
+        fi
+fi
+if [ "$grub_platform" = "efi" ]; then
+	if [ fwsetup --is-supported ]; then
+		menuentry 'UEFI Firmware Settings' $menuentry_id_option 'uefi-firmware' {
+			fwsetup
+		}
+	fi
+fi
+if [ -f  ${config_directory}/custom.cfg ]; then
+  source ${config_directory}/custom.cfg
+elif [ -z "${config_directory}" -a -f  $prefix/custom.cfg ]; then
+  source $prefix/custom.cfg
+fi
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: tgos-dev: the key proof is certified
+SB-5 warn (measured): The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-81.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. From 2027-01-22 on K-1 will refuse this build (D-332): TGOS 0.1.10 brings the repair and became the stable version on 2026-12-23.
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #123, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (0.9.0), as published in boot-files.json (9 entries, SHA-256 1adf84024447d56e...).
++++ ok: the first start from the new menu: no service is started again and again
+the first start from the new menu: failed units: bootloader-update.service
+[   15.508351] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   18.289893] tgos-boot-loader-update[1237]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   18.347737] tgos-boot-loader-update[1237]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   18.406179] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   18.406398] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   18.408358] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.425974] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.425982] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.142951] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.219239] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.221194] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.248433] systemd-udevd[459]: Using default interface naming scheme 'v261'.
+[    3.259064] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.309730] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.461407] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.461469] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.504547] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    3.585081] kernel: clocksource: Watchdog remote CPU 2 read timed out
+[    6.723287] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    6.723451] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.724101] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    6.778753] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[    6.779286] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    6.783612] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[    6.783728] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[    6.783821] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[    6.783870] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[    6.789077] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[    6.802910] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[    6.803263] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[    9.186150] kernel: zram: Added device: zram0
+[    9.186298] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    9.186412] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.186884] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    9.188328] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    9.188358] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    9.188373] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    9.188386] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    9.188647] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    9.188659] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    9.189223] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.191723] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    9.191741] kernel: audit: type=1130 audit(1798532548.240:7): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.394763] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    9.394223] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.401480] kernel: audit: type=1130 audit(1798532548.445:14): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+the first start from the new menu: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the first start from the new menu (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: tgos-dev: the key proof is certified
+SB-5 warn (measured): The boot path's GRUB, Fedora 45 grub2-efi-x64 2.12-81.fc45, lacks published security fixes (FEDORA-2026-42f7acc23b: 16 CVE(s) made public on 2026-12-08, fixed in 2.12-84.fc45). A GRUB flaw that runs code under Secure Boot lets whoever can write the files GRUB reads (root on this PC, or anyone with the disk) run code after GRUB measured itself; that code could extend PCR 8 and PCR 9 as a published boot would and start another kernel, which MB-2 and K-10 cannot tell. From 2027-01-22 on K-1 will refuse this build (D-332): TGOS 0.1.10 brings the repair and became the stable version on 2026-12-23.
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #123, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (0.9.0), as published in boot-files.json (9 entries, SHA-256 1adf84024447d56e...).
+tgos-verity-migrate: success
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
+grubenv after the update's first start: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4
++++ ok: an update's first start, which GRUB counts: no service is started again and again
+an update's first start, which GRUB counts: failed units: bootloader-update.service
+[   18.273518] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   21.028045] tgos-boot-loader-update[2205]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   21.084528] tgos-boot-loader-update[2205]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   21.089887] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   21.091602] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   21.092434] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.388287] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.388324] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.100827] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.170431] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.171998] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.199208] systemd-udevd[463]: Using default interface naming scheme 'v261'.
+[    3.209592] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.260186] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.411872] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.411913] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.446717] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.958858] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    6.958967] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.960065] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    7.028432] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[    7.028830] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    7.031687] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[    7.031804] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[    7.031890] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[    7.031945] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[    7.033656] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[    7.072171] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[    7.072501] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[    9.437786] kernel: zram: Added device: zram0
+[    9.437907] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    9.438078] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    9.438669] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    9.438796] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    9.438819] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    9.438834] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    9.438848] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    9.439126] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    9.439140] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    9.452962] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.456051] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    9.456074] kernel: audit: type=1130 audit(1798532909.531:8): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.686963] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.687179] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    9.688294] kernel: audit: type=1130 audit(1798532909.765:14): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.837733] systemd[1]: modprobe@overlay.service - Load Kernel Module overlay skipped, unmet condition check ConditionKernelModuleLoaded=!overlay
+an update's first start, which GRUB counts: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an update's first start, which GRUB counts (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: tgos-dev: the key proof is certified
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #124, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (0.9.0), as published in boot-files.json (9 entries, SHA-256 1adf84024447d56e...).
+uupd.service: exit 0
++++ ok: the update "hang" is loaded (+hang | *good | older)
++++ ok: an update that never starts stops at each of its four starts (['stopped', 'stopped', 'stopped', 'stopped', 'login'])
++++ ok: and GRUB's count brings the version before back: no service is started again and again
+and GRUB's count brings the version before back: failed units: bootloader-update.service
+[   15.052595] systemd[1]: Starting bootloader-update.service - Update bootloader on boot...
+[   17.902481] tgos-boot-loader-update[1263]: The update changes nothing, or only GRUB, so no file that the firmware checks: every other file is on the EFI partition already, byte for byte, and bootupd removes none. bootupd's check for Microsoft UEFI CA 2023 in db is therefore skipped (KI-260, D-217).
+[   17.959628] tgos-boot-loader-update[1263]: error: Ensure grub files permissions are 0600: Failed to ensure permissions for grub.cfg: Ensure file permissions are 0600: Reading grub.cfg metadata: a path led outside of the filesystem
+[   17.967420] systemd[1]: bootloader-update.service: Main process exited, code=exited, status=1/FAILURE
+[   17.967566] systemd[1]: bootloader-update.service: Failed with result 'exit-code'.
+[   17.969514] systemd[1]: Failed to start bootloader-update.service - Update bootloader on boot.
+[    2.358279] systemd[1]: Listening on systemd-udevd-kernel.socket - udev Kernel Socket.
+[    2.358285] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    3.058560] systemd[1]: Starting dracut-pre-udev.service - dracut pre-udev hook...
+[    3.126183] systemd[1]: Finished dracut-pre-udev.service - dracut pre-udev hook.
+[    3.128146] systemd[1]: Starting systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    3.151684] systemd-udevd[461]: Using default interface naming scheme 'v261'.
+[    3.161388] systemd[1]: Started systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    3.213173] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    3.360947] systemd[1]: Created slice system-modprobe.slice - Slice /system/modprobe.
+[    3.361039] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    3.393958] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    5.598065] kernel: clocksource: Watchdog remote CPU 2 read timed out
+[    6.551687] systemd[1]: systemd-udev-trigger.service: Deactivated successfully.
+[    6.551799] systemd[1]: Stopped systemd-udev-trigger.service - Coldplug All udev Devices.
+[    6.552491] systemd[1]: Stopping systemd-udevd.service - Rule-based Manager for Device Events and Files...
+[    6.572790] systemd[1]: systemd-udevd.service: Deactivated successfully.
+[    6.573342] systemd[1]: Stopped systemd-udevd.service - Rule-based Manager for Device Events and Files.
+[    6.574207] systemd[1]: systemd-udevd-varlink.socket: Deactivated successfully.
+[    6.574341] systemd[1]: Closed systemd-udevd-varlink.socket - udev Varlink Socket.
+[    6.574512] systemd[1]: dracut-pre-udev.service: Deactivated successfully.
+[    6.574561] systemd[1]: Stopped dracut-pre-udev.service - dracut pre-udev hook.
+[    6.599056] systemd[1]: Starting initrd-udevadm-cleanup-db.service - Cleanup udev Database...
+[    6.615654] systemd[1]: initrd-udevadm-cleanup-db.service: Deactivated successfully.
+[    6.615964] systemd[1]: Finished initrd-udevadm-cleanup-db.service - Cleanup udev Database.
+[    8.936080] kernel: zram: Added device: zram0
+[    8.936167] systemd[1]: Created slice system-systemd\x2dzram\x2dsetup.slice - Slice /system/systemd-zram-setup.
+[    8.936260] systemd[1]: Expecting device dev-zram0.device - /dev/zram0...
+[    8.936598] systemd[1]: Listening on systemd-udevd-varlink.socket - udev Varlink Socket.
+[    8.936687] systemd[1]: modprobe@configfs.service - Load Kernel Module configfs skipped, unmet condition check ConditionKernelModuleLoaded=!configfs
+[    8.936703] systemd[1]: modprobe@drm.service - Load Kernel Module drm skipped, unmet condition check ConditionKernelModuleLoaded=!drm
+[    8.936714] systemd[1]: modprobe@efi_pstore.service - Load Kernel Module efi_pstore skipped, unmet condition check ConditionKernelModuleLoaded=!efi_pstore
+[    8.936722] systemd[1]: modprobe@fuse.service - Load Kernel Module fuse skipped, unmet condition check ConditionKernelModuleLoaded=!fuse
+[    8.936885] systemd[1]: Starting systemd-udev-load-credentials.service - Load udev Rules from Credentials...
+[    8.936895] systemd[1]: Starting systemd-udev-trigger.service - Coldplug All udev Devices...
+[    8.939577] systemd[1]: Finished systemd-udev-load-credentials.service - Load udev Rules from Credentials.
+[    8.937700] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    8.943723] kernel: audit: type=1130 audit(1798533321.005:7): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-load-credentials comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.152376] systemd[1]: Finished systemd-udev-trigger.service - Coldplug All udev Devices.
+[    9.151700] audit[1]: SERVICE_START pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+[    9.159715] kernel: audit: type=1130 audit(1798533321.219:14): pid=1 uid=0 auid=4294967295 ses=4294967295 subj=system_u:system_r:init_t:s0 msg='unit=systemd-udev-trigger comm="systemd" exe="/usr/lib/systemd/systemd" hostname=? addr=? terminal=? res=success'
+and GRUB's count brings the version before back: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: and GRUB's count brings the version before back (boot menu: *good | hang; check passed: True; grubenv: boot_success=1 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=sha256:7105f056ad57f85a76cc1f2b858f2e5b7d3792bd4c87571d274066b3111c1206 tgos_left=sha256:7105f056ad57f85a76cc1f2b858f2e5b7d3792bd4c87571d274066b3111c1206)
++++ ok: tgos-dev: tgos attest: exit 3
++++ ok: tgos-dev: the key proof is certified
+K-10 pass (measured): The kernel (PCR 4 Authenticode b640931871783590...) and its initrd (PCR 9, directly after the kernel file #125, nothing after them) are those of tgos 7.3.9-ogc1.1.fc45.x86_64 (0.9.0), as published in boot-files.json (9 entries, SHA-256 1adf84024447d56e...).
+RESULT: FAIL (21 checks passed, 3 failed)

@@ -7,6 +7,7 @@
 # VM runs the published version OLD (for example 0.1.10), follows the address of the tested versions and is off (lab/github/run.sh, "developer-0.1.10"). OLD is pinned first, so that it
 # stays in the boot menu however many developer builds follow.
 #   without PACKAGE   `ujust tgos-updates dev`, a restart, `ujust tgos-updates`, a restart
+#                     A build with other update keys than OLD refuses OLD (D-425): then that command must end with the reason and change nothing, and OLD chosen in the boot menu is the way back
 #   with PACKAGE      a PC on which that Fedora package was added: `ujust tgos-updates` and `bootc switch` do not take it along, so tools/load-dev-build.py loads the build and pins OLD, as on
 #                     the development PC, which follows OLD's own address (D-140). Two ways back: OLD chosen in the boot menu, as when a build does not start, and `ujust tgos-updates hold`
 #                     there, which makes it the next start; then the build once more, and `load-dev-build.py --back` in it
@@ -54,6 +55,7 @@ reboot_wait() {
   fi
   settled
 }
+key() { gssh 'sha256sum </etc/pki/containers/tgos-updates.pub | cut -c1-16' 2>/dev/null || true; }          # the key that the tested versions are signed with, as this PC knows it
 settled() { gssh 'timeout 300 systemctl is-system-running --wait' 2>&1 | tail -1 || true; }          # greenboot's check has ended
 healthy() { expect "$1" "greenboot: active$" "the start passed its check"; expect "$1" "failed units: $" "no unit failed"; expect "$1" "this start lacks: $" "it has every protected kernel parameter of its version"; expect "$1" "tgos status: exit 3" "the verdict: met on a virtual TPM"
   if ! grep -q "^--- failed units: $" <<<"$1" || ! grep -q "^--- greenboot: active$" <<<"$1"; then gssh 'systemctl --failed --no-pager; sudo journalctl -b -p warning --no-pager | tail -40' 2>&1 || true; fi; }
@@ -86,6 +88,7 @@ fi
 s=$(state); echo "$s"
 expect "$s" "^--- 0: booted .*-tgos\.${OLD//./\\.} .*$TESTED packages: ${PKG:-none}\$" "$OLD runs from $TESTED${PKG:+ with the package $PKG}"
 healthy "$s"
+KEY=$(key)
 if [[ -n "$PKG" ]] && ! grep -q "^--- 0: booted .* packages: $PKG\$" <<<"$s"; then echo "+++ FAILED: the package could not be added, so the rest would say nothing"; timeout 300 "$REPO/lab/vm-stop.sh" "$VM" 2>&1 | tail -1; exit 1; fi
 
 load_build() {  # the PC with the package: DIGEST
@@ -141,8 +144,26 @@ healthy "$s"
 o=$(gssh 'ujust tgos-updates status 2>&1 | head -4; echo "warnings and worse in the log of this start: $(sudo journalctl -b -p warning -o cat --no-pager | wc -l)"; systemd-analyze 2>&1 | head -1'); echo "$o"
 expect "$o" "^Running: TGOS ${VER//./\\.} pre-release \(build ${DIGEST:7:12}\)" "the page Updates names the pre-release and its build"
 
-if [[ -n "$PKG" ]]; then
-  step "back: $OLD chosen in the boot menu (as grub2-reboot does it), then ujust tgos-updates hold there"
+MENU=$PKG
+if [[ -z "$PKG" ]]; then
+  step "back: ujust tgos-updates"
+  NEW_KEY=$(key); echo "the update key of $OLD: $KEY; of the build: $NEW_KEY"
+  o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -12; echo rc=\${PIPESTATUS[1]}"); echo "$o"
+  if [[ -z "$KEY" || -z "$NEW_KEY" || "$NEW_KEY" == "$KEY" ]]; then
+    expect "$o" "^rc=0\$" "ujust tgos-updates ends without an error"
+  else          # OLD has no signature that this build accepts
+    MENU=yes
+    expect "$o" "^rc=[1-9]" "the build has another update key than $OLD, and ujust tgos-updates ends with an error"
+    expect "$o" "cryptographic signature verification failed|invalid signature" "$OLD is refused because of its signature, not for another reason"
+    expect "$o" "^Nothing changed\." "the command says that nothing changed"
+    expect "$o" "choose the tested version" "and that the boot menu is the way back"
+    before=$(grep -E '^(title|--- [0-9]+:) ' <<<"$s"); s=$(state); echo "$s"
+    [[ "$(grep -E '^(title|--- [0-9]+:) ' <<<"$s")" == "$before" ]] && same=yes || same=no
+    expect "$same" yes "that is so: the same versions in the same order, on the disk and in the boot menu"
+  fi
+fi
+if [[ -n "$MENU" ]]; then
+  step "back: $OLD chosen in the boot menu (as grub2-reboot does it), then ujust tgos-updates${PKG:+ hold} there"
   o=$(gssh "sudo python3 -I - $AT" <<'PY' 2>&1 || true
 import glob, os, sys
 sys.path.insert(0, "/usr/lib/tgos/src")
@@ -162,12 +183,8 @@ PY
   s=$(state); echo "$s"
   expect "$s" "^--- $AT: booted pinned .*-tgos\.${OLD//./\\.} " "$OLD runs, and the developer build still starts next"
   healthy "$s"
-  o=$(gssh "yes | sudo ujust tgos-updates hold 2>&1 | tail -4; echo rc=\${PIPESTATUS[1]}"); echo "$o"
-  expect "$o" "^rc=0\$" "ujust tgos-updates hold ends without an error"
-else
-  step "back: ujust tgos-updates"
-  o=$(gssh "yes | sudo ujust tgos-updates 2>&1 | tail -6; echo rc=\${PIPESTATUS[1]}"); echo "$o"
-  expect "$o" "^rc=0\$" "ujust tgos-updates ends without an error"
+  o=$(gssh "yes | sudo ujust tgos-updates${PKG:+ hold} 2>&1 | tail -4; echo rc=\${PIPESTATUS[1]}"); echo "$o"
+  expect "$o" "^rc=0\$" "ujust tgos-updates${PKG:+ hold} ends without an error"
 fi
 reboot_wait
 s=$(state); echo "$s"

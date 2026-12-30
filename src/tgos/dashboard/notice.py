@@ -43,6 +43,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .. import problems
+from ..policy.checks import REMEDIATION
 from . import covered, sources
 from .model import _by_id, _id_list, build_mode, check_rows
 from .updates import UNTIL_THEN
@@ -74,7 +75,7 @@ DISK_DAYS = 30                    # ... but a disk that stopped saving files is 
 CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the dashboard
 CRASH_ANSWER = Path("/run/tgos-crash/allow")              # tgos-crash-report's answer for this start: does a crash restart this PC?
 KERNEL_PANIC = Path("/proc/sys/kernel/panic")              # seconds until the kernel restarts the PC after a crash; 0 means never
-EARLY_PANIC = Path("/run/tgos-panic-restart")               # what TGOS set there in the initramfs; deleted when the health check has passed
+EARLY_PANIC = Path("/run/tgos-panic-restart")               # what TGOS set there in the initramfs; says "ended" when the health check has passed
 CHECK_WAIT = 120                                           # seconds; the check waits up to 60 s for the network
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
 TOLD_KEPT = 100                   # ids of reports in a user's crash-told: many more than tgos-crash-report keeps, or an old crash would be told again
@@ -114,6 +115,14 @@ def notice_for(status: dict) -> LoginNotice | None:
         for cid in _id_list(verdict.get(key)) or []:      # a list of another shape names nothing; the notice still comes (KI-69)
             if cid not in names:
                 names.append(cid)
+    if REMEDIATION["tpm_silent"] in (by["TPM-1"].remediation if "TPM-1" in by else ""):     # why the PC restarted at its last start (KI-535); a restart would not end General mode
+        return LoginNotice("No answer from the security chip (TPM)",
+                           "The BIOS says this PC has one. Protected Gaming Mode can't start without it, so TGOS uses General mode until the chip answers. Games that check your PC's "
+                           "security may refuse to start. TGOS Security says what to do.")
+    if build_mode(by).current == "general" and isinstance(meta := status.get("meta"), dict) and meta.get("last_protected_start_not_recorded") is True:       # the chip is there and refused (D-460)
+        return LoginNotice("The security chip (TPM) didn't record the last start",
+                           "Protected Gaming Mode can't start without that, so this PC runs in General mode. Games that check your PC's security may refuse to start. To try again, shut the PC down "
+                           "completely, then switch it on. If it happens each time, see the help page: the dashboard's page Updates leads to it.")
     if build_mode(by).current == "general":
         return LoginNotice("This PC is in General (developer) mode",
                            "Games that check your PC's security may refuse to start in it. To play them, restart the PC: that takes you back to Protected Gaming Mode.")
@@ -603,15 +612,22 @@ def on_the_clock(when: float, day_only: bool = False, now: float | None = None) 
 MONTHS = problems.MONTHS
 
 
+def _over(early: Path) -> bool:
+    try:
+        return early.read_text("ascii", "replace").strip() == "ended"
+    except FileNotFoundError:
+        return True
+
+
 def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, early: Path = EARLY_PANIC, sleep=time.sleep) -> bool:
     """Would a crash in this start stop the PC, because the starts before it ended one after the other without a shutdown? Not where this system's own
-    setting restarts it. A login can come before the health check has passed: only when that is over, and `early` with it, is the setting known. Where the check
-    fails, `early` stays and a crash restarts the PC."""
+    setting restarts it. A login can come before the health check has passed: only when that is over, and `early` says so, is the setting known. Where the check
+    fails, `early` stays as it is and a crash restarts the PC."""
     try:
         if not CRASHES_IN_A_ROW.fullmatch(answer.read_text("ascii", "replace")):
             return False
         for _ in range(CHECK_WAIT):
-            if not early.exists():
+            if _over(early):
                 break
             sleep(1)
         return setting.read_text("ascii", "replace").strip() == "0"

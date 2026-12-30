@@ -1,0 +1,16 @@
+# After a crash of console mode, when `after` (tgos.console.shell) says so: it opens again, and the desktop waits as after signing in (first.conf).
+[Unit]
+Description=Open TGOS console mode again
+PartOf=graphical-session.target
+# also when the crash was at its start: that start has failed by then
+After=tgos-console-mode.service
+ConditionPathExists=%t/tgos-console-again
+OnFailure=plasma-plasmashell.service
+OnFailureJobMode=fail
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user start tgos-console-mode.service
+ExecStopPost=/usr/bin/rm -f %t/tgos-console-again
+TimeoutStartSec=60

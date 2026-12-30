@@ -689,6 +689,7 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
 - **Rule:** nothing in TGOS switches a running protected boot to General mode or lifts a protection without a restart.
   General mode is a separate boot entry that `tgos mode general` selects once, for the next start only; kexec is off on
   protected boots; General mode is refused while the default deployment is not TGOS.
+  From 0.9 on TGOS selects it by itself in two cases, also for one start: in the initramfs of a protected start that could not be measured, which then restarts, and in a General boot whose security chip gives no answer ([D-460](decisions.md#d-460)).
 - **Details:** a General boot measures `tgos.mode=general` into PCR 8, so it cannot pass for a protected one. A kexec from
   General into the protected command line still measures General. A protection that root lowers at runtime, such as a
   sysctl, makes PM-2 fail instead ([INV-13](#inv-13)). If the restart is refused, a General selection is undone.
@@ -696,14 +697,15 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   [protected-gaming-mode.md §4](protected-gaming-mode.md#4-switching-modes);
   [SECURITY.md](../SECURITY.md) (switching a protection off without a restart is a weakness to report); requirements
   EAC-7, TGOS-PM-1.
-- **Enforced in:** `src/tgos/mode.py` `select`, `boot_sync`; `image/files/usr/libexec/tgos/tgos-mode`;
+- **Enforced in:** `src/tgos/mode.py` `select`, `boot_sync`, `after_check`; `image/files/usr/libexec/tgos/tgos-mode`;
+  the initramfs's `tgos-cannot-measure`, which runs only after a unit that measures has failed;
   `sysctl.kernel.kexec_load_disabled=1` in `data/protected-kargs.conf`, judged by K-4.
 - **Tests:** `tests/test_mode.py::test_select_general_sets_one_shot_and_creates_entries`,
   `tests/test_mode.py::test_boot_sync_clears_consumed_one_shot`,
   `tests/test_mode.py::test_select_protected_clears_pending_selection`,
   `tests/test_mode.py::test_general_refused_when_the_default_deployment_is_not_tgos`,
   `tests/test_honest_machines.py::test_a_refused_restart_changes_nothing`,
-  `tests/test_mode_switch_that_was_not_written.py` (E-733).
+  `tests/test_mode_switch_that_was_not_written.py` (E-733), `tests/test_cannot_measure.py`.
 - **Level:** VIRTUAL: the General boot, chosen once with `tgos mode general`
   ([selection](../evidence/M6/tgos-dev-0.1.7/phases/general/precondition.txt)), ends `not_met` (N-05); the kexec
   transition is caught (N-06); `kexec_load` and `kexec_file_load` are refused on the protected boot (N-08a)
@@ -777,8 +779,9 @@ requirements in the [requirements matrix](requirements-matrix.md); this file lin
   moves only after each image was checked as a PC would check it. No private key is in the repository. From the version after
   0.1.10, once it ships new keys ([D-360](decisions.md#d-360)): the developer builds have a third key, which the rule names for `tgos-dev` and
   `tgos-nvidia-dev` only; **no key that a PC with that version accepts for a tested version is on GitHub**, and the job `sign` publishes the signatures
-  that the maintainer made ([guide](update-keys.md)); a new public key enters the source only with a proof by its private half.
-- **Why:** [D-012](decisions.md#d-012), [D-360](decisions.md#d-360); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
+  that the maintainer made ([guide](update-keys.md)). The first main key stays on GitHub and signs along for PCs with 0.1.6 to 0.1.10, which accept only the first two; **no program and no workflow of the project deletes or replaces
+  that secret** ([D-363](decisions.md#d-363)); until a tested version with new keys is out, `latest` of the developer builds moves only to a build that a PC with 0.1.10 accepts; `stable` moves past the PCs of an earlier version only when the file with the signatures names them, or on the way back from a bad version; a new public key enters the source only with a proof by its private half.
+- **Why:** [D-012](decisions.md#d-012), [D-360](decisions.md#d-360), [D-363](decisions.md#d-363); [threat model §4.6](threat-model.md#46-signing-anchors--supply-chain-a5),
   [R8](threat-model.md#r8--compromised-signing-key--open-by-nature); requirements TGOS-UPD-1, TGOS-KEY-1; the signing keys
   are the maintainer's ([CONTRIBUTING.md](../CONTRIBUTING.md)).
 - **Enforced in:** `image/build/update-source.py`; `image/files/usr/libexec/tgos/tgos-update-rule` and

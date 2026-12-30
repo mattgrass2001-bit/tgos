@@ -1,18 +1,22 @@
-"""The console mode's other half, on the session bus: it reads the controllers (pad.py) and answers what the screens ask (facts.py). The bus starts it when the
+"""The console mode's other half, on the session bus: it reads the controllers (pad.py), has the pictures of a game counted (pictures.py) and answers what the screens ask (facts.py). The bus starts it when the
 screens ask for the first time, and it ends when they are gone. It is a process of its own so that no answer can hold up a frame.
+
+At its start it goes back to the old picture when the last one ended before anybody said that the new one can be seen (facts.Picture). Then it can also be the next sign-in that starts it.
 """
 from __future__ import annotations
 
 import json
 import os
+import signal
 import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from . import facts, pad
+from . import facts, pad, pictures, tray
 
 NAME, PATH, FACE = "org.tgos.ConsoleService", "/org/tgos/ConsoleService", "org.tgos.Console1"
 LONGEST = 4096
+READING = ("games", "updates", "security", "tray", "alone", "desktop")      # what can take long, because a disk, a server or another program does. It keeps nothing else waiting, and there is one of each at a time
 ABOUT = """<node><interface name="org.tgos.Console1">
 <method name="Ask"><arg name="what" type="s" direction="in"/><arg name="with" type="s" direction="in"/><arg name="answer" type="s" direction="out"/></method>
 <method name="Show"/>
@@ -35,7 +39,8 @@ def main() -> int:
     from gi.repository import Gio, GLib
 
     bus, loop = Gio.bus_get_sync(Gio.BusType.SESSION, None), GLib.MainLoop()
-    workers = ThreadPoolExecutor(3)
+    workers, readers = ThreadPoolExecutor(3), ThreadPoolExecutor(len(READING))
+    reading = {}                                # what of READING is being answered; whoever asks for it meanwhile hears the same answer
     askers: dict[str, int] = {}                 # who asked -> the number of the watch that says when they are gone
 
     def gone(_bus, name):
@@ -52,6 +57,9 @@ def main() -> int:
             loop.quit()
         return False
 
+    def stopped(*_):                            # the session ends, or somebody stops the service. What doesn't go back now does at the next start
+        threading.Thread(target=lambda: (facts.PICTURE.restore(), GLib.idle_add(loop.quit)), daemon=True).start()
+
     def known(who):
         if who not in askers:
             askers[who] = Gio.bus_watch_name_on_connection(bus, who, Gio.BusNameWatcherFlags.NONE, None, gone)
@@ -62,17 +70,28 @@ def main() -> int:
             answer.return_value(None)
             return
         known(sender)
-        done = workers.submit(reply, *values.unpack())
+        what, given = values.unpack()
+        if what not in READING:
+            done = workers.submit(reply, what, given)
+        elif not (done := reading.get(what)) or done.done():
+            done = reading[what] = readers.submit(reply, what, given)
         done.add_done_callback(lambda f: GLib.idle_add(lambda: answer.return_value(GLib.Variant("(s)", (f.result(),))) and False))
 
     bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, None, None)
-    try:
-        pad.serve(bus, known)
-    except Exception as e:  # noqa: BLE001 - without the controllers there is still a keyboard, and the settings still answer
-        print(f"no controllers: {type(e).__name__}: {e}", file=sys.stderr)
-    GLib.timeout_add_seconds(30, lambda: not askers and loop.quit() or False)       # started by something that is not our screens
-    Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, None, lambda *_: (print(f"another program has the name {NAME}", file=sys.stderr, flush=True), loop.quit()))
+    tray.shows(bus, os.getpid())
+    ends = []
+    for what, serve in {"controllers": pad.serve, "count of the pictures": pictures.serve}.items():
+        try:
+            ends.append(serve(bus, known) or (lambda: None))
+        except Exception as e:  # noqa: BLE001 - without the controllers there is still a keyboard, and the settings still answer
+            print(f"no {what}: {type(e).__name__}: {e}", file=sys.stderr)
+    GLib.timeout_add_seconds(30, over)          # started by something that is not our screens
+    signal.signal(signal.SIGTERM, stopped)
+    Gio.bus_own_name_on_connection(bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE, lambda *_: facts.PICTURE.recover(), lambda *_: (print(f"another program has the name {NAME}", file=sys.stderr, flush=True), loop.quit()))
     loop.run()
+    signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    for end in ends:
+        end()
     sys.stdout.flush()
     os._exit(0)                                 # now, and the name with it: a question that is still being answered would keep both, and the next console mode would ask in vain
 

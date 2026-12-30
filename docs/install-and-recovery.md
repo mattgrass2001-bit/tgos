@@ -252,6 +252,7 @@ Set up the firmware (§1) first.
        ([record](../evidence/physical/first-install-2026-12-10.md), E-062, E-063). Windows' partitions and its
        folder `EFI/Microsoft` stay as they are; the firmware's fallback loader `EFI/Boot/bootx64.efi` becomes shim
        ([known-issues.md](known-issues.md), KI-130).
+       It has to be a Windows that starts by UEFI: `msinfo32` in Windows says "BIOS Mode: UEFI". If it says "Legacy", the installer can't use that disk, and TGOS needs one of its own.
        The installer may warn that the `/boot/efi` partition is smaller than 500 MiB: Windows makes it 100 MB. The warning does
        not stop the installation, and TGOS starts from a partition of that size. TGOS's boot files need 14 MB on that partition,
        and as much again while an update replaces them. The installer looks for 30 MB before it changes a file there,
@@ -288,15 +289,22 @@ Set up the firmware (§1) first.
        **Done** opens a window that says that there is not enough
        space ([picture](../evidence/M5/0.1.5/by-hand/11-installation-options.png)). Press **Reclaim space**. The next window shows what is on this disk
        ([picture](../evidence/M5/0.1.5/by-hand/12-delete-all-lists-only-this-disk.png)): press **Delete all**, then **Reclaim space**.
-     - These windows say that about 600 MiB are enough. That is wrong: TGOS needs a disk of 64 GB or more (§1). With too little
-       free space the installer begins all the same and then stops with an error.
+     - These windows say that about 600 MiB are enough. That is wrong: TGOS needs a disk of 64 GB or more (§1). Beside Windows, have at
+       least 45 GB of free space, and more for games. From version 0.9 on the installer checks it: with less than 27.5 GiB for TGOS's large partition it can't begin
+       ("Your / partition size is lower than required 27.5 GiB."), and with less than 40 GiB it warns and can go on. To make room on a
+       disk that may be erased, open **Installation Destination** again, tick **Free up space by removing or shrinking existing partitions** and press **Done**.
+       The installer up to 0.1.10 begins all the same and then stops with an error.
+     - **If the installer shows only text and no windows,** it could not start its graphical pages. From version 0.9 on, "Use Free Space" is marked on
+       its page "Partitioning Options": it leaves Windows as it is. Up to 0.1.10 "Use All Space" is marked, which erases the whole disk. "Use All Space" does so in every version.
      - If you only wanted to look and the page does not let you go, click the marked disk, so that its mark disappears, and press
        **Done**.
    - **User Creation:** enter your name and a password. Choose a long password, a few words in a row for example: it also opens
      the way to change the whole system. Leave "Add administrative privileges" on, because every `sudo`
      command below needs it. Leave "Require a password to use this account" on as well.
      Since 0.1.8 this switch cannot be turned off
-     ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)).
+     ([picture](../evidence/fixes/real-pc/installer/02-password-required.png)). If you open **Advanced**, leave the field for groups as it is. Take a first name as the user name. A few names
+     belong to the system, such as `power` and `video`: from version 0.9 on the installer refuses them ("User name is reserved for system: power").
+     The installer up to 0.1.10 takes them, and then nobody can log in.
    - Leave **Root Account** and **Network & Host Name** alone. A root account is not needed, and its orange sign goes away
      when you have created your user. The TGOS image is inside the ISO, so no network is needed.
    - Press **Begin Installation**. **Nothing is written to a disk before that, and nothing is asked after it:** what you marked
@@ -368,6 +376,10 @@ Set up the firmware (§1) first.
      the previous version because the update failed its checks at the start ("TGOS went back to the previous version"), or if the
      previous version started instead of the update ("TGOS started the previous version"), with both version numbers (§6). A click
      opens the dashboard's page Updates. The same line in a terminal switches it off, with the file name `org.tgos.UpdateNotice.desktop`.
+   - **A second built-in drive with games:** a drive with ext4 or btrfs and a name opens at each start, in the folder
+     `/run/media/system/NAME`. From version 0.9 on two drives may have the same name: the second one gets a folder with eight more
+     characters, such as `/run/media/system/Games-1a2b3c4d`, and keeps it, also when the first drive is gone later. If Steam does not show a library, `ujust check-game-drives` says why, and where the library is now; add it there once, in
+     Steam's settings under "Storage". A drive on eMMC storage does not open at the start: open it in the file manager each time.
 
 **Custom partitioning [UNTESTED]:** back up your files first. With the installer's normal choice `/home` has no partition of its
 own: it lies on the system's partition, and installing again erases it. Copy your files off before you install again
@@ -401,8 +413,9 @@ handheld variant (`bazzite-deck`), not GNOME, not the image for NVIDIA's closed 
    administrator rights.
 2. **Let it look first:** `sudo python3 -I switch-from-bazzite.py --dry-run` (`-I` keeps Python from loading other files of
    that folder as root). It changes nothing and says whether this PC can switch. It stops, with the reason, for another
-   variant of Bazzite, for a Bazzite on a newer Fedora than the published TGOS (wait for a TGOS on that Fedora), and for a
-   `/etc/containers/policy.json` that is missing, broken or accepts every image (look at it by hand). Lines that begin with
+   variant of Bazzite, for a Bazzite on a newer Fedora than the published TGOS (wait for a TGOS on that Fedora), for a
+   `/etc/containers/policy.json` that is missing, broken or accepts every image (look at it by hand), and for a PC whose firmware names
+   a TPM 2.0 that gives no answer (TGOS's first start would restart again and again, [KI-535](known-issues.md)). Lines that begin with
    `Note:` do not stop it:
    - **local changes made with rpm-ostree are not taken along:** packages from `rpm-ostree install`, overrides, and initramfs
      settings, also one loaded for the next start. `bootc switch` starts TGOS with nothing but its image. Note the packages and install them again in TGOS if you need them. If you set up TPM disk unlocking
@@ -442,7 +455,7 @@ Security** from the start menu. The button with the two arrows at the top left c
 - Run one command at a time. What follows a `#` is only an explanation. To paste, use the button **Paste**
   of the window; Ctrl+V does not work there.
 - `sudo` runs a command with administrator rights. It asks for the password you log in with. Each character shows as a star
-  (`ujust password-feedback off` hides them).
+  (`ujust password-feedback off` hides them). A letter such as ö shows two and needs two presses of Backspace; Ctrl+U clears them all.
 - `ujust` runs a ready-made helper of Bazzite or TGOS. Some helpers ask for the same password in a window.
 
 ```sh
@@ -563,7 +576,7 @@ recipes above are **[UNTESTED]**. Epic does not support Linux in tournaments, or
 
 You need General mode only for what Protected Gaming Mode blocks, such as undervolting
 ([list](protected-gaming-mode.md#3-practical-impact-on-gamers)), or if Protected Gaming Mode does not start. It lasts for one
-start: the following one is protected again. There are three ways:
+start: the following one is protected again, except on a PC whose security chip (TPM) isn't answering (from 0.9 on, [§7](#7-recovery)). There are three ways:
 
 - **In the dashboard** (§3), press **Restart into General (developer) mode** and then **Restart now**
   ([picture](../evidence/M5/0.1.4/by-hand/17-dashboard-restart-question.png)), and type your password. The PC restarts
@@ -655,7 +668,9 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   first ([log](../evidence/M4/0.1.7/helper.txt), scenario dev); with 0.1.6, run
   `sudo bootc switch --enforce-container-sigpolicy ghcr.io/mattgrass2001-bit/tgos-dev:latest` once and restart. The daily
   updater then loads each new build. `ujust tgos-updates` brings the tested versions back, and `ujust tgos-updates hold`
-  keeps the developer build you run. In a tested version that you start from the boot menu, for example because a developer
+  keeps the developer build you run. Until version 0.9.0 is out, a developer build with the [new update keys](update-keys.md) refuses `ujust tgos-updates` ("signature"),
+  because the tested version is signed with the earlier ones: pin the tested version before you go to the developer builds (the command is below), and go back through the boot menu.
+  In a tested version that you start from the boot menu, for example because a developer
   build does not start properly, the plain `ujust tgos-updates` makes that version the next start (scenario devplain of the
   same log). On 0.1.6 it does nothing there (an issue of 0.1.6, §8): run `ujust tgos-updates hold` there, answer yes,
   restart, and then run `ujust tgos-updates`. A developer build is a **pre-release** of the next version: from 0.9 on the boot menu calls it `TGOS 0.9.0 pre-release (Bazzite-based) (ostree:0)`, and the page Updates says the same with the
@@ -664,8 +679,8 @@ ujust tgos-updates dev         # follow the untested builds of the developer bra
   the daily update loads the next developer build. `grep BUILD_ID /etc/os-release` names the commit a developer build was made from
   (`dev-g…`; a tested version says `release`). Developer builds are signed
   for addresses of their own, and a signature counts only for its address: a PC that follows the tested versions never
-  accepts one. From version 0.9 on they are signed with a key of their own ([D-360](decisions.md#d-360)). A PC with 0.1.10 or earlier, or with an older developer build, may then refuse the newest one ("signature"): follow the
-  tested versions (`ujust tgos-updates`), and go to the developer builds again when the PC runs version 0.9.
+  accepts one. From version 0.9 on they are signed with a key of their own ([D-360](decisions.md#d-360)). They have the first key's signature too, so a PC with 0.1.10 or an older developer build takes them as well
+  ([D-363](decisions.md#d-363)). If a PC refuses the newest one all the same ("signature"), follow the tested versions (`ujust tgos-updates`).
 
 - **A new version causes trouble:** **since 0.1.9** (E-170, E-201): run `ujust tgos-updates back` in a terminal and restart, or use the button on the dashboard's page Updates, which runs the same
   program (E-310). If the daily update loads a newer version before that restart, the newer one starts instead, and the version you went
@@ -852,6 +867,7 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | What you see | What to do |
 |---|---|
 | Protected Gaming Mode does not boot or misbehaves, for example the PC hangs or the screen stays black | **Choose General (developer) mode in the boot menu** (§5). It is the same signed system without the protected parameters, and it is there from the very first start on. You choose it anew at every start. If the PC hangs, hold the power button until it is off, and switch it on again. If you miss the five seconds, tap an arrow key while the PC starts. If the PC restarts by itself before the login screen appears (Bazzite's hardware setup can do that once), choose General again. Since 0.1.9 (E-258) a protected start also stops, with *Freezing execution* or a restart before the login, when it cannot check its system files or measure them; General starts as before ([KI-151](known-issues.md)). Since 0.1.9 (E-273) the PC counts such starts: after four starts in a row that stop before the system's start-up check, the fifth runs the previous version and keeps it, and a notice at the login says so ([D-135](decisions.md#d-135)). A frozen start counts once you switch the PC off and on. Since 0.1.9 a kernel panic between the initramfs and that check restarts the PC by itself after 30 seconds ([D-130](decisions.md#d-130)). Possible causes are firmware IOMMU bugs and devices that fail under strict IOMMU: report the hardware ([physical-validation.md](physical-validation.md)). |
+| The PC restarts again and again and never reaches the login (0.1.9 and 0.1.10), or says "The BIOS says this PC has a security chip (TPM), but it isn't answering" or "This PC's security chip (TPM) didn't record this start" and restarts in General mode (from 0.9 on) | **Shut the PC down completely, then switch it on again.** The firmware names a TPM 2.0, and Linux gets no answer from it ([KI-535](known-issues.md)). If it stays, check in the firmware setup that the TPM is on, with Windows' BitLocker recovery key ready first (§1), and install the newest firmware of the board. Up to 0.1.10, choose General mode in the boot menu (§5) at every start until then; from 0.9 on the PC does it by itself. Where Linux finds no TPM at all, it stays in General mode until the TPM answers; then one restart takes it back to Protected Gaming Mode. Where a TPM is there and refuses, the PC tries once more, then starts in General mode, and the start after that tries Protected Gaming Mode again. When the message says "TGOS tries one more time" or "TGOS tries this version again", let the PC restart by itself: after four starts of an update it goes back to the version before. An update that the PC stays on in General mode, although the chip worked before it, can be taken back by hand (§6). On a board without a TPM 2.0, General mode is the way to use TGOS. |
 | *bad shim signature* and *you need to load the kernel first* after the boot menu ([picture](../evidence/M5/0.1.4/by-hand/09-key-missing-bad-shim-signature.png)) | **Enroll the missing key:** follow the steps that the PC shows (since 0.1.8), or [§7.2](#72-bad-shim-signature-the-kernels-key-is-missing). General mode does not help, because it uses the same kernel. |
 | A black screen with `grub>` | **TGOS's start program found no boot menu:** TGOS's partitions are gone, their disk is not connected, or TGOS's boot partition is damaged. If you deleted them to get rid of TGOS, finish with [§7.5](#75-removing-tgos-and-keeping-windows). Otherwise check the disk's cable and see "Nothing boots" below. |
 | A blue screen about "MOK management" | **Do not switch the PC off.** After an installation, do §2 step 5 (the password is `universalblue`); after `mokutil --delete`, [§7.3](#73-removing-an-extra-secure-boot-key-sb-3) step 5. |
@@ -864,8 +880,9 @@ The bold words say what to do. The firmware setup is explained in §1, the termi
 | The installer of 0.1.7 stops with *Bootloader write config: grub2-mkconfig: Child process exited with code 1* | **Remove the boot files of an old Linux, then install again** (0.1.8 does not need this). The boot partition that TGOS shares with Windows still holds them ([what happened](../evidence/physical/first-install-2026-12-10.md)). Only if no other Linux on this PC is in use: in Windows, open a terminal as administrator and run `mountvol S: /S`, `dir S:\EFI`, then for a folder of the old Linux, for example `fedora`, `cmd /c rmdir /s S:\EFI\fedora` (answer `Y`), and `mountvol S: /D` **[UNTESTED]**. Leave `Microsoft` and `Boot` alone. Delete the two partitions of the failed installation in Disk Management (about 2 GB and the rest of the space, without a drive letter), so that the space is empty again. |
 | The installer of 0.1.8 stops with *another Linux on this PC (…) starts from the same boot partition, and TGOS would replace its boot files* ([picture](../evidence/fixes/real-pc/installer/07-another-linux-is-still-there.png)) | **Give TGOS a disk of its own** (§1), or remove the other Linux first if you do not need it anymore. Nothing of that Linux or of Windows was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. **Exit Installer** restarts the PC. |
 | The installer of 0.1.9 or later stops with *the boot partition (EFI) of this disk has only … MB free* | **Give TGOS a disk of its own** (§1). No file on that partition was changed, but TGOS's two new partitions are in the empty space already (2 GB and the rest): delete them before you install again. What may be deleted on a Windows EFI partition depends on the PC, so this guide names nothing. **Exit Installer** restarts the PC. |
+| The installer of 0.9 or later stops with *TGOS was installed, but your account could not be created, so nobody could log in* | **Install once more, with another user name, and leave the field for groups as it is** (§2, "User Creation"). A group of the system was in that field, or the name could not be used. If Windows is on the same disk, TGOS's two new partitions hold its free space now: delete only those two first, as §2 step 4 says under "Installing TGOS again next to Windows". **"Use All Space" and "Delete all" erase Windows** |
 | You copied TGOS's disk to a larger one, and both are in the PC (since 0.1.9 a notice at the login says *Two disks hold the same TGOS*, and from 0.9 on it names both by model and size) | **Shut down and unplug the disk you do not want to use**, best before the first start after copying. Both have the same ids, so the PC takes parts from either one, and files or updates can go to the wrong disk ([KI-231](known-issues.md)). To use the old disk for something else, erase it while it is connected to another system |
-| Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. |
+| Nothing boots, and you want to save your files first | **Use the repair console of the stick.** In its menu choose "Troubleshooting", "Rescue a TGOS system", then type `1` and press Enter. With an encrypted disk it asks for the passphrase; the keyboard layout is US. Press Enter again for a command line ([picture](../evidence/M5/0.1.5/by-hand/25-rescue-shell-with-the-encrypted-system.png)). Your files are in `/mnt/sysimage/home`; copying them to another disk needs some Linux knowledge. `exit` restarts the PC. **If it says "No Linux systems found" or that an error occurred while mounting, or if that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -po NAME,SIZE,FSTYPE` lists the disks of the PC with their sizes. The largest line with `btrfs` on TGOS's disk begins with a name such as `/dev/nvme0n1p3`, or `/dev/mapper/luks-...` with an encrypted disk that is open already. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`. If there is no such line, only one with `crypto_LUKS`, the encrypted disk is still closed: first type `cryptsetup open --readonly /dev/nvme0n1p3 files` with that line's name and give the passphrase, then take `/dev/mapper/files` for the mount **[UNTESTED]**. |
 | Nothing boots | **Save your files (row above), then boot the installer USB and reinstall.** Installing erases the disk you choose, with your files: the normal installation has no separate `/home`. Next to Windows on the same disk, delete only TGOS's two partitions (§2 step 4, "Installing TGOS again next to Windows"). Custom partitioning can keep a `/home` that has a partition of its own: see the end of §2. |
 
 **`tgos status` says NOT MET, or the dashboard says "This PC doesn't meet the security requirements"** (up to 0.1.10, and with **Advanced** on, it says
@@ -874,7 +891,7 @@ attention". In General mode it names only what a restart does not repair. Where 
 
 | What fails | What to do |
 |---|---|
-| K-3, K-4 and IO-1, and the mode is General | **Restart.** General mode never meets the requirements (§5). |
+| K-3, K-4 and IO-1, and the mode is General | **Restart.** General mode never meets the requirements (§5). If TGOS starts in General mode again, its security chip gives no answer: see the row about it above. |
 | SB-1, TPM-1 or IO-1, for example after a firmware update | **Turn Secure Boot, the TPM and VT-d/AMD-Vi on again** (§1). If Windows is on this PC too, have its BitLocker recovery key ready first (§1), and with an encrypted disk its passphrase. Firmware updates can reset settings. Restore the factory keys only if Secure Boot cannot be turned on without them: an older BIOS does not have Windows' newer certificate, and Windows may then not start ([§1](#1-what-the-pc-needs)). If Secure Boot was off when you installed TGOS and the PC starts by UEFI, turn it on and follow the steps that the PC then shows ([§7.2](#72-bad-shim-signature-the-kernels-key-is-missing)). With 0.1.7 and older do the second part of §7.2 from its step 2 on first, or TGOS will not start. Until Secure Boot is on, Protected Gaming Mode does not load the drivers that Universal Blue adds to the kernel, such as NVIDIA's, those of the Xbox wireless adapter and some steering wheels, and Broadcom's for Wi-Fi (`wl`) after `ujust configure-broadcom-wl enable` ([E-923](../evidence/fixes/secure-boot-off/README.md)). General mode (§5) does. |
 | SB-1, MB-1 and others, and `ls /sys/firmware/efi` says that there is no such file or directory | **Leave Secure Boot and CSM as they are.** This PC started the old BIOS way, and a TGOS that was installed that way does not start with Secure Boot on. Save your files on another disk, then install TGOS again through the stick's entry with UEFI in its name. If a Windows on this PC was installed the old way too, change nothing and ask for help. **[UNTESTED]** |
 | SB-2 and K-1, although Secure Boot is on | **Make the firmware enforce Secure Boot.** Some MSI boards show it as on and still start unsigned programs. On an MSI board, choose "Image Execution Policy: Deny Execute" or "Secure Boot Preset: Maximum Security" in the BIOS settings, whichever it has ([research R1, 2.4](../research/R1-eac-linux-v2.md)). |
@@ -936,6 +953,8 @@ What stays, and why:
 
 - TGOS remains in the boot menu as the previous version (`ostree:1`) until a later Bazzite update replaces it. Until then
   `sudo bootc rollback` and a restart bring you back, into Protected Gaming Mode and with the General entries.
+  If TGOS ran in General mode because the PC's security chip (TPM) doesn't answer, turn the TPM off in the BIOS settings before that start: TGOS needs one start to write its General
+  entries again (**[UNTESTED]**). If this PC also has Windows, have its BitLocker recovery key ready. With the TPM on, TGOS can't start there, and the boot menu stands for a minute so that you can choose Bazzite.
 - Kernel parameters you added yourself stay. `rpm-ostree kargs` shows them.
 - The Universal Blue key stays enrolled. Bazzite needs it.
 - The file `TGOS-KERNEL-KEY.cer` on the EFI partition (since 0.1.8). It is the public certificate of the same key; you can

@@ -1,0 +1,11 @@
+a-restart-past-a-lock: cases KI-286. VIRTUAL. 2026-12-29 08:25:58Z, seed 1798527514, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: a program holds a lock against restarts
++++ ok: `systemctl reboot` as root is refused (1): Call to Reboot failed: Operation denied due to active block inhibitor
++++ ok: `systemctl reboot --check-inhibitors=no` as root is refused (1): The current polkit policy does not allow root to ignore inhibitors without authentication in order to reboot.
+To allow this action, a new polkit rule is needed.
+See /usr/share/polkit-1/rules.d/10-systemd-logind-root-ignore-inhibitors.rules.example.
+--- `systemctl start reboot.target` ended with 255: Connection to 127.0.0.1 closed by remote host.
++++ ok: `systemctl start --job-mode=replace-irreversibly reboot.target` restarts the PC all the same
++++ ok: it was a full restart, by the kernel
+RESULT: PASS (5 checks passed, 0 failed)

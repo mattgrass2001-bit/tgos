@@ -1,0 +1,70 @@
+# Run 52430293068 of the workflow "Lab cases", job "first-key-gone", on GitHub's test machine, 2026-12-29. The test PC, the images and the keys were made for the test. "eight" is signed with the new main key E only; A stands for the first key.
+the-first-key-is-lost-after-the-change: cases 9.16. VIRTUAL. 2026-12-29 03:15:15Z, 7349b7776d267faf3fe1692e01c6013f8401e1a3
+the PC runs sha256:b07245c7ecd7fea71a5f45dc667fc0ebc30ccbf184397f95929a99a7a232717a: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g598eb3a on Bazzite Stable (F45.20261221)
+--- stable leads to "eight" (ships EFG, signed with E): this PC knows A and B only, and A can sign nothing anymore
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "eight" is not loaded (*one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
+--- the guide's way (section 6): the version that brought the new keys, by its number, then stable again
+Version: 45.20261221-tgos.0.9.11
+  Digest: sha256:5909fb4a5944073a61ccef1bb2edeeab72d5bec19c04c06f4ad0c5680a32a287
++++ ok: "seven", from the address 0.9.11: no service is started again and again
+"seven", from the address 0.9.11: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "seven", from the address 0.9.11 (boot menu: *seven | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:5909fb4a5944073a61ccef1bb2edeeab72d5bec19c04c06f4ad0c5680a32a287 greenboot_next_deployment_id=sha256:5909fb4a5944073a61ccef1bb2edeeab72d5bec19c04c06f4ad0c5680a32a287 boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
+Version: 45.20261221-tgos.0.9.13
+  Digest: sha256:60352e3d095743a019a431050bae50f158a4da9cd9671e96f4bae30238eaf853
++++ ok: "eight", from the address stable: no service is started again and again
+"eight", from the address stable: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "eight", from the address stable (boot menu: *eight | seven; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:60352e3d095743a019a431050bae50f158a4da9cd9671e96f4bae30238eaf853 greenboot_next_deployment_id=sha256:60352e3d095743a019a431050bae50f158a4da9cd9671e96f4bae30238eaf853 boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
+--- stable leads to "old-thief" (ships AB, signed with A): a newer number, signed with A
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "old-thief" is not loaded (*eight | seven)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
++++ ok: tgos status: exit 3
+RESULT: PASS (13 checks passed, 0 failed)
+
+the-first-key-is-lost-and-only-a-developer-build-has-both: cases 9.16. VIRTUAL. 2026-12-29 03:28:54Z, 7349b7776d267faf3fe1692e01c6013f8401e1a3
+the PC runs sha256:b07245c7ecd7fea71a5f45dc667fc0ebc30ccbf184397f95929a99a7a232717a: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g598eb3a on Bazzite Stable (F45.20261221)
+--- stable leads to "eight" (ships EFG, signed with E): this PC knows A and B only
+uupd.service: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the update "eight" is not loaded (*one)
++++ ok: and the journal says that this is why: {"level":"ERROR","msg":"module_fail","module":"system","context":"System Update","status":"failed","exit_code":1,"output":"error: Upgrading: Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature\n","cli":""}
++++ ok: the newest developer build, signed with G alone, is refused for its signature, and nothing changes (*one): un now stays in the boot menu, and 'ujust tgos-updates' brings the tested versions back.
+Follow the developer builds? [y/N] y
+Updates come from ghcr.io/mattgrass2001-bit/tgos-dev:latest and must be signed with TGOS's key.
+error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+Nothing changed. The message above says why. Usual reasons: no internet connection; "unauthorized" or "manifest unknown"
+(this version isn't published, or not anymore); a signature that TGOS's rule refuses.
+--- the guide's way (docs/update-keys.md): the developer build that G and A have signed, by its number
+Version: 45.20261221-tgos.0.9.18
+  Digest: sha256:d1179d2944196d3ce093ed6cd34fdc1b72e8a4fe5012eef152b6d6034730733f
++++ ok: "dev-both", from the address gd1179d2: no service is started again and again
+"dev-both", from the address gd1179d2: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "dev-both", from the address gd1179d2 (boot menu: *dev-both | one; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:d1179d2944196d3ce093ed6cd34fdc1b72e8a4fe5012eef152b6d6034730733f greenboot_next_deployment_id=sha256:d1179d2944196d3ce093ed6cd34fdc1b72e8a4fe5012eef152b6d6034730733f boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
+--- and the tested version, signed with E alone
+Updates come from ghcr.io/mattgrass2001-bit/tgos:stable and must be signed with TGOS's key.
+layers already present: 260; layers needed: 1 (1.5 kB)
+Deploying...done (43 seconds)
+Queued for next boot: ostree-image-signed:docker://ghcr.io/mattgrass2001-bit/tgos:stable
+  Version: 45.20261221-tgos.0.9.13
+  Digest: sha256:60352e3d095743a019a431050bae50f158a4da9cd9671e96f4bae30238eaf853
+Restart the computer now.
++++ ok: "eight" runs: no service is started again and again
+"eight" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "eight" runs (boot menu: *eight | dev-both; check passed: True; grubenv: boot_success=0 tgos_counted=running:sha256:60352e3d095743a019a431050bae50f158a4da9cd9671e96f4bae30238eaf853 greenboot_next_deployment_id=sha256:60352e3d095743a019a431050bae50f158a4da9cd9671e96f4bae30238eaf853 boot_counter=4)
++++ ok: the PC trusts EFG now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

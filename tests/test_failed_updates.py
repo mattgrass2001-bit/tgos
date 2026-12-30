@@ -119,6 +119,9 @@ class PC:
             moved = [self.deps[i]] + self.deps[:i] + self.deps[i + 1:]
             self.deps = moved[:1] + [d for d in moved[1:] if d.get("staged") is not True]
             return ""
+        if cmd == ["/usr/bin/tgos", "bootentries", "regenerate", "--quiet"]:       # after the menu was turned around (review of D-460)
+            self.general_entries_of = [d["checksum"] for d in self.deps]
+            return ""
         if cmd == ["bootc", "status", "--format=json"]:
             # bootc reads ostree itself, without rpm-ostree's service. A deployment with local rpm-ostree changes has no image and is
             # "incompatible" (crates/lib/src/spec.rs, BootEntry; uupd's drv/system/system.go reads the same fields).
@@ -954,6 +957,10 @@ def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
     (ref("tgos@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)"),
     (ref("tgos:stable@" + GOOD), f"nothing newer: held on one build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates` ends that)"),
     (ref("tgos-nvidia-dev@" + GOOD), f"nothing newer: held on one developer build of the NVIDIA image, {GOOD[7:19]} (`ujust tgos-updates dev` ends that)"),
+    # a developer build by its own number, the way to the new update keys in docs/update-keys.md: it names one build, like a digest
+    (ref("tgos-dev:g0123abc"), "nothing newer: held on one developer build of the desktop image, g0123abc (`ujust tgos-updates dev` ends that)"),
+    (ref("tgos-nvidia-dev:g0123abc"), "nothing newer: held on one developer build of the NVIDIA image, g0123abc (`ujust tgos-updates dev` ends that)"),
+    (ref("tgos-dev:g0123abc@" + GOOD), f"nothing newer: held on one developer build of the desktop image, {GOOD[7:19]} (`ujust tgos-updates dev` ends that)"),
     # an address without the signature check (review L1): rpm-ostree's own transports
     (ref("tgos:stable", "ostree-unverified-registry:"), "the tested versions of the desktop image" + UNSIGNED),
     (ref("tgos:stable", "ostree-unverified-image:docker://"), "the tested versions of the desktop image" + UNSIGNED),
@@ -966,6 +973,9 @@ def test_status_says_what_updates_do_and_changes_nothing(fu, capsys):
     (ref("tgos:0.1.8-rc1"), "ghcr.io/mattgrass2001-bit/tgos:0.1.8-rc1" + NOT_OURS),
     (ref("tgos-dev:0.1.8"), "ghcr.io/mattgrass2001-bit/tgos-dev:0.1.8" + NOT_OURS),
     (ref("tgos-dev"), "ghcr.io/mattgrass2001-bit/tgos-dev" + NOT_OURS),
+    (ref("tgos:g0123abc"), "ghcr.io/mattgrass2001-bit/tgos:g0123abc" + NOT_OURS),                       # only developer builds have such a number
+    (ref("tgos-dev:g0123ab"), "ghcr.io/mattgrass2001-bit/tgos-dev:g0123ab" + NOT_OURS),
+    (ref("tgos-dev:build-77"), "ghcr.io/mattgrass2001-bit/tgos-dev:build-77" + NOT_OURS),
     (ref("tgos-dev:stable"), "ghcr.io/mattgrass2001-bit/tgos-dev:stable" + NOT_OURS),
     (ref("tgos:dev"), "ghcr.io/mattgrass2001-bit/tgos:dev" + NOT_OURS),
     (ref("tgos-extra:stable"), "ghcr.io/mattgrass2001-bit/tgos-extra:stable" + NOT_OURS),
@@ -2894,8 +2904,12 @@ def restart(pc):
 
 
 def acted(pc):
-    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed)."""
-    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] != "systemctl"
+    """The commands that may change something (questions left out: rpm-ostree's status, systemctl, GRUB's environment listed). Whenever the order of the boot menu was changed,
+    General mode's entries were written anew after that, and are not listed here."""
+    turned = [n for n, c in enumerate(pc.calls) if c[:3] == ["ostree", "admin", "set-default"]]
+    anew = [n for n, c in enumerate(pc.calls) if c[:3] == ["/usr/bin/tgos", "bootentries", "regenerate"]]
+    assert len(turned) == len(anew) and all(a < b for a, b in zip(turned, anew)), pc.calls
+    return [c for c in pc.calls if c[:3] != ["rpm-ostree", "status", "--json"] and c[0] not in ("systemctl", "/usr/bin/tgos")
             and c != ["grub2-editenv", "/boot/grub2/grubenv", "list"]]
 
 

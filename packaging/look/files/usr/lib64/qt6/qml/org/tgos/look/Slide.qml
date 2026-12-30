@@ -69,7 +69,9 @@ GridLayout {
         Layout.rightMargin: 4
         implicitHeight: 36
         from: 0
-        to: slide.to
+        // Its end stays where it is while it is dragged: down from above 100 percent it would move from 150 to 100, and the sound with it from 100 to 65
+        property real kept: NaN
+        to: isNaN(kept) ? slide.to : kept
         stepSize: 0
         focusPolicy: Qt.TabFocus
         hoverEnabled: true
@@ -79,7 +81,7 @@ GridLayout {
 
         Binding on value { value: slide.standing; when: !knob.pressed; restoreMode: Binding.RestoreNone }
         onMoved: slide.ask(value)
-        onPressedChanged: if (!pressed) { slide.released() }
+        onPressedChanged: { kept = pressed ? to : NaN; if (!pressed) { slide.released() } }
         // a value that is neither dragged nor the system's own came from a screen reader. Asked a moment later: when `source` and `to` change together, one of them is new first
         onValueChanged: Qt.callLater(heard)
         function heard(): void {

@@ -1,0 +1,19 @@
+days-without-a-restart: cases 5.13. VIRTUAL, in parts (lab/long-run.py). 2026-12-29 11:08:51Z, d530f3f360b5fac567c9c3716cdc937071c6da74
+the installed version: sha256:9e5b2d95ffd3c263f9d062c64c0f562c9e75dddaae3cf1c0603dfc12c3af21fc
++++ ok: the version under test runs: no service is started again and again
+the version under test runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
++++ ok: tgos status: exit 3
+the PC runs sha256:9e5b2d95ffd3c263f9d062c64c0f562c9e75dddaae3cf1c0603dfc12c3af21fc: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-gfed02cf on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+at the start: MemAvailable: 4316 MB; Slab: 176 MB; open files: 2500; processes: 259; plasmashell: 309284 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 1: tgos status exit 3; MemAvailable: 3428 MB; Slab: 626 MB; open files: 2655; processes: 234; plasmashell: 526496 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 2: tgos status exit 3; MemAvailable: 3433 MB; Slab: 626 MB; open files: 2655; processes: 231; plasmashell: 526080 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 3: tgos status exit 3; MemAvailable: 3434 MB; Slab: 626 MB; open files: 2653; processes: 230; plasmashell: 526080 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 4: tgos status exit 3; MemAvailable: 3433 MB; Slab: 626 MB; open files: 2653; processes: 234; plasmashell: 526080 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: hour 5: tgos status exit 3; MemAvailable: 3425 MB; Slab: 626 MB; open files: 2653; processes: 228; plasmashell: 526080 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: the desktop is still open
++++ ok: an ordinary start after it: no service is started again and again
+an ordinary start after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: an ordinary start after it (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f)
+RESULT: PASS (12 checks passed, 0 failed)

@@ -1,0 +1,26 @@
+a-stick-that-is-plugged-in: cases D-516. VIRTUAL. 2026-12-29 06:50:35Z, seed 1798526997, 9a53e158a75293908f0dd243b93c3e44f182d864, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+picture: stick-01-came-dark.png
++++ ok: a stick that is plugged in has a notice and opens no panel: HOLIDAY is a notification
++++ ok: and it is the only one: the system's own has made room for it
++++ ok: and the keyboard stays where somebody writes
++++ ok: nothing on it was opened by itself
+picture: stick-02-opened-dark.png
++++ ok: a press opens it in Files: /run/media/tgos/HOLIDAY; ['lab-work', 'HOLIDAY — Files']
+picture: stick-03-panel-dark.png
++++ ok: its line says how much room it has: 264 MB free of 264 MB
+picture: stick-04-in-use-dark.png
++++ ok: while a program reads from it, it stays, and the line names the program: One or more files on this device are opened in application "sleep".
+picture: stick-05-safe-dark.png
++++ FAILED: then it can go, and the line says so: 
++++ ok: it goes from the list when it is pulled out
+picture: stick-01-came-light.png
++++ FAILED: the message goes by itself
+picture: stick-03-panel-light.png
++++ ok: opened from the panel
++++ ok: pulled out without a word: nothing of it is left: no folder
+picture: stick-06-pulled-out-light.png
++++ ok: the desktop has nothing to say against these files
++++ ok: no program of the desktop has crashed
+RESULT: FAIL (13 checks passed, 2 failed)

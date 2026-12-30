@@ -21,8 +21,10 @@ ColumnLayout {
 
     readonly property real told: player?.position ?? 0
     onToldChanged: if (!knob.pressed && !sending.running) { now = held(told) }
-    onLengthChanged: { now = 0; player?.updatePosition() }
-    onPlayerChanged: { now = held(told); player?.updatePosition() }
+    // An answer that is the number from before changes nothing here, as with music that is paused: so that number counts until the answer is there
+    onLengthChanged: ask()
+    onPlayerChanged: ask()
+    function ask(): void { now = held(told); player?.updatePosition() }
     onOpenChanged: if (open) { player?.updatePosition() }
 
     function to(time: real): void {

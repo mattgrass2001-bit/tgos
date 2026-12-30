@@ -1,7 +1,7 @@
 # Red Dead Redemption 2 says "not entitled" at about every second start (E-1153)
 
 2026-12-29, [KI-752](../../docs/known-issues.md). The logs and the two tests are PHYSICAL: the development PC, a Core Ultra 7 270K Plus with 8 fast and 16 slow cores, developer build `dev-g598eb3a`, the game from Steam with
-Proton Experimental (`experimental-11.0-20261221`). **The cause is THEORETICAL.** No start of the game with the setting below has been seen yet.
+Proton Experimental (`experimental-11.0-20261221`). **The cause is THEORETICAL.** One start of the game with the setting below has been seen, and it worked ([below](#the-next-starts-e-1154)).
 
 The report: the game says that the account isn't entitled to it at about half of its starts. The game is owned, and the other starts work.
 
@@ -35,6 +35,20 @@ We read the logs of Steam, of the Rockstar Games Launcher and of Social Club on 
 
 ## What to try, and what would prove it
 
-In Steam, the game's **Properties**, **General**, **Launch Options**: `WINE_CPU_TOPOLOGY=P %command%` **[UNTESTED with the game]**. The game's check of its owner runs as before; only the cores are chosen.
+In Steam, the game's **Properties**, **General**, **Launch Options**: `WINE_CPU_TOPOLOGY=P %command%` (tried in one start, E-1154). The game's check of its owner runs as before; only the cores are chosen.
 
 At a rate of one failure in two, seven good starts in a row happen by chance once in 128 times. One start with the message is enough to show that the cores are not the whole cause. What the setting costs in frames per second was not measured.
+
+## The next starts (E-1154)
+
+2026-12-29 by the PC's clock, developer build `dev-g00708f6`, the same Proton and the same launcher. Read from the logs, and for the last start from the running game.
+
+| Start | Setting | What happened |
+|---|---|---|
+| 1 | none | The game never started. Rockstar's launcher had asked for the right to play and got no answer that it logged; after ten seconds it wrote "Game launch validation timed out!" and ended. This is another failure than the reported one, and the only one of its kind in the 14 starts that we have logs of |
+| 2 | none | The window closed after 28 seconds, exit code 0 |
+| 3 | none | The window closed after 103 seconds, exit code 0. The game's second report of what the player does, which comes about 70 seconds after the window in every good start, is missing |
+| 4 | `WINE_CPU_TOPOLOGY=P` | The game got past the check: the second report came after 70 seconds, and two minutes and a half after the window opened the graphics card was 99 % busy. 95 of its 110 threads were allowed on cores 0 to 7 only; the 15 others are the graphics driver's threads for its shader files (`disk$`) |
+
+A new failure of this kind was reported right after start 3; that start 2 showed the message is inferred. The setting was added between starts 3 and 4, so the three failures say nothing about it.
+Start 4 alone does not show that the setting helps: without it about every second start worked too.

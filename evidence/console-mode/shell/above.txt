@@ -1,0 +1,146 @@
+# A whole session of the base 45.20261221 in a container (UNIT, no graphics card), 2026-12-29, E-1165: the windows that KWin has after each step, the lowest first.
+# `python3.15` without a title is the small window with the message: KWin calls a window on this layer by its program. The controller and the game are made up; the sound server is the base's own, with a made-up output.
+
+## The messages one after another, 1920 by 1080
+
+units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+-- a game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- volume 45 over it
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=960,0,960,240|window|full=false|active=false
+-- 6 s later
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- the key for louder
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=960,0,960,240|window|full=false|active=false
+-- 1.5 s after the controller has gone
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- controller gone
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=960,0,960,240|window|full=false|active=false
+-- the menu while it shows
+steam_app_1145360|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- back in the game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- in the menu
+steam_app_1145360|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active
+56	tv	PipeWire	float32le 2ch 48000Hz	SUSPENDED
+
+## The window with the message, asked for about every three quarters of a second after each of four messages: milliseconds since the message, layer, place, whether it is active
+
+== the volume, first
+  7 ms:
+  747 ms: layer=9|geo=960,0,960,240|active=false
+  1492 ms: layer=9|geo=960,0,960,240|active=false
+  2228 ms: layer=9|geo=960,0,960,240|active=false
+  2952 ms: layer=9|geo=960,0,960,240|active=false
+  3662 ms: layer=9|geo=960,0,960,240|active=false
+  4376 ms: layer=9|geo=960,0,960,240|active=false
+  5072 ms: layer=9|geo=960,0,960,240|active=false
+  5821 ms:
+== second
+  9 ms: layer=9|geo=960,0,960,240|active=false
+  713 ms: layer=9|geo=960,0,960,240|active=false
+  1429 ms: layer=9|geo=960,0,960,240|active=false
+  2153 ms: layer=9|geo=960,0,960,240|active=false
+  2829 ms: layer=9|geo=960,0,960,240|active=false
+  3572 ms: layer=9|geo=960,0,960,240|active=false
+  4286 ms: layer=9|geo=960,0,960,240|active=false
+  4978 ms: layer=9|geo=960,0,960,240|active=false
+  5716 ms:
+== battery
+  3 ms: layer=9|geo=960,0,960,240|active=false
+  772 ms: layer=9|geo=960,0,960,240|active=false
+  1522 ms: layer=9|geo=960,0,960,240|active=false
+  2235 ms: layer=9|geo=960,0,960,240|active=false
+  2935 ms: layer=9|geo=960,0,960,240|active=false
+  3666 ms: layer=9|geo=960,0,960,240|active=false
+  4384 ms: layer=9|geo=960,0,960,240|active=false
+  5127 ms: layer=9|geo=960,0,960,240|active=false
+  5847 ms:
+== third
+  5 ms: layer=9|geo=960,0,960,240|active=false
+  753 ms: layer=9|geo=960,0,960,240|active=false
+  1462 ms: layer=9|geo=960,0,960,240|active=false
+  2176 ms: layer=9|geo=960,0,960,240|active=false
+  2878 ms: layer=9|geo=960,0,960,240|active=false
+  3551 ms: layer=9|geo=960,0,960,240|active=false
+  4286 ms: layer=9|geo=960,0,960,240|active=false
+  5031 ms: layer=9|geo=960,0,960,240|active=false
+  5760 ms:
+
+## What the game says itself (GAME) while somebody clicks on the message and beside it, presses a key (65 is A, 83 is S), and opens the menu; and what KDE's list of windows has in it
+
+-- a game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Test game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- a message over it
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Test game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- gone
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Test game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- the menu
+steam_app_400|Test game|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- back
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Test game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- back again
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Test game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+qml: GAME full screen true
+qml: GAME in KDE's list: org.tgos.Console
+qml: GAME in KDE's list: steam_app_400
+qml: GAME is the window in use
+qml: GAME key 65
+TEST: a message comes
+qml: GAME click 1850 90
+qml: GAME click 1000 60
+qml: GAME key 83
+qml: GAME one less in KDE's list
+qml: GAME in KDE's list: org.tgos.Console
+TEST: that was a click on the message, one beside it and a key
+TEST: the message is gone
+qml: GAME is NOT the window in use
+qml: GAME is the window in use
+TEST: back from the menu
+qml: GAME is NOT the window in use
+qml: GAME is the window in use
+
+## 3840 by 2160 at 175 %, the battery three times
+
+-- 4K at 175 %
+org.tgos.Console|TGOS|layer=2|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=true
+python3.15||layer=9|geo=994,0,1200,240|window|full=false|active=false
+-- gone
+org.tgos.Console|TGOS|layer=2|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=true
+-- 4K at 175 %
+org.tgos.Console|TGOS|layer=2|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=true
+python3.15||layer=9|geo=994,0,1200,240|window|full=false|active=false
+-- gone
+org.tgos.Console|TGOS|layer=2|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=true
+-- 4K at 175 %
+org.tgos.Console|TGOS|layer=2|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=true
+python3.15||layer=9|geo=994,0,1200,240|window|full=false|active=false
+-- gone
+org.tgos.Console|TGOS|layer=2|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,2194.285714285714,1234.2857142857142|window|full=true|active=true

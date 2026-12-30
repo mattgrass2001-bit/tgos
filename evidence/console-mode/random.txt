@@ -9,3 +9,20 @@ qml: END 3500 presses, B 1 times, home - {"home/-":941,"game/-":437,"game/menu":
 seed 53: 0 bad
 qml: at 2000
 qml: END 3500 presses, B 0 times, home - {"home/-":1059,"home/menu":586,"game/-":498,"starting/-":266,"starting/menu":118,"game/menu":298,"game/change":77,"home/notice":27,"home/change":203,"settings/-":104,"settings/menu":44,"settings/choice":15,"game/notice":27,"starting/change":24,"library/-":41,"library/menu":51,"library/notice":22,"home/choice":13,"home/power":27}
+
+Five more on the screens of 2026-12-29 (61 to 63 before E-899, 81 and 82 after it).
+
+seed 61: 0 bad
+qml: END 3500 presses, B 2 times, home - {"home/-":940,"home/menu":625,"starting/-":338,"starting/menu":159,"starting/power":7,"home/change":243,"home/notice":124,"settings/-":38,"settings/menu":10,"library/-":100,"game/-":342,"game/menu":200,"game/notice":89,"starting/change":39,"game/change":66,"starting/sure":30,"game/quit":7,"home/sure":19,"home/power":15,"home/choice":22,"settings/change":4,"library/menu":39,"library/change":12,"home/quit":12,"library/notice":20}
+
+seed 62: 0 bad
+qml: END 3500 presses, B 1 times, home - {"home/-":751,"home/menu":461,"game/-":656,"game/menu":303,"library/-":77,"library/menu":31,"starting/-":398,"starting/menu":233,"game/notice":91,"home/notice":162,"starting/change":40,"starting/quit":2,"starting/sure":35,"home/change":60,"game/change":53,"game/power":2,"settings/-":106,"settings/menu":17,"settings/change":2,"home/sure":12,"game/sure":8}
+
+seed 63: 0 bad
+qml: END 3500 presses, B 1 times, home - {"home/menu":502,"home/-":783,"starting/-":325,"starting/menu":253,"game/-":548,"game/menu":295,"game/change":149,"library/-":110,"home/notice":159,"game/quit":6,"starting/power":12,"starting/change":35,"home/change":71,"library/menu":80,"library/notice":43,"game/notice":72,"home/power":6,"home/choice":6,"library/power":45}
+
+seed 81: 0 bad
+qml: END 3500 presses, B 2 times, home - {"home/-":799,"home/menu":556,"game/-":601,"game/menu":446,"starting/-":316,"starting/menu":79,"settings/-":72,"settings/menu":78,"home/change":310,"game/change":150,"home/notice":39,"game/quit":1,"library/-":21,"game/power":11,"game/notice":19,"home/sure":2}
+
+seed 82: 0 bad
+qml: END 3500 presses, B 2 times, home - {"home/menu":441,"home/-":918,"game/-":595,"game/menu":246,"home/notice":16,"library/-":98,"starting/-":321,"starting/menu":251,"home/change":152,"library/menu":40,"library/change":14,"game/change":49,"game/sure":5,"home/sure":9,"starting/change":120,"home/choice":30,"home/quit":5,"starting/sure":4,"game/notice":32,"home/power":4,"settings/-":110,"settings/menu":30,"settings/choice":1,"settings/notice":9}

@@ -26,17 +26,13 @@ PlasmoidItem {
     Kde.DeviceFilterControl {
         id: devices
         filterType: root.chosen.allDevices ? Kde.DeviceFilterControl.All : root.chosen.removableDevices ? Kde.DeviceFilterControl.Removable : Kde.DeviceFilterControl.Unremovable
-        isVisible: root.expanded || came.visible             // then it asks how full they are
-        onLastUdiChanged: if (lastDeviceAdded && root.chosen.popupOnNewDevice && !starting.running) {
-            dismissUsbDeviceAddedNotification();             // the system's own notice says less
-            if (!root.expanded) { came.add(lastUdi) }
-        }
+        isVisible: root.expanded                             // then it asks how full they are
+        onLastUdiChanged: if (lastDeviceAdded && !starting.running) { came.add(lastUdi) }
     }
     // what is there when somebody signs in was not plugged in just now
     Timer { id: starting; interval: 3000; running: true }
 
     Came { id: came; owner: root }
-    onExpandedChanged: open => { if (open) { came.leave() } }
 
     toolTipMainText: devices.lastUdi !== "" ? i18nd("plasma_applet_org.kde.plasma.devicenotifier", "Most Recent Device") : i18nd("plasma_applet_org.kde.plasma.devicenotifier", "No Devices Available")
     toolTipSubText: devices.lastUdi !== "" ? devices.lastDescription : ""

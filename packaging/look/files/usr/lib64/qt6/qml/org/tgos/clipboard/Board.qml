@@ -89,6 +89,8 @@ FocusScope {
         } else if (row !== undefined) {
             all.setData(all.index(row, 0), text, Qt.DisplayRole);
             history.moveToTop(name(row));
+        } else {
+            system.content = text;                               // as many others were copied since, so it's a new one
         }
     }
     function back(): void { search.forceActiveFocus() }
@@ -118,17 +120,18 @@ FocusScope {
     function readable(text: string): string {
         try { return decodeURIComponent(text) } catch (error) { return text }
     }
+    // Only the beginning of a text: through many megabytes at each letter, the desktop would stand still. What was replaced before KDE had read it is an entry without a text
     function finds(asked: string): var {
         const all = history;
         return row => {
-            const text = String(all.data(all.index(row, 0), Qt.DisplayRole) ?? "");
-            return (text.startsWith("file:") ? readable(text) : text).toLowerCase().includes(asked);
+            const at = all.index(row, 0), text = String(all.data(at, Qt.DisplayRole) ?? "").slice(0, 200000);
+            return (text !== "" || all.data(at, kinds) === 4) && (text.startsWith("file:") ? readable(text) : text).toLowerCase().includes(asked);
         };
     }
     Models.KSortFilterProxyModel {
         id: found
         sourceModel: board.history
-        filterRowCallback: search.asked === "" ? null : board.finds(search.asked)
+        filterRowCallback: board.finds(search.asked)
     }
 
     // letters that are typed while a button has the keyboard belong to the search
@@ -343,7 +346,7 @@ FocusScope {
             anchors { left: parent.left; right: parent.right; top: list.top; leftMargin: 10; rightMargin: 10 }
             height: 40
             visible: list.count === 0 && !(board.empty && board.secret)
-            text: board.empty ? i18nd("plasma_applet_org.kde.plasma.clipboard", "Clipboard is empty") : i18nd("klipper", "No matches")
+            text: board.empty || search.asked === "" && !board.history.starredOnly ? i18nd("plasma_applet_org.kde.plasma.clipboard", "Clipboard is empty") : i18nd("klipper", "No matches")
             textFormat: Text.PlainText
             color: Kirigami.Theme.disabledTextColor
             font: Kirigami.Theme.defaultFont

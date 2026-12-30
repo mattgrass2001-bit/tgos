@@ -16,8 +16,8 @@ The page is for version 0.1.10. If your PC has 0.1.8, read [Still on 0.1.8?](#st
 | Lines with `(ostree:2)` | An older version. It is there only sometimes, for example after you installed an extra package |
 
 **Commands** on this page go into Terminal (Konsole up to 0.1.10), which is in the start menu.
-To paste there, use the window's **Paste** button (Ctrl+V does not work). When it asks for your
-password, each character shows as a star.
+To paste there, use the window's **Paste** button (Ctrl+V does not work). When `sudo` asks for your
+password, each character shows as a star. A letter such as ö shows two and needs two presses of Backspace; Ctrl+U clears them all.
 
 **The BIOS settings** are also called firmware setup. **If Windows is on this PC, get its BitLocker recovery key first,** usually at
 <https://aka.ms/myrecoverykey> ([where else it can be](install-and-recovery.md#11-windows-recovery-key)): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Then restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use another key: look in the manual.
@@ -58,7 +58,7 @@ To get the plain desktop back, or to return to the TGOS look:
 2. Click **Breeze Dark** for the plain desktop, or **TGOS dark** or **TGOS light**.
 3. Check **Desktop and window layout** and press **Apply**. This sets up the bar from scratch, so pin your icons again afterward.
 
-If only the bar is gone, right-click the desktop and choose **Enter Edit Mode**. At the top, choose **Add Panel**, then **TGOS Bar**.
+If only the bar is gone, right-click the desktop and choose **Enter Edit Mode**. At the top, choose **Add Panel**, then **TGOS Bar**. Put it back before you sign out: without a bar, no notifications come after the next sign-in.
 
 ## "The PC does not reach the desktop after an update"
 
@@ -97,7 +97,8 @@ More, including a screen that stays dark after the monitor was off: [Recovery](i
 The graphics card hung, and the system restarted it. That can happen on any PC once in a while, and usually costs only the game.
 From version 0.9 on a notice tells you, also over the game. It comes about ten seconds after the stop, or up to about a minute later if the card is still restarting.
 
-1. **The game is frozen:** close it with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it.
+1. **The game is frozen:** close it with **Alt** and **F4**, and start it again. If it does not close, press **Stop** in Steam, or say yes if the system asks whether to end it. From version 0.9 on, a right click on its button on the taskbar also has **End Task**: that ends any program at once, and what it had not saved is lost.
+   If the graphics card still holds the game, its window goes down to the taskbar and a notice says that it is still closing. Restart the PC if it stays.
    **The game or Steam is gone:** start it again. **The game goes on:** nothing to do.
 2. **The notice says to restart the PC,** or the picture does not come back: save what you can and restart. With a black screen, use the three keys of the
    [section above](#the-pc-hangs-or-the-screen-stays-black-no-update-before).
@@ -233,7 +234,7 @@ From version 0.9 on, TGOS looks for the reason when a game from Steam or Epic's 
 | "its folder belongs to another account" | Two accounts on this PC share the game's folder, and Windows games only start from a folder of your own. Install the game in a library that only your account uses. Bazzite's handbook also has [a way to share the files](https://docs.bazzite.gg/Gaming/Common_gaming_issues/), under "Multi-user WINE quirks". If the folder belongs to root, `ujust check-game-drives` says how to make it yours |
 | "the PC ran out of memory" | [The section about memory](#the-pc-ran-out-of-memory-or-a-notice-says-memory-shortage-avoided) |
 | "the graphics card stopped responding" | [The section about the graphics card](#my-game-is-frozen-or-a-notice-says-the-graphics-card-stopped-responding) |
-| "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing: copy your files to another one |
+| "its drive is gone" | Plug the drive in again, or restart the PC if it is a built-in one. Then restart Steam. If it happens again, try another cable. A built-in drive that disappears may be failing or lose its connection: copy your files to another one, and see [what to check](#a-notice-says-a-disk-is-failing-data-is-damaged-or-files-cant-be-saved-or-that-two-disks-hold-the-same-tgos) |
 | "after the PC woke up" | Start it again. Next time, close the game before the PC sleeps |
 | "without saying why" | Start it again and watch for a message in the game's own window. If you closed it yourself, ignore the notice |
 
@@ -242,12 +243,28 @@ Words in quotation marks where a game's name belongs are the name that a file on
 
 You do not want these notices? `ujust tgos-why notices-off`, or the button at the bottom of the page Problems. That also turns off the ones about the graphics card.
 
+## "The files on my USB drive aren't there"
+
+From version 0.9 on, each USB drive and card has an icon on the desktop while it is plugged in. It opens the drive, and a right click has **Eject** and **Format…**. The same is in the menu of a drive in the file manager.
+
+- **"TGOS finds nothing on this 32 GB USB drive"**: a new drive that nobody has formatted looks like this. **Format…** makes it usable for files in TGOS, Windows and macOS. If files should be on it, it is damaged or has a format that TGOS cannot read: try it in another
+  PC first, because formatting deletes everything on it.
+- **"No files on this 32 GB USB drive"**: it only has partitions that a PC starts from or repairs itself with. **Format…** deletes them and makes all of it usable for files.
+- **The drive opens, but most of its size is missing**: it was made for starting a PC, for example as an installer, and only a small part of it holds files. To use all of it, save what you need from it and choose **Format…**: it deletes everything on the drive.
+- **"can't be opened"**: the drive is damaged, or its format is one that TGOS does not read, such as a Mac's. Try another port and another PC before you format it, because your files may still be on it.
+- **"can't be formatted"**: the window says what uses the drive. A disk that TGOS runs from has no **Format…**, and one with Windows or another system on it is refused. If you don't need that Windows anymore, format its partitions in **Disks**.
+- **"wasn't formatted"**: nothing on it was changed. The window names what kept it, such as a program that has files on it open.
+- **"didn't take every file"**: some of what was copied to it did not arrive. Check the last files on the drive before you delete the originals, and copy them again to another one.
+- **A window about "KDE Wallet" comes with an encrypted drive**: it can keep the passwords of drives. Press **Cancel** if you'd rather type the password each time; the question for it comes next.
+- **"is still in use"**: the window names the program that has files on the drive open. Close it, then press **Eject** again. A copy that looks finished can still be on its way to the drive: leave it plugged in while the window says **Ejecting…**.
+- **No icon at all**: plug it into another port. Drives plugged in while the PC is locked appear when you unlock it.
+
 ## "The games on my other drive are gone"
 
 Steam and `tgos games` see the games on a drive only while the drive is open. A USB drive stays closed after the login until something opens it.
 
 1. Open the drive in the file manager. Then restart Steam: click **Steam** at the top left, then **Exit**, and start it again.
-2. To have it opened at every login: **System Settings** > **Disks & Cameras** > **Device Auto-Mount**, and choose "On Login" for that drive
+2. To have it opened at every login: **Settings** (System Settings up to 0.1.10) > **Disks & Cameras** > **Device Auto-Mount**, and choose "On Login" for that drive
    ([KDE's help](https://docs.kde.org/stable_kf6/en/plasma-desktop/kcontrol/solid-device-automounter/index.html)).
 3. Still missing? `ujust check-game-drives` in a terminal looks at each drive of Steam and says what keeps it from working.
 
@@ -261,7 +278,7 @@ do stands under "Failed and warning checks".
 
 The three usual causes of a check that is not met:
 
-1. **It says General mode.** Restart. General mode never meets the requirements.
+1. **It says General mode.** Restart. General mode never meets the requirements. If TGOS starts in General mode again, it's because of the PC's security chip: [the section below](#the-pc-says-that-its-security-chip-tpm-isnt-answering-or-that-it-didnt-record-the-start).
 2. **A firmware update switched something off:** Secure Boot, the TPM (the PC's security chip) or the IOMMU (VT-d or AMD-Vi).
    Switch it on again in the firmware setup (BIOS). **If Windows is on this PC, first get its BitLocker recovery key**, usually at
    <https://aka.ms/myrecoverykey>, and have an encrypted disk's passphrase ready. How to get in: [What the PC needs](install-and-recovery.md#1-what-the-pc-needs).
@@ -271,6 +288,30 @@ The three usual causes of a check that is not met:
    says that a protection setting is missing or was lost, run `ujust tgos-restore-parameters` and restart.
 
 Other failed checks: [the table of checks](install-and-recovery.md#7-recovery).
+
+## The PC says that its security chip (TPM) isn't answering, or that it didn't record the start
+
+Protected Gaming Mode can't start without the PC's security chip. When the chip doesn't work, the PC says so for 30 seconds and restarts in General mode by itself (from version 0.9 on). Your files and programs are all there. Games that check your PC's security may refuse to start.
+
+- **"The BIOS says this PC has a security chip (TPM), but it isn't answering."** TGOS stays in General mode until the chip answers.
+- **"This PC's security chip (TPM) didn't record this start."** Every start tries Protected Gaming Mode first, then goes to General mode.
+- **"TGOS tries this version again."** This comes right after an update. Let the PC restart by itself: after four tries, it starts the version before the update, in Protected Gaming Mode.
+- **"TGOS goes back to the version that it normally starts."** You picked another version in the boot menu, and the chip didn't record its start. Nothing is lost.
+
+What to do when TGOS stays in General mode, or goes back to it at every start:
+
+1. Shut the PC down completely (not a restart), then switch it on again.
+2. If TGOS still says it: in [the BIOS settings](#four-things-to-know-first), make sure that the TPM 2.0 is on. It's also called Intel PTT or AMD fTPM. Mind the BitLocker key first.
+3. Install the newest BIOS from the maker of the PC or board.
+4. If it began with a TGOS update, and the PC is still on that version, go back a version ([above](#a-game-or-something-else-stopped-working-after-an-update)).
+
+If your PC has no TPM 2.0 chip, or it can't be repaired, General mode is the way to use TGOS on it.
+
+When the chip answers again, restart once more: that takes you back to Protected Gaming Mode. To try it right away, open TGOS Security, click the button with
+the three lines at the top right and choose **Restart into Protected Gaming Mode**.
+
+**Versions 0.1.9 and 0.1.10 don't say it.** There the PC restarts again and again and never reaches the login. In the boot menu, pick the line ending in `General (developer) mode`, at every start,
+then follow the steps above.
 
 ## "The security chip is missing a security fix"
 
@@ -305,7 +346,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A program that names `io_uring`, or a virtual machine that is set to `io='io_uring'` | `echo 'kernel.io_uring_disabled = 0' \| sudo tee /etc/sysctl.d/60-tgos-io-uring.conf` |
 | A virtual machine that you start without root says that it may not open `/dev/vhost-net` or `/dev/vhost-vsock`, or has a slow network over a bridge, from version 0.9 on (GNOME Boxes and quickemu use neither as they come) | `grep -q '^kvm:' /etc/group \|\| grep '^kvm:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG kvm $USER`, then restart. To take it back: `sudo gpasswd -d $USER kvm` and a restart |
 | A program for AI does not find the PC's AI processor (NPU), or says "permission denied" about `/dev/accel/accel0`, from version 0.9 on | `grep -q '^render:' /etc/group \|\| grep '^render:' /usr/lib/group \| sudo tee -a /etc/group`, then `sudo usermod -aG render $USER`, then restart. A container of Podman also needs `--group-add keep-groups`. To take it back: `sudo gpasswd -d $USER render` and a restart. **[UNTESTED]** |
-| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service`. The dashboard then has a note that new devices may not wait |
+| A USB or Thunderbolt device or an SD card that you plug in while the PC is locked does nothing, from version 0.9 on | unlock the PC, and it works. On a PC with several accounts, a card in the PC's own slot opens by itself only for the first account; the others open it with a click in the file manager. Keyboards and mice work at once; if a new one does not, wait half a minute, or restart the PC with it plugged in. After the unlocking a message names a new device that can type: pull it out if you do not know it. For a PC at whose screen nobody logs in: `sudo systemctl mask --now tgos-devices-while-locked.service`. The dashboard then has a note that new devices may not wait |
 | A program says "Address family not supported" for a "vsock" socket, or `ss --vsock` shows nothing, from version 0.9 on | `sudo touch /etc/modprobe.d/tgos-closed-vm-sockets.conf`, then `printf '%s\n' vsock_loopback vsock_diag \| sudo tee /etc/modules-load.d/vsock.conf`, then restart |
 | `machinectl`, `importctl`, `portablectl`, `updatectl`, `storagectl` or `ssh .host` says "Permission denied" or "Access denied", from version 0.9 on | put `sudo` before it |
 | A profiler (`perf`, `rr`, Tracy) says "Permission denied" or "Operation not permitted", from version 0.9 on | put `sudo` before it; inside a container that you start without root (Distrobox, podman) that does not help: `sudo mkdir -p /etc/tgos && sudo touch /etc/tgos/programs-may-use-perf` |
@@ -316,7 +357,7 @@ From version 0.1.9 on, TGOS keeps programs away from parts of the kernel that ga
 | A debugger does not attach to a program that runs already | start it with `sudo`. In Protected Gaming Mode that does not help from version 0.9 on: start the program from the debugger, or start General Mode |
 | A tool for the graphics card or the fans finds nothing in `/sys/kernel/debug`, from version 0.9 on also with a line for that folder in `/etc/fstab` | start General Mode. Protected Gaming Mode keeps the folder closed, because the graphics card's memory can be read there |
 | A tool that reads a running game does not find it (automatic splits, positional audio, some overlays), from version 0.9 on | `echo 'kernel.yama.ptrace_scope = 0' \| sudo tee /etc/sysctl.d/60-tgos-attach.conf`. It counts in General Mode only |
-| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: System Settings, Wi-Fi & Internet, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
+| In a network with two routers (a VPN box beside the internet router, for example) the computers behind the second one stopped answering, from version 0.9 on | a route to them in the network's settings: Settings, Wi-Fi & Networking, the network, IPv4 (or IPv6), Routes. Or as before: `sed 's/ = 0$/ = 1/' /usr/lib/sysctl.d/60-tgos-redirects.conf \| sudo tee /etc/sysctl.d/60-tgos-redirects.conf` |
 
 To close it again, delete the file (or the files) and restart.
 
@@ -343,7 +384,7 @@ To bring the old way back: `sudo mkdir -p /etc/systemd/resolved.conf.d && sudo t
 
 From version 0.9 on, TGOS treats a Wi-Fi network without a password as a public place. Other devices there cannot reach games that you host, Remote Play or KDE Connect on your PC. Online games and everything that your PC starts itself work as always.
 
-Is it your own network? Give it a password; that is the better way. Or say that you trust it: System Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
+Is it your own network? Give it a password; that is the better way. Or say that you trust it: Settings, Wi-Fi & Networking, your network, "Firewall zone": `FedoraWorkstation`. Or in a terminal, with the network's name:
 `nmcli connection modify "NAME" connection.zone FedoraWorkstation`. Then connect again. TGOS leaves a zone alone that you chose yourself.
 
 ## "I shared a folder with a right-click, and it doesn't work"
@@ -408,7 +449,7 @@ If you no longer know it, set a new one. Your files stay as they are.
 3. Press Ctrl and X together. An encrypted disk asks for its passphrase, or for the PIN if you set one. At "Press Enter for system maintenance (or press
    Control-D to continue):" press **Enter**.
 4. Type `ls /var/home` to see the user names, then `passwd NAME` with yours in place of NAME, and type the new password twice.
-   The keyboard is the one that you chose at the installation.
+   Nothing shows while you type it. The keyboard is the one that you chose at the installation.
 5. Type `reboot`.
 
 Passwords that KDE Wallet saved stay locked with the old password. If your boot menu asks for a password of its own when you press
@@ -507,17 +548,44 @@ A click on the notice opens the dashboard's page **Updates**. It has the details
   ([Install from the ISO](install-and-recovery.md#2-install-from-the-iso)).
 - **"The disk ... shows warning signs"**: the disk still works, but it has had errors. Keep a copy of your files on another disk.
 - **"The disk ... couldn't read some of its data"** or **"... couldn't save some data"** (from version 0.9 on): the disk answered with an error. Copy your important files to another disk **now**.
-  A disk with a cable: shut down and press the cable in firmly at both ends. If the notice comes again, replace the disk.
+  Then make sure that the connection is not the cause:
+  - A disk with a cable: shut down and press the cable in firmly at both ends.
+  - An SSD on the mainboard (its name begins with `nvme`): shut down and take the PC off the power for ten seconds. If the notice comes again, install the newest BIOS and the newest firmware of the SSD, from their makers' pages. Mind [the BitLocker key](#four-things-to-know-first) first.
+
+  If the notice still comes, replace the disk.
 - **"Some data from the disk ... came back damaged"** (from version 0.9 on): TGOS checks what it reads from the disk, and something was not what had been saved. Copy your important files to another disk **now**. Then:
   1. Let the launcher check the files of your games, also of those that still start. In Steam: right-click the game, **Properties**, **Installed Files**, **Verify integrity of game files**. A file of your own that no longer opens has to come from a copy.
   2. If the memory (RAM) runs overclocked or with a memory profile (XMP or EXPO), turn that off in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Bad memory damages files on a disk that is fine.
   3. As long as a damaged file is still there, the notice comes again, once a week at most. If it comes although you have repaired your games and replaced the files that don't open, have the memory tested.
      If the memory is fine, replace the disk.
-- **"TGOS can't save your files right now"** or, after the next start, **"The disk stopped saving files"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files.
-  Copy your important files to another disk **now**, then restart the PC if you haven't yet. With two disks in the PC, the second message says which one to copy from. If the disk was almost full, make room. A disk with a cable: shut down and press the cable in firmly at both ends. If it
-  comes again, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. If it still comes, have the memory tested. If the memory is fine, replace the disk.
+- **"TGOS can't save your files right now"** or, after the next start, **"The disk stopped saving files"** (from version 0.9 on): something went wrong while saving, and TGOS stopped writing to the disk to protect your files. What you do now isn't saved.
+  1. Copy your important files to another disk or a USB stick **before** you restart. If your folders don't open, go on with step 2 and copy the files after it. With two disks in the PC, the second message says which one to copy from.
+  2. Restart the PC if you haven't yet. If it doesn't start, [the installer's stick is the way to your files](#nothing-starts-at-all).
+  3. If the disk was almost full, delete something big.
+  4. If the notice comes again, make sure that the disk's connection is not the cause: the two steps are above, in the entry "couldn't save some data".
+     If it still comes, turn off any overclock and memory profile (XMP or EXPO) in [the BIOS settings](#four-things-to-know-first). Mind the BitLocker key first. Then have the memory tested. If the memory is fine, replace the disk.
 - **"Two disks hold the same TGOS"**: one disk is a copy of the other, for example after you moved to a larger one. The PC cannot tell them apart, so files and updates may go to either one.
   Shut down and unplug the disk that you do not want to use. The notice names both by model and size.
+
+## "A notice says a card has errors, or can't be opened"
+
+From version 0.9 on, TGOS looks at a memory card before it opens it, and deletes nothing on it. With errors it opens the card for reading only, so that nothing new goes over your files.
+
+1. **Save nothing new on the card.** Don't press **Try to Fix** next to it in the desktop's list of devices, and say no when Windows offers to repair it: a repair can delete files.
+2. **Copy the files that still open** to another disk.
+3. Go on with what the notice says:
+   - **It names the app Disks:** open **Disks**, choose the card and its partition, open the menu of the partition and choose **Repair Filesystem**. A damaged file can be gone after that.
+   - **It says not to press "Try to Fix":** don't repair the card at all, or it can lose the other files too. The free program PhotoRec finds photos, videos and documents on such a card and saves them to another disk. It is part of TestDisk, from
+     [its maker's page](https://www.cgsecurity.org/wiki/PhotoRec), for Windows, Mac and Linux. In TGOS, `brew install testdisk` in a terminal installs it. When your files are back, format the card. **[UNTESTED]**
+   - **The card can't be opened, and the notice says not to repair it** (a card with btrfs, the kind that TGOS makes for games): `lsblk -po NAME,SIZE,FSTYPE` names the card, for example `/dev/mmcblk0p1`. Type `sudo mkdir -p /tmp/card`, then
+     `sudo mount -o ro,rescue=all /dev/mmcblk0p1 /tmp/card` with that name. Your files are in `/tmp/card` **[UNTESTED]**. A card with nothing but games is quicker to format, and Steam loads the games again.
+   - **The check took longer than five minutes:** on a very large card that is normal. Close the card in the file manager and open it there again to save something on it.
+
+| What you see | What to do |
+|---|---|
+| Two people use this PC, and a card opens for the wrong one, or for nobody | Take the card out and put it in again. While you are at the screen, open it in the file manager |
+| A card or a drive doesn't open, and another Linux on this PC was hibernated instead of shut down | Start that Linux and shut it down. It can still be using the card, and files on it could be damaged |
+| You can't save on a card that has no errors | Look for the lock switch at the side of an SD card |
 
 ## "Nothing starts at all"
 
@@ -528,6 +596,8 @@ its one-time boot menu key (often F8, F11 or F12), with Secure Boot on.
 **If you want your files first:** choose "Troubleshooting", "Rescue a TGOS system", type `1`, press Enter. An encrypted disk
 asks for its passphrase (US keyboard layout). Press Enter again for a command line. Your files are in `/mnt/sysimage/home`.
 Copy them to another disk, not to the stick that you started from. That needs some Linux knowledge, so ask for help. `exit` restarts.
+
+**If it says "No Linux systems found" or that an error occurred while mounting, or if that folder is empty,** the disk may take no more data. Open it for reading only: `lsblk -po NAME,SIZE,FSTYPE` lists the disks of the PC with their sizes. The largest line with `btrfs` on TGOS's disk begins with a name such as `/dev/nvme0n1p3`, or `/dev/mapper/luks-...` with an encrypted disk that is open already. Type `mkdir /tmp/files`, then `mount -o ro,rescue=all /dev/nvme0n1p3 /tmp/files` with that name. Your files are in `/tmp/files/home`. If there is no such line, only one with `crypto_LUKS`, the encrypted disk is still closed: first type `cryptsetup open --readonly /dev/nvme0n1p3 files` with that line's name and give the passphrase, then take `/dev/mapper/files` for the mount **[UNTESTED]**.
 
 **Reinstalling erases the disk you choose, with all files on it,** also your files in TGOS: they lie on the same partition as the
 system. With Windows on the same disk, delete only TGOS's two partitions; a wrong click can delete Windows. Read [Install from the

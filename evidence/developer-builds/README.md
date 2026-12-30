@@ -12,8 +12,15 @@ Each build has a file named after its commit, and a second one, with the package
 | `dev-g6058851`, with the startup and disk password screens (digest `sha256:92ebc27da6ed...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | [PASS, 53 checks](dev-g6058851-cowsay-after-ge6ac8ea.txt), loaded from the running `dev-ge6ac8ea` |
 | `dev-gf4896dd`, with the sign-in, lock and power screens and the repair of KI-638 (digest `sha256:426340b3040b...`) | `dev-ge6ac8ea`, and back to 0.1.10 | | [PASS, 53 checks](dev-gf4896dd-cowsay-after-ge6ac8ea.txt), loaded from the running `dev-ge6ac8ea`; [again](dev-gf4896dd-cowsay-after-ge6ac8ea-2.txt) with the load program as it is since E-849 |
 | `dev-ge99f33e`, with the repair of the bar (KI-479), the button for an account without a password, and updates that wait in an older version (KI-490) (digest `sha256:d768a0bcff82...`) | `dev-gf4896dd`, and back to 0.1.10 | | [PASS, 53 checks](dev-ge99f33e-cowsay-after-gf4896dd.txt), loaded from the running `dev-gf4896dd` |
+| `dev-g598eb3a`, the first with the console mode that was looked at to the end (digest `sha256:d528b95076ef...`) | `dev-ge99f33e` | [PASS, 28 checks](dev-g598eb3a-after-ge99f33e.txt) | |
+| `dev-g6a26392`, with the console mode's repairs, the right-click menus and the second reading of the look (digest `sha256:a8c727b13455...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g6a26392-after-g598eb3a.txt) | [PASS, 30 checks](dev-g6a26392-cowsay-after-g598eb3a.txt) |
+| `dev-g9a53e15`, the candidate for 0.9.0: the console mode in the desktop's place, and the first build signed with the new update keys (digest `sha256:22be61f6c772...`) | `dev-g598eb3a` | [PASS, 30 checks](dev-g9a53e15-after-g598eb3a.txt) | [PASS, 30 checks](dev-g9a53e15-cowsay-after-g598eb3a.txt) |
+| `dev-g07d02b7`, with the finished console mode, "Format…" and "End Task" (digest `sha256:689ab80aec8a...`) | `dev-g9a53e15` | [PASS, 31 checks](dev-g07d02b7-after-g9a53e15.txt) | [PASS, 31 checks](dev-g07d02b7-cowsay-after-g9a53e15.txt) |
 
-What the run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
+The last four were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
+opened and photographed: the bar, the start menu, Files, the window for opening a file, Settings, System Updater, the console mode and the way out of it, and the lock screen three times. The way back was not run with them.
+
+What the long run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
 and the two new kernel parameters; the build starts, passes the check of the start, and has every protected parameter. 0.1.10, chosen in the boot menu, runs, and `ujust tgos-updates hold` makes it the next start. The build is loaded and started once more, and
 `load-dev-build.py --back` brings 0.1.10 back. The package is there in every start.
 
@@ -63,4 +70,60 @@ TGOS's sign-in page came and opened the desktop at the first try, greenboot's ch
 or read error. A media player came back six times after one had left, without a crash. The last start took 43.2 s; the first ten minutes of the three had 201 to 240 warnings or worse, 108 of them errors each time. Games ran and the PC slept and woke in these starts. Three helpers of KDE and Fedora end with an error in every start, as they did with 0.1.9 and 0.1.10: `thermald`, the login screen's `kactivitymanagerd`, and a program that waits a minute for a splash screen that has already closed.
 **Two faults are reported there, not recorded:** games stutter, and a tiled window that is dragged leaves trails. The logs show no cause for either.
 
-**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen, how smooth games run, and a way back from a build that runs.
+`dev-g598eb3a` was loaded there from the running `dev-ge99f33e` on 2026-12-29, 02:14:38 to 02:16:55 UTC, and the PC started it at 02:21 UTC (E-854). Read eight minutes later: it is held to its digest, with the added packages and all 30 kernel parameters; `tgos status` ends with 0, 25 checks passed and none that counts failed;
+no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart. The start took 44.8 s, against 43.2 and 44.4 in the two before it. The console mode was opened three times with a controller over Bluetooth and ended without an error. Two faults were seen in it: the pointer stayed on the screen, and
+the buttons of the question before the desktop were not centered. Both are repaired in `dev-g6a26392`, which that PC never got.
+
+The candidate, `dev-g9a53e15`, was loaded from the running `dev-g598eb3a` on 2026-12-29, 06:50:34 to 06:52:23 UTC, for the next restart (E-1158). The version that runs trusts the old developer key only, and took the build: it is [signed with the old and the new one](../update-keys/README.md#the-first-developer-build-with-the-new-keys-e-709).
+Read back: held to its digest, the added packages and all 30 kernel parameters are the same, `dev-g598eb3a` and the pinned 0.1.10 stay in the boot menu.
+
+The PC started it at 14:24 UTC (E-1159), once, and was read within the next eleven minutes, without a game. It is held to its digest, with the added packages and all 30 kernel parameters. `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; TGOS's sign-in page
+came and opened the desktop at the first try; no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart by themselves. The start took 41.5 s (firmware 11.9, boot loader 10.6, kernel 3.5, initrd 5.0, the rest 10.4), against 44.8 s for the first start of `dev-g598eb3a`. The longest wait
+is `NetworkManager-wait-online` with 4.3 s, which greenboot's check waits for. The first ten minutes had 214 warnings or worse, 82 of them errors, against 921 and 107. The script against the stutter with HDR is loaded without an error, and no game has run with it. Xwayland is 24.1.15.
+
+The console mode was opened once: about 1.3 s until it stood there and the desktop had ended, and back again without an error of its own. **Three faults were seen in it there:** its text is not sharp on this screen (3840x2160 at 175%, with HDR); a window that was open on the desktop before leaves the home screen visible
+where the bar would be; and the switcher goes to the home screen first, in place of lying over the program. On the way back Plasma wrote that it could not register its notifications for sandboxed programs, which no start before had. So this build does not become 0.9.0, and a second candidate follows.
+
+`dev-g07d02b7` was loaded there from the running `dev-g9a53e15` on 2026-12-29, 19:37:20 to 19:39:08 UTC, and the PC started it at 20:03 UTC (E-1161), once. Read in the ten minutes after that, without a game: it is held to its digest, with the added packages, the changed file and all 30 kernel parameters; `dev-g9a53e15` and the pinned
+0.1.10 are in the boot menu. `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; TGOS's sign-in page came and opened the desktop at the first try; no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart by themselves. The start took 43.7 s against 41.5 s;
+`NetworkManager-wait-online` took 6.2 s of it, 1.9 s more than before. The first ten minutes had 186 warnings or worse, 80 of them errors, against 214 and 82.
+
+The console mode was opened twice in that time: once by its entry in the start menu, and **once by holding the center button of a real controller for five seconds**. It stood there after 1.4 s and 0.9 s, the desktop was back after 1.2 s and 0.9 s, and neither way wrote an error. The line about notifications for sandboxed programs
+did not come again. The service that waits for the button used 45 ms of processor time and 10.5 MB in ten minutes. Until 20:29 UTC it was opened three more times with the button, for up to six minutes: 0.9 s each time, back after 0.9 to 1.0 s, without an error, and at most 319 MB of memory. The log does not say at which size the console mode draws. Reported, not recorded: its letters still looked enlarged there, and [the reason was found and repaired](../console-mode/README.md) after this build (E-1168).
+
+One other service, which runs in a Flatpak sandbox, failed at its first try, and systemd started it again in the same second ([KI-757](../../docs/known-issues.md)).
+
+Until its next restart at 00:20 UTC that start of `dev-g07d02b7` stayed healthy: no crash and no failed unit, and the console mode was opened eight times in all. The PC slept once while it was open, for 43 minutes, and it closed cleanly afterward.
+
+`dev-g00708f6`, with the second round of the console mode, was loaded from the running `dev-g07d02b7` on 2026-12-29, 23:37:25 to 23:39:18 UTC, and the PC started it on 2026-12-30 at 00:20 UTC (E-1162), once. It had **no run in a VM before**: the change is small, touches nothing of the start, the sign-in, the disks, the updates or the
+security, and was to be tried on a real PC first. The unit tests and both image builds with their checks had passed on the same code, and both signatures were checked before the load. Digest `sha256:86f12fb80170d952071987dcc65a78f9679cc4754e032796aa6019cd5ae42f3c`. Read in the 27 minutes after the start:
+held to its digest, with the added packages, the changed file and all 30 kernel parameters; `tgos status` ends with 0, 25 checks passed and none that counts failed; greenboot's check succeeded; the desktop opened at the first try; no unit is in a failed state, nothing crashed, and Plasma and KWin did not restart by themselves. The start took 42.8 s.
+The sandboxed service failed at its first try again and came back within 0.2 s, so it is no single case ([KI-757](../../docs/known-issues.md), repaired after this build).
+
+The console mode opened twice with the center button held for three seconds, after 0.7 s and 0.3 s, and stayed open for eight and four and a half minutes with a real game running. Both ends were clean, and take 2.2 and 2.5 s now with the slower ring. Four shorter presses on the desktop opened nothing. Steam's logs name no press of the center button
+while the console mode was open. **One fault:** Steam's Big Picture was opened from the console mode, and after the return to the desktop with the game running Steam stayed in it for four minutes, in which its large overlay came over the game. Whether the game kept the full screen under the menu, and how the letters look, is in no log.
+
+**Not shown:** a build that does not start, the NVIDIA edition, and on the development PC: the lock screen of the candidate, how smooth games run, and a way back from a build that runs.
+
+## The build with the finished console mode, `dev-g07d02b7` (E-1160)
+
+The changes of this build had no run on a whole image of their own before, so images of its branch were built and tried in VMs before they went into `dev`, and the build itself after that (VIRTUAL, 2026-12-29):
+
+| Case | On | Result |
+|---|---|---|
+| `the-menus-of-a-right-click`, with "End Task" above "Close" | a whole image of the branch, [run 52562926020](https://github.com/mattgrass2001-bit/tgos/actions/runs/52562926020) | 19 of 19 checks |
+| `drives-that-come-and-go`, `a-drive-is-formatted` | the same | 28 of 28, 19 of 19 |
+| `the-look-on-the-desktop` | the same | 38 of 38 |
+| `the-console-mode-over-other-programs`, `the-center-button-opens-the-console-mode` | a later one, with the finished console mode, [run 52578082445](https://github.com/mattgrass2001-bit/tgos/actions/runs/52578082445) | 19 of 19, 36 of 36 |
+| `the-console-mode-in-the-desktops-place` | the same | 36 of 38. A program beside the made-up game wrote the same line into the log, and the case took it for the game's. Repaired: [38 of 38](../console-mode/vm/place-6.txt), with console mode's files on the build before |
+| `the-console-mode-with-a-controller` | the same, [run 52578086351](https://github.com/mattgrass2001-bit/tgos/actions/runs/52578086351) | 77 of 78. The case asked five seconds after "Desktop" whether console mode was gone. Repaired: [78 of 78](../console-mode/vm/controller-7.txt), in the same way |
+| `a-first-look-at-a-build`, twice, as an update from `dev-g9a53e15` | `dev-g07d02b7` itself | 31 of 31 each, see the table above. The pictures were looked at |
+| `the-look-answers-at-once`, twice, at 1920x1080 | `dev-g07d02b7` itself, [run 52595557162](https://github.com/mattgrass2001-bit/tgos/actions/runs/52595557162) and [run 52595536343](https://github.com/mattgrass2001-bit/tgos/actions/runs/52595536343) | 25 of 25 each ([first](dev-g07d02b7-speed-1.txt), [second](dev-g07d02b7-speed-2.txt)) |
+| `the-menus-of-a-right-click` | `dev-g07d02b7` itself, the first of these runs | 19 of 19 |
+
+**How fast the desktop answers depends on the machine that GitHub gives, and the case did not say so.** `the-look-answers-at-once` had asked for a screen of 1920x1080 and closed the connection at once, and in some runs the screen stayed at 1280x800, with less than half the points to draw. It keeps the connection now and fails on another size. At
+1920x1080 `dev-g9a53e15` failed 7 of 25 checks on one machine ([run 52582832725](https://github.com/mattgrass2001-bit/tgos/actions/runs/52582832725)) and passed all 25 on another ([run 52590971446](https://github.com/mattgrass2001-bit/tgos/actions/runs/52590971446)). An image of the new branch failed 4 of 25, each a little over its limit ([run 52582855097](https://github.com/mattgrass2001-bit/tgos/actions/runs/52582855097)). In the first of these runs System Monitor was open at the end, and from the step "a letter in the search" on something moved beside the steps. It draws twice a second, which spoils them.
+
+What opened it is not known. It did not open in the other two, nor in the two runs on `dev-g07d02b7`. The case writes now when each step ended and which programs started.
+
+The same list showed a mistake of the steps: the bar has had Firefox in the first place since it has a browser at all, so "window: minimize" started Firefox and then measured its window, and "right click: an open program on the bar" was done on Firefox before it was open. Both use the window of Files now, and the build passed all 25 checks with these steps too ([run 52602424750](https://github.com/mattgrass2001-bit/tgos/actions/runs/52602424750), [output](dev-g07d02b7-speed-3.txt)). The two outputs above are from before this repair.

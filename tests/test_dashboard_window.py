@@ -1093,6 +1093,30 @@ def test_general_mode_offers_the_way_back(app, screen, measured):
     assert s.dialog.said()[0] == "Restart into General mode?" and "It only lasts until the next restart" in s.dialog.said()[1]
 
 
+def test_without_an_answer_from_the_chip_the_question_says_that_the_pc_comes_back(app, screen, measured):
+    """KI-535: the start in Protected Gaming Mode ends with a restart into General mode there."""
+    measured.now = "the security chip gives no answer"
+    s = screen("--page", "overview")
+    s.win.on_mode("protected")
+    assert s.dialog.said()[1].endswith("If the security chip (TPM) still isn't answering, the PC says so and goes back by itself: to General mode, or to the version before an update.")
+    s.dialog.answer("cancel")
+    for advanced in (False, True):                                        # and it stays in General mode then (review of D-460)
+        s.win.advanced = advanced
+        s.win.on_mode("general")
+        said = s.dialog.said()[1]
+        assert said.endswith("TGOS stays in it until the security chip (TPM) answers.") and "return" not in said and "until the next restart" not in said
+        s.dialog.answer("cancel")
+    measured.now = "General mode, because the chip didn't record the start"
+    s = screen("--page", "overview")
+    s.win.on_mode("protected")
+    assert s.dialog.said()[1].endswith("If that happens again, the PC says so and restarts in General mode.") and "isn't answering" not in s.dialog.said()[1]
+    s.dialog.answer("cancel")
+    measured.now = "General mode"
+    s = screen("--page", "overview")
+    s.win.on_mode("protected")
+    assert "isn't answering" not in s.dialog.said()[1] and "happens again" not in s.dialog.said()[1]
+
+
 def test_one_question_about_the_mode_at_a_time(screen, measured):
     """A double click, or another program of the person: GTK offers the window's action "mode-general" to all of them on the session bus. A second question would lie over the first."""
     s = screen("--page", "overview")
@@ -1536,11 +1560,11 @@ def test_a_command_in_the_steps_of_a_report_is_marked(screen, home):
 
 def test_a_command_in_a_text_is_marked_and_the_rest_is_plain_text(app):
     assert app.marked("run `a --b=<c>` & `x`, not `\n`") == "run <tt>a --b=&lt;c&gt;</tt> &amp; <tt>x</tt>, not `\n`"
-    for there in ("https://aka.ms/myrecoverykey", f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does
+    for there in ("https://aka.ms/myrecoverykey", app.simple.MBR2GPT, f"{app.simple.GUIDE}#73-removing", f"{app.upd.PROJECT}/issues"):                              # a link ends before the sentence does
         assert app.marked(f"(at {there}).") == f'(at <a href="{there}">{there}</a>).'
     # a saved report can hold any address, also behind a sentence that TGOS knows
     for other in ("https://example.com/x", "https://aka.ms.example.com/x", "https://aka.ms/other", "https://aka.ms/myrecoverykey/../other", "https://aka.ms/myrecoverykey?x", f"{app.simple.GUIDE}/../../x",
-                  f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", app.upd.PROJECT, f"{app.upd.PROJECT}/issues/new?body=x", f"{app.upd.PROJECT}/issues/../../../evil"):
+                  f"{app.simple.MBR2GPT}/../x", f"{app.simple.GUIDE}#a/../x", f"{app.upd.PROJECT}/../../evil/x", app.upd.PROJECT, f"{app.upd.PROJECT}/issues/new?body=x", f"{app.upd.PROJECT}/issues/../../../evil"):
         assert "<a" not in app.marked(f"see {other} now"), other
 
 

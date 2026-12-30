@@ -45,7 +45,7 @@ E- numbers are rows of [DEVELOPMENT.md](../DEVELOPMENT.md) section 4, KI- number
 | 12.2 | A graphics card that really hangs, and the three restart keys on a real keyboard | The card: E-580, read in the drivers' sources. The keys: in VMs (E-582, E-736, E-738) |
 | 12.3 | A real game while another program takes all the memory | With stand-ins for the game it is shown in VMs (E-561, E-562) |
 | 12.7 | A game that an anti-cheat refuses to start, and what TGOS says about it | KI-307 |
-| 12.10 | Console mode with real controllers, a television, a graphics card, and Steam, Heroic, Lutris and Epic's launcher: [seventeen short steps](console-mode.md#what-only-a-real-pc-can-answer) | A controller that the kernel makes up and stand-ins for the launchers and games ([record](../evidence/console-mode/README.md)) |
+| 12.10 | Console mode with real controllers, a television, a graphics card, and Steam, Heroic, Lutris and Epic's launcher: [nineteen short steps](console-mode.md#what-only-a-real-pc-can-answer) | A controller that the kernel makes up and stand-ins for the launchers and games ([record](../evidence/console-mode/README.md)) |
 | 13.2, 13.4 | A real PC sleeps in the middle of a check or for more than ten minutes, and wakes without a network | With the light sleep of a VM (E-736); the rest UNIT (E-720, E-726) |
 | 13.4 | Two games ask a real security chip in the same moment | With a TPM in software it is shown in a VM (E-736) |
 | 13.6 | A real USB dock and a real Thunderbolt dock, taken off at a locked PC and through a sleep | A dock that QEMU plays (E-736) |

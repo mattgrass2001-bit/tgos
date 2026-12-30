@@ -1,0 +1,67 @@
+# the-center-button-opens-the-console-mode of lab/edge-cases.py, in a container (UNIT): a whole session of the base 45.20261221. No VM: stand-ins for the controller (its presses reach the program and console mode as lines
+# of a file), for the lock ("NOT LOCKED HERE": the controller is taken away instead) and for the question about the PC at the end. The programs, KWin, Settings, systemd and the commands of the case are real. 2026-12-29
++++ ok: on the desktop it has the controller open: 1
++++ ok: on the desktop: held for 3 seconds, nothing opens
++++ ok: on the desktop: held for 12 seconds, console mode opens, once
+picture button-01-from-the-desktop
++++ ok: letting it go does nothing in console mode: 'Hades'
++++ ok: console mode belongs to the person's own systemd: tgos-console-mode.service
+systemd
++++ ok: the desktop is there again: 0 s after the first 8
++++ ok: a game is in front, over the whole screen
++++ ok: in a game: held for 3 seconds, nothing opens
++++ ok: and the game is still in front
++++ ok: in a game: held for 6 seconds, console mode opens, once
+picture button-02-from-a-game
++++ ok: the game goes on behind it
++++ ok: the PC is locked (NOT LOCKED HERE, a stand-in), and no controller is open: 0
++++ ok: on a locked PC: held for 6 seconds, nothing opens
+picture button-03-locked
++++ ok: it is unlocked, the controller is open again, and what was held before opens nothing: 1
++++ ok: the controller is unplugged, and nothing stays open: 0
++++ ok: one that is plugged in later is open by itself: 1
++++ ok: with a controller that came later: held for 6 seconds, console mode opens, once
+picture button-04-the-page-in-settings
++++ ok: the page Console Mode opens in Settings, with its button and its two switches
++++ ok: nobody has changed anything: signing in leads to the desktop, and the controller opens console mode
++++ ok: the switch for the controller goes off, and with it the program: masked
++++ ok: then no controller is open: 0
++++ ok: switched off: held for 6 seconds, nothing opens
++++ ok: it goes on again, and the controller is open at once: 1
++++ ok: the switch for signing in goes on, and console mode is to open then
+picture button-05-both-switches-on
++++ ok: the button opens console mode, which is no child of Settings: tgos-console-mode.service
+systemd
++++ ok: Settings stays open behind it
+picture button-06-the-same-in-console-mode
++++ ok: console mode's own settings show the same
+picture button-07-changed-from-there
++++ ok: what is switched off there is off in Settings too
++++ ok: switched off in console mode: held for 6 seconds, nothing opens
++++ ok: another program switches it on, and the open page shows it
++++ ok: switched on again: held for 6 seconds, console mode opens, once
++++ ok: the console mode's log has no error:
+5 opened /dev/input/event0
+      4 the center button was held for 5 seconds: console mode opens
+      2 closed /dev/input/event0
+      1 6157.79 up 0
+      1 6151.78 down 0
+      1 5956.16 up 0
+      1 5950.16 down 0
+      1 5944.14 plug 0
+      1 5941.09 gone 0
+      1 5936.04 plug 0
+      1 5920.81 up 0
+      1 5914.81 down 0
+      1 5910.76 gone 0
+      1 5862.65 up 0
+      1 5856.64 down 0
+      1 5845.02 up 0
+      1 5842.02 down 0
+      1 5785.46 up 0
+      1 5773.46 down 0
+      1 5761.88 up 0
+      1 5758.87 down 0
+      1 5750.80 plug 0
++++ ok: nothing has crashed
+verdict: not asked here

@@ -71,7 +71,7 @@ def sign_in(tmp_path):
         done = subprocess.run(["sh", "-ec", f'. "{script}"; echo "went on"; set'], env=env, capture_output=True, text=True, timeout=20)
         said, there, left = done.stdout.partition("went on\n")
         assert (said, done.stderr) == ("", "") and there, f"the file says something or stops the start: {done}"
-        assert {x.partition("=")[0] for x in left.splitlines()} - {x.partition("=")[0] for x in names.splitlines()} <= {"_", "OPTIND"}, "it leaves names behind"
+        assert {x.partition("=")[0] for x in left.splitlines()} - {x.partition("=")[0] for x in names.splitlines()} <= {"_", "OPTIND", "PIPESTATUS"}, "it leaves names behind"      # the last one is a variable of bash, which is `sh` on Fedora
         return welcome.times_shown(welcome.state_file(env))
     run.home, run.config = home, home / ".config"
     return run
@@ -199,6 +199,21 @@ def test_it_opens_on_the_desktop_of_an_ordinary_account_only(tmp_path, monkeypat
         (tmp_path / "run/initramfs/live").mkdir(parents=True)
     monkeypatch.setattr(os, "getuid", lambda: uid)
     assert welcome.on_the_desktop({"XDG_CURRENT_DESKTOP": "KDE", **env}, tmp_path) is there
+
+
+@pytest.mark.parametrize("first, unit, waits", [(True, "inactive", True), (False, "active", True), (False, "activating", True), (False, "inactive", False), (False, "failed", False), (False, None, False)])
+def test_it_waits_while_console_mode_is_on_the_screen(tmp_path, monkeypatch, first, unit, waits):
+    """It needs a mouse, and it lay over console mode after a sign-in that opens it."""
+    if first:
+        (tmp_path / "tgos-console-first").touch()
+
+    def answer(command, **how):
+        assert command == ["systemctl", "--user", "is-active", "tgos-console-mode.service"]
+        if unit is None:
+            raise subprocess.TimeoutExpired(command, 5)
+        return subprocess.CompletedProcess(command, 0, unit + "\n", "")
+    monkeypatch.setattr(subprocess, "run", answer)
+    assert welcome.console_mode({"HOME": str(tmp_path / "home"), "XDG_RUNTIME_DIR": str(tmp_path)}) is waits
 
 
 def test_an_account_that_does_not_wait_needs_no_toolkit(tmp_path):

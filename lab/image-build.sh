@@ -118,8 +118,8 @@ build() {  # build TAG LOGFILE [extra podman args]
     -t "$tag" "$CTX" >"$logf" 2>&1
 }
 
-# The lines of the image's own checks (image/build/*-check.py and five more), wherever they stand in the build log. Its end alone lost those about the initramfs in 0.1.10.
-CHECKS='^([a-z]+-check|root-programs|bootupd-record|own-name|quiet-start|TGOS initramfs)[:,] '
+# The lines of the image's own checks (image/build/*-check.py and six more), wherever they stand in the build log. Its end alone lost those about the initramfs in 0.1.10.
+CHECKS='^([a-z]+-check|root-programs|bootupd-record|own-name|quiet-start|packaging/xwayland|TGOS initramfs)[:,] '
 CHECKS_ARE="## every line of the image's checks"
 
 # --- 2. build -----------------------------------------------------------------------------------------------------

@@ -1,0 +1,36 @@
+# the-console-mode-in-the-desktops-place, 2026-12-29, an image built from 170c10e0 (pull request 437), before the case waited for the desktop (E-890)
+
++++ sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd-manual.service.d/20-tgos-failed-updates.conf
++++ sed -n 's/^Environment=\(UUPD_.*\)/\1/p' /usr/lib/systemd/system/uupd.service.d/60-tgos-update-ready.conf
++++ GRUB_TERMINAL_OUTPUT=console
++++ ok: the desktop is open
++++ ok: time 1: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 1: the desktop is there, the console mode has ended, and the program is still open
++++ ok: time 2: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 2: the desktop is there, the console mode has ended, and the program is still open
++++ ok: time 3: the console mode is there, the desktop has ended, and the program is still open
++++ ok: time 3: the desktop is there, the console mode has ended, and the program is still open
++++ ok: the console mode is open, before it crashes
++++ ok: the console mode crashes, and the desktop is there by itself
++++ ok: with the program that was open
++++ ok: the console mode is open, before it hangs
++++ ok: the console mode hangs, and the desktop is there by itself
++++ ok: with the program that was open
++++ ok: a desktop that can't start: the console mode stays, and says so: 'Stay here'
++++ ok: Try again: the desktop is there
++++ ok: the lock comes over the console mode and takes the password: the page stands
++++ ok: after signing in the PC starts in console mode, and no desktop starts behind it: no plasmashell
++++ ok: it crashes then, and the desktop is there by itself
++++ ok: the next sign-in leads to the desktop
++++ ok: after signing in the PC starts in console mode, and no desktop starts behind it: no plasmashell
++++ FAILED: and from there to the desktop
++++ FAILED: the console mode's log has no error:
+    5 AtSpiAdaptor::applicationInterface does not implement "GetApplicationBusAddress" "/org/a11y/atspi/accessible/root"
+    1 watching game controller event6 (Lab controller)
+    1 plasma-plasmashell.service: multiple trigger source candidates for exit status propagation (tgos-console-mode.service, tgos-console-first.service), skipping.
+    1 plasma-plasmashell.service - KDE Plasma Workspace skipped, unmet condition check ConditionPathExists=!/run/user/1000/tgos-console-first
+    1 No object for name "@DEFAULT_SOURCE@"
+    1 Finished tgos-console-first.service - Start in TGOS console mode.
+    1 Failed to register with host portal QDBusError("org.freedesktop.portal.Error.Failed", "Could not register app ID: Connection already associated with an application ID")
++++ ok: nothing else has crashed
+RESULT: FAIL (22 checks passed, 2 failed)

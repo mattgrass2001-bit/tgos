@@ -84,6 +84,16 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 - Engine: Enable Secure Boot in firmware setup (standard/Microsoft keys). Do not leave the platform in Setup Mode. TGOS starts with Secure Boot on only if the key of its kernel is enrolled: run ujust enroll-secure-boot-key first, restart and confirm it on the blue screen. Until Secure Boot is on, Protected Gaming Mode does not load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
 - Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. In Terminal, run `ujust enroll-secure-boot-key`. Restart, and confirm the key on the blue screen. Without this step TGOS won't start with Secure Boot on. Only then turn on Secure Boot in the BIOS settings, with the standard (Microsoft) keys. Until it's on, Protected Gaming Mode doesn't load some drivers, such as NVIDIA's and the Xbox wireless adapter's. General mode does.
 
+**bios_start**
+
+- Engine: This PC started the old BIOS way (CSM, also called Legacy). Secure Boot needs a start by UEFI, and a TGOS that was installed the old way cannot start by UEFI: it has to be installed again. First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows does not start without it. On a disk of its own, convert it with Microsoft's mbr2gpt: https://learn.microsoft.com/windows/deployment/mbr-to-gpt. On the same disk as TGOS, mbr2gpt refuses: change nothing, and ask the TGOS project for help first. If there is no such Windows, or once it is converted, turn CSM off in firmware setup, start the PC from the TGOS stick through the entry with UEFI in its name, and install TGOS again.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. This PC started the old way, which the BIOS settings call CSM or Legacy. Secure Boot needs the new way, UEFI, and a TGOS that was installed the old way can't start with it. So TGOS has to be installed again. First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows doesn't start without it. If it has a disk of its own, convert it with Microsoft's tool mbr2gpt. Microsoft shows how: https://learn.microsoft.com/windows/deployment/mbr-to-gpt. If it's on the same disk as TGOS, the tool refuses: change nothing, and ask for help first at https://github.com/mattgrass2001-bit/tgos/issues. If there's no such Windows, or once it's converted, turn off CSM in the BIOS settings, start the PC from your TGOS stick and choose its entry with UEFI in its name. The guide shows how to install: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso
+
+**bios_start_too**
+
+- Engine: This PC started the old BIOS way (CSM, also called Legacy): see SB-1.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. This PC started the old way, which the BIOS settings call CSM or Legacy. Secure Boot needs the new way, UEFI, and a TGOS that was installed the old way can't start with it. So TGOS has to be installed again. First save your files on another disk, those of Windows too. If a Windows on this PC was installed the old way as well, leave CSM on for now: that Windows doesn't start without it. If it has a disk of its own, convert it with Microsoft's tool mbr2gpt. Microsoft shows how: https://learn.microsoft.com/windows/deployment/mbr-to-gpt. If it's on the same disk as TGOS, the tool refuses: change nothing, and ask for help first at https://github.com/mattgrass2001-bit/tgos/issues. If there's no such Windows, or once it's converted, turn off CSM in the BIOS settings, start the PC from your TGOS stick and choose its entry with UEFI in its name. The guide shows how to install: https://github.com/mattgrass2001-bit/tgos/blob/main/docs/install-and-recovery.md#2-install-from-the-iso
+
 **pk_test_key**
 
 - Engine: The firmware's platform key is a test key (PKfail). The private key of such test keys has been published, so anyone with administrator rights on any system on this PC could enroll new Secure Boot keys with it. Install the board maker's firmware update that replaces the platform key (fwupd may offer one), or ask the maker for one. The verdict does not count this warning: a boot component verified by a key enrolled that way fails SB-2 and K-1. With BitLocker or an encrypted disk, have the recovery key or passphrase ready first.
@@ -93,6 +103,11 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Engine: Enable the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) in firmware setup.
 - Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. Turn on the TPM 2.0 in the BIOS settings. It's also called Intel PTT or AMD fTPM.
+
+**tpm_silent**
+
+- Engine: The firmware names a TPM 2.0 that gives no answer. Shut the PC down completely and start it again. If that does not help, check in firmware setup that the TPM 2.0 (Intel PTT / AMD fTPM / discrete TPM) is enabled, and install the newest firmware of the board or PC. If the TPM worked before the last update of TGOS, go back to the version before it (on the dashboard's page Updates). If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.
+- Simple: If this PC also has Windows, get its BitLocker recovery key first (usually at https://aka.ms/myrecoverykey): Windows may ask for it afterward. If TGOS's disk is encrypted, have its passphrase ready too. The BIOS says this PC has a security chip (TPM), but it isn't answering. Shut the PC down completely, then start it again. If that doesn't help, make sure in the BIOS settings that the TPM 2.0 is on (it's also called Intel PTT or AMD fTPM), and install the newest BIOS. If the chip worked until the last TGOS update, go back to the version before it, on the Updates page. If the PC has no TPM 2.0 chip, General mode is the way to use TGOS on it.
 
 **sbat**
 
@@ -151,8 +166,13 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 **shim_not_listed**
 
-- Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first. If its list names the shim of the release that the PC runs, the PC is the reason:
+- Engine: A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) and start the verifier again first. If its list names the shim of the release that the PC runs, the PC is the reason:
 - Simple: The service that checked this PC doesn't know this boot program. If your TGOS version is new, it may not know that version yet: have the PC checked again later. If it does know your version:
+
+**shim_newer**
+
+- Engine: After a return to an older version the EFI partition can hold a newer shim that the older version's list (data/reference/shim-allowlist.json) does not name: boot the newest deployment, or update TGOS. If this PC did not go back, `sudo bootupctl status` shows which build is there, and `sudo bootupctl update` copies the running version's shim and GRUB to it. If this stays after that:
+- Simple: This can happen after you go back to an older version. Start the newest installed version again, or install TGOS's updates. If you didn't go back: in Terminal, `sudo bootupctl update` puts this version's boot program where the PC starts from, and `sudo bootupctl status` shows which one is there. Then restart. If this comes back after that:
 
 **no_record**
 
@@ -530,7 +550,7 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - The system's start files aren't on the list of TGOS versions that they were compared with
 
-- The system's start files weren't compared, because this PC started in another way than TGOS's own
+- The system's start files weren't compared, because the start before them wasn't accepted
 
 - The boot program isn't on the list of boot programs that it was compared with
 
@@ -542,15 +562,23 @@ The policy engine's own words, and the plain words that the dashboard's simple v
 
 - Restart into Protected Gaming Mode: it uses the strictest setting.
 
+- Protected Gaming Mode uses the strictest setting.
+
 - Restart the PC normally. If this comes back, the normal start of TGOS has lost a protection setting: in Terminal, run `ujust tgos-restore-parameters`. Then restart.
+
+- If the security chip (TPM) still isn't answering, the PC says so and goes back by itself: to General mode, or to the version before an update.
+
+- The security chip (TPM) didn't record the last start in Protected Gaming Mode. If that happens again, the PC says so and restarts in General mode
+
+- TGOS stays in it until the security chip (TPM) answers.
 
 ## How to do it, and when it did not work
 
-- The commands: Run them in Terminal, which is in the start menu. If it asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
+- The commands: Run them in Terminal, which is in the start menu. If sudo asks for your password, each character shows as a star. If it says that you aren't in the sudoers file, somebody with an administrator's account on this PC has to do it.
 
 - The blue screen: It's the key setup screen, and it shows up once, right after the restart. Take a photo of these lines before you restart. On each of its first three screens, press the down arrow once, then Enter: that picks Enroll MOK, Continue and Yes. Then type universalblue and press Enter, and press Enter once more for Reboot. You won't see what you type, and the keys are those of a US keyboard: on a French one, press Q for the letter a. If no blue screen shows up, the key is usually there already. If you left the blue screen without choosing Enroll MOK, run the command again first.
 
-- The blue screen: It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. When the blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" with the arrow keys. It asks for three characters of your password by their numbers: type each one and press Enter. When it asks "Enable Secure Boot" press the down arrow once for Yes, then Enter, and Enter once more for Reboot. The keys are those of a US keyboard.
+- The blue screen: It's the key setup screen, and it shows up once, right after the restart. The command asks for a password of 8 to 16 characters first: pick one and write it down. Nothing shows while you type it. When the blue screen shows up, press a key within 10 seconds, or the request is dropped. Choose "Change Secure Boot state" with the arrow keys. It asks for three characters of your password by their numbers: type each one and press Enter. When it asks "Enable Secure Boot" press the down arrow once for Yes, then Enter, and Enter once more for Reboot. The keys are those of a US keyboard.
 
 - The BIOS settings: Also called firmware setup. Restart the PC and keep tapping Del or F2 as soon as it starts. Some PCs use a different key: check the manual.
 

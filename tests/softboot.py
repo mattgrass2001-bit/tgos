@@ -134,6 +134,7 @@ class PC:
         if notes is None:                                       # this machine's own /var/lib/tgos is not read
             fu.ran_before, fu.tries = lambda: "", lambda: {}
             fu.updated_from = lambda deps, now: None            # the notice after an update (E-311) writes nothing that a start reads
+            fu.note_last = lambda now: None                     # and nothing into /var/lib/tgos of the machine that runs the tests
         else:
             fu.STATE = notes / "failed-updates.json"
         self.logged, self.told = [], []
@@ -221,7 +222,7 @@ class PC:
             return ""
         if cmd[0] == "journalctl":
             return "\n".join(self.journal) if cmd[3] == "0" else self.last_said[cmd[3] != "-1"]
-        if cmd[0] == "sync":
+        if cmd[0] == "sync" or cmd[:3] == ["/usr/bin/tgos", "bootentries", "regenerate"]:
             return ""
         if cmd[:3] == ["systemctl", "--no-block", "start"]:
             self.began.append(cmd[3])

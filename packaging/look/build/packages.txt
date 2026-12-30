@@ -19,6 +19,7 @@ b7d590d655578a8c9987fdcb137d077361745b324965dee78f37110c679ab3bc  https://kojipk
 # KDE
 f2a16b16fe909a41faf4435cca2257db251e43be23f652ae18b8995599d2120b  https://kojipkgs.fedoraproject.org/packages/kdecoration/6.8.4/1.fc45/x86_64/kdecoration-devel-6.8.4-1.fc45.x86_64.rpm
 b7de9d7752db45cbc9c80adbe913466a8ae1d5f821b0f6ae9cc5aec3445b3d93  https://kojipkgs.fedoraproject.org/packages/kf6-frameworkintegration/6.33.0/1.fc45/x86_64/kf6-frameworkintegration-devel-6.33.0-1.fc45.x86_64.rpm
+b046771f30fcfdcfd0bb0da0899db0c69ce902ca79be0ce3b5f2f6b37e147a27  https://kojipkgs.fedoraproject.org/packages/kf6-kauth/6.33.0/1.fc45/x86_64/kf6-kauth-devel-6.33.0-1.fc45.x86_64.rpm
 7558cfa71551287afd8742328c3ba77f36f813a2fe663771dbc25f01f394d9f5  https://kojipkgs.fedoraproject.org/packages/kf6-kbookmarks/6.33.0/1.fc45/x86_64/kf6-kbookmarks-devel-6.33.0-1.fc45.x86_64.rpm
 73a449ddcacd565248c43435a21124e59d8e918b3f7de6dc3888af8a755535cd  https://kojipkgs.fedoraproject.org/packages/kf6-kcolorscheme/6.33.0/2.fc45/x86_64/kf6-kcolorscheme-devel-6.33.0-2.fc45.x86_64.rpm
 2b2ff87ec90dd552a132da3047c70cda6f3400ea440b8b22b1a0df97006ebb05  https://kojipkgs.fedoraproject.org/packages/kf6-kcompletion/6.33.0/1.fc45/x86_64/kf6-kcompletion-devel-6.33.0-1.fc45.x86_64.rpm

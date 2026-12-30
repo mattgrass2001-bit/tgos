@@ -1,0 +1,15 @@
+a-pc-at-work-stays-awake: cases KI-560. VIRTUAL. 2026-12-29 10:51:01Z, seed 1798535835, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+at the start: MemAvailable: 4866 MB; Slab: 160 MB; ls: cannot access '/proc/2190': No such file or directory
+open files: 1887; processes: 252; plasmashell: 126912 kB; Archived and active journals take up 24M in the file system.; failed: 0
++++ ok: without the program the PC goes to sleep with a game open (3.0 minutes)
++++ ok: with it the PC stays awake for 8 minutes (None), and Plasma's list says who asked for that:
+active active
+a(ssssu) 1 "sleep" "TGOS" "A game is open or this PC is still working" "block" 3
++++ ok: when the game has ended the PC goes to sleep (4.0 minutes)
++++ ok: and the journal says so:
+Started tgos-stay-awake.service - TGOS: a PC on AC power doesn't go to sleep in the middle of a download or a game.
+This PC doesn't go to sleep by itself for now: a game is open
+This PC may go to sleep by itself
+RESULT: PASS (5 checks passed, 0 failed)

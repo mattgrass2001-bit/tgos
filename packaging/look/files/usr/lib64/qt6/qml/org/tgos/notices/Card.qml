@@ -25,7 +25,9 @@ FocusScope {
     property double now: Date.now()      // for "5 min ago"
 
     property bool answering: false       // somebody writes a reply
-    readonly property bool touched: over.hovered || (menu?.open ?? false) || (preview.item?.busy ?? false)
+    property real slid: 0                // how far it went down, or up, below the pointer since that was moved last
+    readonly property bool under: over.hovered && over.point.position.y + slid >= 0 && over.point.position.y + slid < height
+    readonly property bool touched: under || (menu?.open ?? false) || (preview.item?.busy ?? false)
     readonly property bool unsent: answering && (doing.item?.unsent ?? false)
     signal opened                        // pressed, and there is something to open
     signal wantsKeyboard
@@ -50,8 +52,12 @@ FocusScope {
         return list;
     }
 
+    // The words of a warning of TGOS name the disk or the device, and the program that opens doesn't: they stay to be read again. A page of TGOS Security says it all itself
+    readonly property bool lasts: note.hints?.["x-tgos-opens"] !== undefined && note.timeout === 0 && !way.startsWith("page ")
     // It isn't over when somebody has looked at the place that it is about: it still asks something, and to close it would be an answer, or it still copies
-    readonly property bool goesOn: answers.length > 0 || note.hasReplyAction === true || job && !ended
+    readonly property bool goesOn: answers.length > 0 || note.hasReplyAction === true || job && !ended || lasts
+    // Plasma closes a notice with its action, but not one that came through the portal, as those of many Flatpak programs do. It has numbers of its own for them
+    readonly property bool portal: Number(note.notificationId) >= 0x80000000
 
     implicitHeight: body.implicitHeight
     Accessible.role: Accessible.Notification
@@ -65,12 +71,15 @@ FocusScope {
         return text.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "").replace(/&(lt|gt|quot|apos|#39|nbsp|amp);/g, (_, sign) => signs[sign]);
     }
     function close(): void { closed(); model.close(at) }
-    function open(): void { if (ready && openable) { opened() } }
-    function act(name: string): void { model.invokeAction(at, name, after) }
+    function open(): void { if (unsent) { wantsKeyboard() } else if (ready && openable) { opened() } }      // a press beside the field throws no reply away
+    function act(name: string): void { model.invokeAction(at, name, after); answered() }
+    function answered(): void { if (portal && !note.resident) { model.close(at) } }
     // whoever shows the card calls it. True: the notice is left as it is. Its program has heard of the press and takes it away, or nothing could be opened
     function go(): bool {
         if (way === "default") {
             model.invokeDefaultAction(at, after);
+            if (portal) { Ways.expect(note.desktopEntry) }
+            answered();
         } else if (way.startsWith("press ")) {
             act(way.slice(6));
         } else {
@@ -79,7 +88,7 @@ FocusScope {
         return true;
     }
     function show(url: var): void {
-        Qt.openUrlExternally(url);
+        if (/^file:/.test(url)) { Ways.view(String(url)) } else { Qt.openUrlExternally(url) }
         leaves();
     }
     function age(): string {
@@ -112,7 +121,13 @@ FocusScope {
         return parts.join(" · ");
     }
 
-    HoverHandler { id: over }
+    HoverHandler {
+        id: over
+        property real wasX: -1
+        property real wasY: -1
+        // Qt also says so with each new picture, while the pointer rests
+        onPointChanged: if (point.position.x !== wasX || point.position.y !== wasY) { wasX = point.position.x; wasY = point.position.y; card.slid = 0 }
+    }
     // from the keyboard, in the list
     readonly property bool chosen: listed && Window.activeFocusItem === card
     Keys.enabled: listed
@@ -139,7 +154,7 @@ FocusScope {
     Press {
         anchors { fill: parent; margins: -card.bleed }
         radius: card.listed ? 8 : 16
-        hovered: card.openable && card.ready && over.hovered
+        hovered: card.openable && card.ready && card.under
         pressed: card.openable && card.ready && (ground.pressedButtons | inside.pressedButtons) & Qt.LeftButton
         chosen: card.chosen
     }
@@ -187,10 +202,12 @@ FocusScope {
 
             Item {
                 Layout.alignment: Qt.AlignTop
-                implicitWidth: 32
-                implicitHeight: 32
+                implicitWidth: holding.active ? 44 : 32
+                implicitHeight: implicitWidth
+                Loader { id: holding; active: (card.note.hints?.["x-tgos-hold"] ?? 0) > 0; sourceComponent: Holding { time: card.note.hints["x-tgos-hold"] } }
                 Picture {
                     anchors.fill: parent
+                    visible: !holding.active
                     cut: card.hasPicture
                     source: card.hasPicture ? card.note.image : card.note.iconName || card.note.applicationIconName || "dialog-information"
                 }
@@ -205,7 +222,7 @@ FocusScope {
 
             Item {
                 Layout.fillWidth: true
-                implicitHeight: Math.max(32, Math.min(texts.implicitHeight, card.room))
+                implicitHeight: Math.max(holding.active ? 44 : 32, Math.min(texts.implicitHeight, card.room))
                 Flickable {
                     id: view
                     anchors.fill: parent
@@ -313,7 +330,7 @@ FocusScope {
         focusPolicy: Qt.NoFocus              // from the keyboard it is the key Delete: one stop for each notice
         text: away ? i18ndc("plasma_applet_org.kde.plasma.notifications", "Opposite of minimize", "Restore") : i18nd("plasma_applet_org.kde.plasma.notifications", "Close")
         visible: card.note.closable === true || card.note.dismissable === true
-        opacity: over.hovered || visualFocus || down ? 1 : 0
+        opacity: card.under || visualFocus || down ? 1 : 0
         onClicked: if (card.note.closable) { card.close() } else { card.note.dismissed = !away }
         Behavior on opacity { NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic } }
     }

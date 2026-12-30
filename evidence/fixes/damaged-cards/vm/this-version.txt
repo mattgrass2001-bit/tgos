@@ -1,0 +1,180 @@
+######## the cards with exFAT and ext4, and the disk with games
+=== the base's script has started for 6 of 6 cards, and 7 are plugged in
+=== where the cards and the disk are, how they are mounted, and who may write in their top folder
+rootfs /run/media/player/rootfs ext4 rw, top folder 755 of root: the person may only read: bin etc home lost+found usr
+X-SHORT /run/media/player/X-SHORT exfat ro, top folder 755 of player: the person may only read: 1.JPG 2.JPG 3.JPG
+X-ENTRY /run/media/player/X-ENTRY exfat ro, top folder 755 of player: the person may only read: 1.JPG 2.JPG 3.JPG
+EMPTY /run/media/player/EMPTY ext4 rw, top folder 777 of root: the person may write: lost+found
+X-GROWING /run/media/player/X-GROWING exfat ro, top folder 755 of player: the person may only read: 1.JPG 2.JPG 3.JPG
+X-PULLED /run/media/player/X-PULLED exfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG
+steamgames /run/media/player/steamgames ext4 rw, top folder 777 of root: the person may write: lost+found steamapps
+=== the files on the cards: name, size, and which byte they are full of
+/run/media/player/X-ENTRY/1.JPG 32768 32768 1
+/run/media/player/X-ENTRY/2.JPG 32768 32768 2
+/run/media/player/X-ENTRY/3.JPG 32768 32768 3
+/run/media/player/X-GROWING/1.JPG 32768 32768 1
+/run/media/player/X-GROWING/2.JPG 32768 32768 2
+/run/media/player/X-GROWING/3.JPG 8192 8192 3
+/run/media/player/X-PULLED/1.JPG 32768 32768 1
+/run/media/player/X-PULLED/2.JPG 32768 32768 2
+/run/media/player/X-PULLED/3.JPG 32768 32768 3
+/run/media/player/X-SHORT/1.JPG 32768 32768 1
+/run/media/player/X-SHORT/2.JPG 32768 32768 2
+/run/media/player/X-SHORT/3.JPG 32768 4096 3
+=== the scripts' words
+**** Mounted /dev/mmcblk6p1 at /run/media/player/rootfs ****
+ERROR: /3.JPG: less clusters are allocated. truncates to 4096 bytes at 0x203140. Truncate (y/N)? n
+/dev/mmcblk2p1: corrupted. directories 1, files 2
+/dev/mmcblk2p1: files corrupted 1, files fixed 0
+Could not send steam URL steam://system/devicemountresult/mmcblk2p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%32%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk2p1 (status = 4)
+**** Mounted /dev/mmcblk2p1 at /run/media/player/X-SHORT ****
+ERROR: /: the checksum 0x633b of a file is wrong, expected: 0x633a at 0x203140. Delete (y/N)? n
+ERROR: /: unknown entry type 0xc0 at 0x203160. Delete (y/N)? n
+ERROR: /: unknown entry type 0xc1 at 0x203180. Delete (y/N)? n
+/dev/mmcblk1p1: corrupted. directories 1, files 2
+/dev/mmcblk1p1: files corrupted 1, files fixed 0
+Could not send steam URL steam://system/devicemountresult/mmcblk1p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%31%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk1p1 (status = 4)
+**** Mounted /dev/mmcblk1p1 at /run/media/player/X-ENTRY ****
+**** Mounted /dev/mmcblk4p1 at /run/media/player/EMPTY ****
+ERROR: /3.JPG: more clusters are allocated. truncate to 8192 bytes at 0x203140. Truncate (y/N)? n
+/dev/mmcblk5p1: corrupted. directories 1, files 2
+/dev/mmcblk5p1: files corrupted 1, files fixed 0
+Could not send steam URL steam://system/devicemountresult/mmcblk5p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%35%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk5p1 (status = 4)
+**** Mounted /dev/mmcblk5p1 at /run/media/player/X-GROWING ****
+/dev/mmcblk0p1: clean. directories 1, files 3
+**** Mounted /dev/mmcblk0p1 at /run/media/player/X-PULLED ****
+steamgames: clean, 12/15360 files, 2002/15360 blocks
+**** Mounted /dev/sda1 at /run/media/player/steamgames ****
+=== notices for the person
+"The card X-SHORT has errors" "You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files.".
+"The card X-ENTRY has errors" "You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files.".
+"The card X-GROWING has errors" "You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files.".
+Powering off.
+[  189.909249] reboot: Power down
+
+The disks after it, against before:
+  exfat-pulled the same
+  exfat-short the same
+  exfat-entry the same
+  exfat-growing the same
+  exfat-start the same
+  another-system CHANGED
+  empty      CHANGED
+  sata       CHANGED
+
+######## the cards with FAT
+=== the base's script has started for 6 of 6 cards, and 6 are plugged in
+=== where the cards and the disk are, how they are mounted, and who may write in their top folder
+F-PULLED /run/media/player/F-PULLED vfat rw, top folder 755 of player: the person may write: 1.JPG 2.JPG 3.JPG
+F-SHORT /run/media/player/F-SHORT vfat ro, top folder 755 of player: the person may only read: 1.JPG 2.JPG 3.JPG
+F-TABLE /run/media/player/F-TABLE vfat ro, top folder 755 of player: the person may only read: 1.JPG 2.JPG 3.JPG
+F-REPAIR /run/media/player/F-REPAIR vfat ro, top folder 755 of player: the person may only read: 1.JPG 2.JPG 3.JPG
+F-GROWING /run/media/player/F-GROWING vfat ro, top folder 755 of player: the person may only read: 1.JPG 2.JPG 3.JPG
+=== the files on the cards: name, size, and which byte they are full of
+/run/media/player/F-GROWING/1.JPG 32768 32768 1
+/run/media/player/F-GROWING/2.JPG 32768 32768 2
+/run/media/player/F-GROWING/3.JPG 8192 8192 3
+/run/media/player/F-PULLED/1.JPG 32768 32768 1
+/run/media/player/F-PULLED/2.JPG 32768 32768 2
+/run/media/player/F-PULLED/3.JPG 32768 32768 3
+/run/media/player/F-REPAIR/1.JPG 32768 32768 1
+/run/media/player/F-REPAIR/2.JPG 32768 32768 2
+/run/media/player/F-REPAIR/3.JPG 32768 28160 2 512 3
+/run/media/player/F-SHORT/1.JPG 32768 32768 1
+/run/media/player/F-SHORT/2.JPG 32768 32768 2
+/run/media/player/F-SHORT/3.JPG 32768
+/run/media/player/F-TABLE/1.JPG 32768 12288 1
+/run/media/player/F-TABLE/2.JPG 32768
+/run/media/player/F-TABLE/3.JPG 32768
+=== the scripts' words
+Reclaimed 1 unused cluster (512 bytes).
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120765)
+/dev/mmcblk0p1: 4 files, 193/120958 clusters
+**** Mounted /dev/mmcblk0p1 at /run/media/player/F-PULLED ****
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120765)
+/dev/mmcblk3p1: 4 files, 193/120958 clusters
+Could not send steam URL steam://system/devicemountresult/mmcblk3p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%33%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk3p1 (status = 4)
+Call failed: Error mounting /dev/mmcblk3p1 at /run/media/player/F-START: can't read superblock on /dev/mmcblk3p1
+Error running call Mount on /dev/mmcblk3p1 (status = 1)
+/3.JPG
+  File size is 32768 bytes, cluster chain length is 512 bytes.
+Reclaimed 63 unused clusters (32256 bytes).
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120828)
+/dev/mmcblk4p1: 4 files, 130/120958 clusters
+Could not send steam URL steam://system/devicemountresult/mmcblk4p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%34%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk4p1 (status = 4)
+**** Mounted /dev/mmcblk4p1 at /run/media/player/F-SHORT ****
+/1.JPG
+  Contains a free cluster (128). Assuming EOF.
+/1.JPG
+  File size is 32768 bytes, cluster chain length is 13312 bytes.
+/2.JPG
+  Contains a free cluster (166). Assuming EOF.
+/2.JPG
+  File size is 32768 bytes, cluster chain length is 0 bytes.
+/3.JPG
+  Contains a free cluster (230). Assuming EOF.
+/3.JPG
+  File size is 32768 bytes, cluster chain length is 0 bytes.
+Reclaimed 38 unused clusters (19456 bytes).
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120931)
+/dev/mmcblk1p1: 4 files, 27/120958 clusters
+Could not send steam URL steam://system/devicemountresult/mmcblk1p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%31%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk1p1 (status = 4)
+**** Mounted /dev/mmcblk1p1 at /run/media/player/F-TABLE ****
+/2.JPG  and
+/3.JPG
+  share clusters.
+/3.JPG
+  File size is 32768 bytes, cluster chain length is 512 bytes.
+Reclaimed 63 unused clusters (32256 bytes).
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120828)
+/dev/mmcblk5p1: 4 files, 130/120958 clusters
+Could not send steam URL steam://system/devicemountresult/mmcblk5p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%35%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk5p1 (status = 4)
+**** Mounted /dev/mmcblk5p1 at /run/media/player/F-REPAIR ****
+/3.JPG
+  File size is 8192 bytes, cluster chain length is > 8192 bytes.
+Dirty bit is set. Fs was not properly unmounted and some data may be corrupt.
+Free cluster summary wrong (120957 vs. really 120813)
+/dev/mmcblk2p1: 4 files, 145/120958 clusters
+Could not send steam URL steam://system/devicemountresult/mmcblk2p1/1 (steam://system/devicemountresult/%6d%6d%63%62%6c%6b%32%70%31%2f%31) -- steam not running
+Error running fsck on /dev/mmcblk2p1 (status = 4)
+**** Mounted /dev/mmcblk2p1 at /run/media/player/F-GROWING ****
+=== notices for the person
+"The card F-START has errors" "It can't be opened, and nothing on it was changed. The app Disks can repair it: choose the card there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files.".
+"The card F-SHORT has errors" "You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files.".
+"The card F-TABLE has errors" "Nothing on it was changed. Copy the files that still open to another drive, save nothing new on the card, and don't repair it: its list of where the files are is damaged, and a repair can empty the others for good. A program for lost files, such as PhotoRec, can bring them back.".
+"The card F-REPAIR has errors" "You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files.".
+"The card F-GROWING has errors" "You can read it, and nothing on it was changed. Copy what matters to you to another drive first. Then the app Disks can repair the card: choose it there, and \"Repair Filesystem\" in the menu of its partition. A repair can delete damaged files.".
+=== the repair of the app Disks (udisks' own Repair), for the card F-REPAIR
+b true
+/run/after/1.JPG 32768
+/run/after/2.JPG 32768
+/run/after/3.JPG 512
+/run/after/FSCK0000.REC 32256
+=== the repair of the app Disks (udisks' own Repair), for the card F-TABLE
+b true
+/run/after/1.JPG 13312
+/run/after/2.JPG 0
+/run/after/3.JPG 0
+/run/after/FSCK0000.REC 19456
+Powering off.
+[  491.412595] reboot: Power down
+
+The disks after it, against before:
+  vfat-pulled the same
+  vfat-short the same
+  vfat-repair CHANGED
+  vfat-growing the same
+  vfat-start the same
+  vfat-table CHANGED

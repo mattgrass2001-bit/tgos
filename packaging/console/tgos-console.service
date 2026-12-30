@@ -2,6 +2,8 @@
 [Unit]
 Description=TGOS console mode: controllers and settings
 PartOf=graphical-session.target
+# At sign-out the TV gets its old picture back from us, and only KWin can do that
+After=plasma-kwin_wayland.service
 
 [Service]
 Type=dbus

@@ -80,6 +80,8 @@ On 2026-12-29 an image was built from this branch and installed in a virtual PC 
 
 Four other cases that touch the same parts passed on images from the same commit, 120 checks: the guards of the kernel, devices at a locked PC, `ryzen_smu`, and the memory of games ([output](vm/four-other-cases.txt)).
 
+The developer build `dev-g598eb3a` of the same day has these repairs together with console mode and other finished work (#422, #424). It passed the same five cases, 136 checks again (E-928, [output](vm/joined-build.txt)).
+
 ## What was not shown
 
 - Any real PC **[UNTESTED]**.

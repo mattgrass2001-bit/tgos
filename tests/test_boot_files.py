@@ -47,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VEC = ROOT / "tests" / "vectors"
 LIST = ROOT / "data" / "reference" / "boot-files.json"
 ENTRIES = len(json.loads(LIST.read_text())["entries"])                 # a new base adds two and changes nothing here (tools/new-base.py)
+NEWEST = max((release for entry in json.loads((ROOT / "data/reference/boot-files.json").read_text())["entries"] for release in entry["releases"]), key=lambda r: [int(n) for n in r.split(".")])
 PROT = "tgos-dev-protected"
 V018 = VEC / "tgos-0.1.8-protected"
 WK = WellKnownKeys.load()
@@ -852,7 +853,7 @@ def test_the_verifier_says_at_its_start_what_it_cannot_read(tmp_path, monkeypatc
         return capsys.readouterr().out
 
     whole = start()
-    assert f"list of published start files boot-files.json ({ENTRIES} entries" in whole and "newest release 0.1.10" in whole and "cannot be read" not in whole
+    assert f"list of published start files boot-files.json ({ENTRIES} entries" in whole and f"newest release {NEWEST}" in whole and "cannot be read" not in whole
     assert f"read from {copy}/boot-files.json" in whole and "NO PC passes" not in whole
     assert [ln for ln in whole.splitlines() if "read once" in ln] == [ln for ln in whole.splitlines() if "list of first boot loaders (shim)" in ln] != []
     list_with(copy, withdrawn_beside({"withdrawn": 7}))
@@ -903,7 +904,7 @@ def test_a_verifier_with_an_older_list_says_that_the_list_may_be_older(tmp_path,
 
 
 def test_a_verifier_that_does_not_know_a_newer_shim_says_that_its_list_may_be_older(wk_copy, monkeypatch):
-    """The same for shim, which K-1 names alone. Where something else is wrong too, or on the PC itself, the advice is about the PC."""
+    """The same for shim, which K-1 names alone. Where something else is wrong too, the advice is about the PC. On the PC itself the list is an older version's."""
     from tgos import whygame
     from tgos.dashboard import simple
     from tgos.policy.wellknown import ShimAllowlist
@@ -913,23 +914,30 @@ def test_a_verifier_that_does_not_know_a_newer_shim_says_that_its_list_may_be_ol
     c, v = local(log, vec=V018, wk=wk_copy, mode="remote")
     fix = c["K-1"].remediation
     assert c["K-1"].status == FAIL and v["state"] == "not_met" and c["MB-2"].status == c["K-10"].status == "pass"
-    assert fix.startswith("A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) first."), fix
+    assert fix.startswith("A verifier whose list is older than the PC's release has to update its TGOS package (data/reference/shim-allowlist.json) and start the verifier again first."), fix
     assert "Boot the distribution-signed kernel" in fix
     said, known = simple.advice(fix)
     assert known and said.startswith("The service that checked this PC doesn't know this boot program."), said
     checked = whygame.Checks([], ["K-1"], [], {"K-1": fix}, "")
     assert whygame.failed_name(checked, "K-1") == simple._finding("K-1", checked, {}).title == whygame.LOADER_UNKNOWN
-    assert local(log, vec=V018, wk=wk_copy)[0]["K-1"].remediation.startswith("Boot the distribution-signed kernel")
+    at_home = local(log, vec=V018, wk=wk_copy)[0]["K-1"]
+    fix = at_home.remediation
+    assert at_home.status == FAIL and fix.startswith("After a return to an older version the EFI partition can hold a newer shim") and "If this PC did not go back" in fix and "Boot the distribution-signed kernel" in fix, fix
+    said, known = simple.advice(fix)
+    assert known and said.startswith("This can happen after you go back to an older version. Start the newest installed version again"), said
+    checked = whygame.Checks([], ["K-1"], [], {"K-1": fix}, "")
+    assert whygame.failed_name(checked, "K-1") == simple._finding("K-1", checked, {}).title == whygame.LOADER_UNKNOWN
     real = measured.interpret
 
-    def changed(change):
+    def changed(change, mode="remote"):
         def interpret(*a, **kw):
             mb = real(*a, **kw)
             change(mb)
             return mb
         monkeypatch.setattr(measured, "interpret", interpret)
-        return local(log, vec=V018, wk=wk_copy, mode="remote")[0]["K-1"].remediation
-    assert changed(lambda mb: setattr(mb, "secure_boot", False)).startswith("Boot the distribution-signed kernel")
+        return local(log, vec=V018, wk=wk_copy, mode=mode)[0]["K-1"].remediation
+    for mode in ("remote", "local"):
+        assert changed(lambda mb: setattr(mb, "secure_boot", False), mode).startswith("Boot the distribution-signed kernel")
     wk_copy.shims = whole                                                # the list knows this PC's shim, and something ran before it
     before = changed(lambda mb: mb.boot_apps.insert(0, dataclasses.replace(mb.boot_apps[0], sha256="00" * 32)))
     assert "verifier" not in before.split(".")[0], before
