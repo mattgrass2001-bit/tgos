@@ -3178,6 +3178,8 @@ class Shelf(Sofa):
         self.now += 1
         seen = self.front or ("" if "a menu over it" in self.lacks else (self.path or [""])[0])
         color = bytes(self.SHOWN.get("" if self.over == ["panel"] and "settings over it" in self.lacks else seen, (7, 9, 13)))
+        if self.over == ["switch"]:
+            color = bytes(round(ground + 0.08 * c) for ground, c in zip(ec.THE_SWITCHERS_GROUND, color))
         return 10, 100, color * 950 + (bytes((7, 9, 13)) if "the place of the bar" in self.lacks else color) * 50
 
     def items(self):
@@ -3214,6 +3216,15 @@ def test_a_console_mode_that_hides_what_is_open_does_not_pass(lacks, said, tmp_p
     v.disks = Shelf(v, monkeypatch, lacks)
     ec.CASES["the-console-mode-over-other-programs"][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("which, color, is_there", [                    # the top of the screen in the pictures of run 52663554501
+    (1, (6, 20, 15), True), (0, (18, 13, 18), True), (2, (6, 7, 31), True),                              # below the switcher
+    (1, (1, 111, 3), True), (0, (95, 47, 30), True), (2, (1, 2, 132), True), (0, (146, 70, 42), True),        # beside the menu, and without anything over it
+    (0, (28, 40, 64), False), (1, (28, 40, 64), False), (2, (28, 40, 64), False),                        # the home page
+    (0, (8, 10, 20), False), (1, (8, 10, 20), False), (2, (8, 10, 20), False)])                          # and below the switcher (computed)
+def test_the_color_behind_the_switcher_is_told_from_a_page_of_the_console_mode(which, color, is_there):
+    assert ec.comes_through(which)(color) == is_there
 
 
 class Holds(Sofa):
