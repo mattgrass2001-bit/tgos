@@ -11,8 +11,6 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
+base-vm kernel-parts-that-no-game-needs memory-of-games a-usb-device-waits-until-the-pc-is-unlocked
 bases compare-bases 0.1.10
-sweep-7.3.9-intel-1 sweep 1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3 intel 1 2
-sweep-7.3.9-intel-2 sweep 1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3 intel 2 2
-sweep-7.3.9-amd-1 sweep 1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3 amd 1 2
 sweep-7.3.9-amd-2 sweep 1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3 amd 2 2
