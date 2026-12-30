@@ -334,7 +334,8 @@ output shows the form. **[UNTESTED]** on a Radeon card. It is there for the day 
 ## When a base brings the repair
 
 `python3 -I tools/awaited-repairs.py --root FOLDER` looks into an unpacked base for the names that Valve's form of the repair has: `amdgpu_gem_va2_ioctl` in the driver, `radv_vm_explicit_sync` in
-RADV, and the programs it is on for (E-1189, [D-626](../../../docs/decisions.md#d-626), [outputs on real files](awaited/)). The comparison of every new base runs it
+RADV, and the programs it is on for (E-1189, [D-626](../../../docs/decisions.md#d-626), [outputs on real files](awaited/)). For the base that `dev` is built on it says NOT THERE
+([output](awaited/dev-desktop-base.txt)). The comparison of every new base runs it
 ([how](../../../docs/build-and-test.md#changing-the-base)); that step has not run on a real comparison yet, **[UNTESTED]**. Its answers, and what to do:
 
 - **ARRIVED.** Both halves are in the base. Before anything is said to players, on the development PC and with no game running **[UNTESTED]**: take the parameter off

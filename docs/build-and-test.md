@@ -1059,7 +1059,7 @@ for a game. LOOK AGAIN: no mark, but the kernel is of a newer series than the la
 or is there twice, so look at the base by hand. For the one repair on the list, [its record](../evidence/fixes/amdgpu-sparse-rebinds/README.md#when-a-base-brings-the-repair) says what to do after each answer.
 By hand, on the pinned base: `python3 -I tools/unpack-base.py FOLDER`, then `python3 -I tools/awaited-repairs.py --root FOLDER`. The tool knows only its marks: it misses a repair under other names, and a mark does
 not show that a repair works. A new entry is one more `Repair` in `AWAITED`, as the comment there says, and a made-up base for each answer in `tests/test_awaited_repairs.py`. What the tool said about both bases of
-0.1.10 and about real compiled files is [kept](../evidence/fixes/amdgpu-sparse-rebinds/awaited/). **[UNTESTED]**: the comparison's section `awaited` has not run on one of GitHub's machines. The unit tests run it on made-up folders, with a stand-in for podman.
+0.1.10, about the desktop base that `dev` is built on and about real compiled files is [kept](../evidence/fixes/amdgpu-sparse-rebinds/awaited/). **[UNTESTED]**: the comparison's section `awaited` has not run on one of GitHub's machines. The unit tests run it on made-up folders, with a stand-in for podman.
 
 The build also stops when a kernel guard does not fit the new kernel, when the kernel no longer has Yama's list or a parameter of Protected Gaming Mode (`image/build/kernel-check.py`, [KI-558](known-issues.md)), and when systemd's logind or KDE's lock screen no longer has a name that
 `tgos-screen-open` reads ([KI-559](known-issues.md)). `kernel-check.py` writes into the build's log what it saw of each parameter:

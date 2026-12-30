@@ -1,4 +1,4 @@
-# tools/awaited-repairs.py on the pinned NVIDIA base of 0.1.10: Bazzite 45.20261221, ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 (lab/bases.sh).
+# tools/awaited-repairs.py on the pinned NVIDIA base of 0.1.10: Bazzite 45.20261221, ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 (lab/bases.sh at the tag `v0.1.10`).
 # 2026-12-30, in the cloud. The tool reads files and starts nothing of them. Nothing here ran on a Radeon card.
 # Commands, from the repository's root (BASE is a new folder, removed afterward):
 #   python3 -I tools/unpack-base.py BASE nvidia

@@ -1,4 +1,4 @@
-# tools/awaited-repairs.py on the pinned desktop base of 0.1.10: Bazzite 45.20261221, ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c (lab/bases.sh).
+# tools/awaited-repairs.py on the pinned desktop base of 0.1.10: Bazzite 45.20261221, ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c (lab/bases.sh at the tag `v0.1.10`).
 # 2026-12-30, in the cloud. The tool reads files and starts nothing of them. Nothing here ran on a Radeon card.
 # Commands, from the repository's root (BASE is a new folder, removed afterward):
 #   python3 -I tools/unpack-base.py BASE
