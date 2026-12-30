@@ -1128,7 +1128,7 @@ def check_image_root(root: Path, image: str, reference: BootFilesList) -> list[s
 # from the published image. The kernel must still be one that the repository names for the image, in the list or, for a base
 # whose kernel no version of TGOS has had yet, among the kernels of the pinned bases (D-572, load_base_kernels): an image with any
 # other kernel gets no entry and stops at check_image_root (image/build/build.sh section 8b). So does an image whose kernel no
-# entry holds any more and no name names: a kernel that only developer builds have had is refused by taking its name out.
+# entry holds anymore and no name names: a kernel that only developer builds have had is refused by taking its name out.
 BUILD_RELEASE_PREFIX = "image build "
 
 

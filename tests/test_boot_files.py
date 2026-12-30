@@ -1242,7 +1242,7 @@ def gate_of_the_build(tmp_path: Path, root: Path, listed: str, beside: str | Non
 
 def test_the_builds_own_gate_takes_a_named_kernel_and_stops_on_a_fault(tmp_path):
     """D-572. The two programs of build.sh themselves: a kernel that nothing names stops the build, one that base-kernels.json names passes and the report says so, and a fault of that file stops the
-    build also where the list holds the kernel."""
+    build also where the list holds the kernel. Taking the name out is also the way to refuse a kernel that only developer builds have had: it has no entry to withdraw."""
     root, entry = fake_root(tmp_path)
     kernel = {k: entry[k] for k in ("image", "kernel_version", "vmlinuz_sha256", "vmlinuz_authenticode_sha256", "vmlinuz_size")} | {"base": "the base"}
     empty = json.dumps({"format": "tgos-boot-files/1", "entries": []})
