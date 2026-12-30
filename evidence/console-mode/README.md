@@ -1,4 +1,4 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, E-1177, E-1191, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, E-1177, E-1191, E-1198, E-1199, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
@@ -526,6 +526,46 @@ The cases are in [`lab/console/screens.qml`](../../lab/console/screens.qml): the
 back in, and each makes its case fail.
 
 Not shown: a real mouse, a graphics card, a real game. The page of TGOS Security and the pages of Settings that a notice leads to were not opened from here, because the container has no dashboard; what is asked for them is the same as on the desktop ([D-595](../../docs/decisions.md#d-595)).
+
+## No arrow over a game (E-1198)
+
+[D-631](../../docs/decisions.md#d-631), on 2026-12-30. Reported from `dev-g00708f6` on the development PC, not recorded: the arrow of the mouse stays on the screen in some games although they are played with a controller.
+
+UNIT: the base's real KWin 6.8.4 and Plasma in a container without a graphics card, with a stand-in for a game, a made-up controller and a made-up mouse ([output](shell/no-arrow.txt)). KWin's own pictures say whether it draws the arrow.
+
+| Case | Result |
+|---|---|
+| A game with the mouse alone, five seconds after the last movement | the arrow is there, as before. KWin has no effect from us |
+| The first press of the controller, and four seconds | the arrow is gone |
+| The mouse moves; a click without a movement | the arrow is there at once, and gone four seconds later |
+| The same with a game under X11 | the same |
+| Our service is killed, and the next one starts | the arrow stays away, and the way to the desktop takes the effect out of KWin |
+| The desktop after console mode, five seconds after a movement | the arrow is there |
+| The effect was switched on by hand before | it stays on after console mode |
+
+`tests/test_console_pointer.py` has the same with a made-up KWin, and one that starts anew meanwhile.
+
+Not shown: a real game, a real mouse, a graphics card. Which games it was isn't known, so nobody has seen yet that it helps in them. [KI-788](../../docs/known-issues.md) has the arrows that it can't hide.
+
+## The lab on `dev-gc090059` (E-1199)
+
+VIRTUAL, on 2026-12-30: the six cases on the developer build of c090059e, installed in a virtual machine as a player does.
+
+| Case | Checks |
+|---|---|
+| `the-console-mode-in-the-desktops-place` | 38 of 38 |
+| `the-center-button-opens-the-console-mode` | 36 of 36 |
+| `random-presses-in-the-console-mode` | 12 of 12 |
+| `the-console-mode-with-a-controller` | 64 of 73 |
+| `the-console-mode-over-other-programs` | 14 of 17 |
+| `the-console-mode-answers-at-once` | 15 of 16 |
+
+- **With a controller:** the case changes the size of the picture in the settings and lets it go back. KWin moves the mouse along when the screen gets another size, and Qt told us that one leap again and again while something moved on the screen. We counted it as three moves: the arrow came, and what lay under it took the light.
+  So the next press opened another line than the one somebody had chosen, and the eight checks behind it failed with it. Now a place that is told again counts for nothing. The base's KWin in a container shows the fault before the repair and not after it, and a case in [`lab/console/screens.qml`](../../lab/console/screens.qml) has it.
+- **Over other programs:** the case holds that the game can be seen in every picture while the switcher is open. The switcher's ground is darker since E-1170, and the case took the dim game for none. It then looked for a program that its own helper hadn't brought to the front: KWin gives a script the number of one that was taken away, and the helper started the other one.
+  The case allows for the ground now, and starts what KWin has loaded. Both were tried with the colors of this run.
+- **Speed:** closing the menu took 106.6 ms at worst until the first picture, and 84.1 ms in the middle. The limit is 100 ms, and the processor draws there. On 9a53e158 it was 100.3 and 67 ms ([E-1139](#the-installed-system-e-890-e-1139)). The shadow of the menu's panel was a rectangle that was blurred again
+  for each picture. Now it is Qt's own formula for such a shadow, which looks the same: in a container the first picture comes after 34 ms in place of 43, and the longest gap between two pictures is 38 ms in place of 43 (UNIT, two starts, drawn by the processor). Whether the lab's limit holds with it is for its next run.
 
 ## Back on the desktop, and what the journal says
 

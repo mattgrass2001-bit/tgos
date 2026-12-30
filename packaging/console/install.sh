@@ -32,6 +32,14 @@ chmod 0644 "$DESTDIR/usr/share/tgos/console/dial.frag.qsb"
 chmod 0644 "$DESTDIR/usr/share/tgos/console/pointer/default/cursors/left_ptr"
 "$PYTHON" -I -B "$HERE/controllers.py" "${DESTDIR:-/}" "$DESTDIR/usr/share/tgos/console/controllers.txt"      # where the buttons of a controller are; stops too
 chmod 0644 "$DESTDIR/usr/share/tgos/console/controllers.txt"
+# When the arrow of the mouse goes away while somebody plays with a controller (src/tgos/console/pointer.py): seconds after the mouse was last moved. Not at a key, which is no controller. Whoever switches the
+# effect on for the desktop starts from the same, and the page Desktop Effects changes it
+kwinrc="$DESTDIR/etc/xdg/kwinrc"
+if ! grep -qsF '[Effect-hidecursor]' "$kwinrc"; then
+  install -d -m 0755 "$(dirname "$kwinrc")"
+  printf '%s\n' '' '[Effect-hidecursor]' InactivityDuration=3 HideOnTyping=false >>"$kwinrc"
+  chmod 0644 "$kwinrc"
+fi
 put 0755 launcher.py.in /usr/bin/tgos-console tgos.console.app
 put 0755 launcher.py.in $LIBEXECDIR/tgos/tgos-console-service tgos.console.service
 put 0644 org.tgos.ConsoleService.service /usr/share/dbus-1/services/org.tgos.ConsoleService.service

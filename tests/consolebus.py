@@ -26,6 +26,14 @@ class Variant:
         return self.values
 
 
+class Answer(Variant):
+    def __init__(self, values):
+        super().__init__("", values)
+
+    def n_children(self):
+        return len(self.values)
+
+
 class Monitor:
     def connect(self, what, fn):
         setattr(self, what, fn)
@@ -37,7 +45,7 @@ class Bus:
     def __init__(self, monkeypatch, lock=False):
         self.lock, self.names, self.said, self.objects, self.subscribed, self.watches, self.monitors = lock, set(), [], {}, [], {}, []      # lock: None: nobody says whether the screen is locked
         self.taken, self.ended, self.asked = False, False, 0
-        self.kwin = []                          # what KWin was asked for
+        self.kwin, self.kwin_is, self.effects = [], "", set()           # what KWin was asked for, its own name on the bus ("": it isn't there), and the effects it has
         self.numbers, self.timers, self.files, self.idle = itertools.count(1), {}, {}, queue.Queue()
         self.poke, self.now = os.pipe(), 0.0
         self.main = threading.current_thread()
@@ -107,7 +115,9 @@ class Bus:
     def watch(self, _bus, name, _flags, came, went):
         n = next(self.numbers)
         self.watches[n] = (name, came, went)
-        if name.startswith(":") or self.lock is not None and "ScreenSaver" in name:
+        if name == "org.kde.KWin" and self.kwin_is:
+            self.later(came, self, name, self.kwin_is)
+        elif name.startswith(":") or self.lock is not None and "ScreenSaver" in name:
             if came:
                 self.later(came)
         elif went:
@@ -150,10 +160,24 @@ class Bus:
         """Calls a method of the program under test. What it answers comes into the list that this gives back. Or the program itself asks KWin for something."""
         if who == "org.kde.KWin":
             self.kwin.append((values[0], *(values[1].unpack() if values[1] else ())))
+            if path == "/Effects":
+                self.effect(*self.kwin[-1], values[-1])
             return None
         got = []
         self.objects[path][0](self, who, path, "", method, Variant("", values), SimpleNamespace(return_value=lambda v: got.append(v.unpack() if v else ())))
         return got
+
+    def effect(self, method, name, said):
+        is_ = method == "loadEffect" or name in self.effects
+        {"loadEffect": self.effects.add, "unloadEffect": self.effects.discard}.get(method, len)(name)
+        self.later(said, SimpleNamespace(call_finish=lambda _: Answer(() if method == "unloadEffect" else (is_,))), None)
+
+    def kwin_starts_anew(self, name):
+        self.kwin_is, self.effects = name, set()
+        for asked, came, went in list(self.watches.values()):
+            if asked == "org.kde.KWin":
+                went(self, asked)
+                came(self, asked, name)
 
     def get(self, path, name):
         return self.objects[path][1](self, ":1.9", path, "", name).unpack()

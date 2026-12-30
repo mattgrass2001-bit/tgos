@@ -3,6 +3,6 @@ import QtQuick
 import QtQuick.Effects
 
 Item {
-    Rectangle { anchors { fill: parent; topMargin: 30 } radius: Look.big; color: "black"; opacity: 0.55; layer.enabled: true; layer.effect: MultiEffect { blurEnabled: true; blur: 1; blurMax: 64; autoPaddingEnabled: true } }
+    RectangularShadow { anchors { fill: parent; topMargin: 30 } radius: Look.big; blur: 64; color: "black"; opacity: 0.55 }       // a formula: a blurred rectangle looks the same and costs far more in each picture
     Rectangle { anchors.fill: parent; radius: Look.big; color: Look.panel; border { width: 2; color: Look.edge } MouseArea { anchors.fill: parent } }
 }
