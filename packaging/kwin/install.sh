@@ -42,7 +42,9 @@ rights=$(getcap "$program")
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 cp "$program" "$dir/kwin_wayland"; mkdir -m 0700 "$dir/run"
 kwin() { env -i PATH=/usr/bin LC_ALL=C.UTF-8 HOME="$dir" XDG_RUNTIME_DIR="$dir/run" QT_FORCE_STDERR_LOGGING=1 timeout 120 "$dir/kwin_wayland" "$@" 2>&1; }
-says=$(kwin --version) || stop "KWin does not start: $says"
+# GitHub's build container may not give a program real time, and KWin says so before its version (E-1180)
+answer=$(kwin --version) || stop "KWin does not start: $answer"
+says=$(grep "^kwin " <<<"$answer") || stop "KWin does not say its version: $answer"
 [[ $says == "kwin ${version%-*}" ]] || stop "KWin says that it is '$says', and its package is $version"
 log=$(kwin --virtual --no-lockscreen --no-global-shortcuts --exit-with-session "sh -c 'wayland-info >$dir/seen'") || stop "KWin does not run without a screen: $log"
 grep -q "interface: 'wl_compositor'" "$dir/seen" || stop "a program does not find KWin: $log"
