@@ -4,7 +4,7 @@
     git clone --depth 1 https://git.kernel.org/pub/scm/linux/security/vulns.git RECORDS          (about 700 MB)
     python3 -I tools/kernel-fixes.py --records RECORDS [--releases DIR] [--print]
 
-For every kernel in data/reference/boot-files.json it counts the published flaws that the kernel project's CVE records give to this version, and puts each to the first later version of Linux that
+For every kernel in data/reference/boot-files.json, and for the kernel of a pinned base that base-kernels.json next to it names (D-572), it counts the published flaws that the kernel project's CVE records give to this version, and puts each to the first later version of Linux that
 repairs it. The day of that version is the day of its change log on kernel.org. DIR holds saved copies of those pages (v7.x.html, ...), for a run without a network. A flaw that no
 finished version repairs yet is counted on the screen and not written: a list that asks for a repair that does not exist would refuse every PC.
 
@@ -24,11 +24,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+from tgos.policy.bootfiles import load_base_kernels  # noqa: E402
 from tgos.policy.kernelfixes import DEFAULT_LIST, FORMAT, KernelFixes  # noqa: E402
 
 BOOT_FILES = DEFAULT_LIST.with_name("boot-files.json")
 RECORDS, RELEASES = "https://git.kernel.org/pub/scm/linux/security/vulns.git", "https://cdn.kernel.org/pub/linux/kernel/"
-ABOUT = ("Written by tools/kernel-fixes.py, not by hand. For each kernel of a TGOS release: the later versions of Linux that were the first to repair published flaws which this kernel still has, the day "
+ABOUT = ("Written by tools/kernel-fixes.py, not by hand. For each kernel of a TGOS release, and of a pinned base that base-kernels.json names: the later versions of Linux that were the first to repair published flaws which this kernel still has, the day "
          "each came out, and how many flaws. By the kernel project's CVE records and the version's number: a repair that was taken in early still counts as missing. `read` is the day of the records.")
 
 
@@ -101,7 +102,12 @@ def main(argv: list[str] | None = None) -> int:
         records = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(a.records.glob("cve/published/*/CVE-*.json"))]
         if not records:
             raise ValueError(f"{a.records} has no records (cve/published/YEAR/CVE-*.json)")
-        kernels = sorted({e["kernel_version"] for e in json.loads(BOOT_FILES.read_text(encoding="utf-8"))["entries"]}, key=lambda k: (kernel.number(k), k))
+        # D-572: a developer build starts the kernel of a new base before the list of boot files holds it, and K-15 is to know that kernel too
+        bases, unread = load_base_kernels(BOOT_FILES.with_name("base-kernels.json"))
+        if unread:
+            raise ValueError(unread[0])
+        kernels = sorted({e["kernel_version"] for e in json.loads(BOOT_FILES.read_text(encoding="utf-8"))["entries"]} | {k.kernel_version for k in bases},
+                         key=lambda k: (kernel.number(k), k))
         days = {}
         for series in range(kernel.number(kernels[0])[0], kernel.number(kernels[-1])[0] + 2):          # the next first number too, once it is there
             try:

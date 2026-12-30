@@ -1,0 +1,226 @@
+The lines of packaging/look/build/run.sh about its results, on the unpacked desktop base (the compiler's own lines are left out):
+filemenu: 10 s
+frame: 6 s
+menus: 9 s
+places: 89 s
+style: 261 s
+compiled-check: usr/lib64/libKF6KIOFileWidgets.so.6.33.0 1612224 bytes, sha256 ac74ca1d8029a755c20ad5e1e18d6722a6fafdae070df9981dc7a8a600ef9d19, 120 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/kf6/kfileitemaction/org.tgos.filemenu.so 257240 bytes, sha256 d119e6191eb1d679134088e95ec5ea4b73f9c5c3df65e39b7b4b26193486cfb1, 117 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/org.kde.kdecoration3/org.tgos.frame.so 93544 bytes, sha256 d336dbffb4378f787d6ed18e5b1a2efda32fd04be24f1b0e3bc41a358cbb269e, 48 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_tgos_console.so 39784 bytes, sha256 06efbccaacc3a415f16f594a7217199ef9084eb8ab7cb50b8662a6f31d5dc905, 87 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/plugins/styles/tgos6.so 3166864 bytes, sha256 d3ffbfae14e81b3bbe03a22442aeb111e82d8de5d2a31b8c8b5fa97335471565, 101 libraries, all of them in the base
+compiled-check: usr/lib64/qt6/qml/org/tgos/menus/libtgosmenus.so 200312 bytes, sha256 cb6b19ebde691f71ab7050ba87828d6164aaa567216f37ba385f6b8ee52fff26, 118 libraries, all of them in the base
+
+packages.sh of packaging/xwayland and packaging/apps, and rpm-list.sh:
+packaging/xwayland: 24.1.15-1.fc45 in the place of the base's 26.0.99.903-1.fc45
+packaging/apps: 22 packages of Fedora: 22 new, 0 exchanged
+
+image/build/build.sh, without the shell's own trace (lines that begin with +) and cut at 600 characters:
+bootupd-record: bootupd's records are right: {'grub2': '1:2.12-84.fc45', 'shim': '16.1-7'}
+# Generated at image build time by image/build/gen-kargs.py from data/protected-kargs.conf - do not edit.
+# TGOS Protected Gaming Mode: bootc applies these to every deployment (default boot entry); the
+# 'General (developer) mode' GRUB entries are generated without them (tgos bootentries).
+# Kernel 7.3.9-ogc2.1.fc45.x86_64: CONFIG_LSM="yama,integrity,selinux,bpf,landlock,ipe" -> lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe (lockdown prepended (absent from CONFIG_LSM; kernel initializes it early anyway))
+kargs = [
+  "lockdown=integrity",
+  "module.sig_enforce=1",
+  "sysctl.kernel.kexec_load_disabled=1",
+  "intel_iommu=on",
+  "amd_iommu=force_isolation",
+  "iommu.passthrough=0",
+  "iommu.strict=1",
+  "efi=disable_early_pci_dma",
+  "lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe",
+  "sysctl.kernel.yama.ptrace_scope=1",
+  "sysctl.kernel.kptr_restrict=1",
+  "sysctl.kernel.dmesg_restrict=1",
+  "sysctl.kernel.unprivileged_bpf_disabled=1",
+  "sysctl.kernel.perf_event_paranoid=2",
+  "proc_mem.force_override=ptrace",
+  "systemd.import_credentials=no",
+  "ima_policy=critical_data",
+  "module_blacklist=ryzen_smu",
+  "tgos.mode=protected",
+]
+match-architectures = ["x86_64"]
+gen-kargs: the base's own kernel parameters, which pass TGOS's rules: quiet rhgb
+Binding to IPv6 address not available since kernel does not support IPv6.
+Binding to IPv6 address not available since kernel does not support IPv6.
+NAME="TGOS"
+VERSION="testing-45.20261229-tgos.0.9.0 (Bazzite testing-45.20261229, KDE)"
+RELEASE_TYPE="development"
+ID="tgos"
+ID_LIKE="bazzite fedora"
+VERSION_ID="45"
+VERSION_CODENAME="Kinoite"
+PRETTY_NAME="TGOS 0.9.0 pre-release (Bazzite-based)"
+ANSI_COLOR="0;38;2;138;43;226"
+LOGO="bazzite-logo"
+CPE_NAME="cpe:/o:universal-blue:bazzite:45"
+DEFAULT_HOSTNAME="tgos"
+SUPPORT_END="2027-12-08"
+VARIANT="KDE"
+VARIANT_ID="bazzite"
+OSTREE_VERSION="testing-45.20261229-tgos.0.9.0"
+BUILD_ID="TGOS 0.9.0 dev-pseudo on Bazzite Testing (F45.20261229, #e4f85a4)"
+BOOTLOADER_NAME="TGOS testing-45.20261229-tgos.0.9.0"
+IMAGE_ID="tgos"
+IMAGE_VERSION="testing-45.20261229-tgos.0.9.0"
+TGOS_VERSION="0.9.0"
+TGOS_BASE_NAME="Bazzite"
+TGOS_BASE_VERSION="testing-45.20261229"
+TGOS_BASE_IMAGE="ghcr.io/ublue-os/bazzite@sha256:1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3"
+TGOS_BASE_IMAGE_ID="bazzite-testing-45.20261229"
+TGOS_BASE_HOME_URL="https://bazzite.gg"
+TGOS_BASE_DOCUMENTATION_URL="https://docs.bazzite.gg"
+TGOS_BASE_SUPPORT_URL="https://discord.bazzite.gg"
+TGOS_BASE_BUG_REPORT_URL="https://github.com/ublue-os/bazzite/issues/"
+updates from ghcr.io/mattgrass2001-bit/tgos:stable and every image under ghcr.io/mattgrass2001-bit signed with one of /etc/pki/containers/tgos-updates.pub /etc/pki/containers/tgos-updates-backup.pub
+developer builds: signed with /etc/pki/containers/tgos-dev.pub, which counts for nothing else
+4 of Bazzite's terminal tips about going back replaced or removed; 2 image line(s) of the greeting name TGOS
+sound-profiles: balanced-bazzite and throughput-performance-bazzite include tgos-sound-awake
+waydroid-menu: Waydroid's menu entry says how to set it up, where that has not happened
+running packaging hook /ctx/packaging/apps/install.sh
+Warning: Schema “org.freedesktop.IBus.Chewing” has path “/desktop/ibus/engine/chewing/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus” has path “/desktop/ibus/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.general” has path “/desktop/ibus/general/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.general.hotkey” has path “/desktop/ibus/general/hotkey/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.panel” has path “/desktop/ibus/panel/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.panel.emoji” has path “/desktop/ibus/panel/emoji/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.locale” has path “/system/locale/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy” has path “/system/proxy/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.http” has path “/system/proxy/http/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.https” has path “/system/proxy/https/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.ftp” has path “/system/proxy/ftp/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.socks” has path “/system/proxy/socks/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+running packaging hook /ctx/packaging/console/install.sh
+tgos-console: installed into /
+running packaging hook /ctx/packaging/dashboard/install.sh
+tgos-dashboard: installed into / (prefix /usr, helper /usr/libexec/tgos/tgos-dashboard-helper, tgos CLI /usr/bin/tgos)
+running packaging hook /ctx/packaging/look/install.sh
+Warning: Schema “org.freedesktop.IBus.Chewing” has path “/desktop/ibus/engine/chewing/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus” has path “/desktop/ibus/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.general” has path “/desktop/ibus/general/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.general.hotkey” has path “/desktop/ibus/general/hotkey/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.panel” has path “/desktop/ibus/panel/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.freedesktop.ibus.panel.emoji” has path “/desktop/ibus/panel/emoji/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.locale” has path “/system/locale/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy” has path “/system/proxy/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.http” has path “/system/proxy/http/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.https” has path “/system/proxy/https/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.ftp” has path “/system/proxy/ftp/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+Warning: Schema “org.gnome.system.proxy.socks” has path “/system/proxy/socks/”.  Paths starting with “/apps/”, “/desktop/” or “/system/” are deprecated.
+portal-check: 97 entries. Left out, because this edition has no recipe for them: configure-opengamepadui, default-deck-session, update-nvidia-runtime
+running packaging hook /ctx/packaging/xwayland/install.sh
+xwayland-check: terra-xorg-x11-server-Xwayland 24.1.15-1.fc45, which says: The X.Org Foundation Xwayland Version 24.1.15 (12401015)
+libsemanage.semanage_rename: WARNING: rename(/etc/selinux/targeted/active, /etc/selinux/targeted/previous) failed: Invalid cross-device link, fall back to non-atomic semanage_copy_dir_flags()
+rollback-check: only TGOS's helpers and 2 read recipes roll back, rebase or switch, and only 4 read places can take kernel parameters away
+sudo rm -f /etc/udev/rules.d/{71,72-zz}-opentabletdriver.rules && \ == sudo cp /tmp/OpenTabletDriver/etc/udev/rules\.d/70\-opentabletdriver\.rules /etc/udev/rules\.d/72\-zz\-opentabletdriver\.rules && sudo rm \-f /etc/udev/rules\.d/71\-opentabletdriver\.rules && \\
+sudo rm \-f /etc/udev/rules\.d/{71,72\-zz}\-opentabletdriver\.rules && \\ ]]
+SD cards and disks named steamgames wait until the PC is unlocked, and nothing repairs NTFS, FAT or exFAT by itself
+each built-in drive is mounted for itself, and none that a hibernated Linux may use
+input-remapper's helper of root opens only pipes that belong to the person, and writes no file
+Homebrew's programs run only for the account that its folder belongs to
+/etc/sudoers: parsed OK
+/etc/sudoers.d/enable-pwfeedback: parsed OK
+ Version: '2026.3'
+ Git: 937cd35dc42acb965b72e03f662cf4e19e770277
+ Features:
+  - rust
+  - compose
+  - container
+  - fedora-integration == rpm\-ostree\:
+ Version\: '2026\.3'
+ Git\: 937cd35dc42acb965b72e03f662cf4e19e770277
+ Features\:
+  \- rust
+  \- compose
+  \- container
+  \- fedora\-integration ]]
+Sunshine's virtual display is not on the network
+Steam's folders on an SD card are made without following a link, and the top folder of a card with files of its own stays as it is
+quiet-start: 10 of 10 edits made
+sign-in-session: a late signal no longer ends a desktop, and a new sign-in screen waits for the old one
+udev-check: no rule gives input, a maker of disks or a helper for virtual machines away, or runs a program for a made-up device, except the 102 that were read
+dbus-check: only root owns inputremapper.Control and org.freedesktop.ratbag1 and org.opengamingcollective.cardwire and org.freedesktop.machine1 and org.freedesktop.import1 and org.freedesktop.portable1 and org.freedesktop.sysupdate1, only root and wheel may call them (cardwired: but for reading; the four of systemd: only root), and who decides at every other name that programs may call was read
+polkit-check: 49-tgos-ask-first.rules and 49-tgos-rpm-ostree.rules are the first polkit rules that name what they decide on, and all that the base's polkit files answer with yes was read
+sockets-check: only root may ask systemd-importd, systemd-machined, systemd-mountfsd, systemd-nsresourced, systemd-storage-block, systemd-storage-fs, systemd-sysext, systemd-sysinstall, systemd-sysupdate, sshd-unix-local, and every other socket among the base's units that is open to programs was read
+network-services.py: the limits of wpa_supplicant and avahi-daemon fit this base
+modules-check: no program can make the kernel load bonding, tls, sctp, sctp_diag, rds, smc, smc_diag, tipc, tipc_diag, rxrpc, kafs, af_key, kcm, atm, mpls_router, mpls_iptunnel, l2tp_ip, l2tp_ip6, l2tp_eth, nfc, ieee802154_socket, ieee802154_6lowpan, can_bcm, can_isotp, can_j1939, vcan, vxcan, openvswitch, ip_vs, xt_ipvs, batman_adv, gtp, pfcp, amt, bareudp, hsr, geneve, macsec, nbd, nf_conntrack_h323, nf_nat_h323, nf_conntrack_snmp, nf_nat_snmp_basic, nf_conntrack_amanda, nf_nat_amanda, nf_conntrack_sane, virt_wifi, netdevsim, nlmon, vsockmon, esp4, esp6, esp4_offload, esp6_offload, ah4, ah6,
+sysctl-check: TGOS's kernel settings are the last ones
+kernel-check: the name is registered, and its code names the value: lockdown=integrity intel_iommu=on amd_iommu=force_isolation proc_mem.force_override=ptrace ima_policy=critical_data
+kernel-check: the name is registered, the value was not looked for: module.sig_enforce=1 iommu.passthrough=0 iommu.strict=1 lsm=lockdown,yama,integrity,selinux,bpf,landlock,ipe module_blacklist=ryzen_smu
+kernel-check: a setting with the last part of the name is there, its folder and the value were not looked for: sysctl.kernel.kexec_load_disabled=1 sysctl.kernel.yama.ptrace_scope=1 sysctl.kernel.kptr_restrict=1 sysctl.kernel.dmesg_restrict=1 sysctl.kernel.unprivileged_bpf_disabled=1 sysctl.kernel.perf_event_paranoid=2
+kernel-check: the name is registered, and the value is there as a text: efi=disable_early_pci_dma
+kernel-check: not for the kernel, and not looked for: systemd.import_credentials=no tgos.mode=protected
+kernel-check: every guard fits the kernel, and Yama's list has its name
+root-programs: /usr/libexec/spice-gtk-x86_64/spice-client-glib-usb-acl-helper no longer has more rights than the person who starts it
+root-programs: /usr/bin/ksu no longer has more rights than the person who starts it
+root-programs: /usr/bin/chage no longer has more rights than the person who starts it
+root-programs: /usr/bin/chfn no longer has more rights than the person who starts it
+root-programs: /usr/bin/gpasswd no longer has more rights than the person who starts it
+root-programs: /usr/bin/grub2-set-bootflag no longer has more rights than the person who starts it
+root-programs: /usr/bin/pam_timestamp_check no longer has more rights than the person who starts it
+root-programs: /usr/bin/vmware-user-suid-wrapper no longer has more rights than the person who starts it
+root-programs: /usr/libexec/dbus-1/dbus-daemon-launch-helper no longer has more rights than the person who starts it
+root-programs: /usr/libexec/lxc/lxc-user-nic no longer has more rights than the person who starts it
+root-programs: /usr/bin/arping no longer has more rights than the person who starts it
+root-programs: /usr/bin/clockdiff no longer has more rights than the person who starts it
+root-programs: /usr/libexec/gstreamer-1.0/gst-ptp-helper no longer has more rights than the person who starts it
+root-programs: 25 programs run with more rights than the person who starts them (11 with file capabilities), and all of them were read
+fsr4-default: `ujust global-fsr4` writes an "off" down and shows TGOS's default
+own-name: 105 texts changed, 0 not found, 0 place(s) left without a reason
+Binding to IPv6 address not available since kernel does not support IPv6.
+Binding to IPv6 address not available since kernel does not support IPv6.
+0.9.0
+tgos-update-kargs reads 21 kernel parameters from /usr/lib/bootc/kargs.d
+ConditionPathExists=/sys/kernel/tracing
+ConditionVirtualization=!lxc == ConditionCapability\=CAP_SYS_RAWIO
+ConditionPathExists\=/sys/kernel/tracing
+ConditionVirtualization\=\!lxc ]]
+[group("gaming")]
+[no-exit-message]
+check-anticheat ACTION="":
+    #!/usr/bin/bash
+    # Bazzite's recipe can also change the boot entry (--set-kargs, --unset-kargs). On TGOS these parameters belong to Protected Gaming Mode: without them
+    # the next start is no longer that mode, and nothing would say so. So its check runs here, and the two options only explain TGOS's way.
+    case "{{ ACTION }}" in
+        "")
+            echo "Before you change a BIOS setting or delete a key: have the passphrase of an encrypted disk ready, and the BitLocker recovery key if this PC has Windows. The next start may ask for them."
+            echo
+            SHELL=/usr/bin/bash exec /usr/bin/just --justfile /usr/share/ublue-os/just/96-bazzite-anticheat.just check-anticheat ;;
+        --unset-kargs)
+            echo "Nothing changed. On TGOS these kernel parameters belong to Protected Gaming Mode. To run without them, change the mode; that takes one restart,"
+            echo "and Protected Gaming Mode stays as it is for the next time:"
+            echo "  ujust tgos-mode general      restart into General mode (games with Easy Anti-Cheat for Linux may refuse to start there)"
+            echo "  ujust tgos-mode protected    restart into Protected Gaming Mode" ;;
+        --set-kargs)
+            echo "Nothing changed. Protected Gaming Mode has these kernel parameters already, and more of them."
+            echo "  ujust tgos-mode protected         restart into Protected Gaming Mode, if this is General mode"
+            echo "  ujust tgos-restore-parameters     put the parameters back, if something removed them from the boot entry" ;;
+        *)
+            echo "usage: ujust check-anticheat"
+            exit 2 ;;
+    esac
+    exit 1 == *ujust tgos\-mode general* ]]
+13 well-known keys
+# programs the pin uses (absent ones are named)
+/usr/bin/lsattr
+/usr/bin/readlink
+/usr/bin/sha256sum
+/usr/bin/smartctl
+/usr/lib/systemd/systemd-pcrextend
+dracut-111-5.fc45.x86_64
+e2fsprogs-1.47.4-2.fc45.x86_64
+composefs-1.0.8-7.fc45.x86_64
+ostree-2026.4-1.fc45.x86_64
+TGOS initramfs (D-115): f22a9b46fc71e398294f707ea9b96afad9a8ee3e9e508974330fa3cdd84d48aa  /usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/initramfs.img
+TGOS initramfs: 5342 entries in 2 parts (plain, zstd); tgos-pin: 25 files, 7 start links, 15 programs, 0 problems
+TGOS initramfs, systemd reads: usr/lib/systemd/system.conf.d/99-tgos-crash-reboot.conf: CrashAction=reboot, CrashShell=no
+The initramfs has the picture of the start, its letters, and the way back to a question as text
+boot path digest before=7a7b793d34de407313da40cac4335a697c2895588185ce2f84ce3629aa71bf2e after=7a7b793d34de407313da40cac4335a697c2895588185ce2f84ce3629aa71bf2e
+boot files: the image's own list gets 7.3.9-ogc2.1.fc45.x86_64 initramfs f22a9b46fc71e398294f707ea9b96afad9a8ee3e9e508974330fa3cdd84d48aa as image build testing-45.20261229-tgos.0.9.0
+tgos 7.3.9-ogc2.1.fc45.x86_64 vmlinuz 81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b authenticode 0d9ca4b496f0e1d78dc955897d137b1eaf8a8ade2cf9b61ee677eb7e2bcebd83 initramfs f22a9b46fc71e398294f707ea9b96afad9a8ee3e9e508974330fa3cdd84d48aa
+tgos 7.3.9-ogc2.1.fc45.x86_64 kernel named by base-kernels.json (D-572): the list holds no version of TGOS with it yet, so its entry here is this build's own
+9 entries in /usr/lib/tgos/data/reference/boot-files.json; 0 problems
+exit 0

@@ -76,6 +76,9 @@ The base has no C++ compiler and the image build has no network. So the work has
 **A new part** is a folder with a `build.sh`, a `makes.txt` (one path in each line, `usr/lib64/qt6/plugins/...` or `usr/lib64/qt6/qml/org/tgos/...`) and, if it needs an archive, a `sources.txt`. `build/lib.sh` says at its head
 what a `build.sh` can use. A header that is missing is one more line in `packages.txt`.
 Another folder of `packaging/` can bring a part along, with a `packages.txt` of its own: `packaging/console/settings` is console mode's page in Settings. Such a part is compiled and checked with the others, and is gone with its folder.
+`packaging/kwin/library` is KWin's library with a repair ([packaging/kwin](../kwin/README.md)). A part that repairs the base can bring a `needed.sh`, which `run.sh` asks before anything else: 0 is "still needed", 3 is
+"this base no longer needs it", and then the part is left out with its packages. Anything else stops the build.
+A library in the place of the base's must give programs everything that the base's gives. A `lacks.txt` beside `build.sh` names what this one may leave out, with the reason.
 
 **After a new base** `run.sh` may stop and name the lines of `packages.txt` that no longer fit. For each of them:
 

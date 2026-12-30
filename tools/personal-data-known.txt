@@ -142,6 +142,10 @@ e-mail address: nate@kde.org	packaging/look/build/style/qml/whole/
 e-mail address: sitter@kde.org	packaging/look/build/style/qml/whole/
 e-mail address: tantalising007@gmail.com	packaging/look/build/style/qml/whole/
 e-mail address: vlad.zahorodnii@kde.org	packaging/look/build/style/qml/whole/
+# the authors of KWin's changes, as KWin's public history names them
+e-mail address: jakub@okonski.org	packaging/kwin/patches/
+e-mail address: vlad.zahorodnii@kde.org	packaging/kwin/patches/
+e-mail address: xaver.hugl@kde.org	packaging/kwin/patches/
 # the rest, everywhere
 e-mail address: bug-grub@gnu.org
 e-mail address: build-alp@suse.de

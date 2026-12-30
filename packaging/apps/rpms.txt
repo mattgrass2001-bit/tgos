@@ -1,5 +1,5 @@
 # The packages that packages.sh puts into the image: the checksum, the place at https://dl.fedoraproject.org/pub/fedora/linux/, and the build that the package is from. Written by choose.sh, never by hand.
-base 45.20261221 key f577861e
+base testing-45.20261229 key f577861e
 7bc3ca2d79044fe690866c05b0d16b2436b3f2c215bf63d8a590288345e65932  releases/45/Everything/x86_64/os/Packages/c/compat-lua-libs-5.1.5-32.fc45.x86_64.rpm  compat-lua/5.1.5/32.fc45
 121a6bce4fa011d7e304a6b84013617bac98330834c8d9471e5cb3c4802fb211  releases/45/Everything/x86_64/os/Packages/d/djvulibre-libs-3.5.30-2.fc45.x86_64.rpm  djvulibre/3.5.30/2.fc45
 4ea56e777265a583a3b5b6015febab3ed90c70ffb9c00dccf383e5f3ce8dc6e0  updates/45/Everything/x86_64/Packages/d/dragon-media-backend-0.90.0-1.fc45.x86_64.rpm  dragon-media-backend/0.90.0/1.fc45
