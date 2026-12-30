@@ -75,7 +75,7 @@ DISK_DAYS = 30                    # ... but a disk that stopped saving files is 
 CRASH_WAIT = 12 * 60 * 60         # how long a click on that notice can open the dashboard
 CRASH_ANSWER = Path("/run/tgos-crash/allow")              # tgos-crash-report's answer for this start: does a crash restart this PC?
 KERNEL_PANIC = Path("/proc/sys/kernel/panic")              # seconds until the kernel restarts the PC after a crash; 0 means never
-EARLY_PANIC = Path("/run/tgos-panic-restart")               # what TGOS set there in the initramfs; deleted when the health check has passed
+EARLY_PANIC = Path("/run/tgos-panic-restart")               # what TGOS set there in the initramfs; says "ended" when the health check has passed
 CHECK_WAIT = 120                                           # seconds; the check waits up to 60 s for the network
 CRASHES_IN_A_ROW = re.compile(r"no: [0-9]+ starts in a row ended without a shutdown\n?")
 TOLD_KEPT = 100                   # ids of reports in a user's crash-told: many more than tgos-crash-report keeps, or an old crash would be told again
@@ -612,15 +612,22 @@ def on_the_clock(when: float, day_only: bool = False, now: float | None = None) 
 MONTHS = problems.MONTHS
 
 
+def _over(early: Path) -> bool:
+    try:
+        return early.read_text("ascii", "replace").strip() == "ended"
+    except FileNotFoundError:
+        return True
+
+
 def stays_stopped(answer: Path = CRASH_ANSWER, setting: Path = KERNEL_PANIC, early: Path = EARLY_PANIC, sleep=time.sleep) -> bool:
     """Would a crash in this start stop the PC, because the starts before it ended one after the other without a shutdown? Not where this system's own
-    setting restarts it. A login can come before the health check has passed: only when that is over, and `early` with it, is the setting known. Where the check
-    fails, `early` stays and a crash restarts the PC."""
+    setting restarts it. A login can come before the health check has passed: only when that is over, and `early` says so, is the setting known. Where the check
+    fails, `early` stays as it is and a crash restarts the PC."""
     try:
         if not CRASHES_IN_A_ROW.fullmatch(answer.read_text("ascii", "replace")):
             return False
         for _ in range(CHECK_WAIT):
-            if not early.exists():
+            if _over(early):
                 break
             sleep(1)
         return setting.read_text("ascii", "replace").strip() == "0"
