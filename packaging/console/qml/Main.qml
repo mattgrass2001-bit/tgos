@@ -123,7 +123,6 @@ Window {
         if (over === "switch" && switcher.fromMenu) { switcher.fromMenu = false; over = "menu" }
         else if ((over === "menu" || over === "switch") && visiting) { yieldTo(); over = ""; visiting = false; if (fades) { return } if (!windows.item.back(last) && !(under && windows.item.back(under.win)) && running) { front() } }
         else if (over === "keep") { kept(false) }
-        else if (over === "notes") { over = "menu" }
         else if (over === "notice") { told() }
         else if (over === "leaving") { if (leaving.long) { asked = false; over = "" } else { leaving.refuse() } }
         else if (over === "sure") { sure.chosen("stay") }

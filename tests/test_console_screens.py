@@ -93,7 +93,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Main.qml", 'source: "Meter.qml"; active: window.shell && window.stage === 3', 'source: "Meter.qml"; active: window.stage === 3', "stays as it was chosen"),
     ("Meter.qml", "if (menu || behind) { return }", "", "beside the menu over a game"),
     ("Meter.qml", "meter.lies || meter.sums ? 1 : 0", "meter.counts || meter.sums ? 1 : 0", "beside the menu over a game"),
-    ("Main.qml", 'else if (over === "notes") { over = "menu" }', "", "a notice in the menu"),
+    ("Main.qml", '(over === "power" || !wanted) ? "menu" : ""', 'over === "power" ? "menu" : ""', "a notice in the menu"),
     ("News.qml", "y += c.height + 12 }", "y += 150 }", "cleared together"),
     ("News.qml", "else if (at === -2) { slide.target = most }", "", "cleared together"),
     ("News.qml", "else if (mine) {", "else if (!mine) {", "cleared together"),

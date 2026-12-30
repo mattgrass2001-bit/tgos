@@ -539,8 +539,12 @@ QtObject {
             is("the line for all of them", [m.top.at, cards().filter(c => c.here).length], [-2, 0]);
             const tops = cards().map(c => [c.y, c.height]).sort((a, b) => a[0] - b[0]);
             is("none lies over another", tops.every((c, i) => !i || Math.abs(c[0] - tops[i - 1][0] - tops[i - 1][1] - 12) < 0.5), true);
+            Pc.notices.append({ notificationId: 13, urgency: 2, summary: "Notice 13", body: "", applicationName: "Mail", desktopEntry: "", hints: {}, actionNames: { length: 0 } });
+            yield* moments(); pass(1);
+            const low = Math.max(...cards().map(c => c.y + c.height));
+            is("another one comes, and the last of them still ends above that line", [m.top.at, cards().length, Math.abs(low - port.height + 6) < 7], [-2, 13, true]);
             press("A"); yield* moments();
-            is("all are closed", [Pc.of("CloseNotification").length, m.noticesItem.kept.length], [12, 0]);
+            is("all are closed", [Pc.of("CloseNotification").length, m.noticesItem.kept.length], [13, 0]);
             is("and the menu is there again", m.over, "menu");
         },
         "of the notices that are not urgent only our own are told": function* () {
