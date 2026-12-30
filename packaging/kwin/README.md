@@ -80,7 +80,21 @@ A number, such as 6.9, does not count as the repair, because the merge requests 
 5. Look again whether the library alone is enough: `git diff --stat` of the patches against the headers in `kwin-devel`.
 6. Run `PYTHONPATH=src python3 -m pytest -q -p no:cacheprovider tests/test_kwin.py tests/test_look_build.py`, and compile once in the unpacked base.
 
-LIBRARY_TRY
+## The try of December 30, 2026
+
+`packaging/look/build/run.sh` with all parts and `JOBS=3`, in the unpacked Bazzite testing-45.20261229 (desktop), on a computer with 4 processors and other work: 16 minutes 21 seconds in all, 760 seconds of them for KWin, up to about 1.1 GB for each
+compiler process. The image build does the same for each edition. Unlike there it was a plain container without podman, the base's file rights had to be set by hand for `kwin_wayland`, and System Updater's patch in `packaging/look` was
+the newer one that this base needs. Then `install.sh` ran on a fresh copy of the same base. The last lines:
+
+```
+kwin-library: 760 s
+compiled-check: usr/lib64/libkwin.so.6.8.4 12096880 bytes, sha256 90846d56df58bab614bbd675ac826bd130d48ab0cc1dbd3eecb4fd1e58c1437b, 163 libraries, all of them in the base
+kwin-check: kwin 6.8.4 with the library ours of 6.8.4-3, sha256 90846d56df58bab614bbd675ac826bd130d48ab0cc1dbd3eecb4fd1e58c1437b. 16 files of KWin's find what they need, and it starts
+```
+
+If the time becomes a problem: compile the library once for both editions, which have the same KWin, in a job of its own.
+
+Of KWin's own tests, `testColorspaces` passes with the patched color code (50 cases, built before patch 0002 got its present form). It does not test the matching with the display hardware. `testMockDrm` needs a graphics device, which that computer lacks: no result.
 
 ## License
 
