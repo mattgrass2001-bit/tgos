@@ -9,8 +9,8 @@ Item {
     id: notices
     property bool front: false           // our screens are in front
     property bool alone: false           // no desktop is there to take them
-    property var kept: []                // [{id, title, text, from, program, way: where a press leads, as on the desktop (Ways.qml of the look), or ""}], the newest first
-    signal passing(string title)
+    property var kept: []                // [{id, title, text, from, icon, at: when, program, way: where a press leads, as on the desktop (Ways.qml of the look), or ""}], the newest first
+    signal passing(var one)
     // False: there is nothing to open. A notice goes once somebody has opened what it is about, or has read it
     function open(it: var): bool {
         const [kind, name] = [it.way.split(" ")[0], it.way.slice(6)];
@@ -24,7 +24,7 @@ Item {
     function clear(id: int): void {      // it stays in the corner of the desktop until somebody closes it. (The model's own close() takes it out of the model only)
         DBus.SessionBus.asyncCall({ service: "org.freedesktop.Notifications", path: "/org/freedesktop/Notifications", iface: "org.freedesktop.Notifications", member: "CloseNotification", arguments: [new DBus.uint32(id)], signature: "(u)" });
     }
-    property var waiting: []             // [{id, urgent, title, text}], the oldest first
+    property var waiting: []             // [{id, urgent, title, text, icon}], the oldest first
     property var held: null              // KWin's own question when programs did not close as the PC was to turn off, which needs a mouse on the desktop: {id, ways: what to answer it with, first the one that stops it}
     function go(on: bool): void { if (held) { all.invokeAction(held.id, held.ways[on ? 1 : 0]) } }
     function told(): void {
@@ -60,14 +60,15 @@ Item {
             required property var model
             property int number: -1
             Component.onCompleted: {
+                const icon = model.image || model.iconName || model.applicationIconName || "";
                 const urgent = model.urgency === Notifications.CriticalUrgency;
                 number = model.notificationId;
                 if (model.hints?.["x-kde-eventId"] === "cancellogout" && model.actionNames.length === 2) { notices.held = { id: number, ways: model.actionNames }; return }
-                if (urgent || notices.front && ["org.tgos.Dashboard", "org.tgos.Warnings"].includes(model.desktopEntry)) { notices.waiting = notices.waiting.concat({ id: number, urgent: urgent, title: model.summary.trim(), text: notices.plain(model.body) }) }
+                if (urgent || notices.front && ["org.tgos.Dashboard", "org.tgos.Warnings"].includes(model.desktopEntry)) { notices.waiting = notices.waiting.concat({ id: number, urgent: urgent, title: model.summary.trim(), text: notices.plain(model.body), icon: icon }) }
                 else if (notices.alone) {
                     const title = notices.plain(model.summary ?? ""), text = notices.plain(model.body ?? ""), from = model.applicationName ?? "";
-                    notices.kept = [{ id: number, title: title, text: text, from: from, program: model.desktopEntry ?? "", way: Desktop.Ways.to(model) }].concat(notices.kept).slice(0, 50);
-                    if (notices.front) { notices.passing(from && title ? from + ": " + title : title || from) }
+                    notices.kept = [{ id: number, title: title, text: text, from: from, icon: icon, at: Date.now(), program: model.desktopEntry ?? "", way: Desktop.Ways.to(model) }].concat(notices.kept).slice(0, 50);
+                    if (notices.front) { notices.passing(notices.kept[0]) }
                 }
             }
             Component.onDestruction: if (notices?.held?.id === number) { notices.held = null } else if (notices?.waiting.some(it => it.id === number)) { notices.waiting = notices.waiting.filter(it => it.id !== number) } else if (notices?.kept.some(it => it.id === number)) { notices.kept = notices.kept.filter(it => it.id !== number) }     // whoever sent it took it back

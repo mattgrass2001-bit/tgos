@@ -393,8 +393,8 @@ ABOUT = """<node><interface name="org.tgos.Pad1">
 </interface></node>"""
 
 
-def serve(bus, known=lambda who: None):
-    """Read the controllers for as long as GLib's main loop runs, and tell on this bus. KNOWN hears who listens. It returns what has to be called at the end."""
+def serve(bus, known=lambda who: None, used=lambda: None):
+    """Read the controllers for as long as GLib's main loop runs, and tell on this bus. KNOWN hears who listens, and USED each press that is for us. It returns what has to be called at the end."""
     from gi.repository import Gio, GLib, GLibUnix
 
     about = helper(Path(os.environ.get("TGOS_PAD_HELPER") or HELPER))
@@ -402,6 +402,8 @@ def serve(bus, known=lambda who: None):
 
     def tell(what, *values):
         name, form = kinds[what]
+        if what in ("go", "press") or what == "key" and values != ("drop",):
+            used()
         bus.emit_signal(None, PATH, FACE, name, GLib.Variant(form, values))
 
     pads = Pads(about.Watcher(poke=lambda: (True, ""), closer=own.close), tell, about, known=Known())

@@ -33,6 +33,12 @@ if not kwin.is_file() or not all(x in kwin.read_bytes() for x in (b"getWindowInf
     wrong.append("KWin no longer says which windows are X11 ones, or says it in another way (which() in Windows.qml)")
 if not kwin.is_file() or not all(x in kwin.read_bytes() for x in (b"loadScript", b"unloadScript", b"callDBus", b"windowActivated", b"damaged")):
     wrong.append("KWin no longer tells a script about a window's pictures, or loads one in another way (pictures.js, src/tgos/console/pictures.py)")
+hides = root / "usr/share/kwin/builtin-effects/hidecursor.json", root / "usr/bin/kwin_wayland"
+if not all(file.is_file() for file in (*hides, kwin)) or not all(x.encode("utf-16-le") in hides[1].read_bytes() for x in ("Effect-hidecursor", "InactivityDuration", "HideOnTyping")) or not all(x in kwin.read_bytes() for x in (b"isEffectLoaded", b"loadEffect")):
+    wrong.append("KWin's effect Hide Cursor is gone or has other settings (src/tgos/console/pointer.py, install.sh)")
+rc = root / "etc/xdg/kwinrc"
+if rc.is_file() and "[Effect-hidecursor]" in rc.read_text() and "InactivityDuration=3\nHideOnTyping=false\n" not in rc.read_text():
+    wrong.append("the base has settings of its own for KWin's effect Hide Cursor (etc/xdg/kwinrc, install.sh)")
 for part, asked in {"gpu": ("totalVram", "usedVram", "usage", "temperature"), "cpu": ("usage", "averageTemperature"), "memory": ("physical", "used", "total")}.items():
     file = root / f"usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_{part}.so"
     if not file.is_file() or not all(any(x.encode(code) in file.read_bytes() for code in ("utf-8", "utf-16-le")) for x in asked):          # then a line of the performance overlay would be missing, as on a PC that has no such part

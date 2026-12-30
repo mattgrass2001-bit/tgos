@@ -6,6 +6,7 @@ Item {
     id: pointer
     property bool shown: false
     property var rest: null              // where it lay last. Only a real move counts: not that it comes in, not one leap that a game or KWin makes with it, not a table that shakes
+    property var said: null              // where it was the last time. While something moves on the screen, Qt tells the same place again and again
     property int moves: 0
     signal back()
     signal rolled(int by)
@@ -19,8 +20,10 @@ Item {
         onHoveredChanged: pointer.hide()
         onPointChanged: {
             if (!hovered) { return }
-            const at = point.position, from = pointer.rest;
+            const at = point.position, from = pointer.rest, was = pointer.said;
+            pointer.said = at;
             if (!from) { pointer.rest = at; return }
+            if (was && at.x === was.x && at.y === was.y) { return }
             const way = Math.abs(at.x - from.x) + Math.abs(at.y - from.y);
             if (!way) { return }
             if (!pointer.shown) { pointer.moves++; pause.restart(); if (pointer.moves < 3 || way <= 12) { return } pointer.shown = true }

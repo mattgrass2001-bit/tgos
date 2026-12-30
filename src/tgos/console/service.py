@@ -1,5 +1,5 @@
-"""The console mode's other half, on the session bus: it reads the controllers (pad.py), has the pictures of a game counted (pictures.py) and answers what the screens ask (facts.py). The bus starts it when the
-screens ask for the first time, and it ends when they are gone. It is a process of its own so that no answer can hold up a frame.
+"""The console mode's other half, on the session bus: it reads the controllers (pad.py), has the pictures of a game counted (pictures.py) and the mouse's arrow hidden for whoever plays with a controller (pointer.py), and
+answers what the screens ask (facts.py). The bus starts it when the screens ask for the first time, and it ends when they are gone. It is a process of its own so that no answer can hold up a frame.
 
 At its start it goes back to the old picture when the last one ended before anybody said that the new one can be seen (facts.Picture). Then it can also be the next sign-in that starts it.
 """
@@ -12,7 +12,7 @@ import sys
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
-from . import facts, pad, pictures, tray
+from . import facts, pad, pictures, pointer, tray
 
 NAME, PATH, FACE = "org.tgos.ConsoleService", "/org/tgos/ConsoleService", "org.tgos.Console1"
 LONGEST = 4096
@@ -79,10 +79,11 @@ def main() -> int:
 
     bus.register_object_with_closures2(PATH, Gio.DBusNodeInfo.new_for_xml(ABOUT).interfaces[0], call, None, None)
     tray.shows(bus, os.getpid())
-    ends = []
-    for what, serve in {"controllers": pad.serve, "count of the pictures": pictures.serve}.items():
+    used, shown = pointer.serve(bus)
+    ends = [shown]
+    for what, serve in {"controllers": lambda: pad.serve(bus, known, used), "count of the pictures": lambda: pictures.serve(bus, known)}.items():
         try:
-            ends.append(serve(bus, known) or (lambda: None))
+            ends.append(serve() or (lambda: None))
         except Exception as e:  # noqa: BLE001 - without the controllers there is still a keyboard, and the settings still answer
             print(f"no {what}: {type(e).__name__}: {e}", file=sys.stderr)
     GLib.timeout_add_seconds(30, over)          # started by something that is not our screens

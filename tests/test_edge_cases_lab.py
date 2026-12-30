@@ -3054,8 +3054,10 @@ class Sofa:
             for word in m[1].split():
                 self.press(word)
             return 0, ""
+        if command == ec.HIDES_THE_ARROW:
+            return 0, str(("an arrow that KWin hides" not in self.lacks) if self.runs else "an arrow for the desktop" in self.lacks).lower()
         if command == ec.WHERE_THE_ARROW_IS:
-            return 0, "859 300" if len([a for a in self.v.asked if a[0] == "input-send-event"]) > self.moves or "an arrow that is not there" in self.lacks else "none"
+            return 0, "859 300" if self.front != "files" and len([a for a in self.v.asked if a[0] == "input-send-event"]) > self.moves or "an arrow that is not there" in self.lacks else "none"
         if "lab-console/reader.py" in command and "base64" not in command:
             return 0, self.screen_reader() if self.runs else ""
         if command == ec.TAKES_FLATPAKS_NOTICES:
@@ -3119,7 +3121,7 @@ class Sofa:
 
 @pytest.mark.parametrize("lacks, said", [
     ("the start menu", "the start menu opens the console mode"), ("an arrow that is not there", "the mouse was not touched since it opened"), ("an arrow that comes", "the mouse moves, and its arrow is there"),
-    ("an arrow that goes", "the controller is used, and the arrow is gone"), ("the games", "the home screen has the games of this PC"), ("the game", "the game has opened and is in front"), ("INV-22", "nothing of the console mode is in it"),
+    ("an arrow that goes", "the controller is used, and the arrow is gone"), ("an arrow that KWin hides", "its arrow goes again, because a controller is used"), ("an arrow for the desktop", "the arrow of the mouse stays there"), ("the games", "the home screen has the games of this PC"), ("the game", "the game has opened and is in front"), ("INV-22", "nothing of the console mode is in it"),
     ("a frozen game", "the game goes on behind it"), ("the buttons", "the console mode does nothing with the buttons"), ("a game that closes", "the game was asked to close"),
     ("an urgent notice", "an urgent notice is on the TV"), ("its own notices", "a notice of TGOS's own is on the TV"), ("a notice that closes", "A closes an urgent notice"), ("Lutris", "Get games opens Lutris"),
     ("a wrong password", "the wrong password"), ("the old picture", "the old one is back"), ("what was kept", "it was confirmed and stays"), ("the lock", "a locked PC takes nothing from the controller"),
@@ -3178,6 +3180,8 @@ class Shelf(Sofa):
         self.now += 1
         seen = self.front or ("" if "a menu over it" in self.lacks else (self.path or [""])[0])
         color = bytes(self.SHOWN.get("" if self.over == ["panel"] and "settings over it" in self.lacks else seen, (7, 9, 13)))
+        if self.over == ["switch"]:
+            color = bytes(round(ground + 0.08 * c) for ground, c in zip(ec.THE_SWITCHERS_GROUND, color))
         return 10, 100, color * 950 + (bytes((7, 9, 13)) if "the place of the bar" in self.lacks else color) * 50
 
     def items(self):
@@ -3214,6 +3218,15 @@ def test_a_console_mode_that_hides_what_is_open_does_not_pass(lacks, said, tmp_p
     v.disks = Shelf(v, monkeypatch, lacks)
     ec.CASES["the-console-mode-over-other-programs"][0](v)
     assert any(said in line for line in (tmp_path / "case.txt").read_text().split("\n") if line.startswith("+++ FAILED"))
+
+
+@pytest.mark.parametrize("which, color, is_there", [                    # the top of the screen in the pictures of run 52663554501
+    (1, (6, 20, 15), True), (0, (18, 13, 18), True), (2, (6, 7, 31), True),                              # below the switcher
+    (1, (1, 111, 3), True), (0, (95, 47, 30), True), (2, (1, 2, 132), True), (0, (146, 70, 42), True),        # beside the menu, and without anything over it
+    (0, (28, 40, 64), False), (1, (28, 40, 64), False), (2, (28, 40, 64), False),                        # the home page
+    (0, (8, 10, 20), False), (1, (8, 10, 20), False), (2, (8, 10, 20), False)])                          # and below the switcher (computed)
+def test_the_color_behind_the_switcher_is_told_from_a_page_of_the_console_mode(which, color, is_there):
+    assert ec.comes_through(which)(color) == is_there
 
 
 class Holds(Sofa):

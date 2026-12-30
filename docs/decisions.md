@@ -353,6 +353,8 @@ Open decisions that only the maintainer can take are not recorded here until the
 | [D-615](#d-615) | While the menu lies over a game, console mode holds the controller for itself, and only then | accepted, for version 0.9, changes [D-452](#d-452); UNIT, with the kernel of the base | 2026-12-29 |
 | [D-616](#d-616) | The menu over a game is a window that never becomes the one in use, and behind a game there is plain ground | accepted, for version 0.9; UNIT, with the base's KWin | 2026-12-29 |
 | [D-618](#d-618) | The performance overlay of console mode counts a game's pictures from the compositor, and nothing for it is in the game | accepted, for version 0.9; UNIT, with the base's KWin. Not measured on a graphics card | 2026-12-30 |
+| [D-630](#d-630) | Console mode has an arrow of its own, one light for the mouse and the controller, and its notices open what they are about | accepted, for version 0.9; UNIT, with the base's KWin | 2026-12-30 |
+| [D-631](#d-631) | In console mode KWin hides the arrow of the mouse while a controller is used, with its own effect | accepted, for version 0.9, adds to [D-630](#d-630); UNIT, with the base's KWin | 2026-12-30 |
 | [D-625](#d-625) | The repair of the sparse-rebind stutter on Radeon cards is taken when a base brings it; until then the kernel parameter is a person's own choice | accepted; THEORETICAL | 2026-12-30 |
 | [D-626](#d-626) | Every new base is looked through for the repairs that TGOS waits for, by the names they carry | accepted; UNIT | 2026-12-30 |
 | [D-460](#d-460) | A Protected Gaming Mode start that cannot be measured says why and leads to General mode, and General mode stays while the security chip gives no answer | accepted, for version 0.9, adds to [D-115](#d-115) and [D-135](#d-135); VIRTUAL, UNIT | 2026-12-24 |
@@ -10524,17 +10526,48 @@ does (2026-12-22)**
 - **Status:** accepted, for version 0.9; UNIT, with the base's KWin in a container without a graphics card. What it costs on a graphics card isn't measured ([KI-773](known-issues.md), [KI-774](known-issues.md)).
 - **Context:** console mode had no way to show how a game runs. The programs that do it on Linux (MangoHud, Steam's overlay) load a library or a Vulkan layer into the game, and console mode puts nothing into one ([INV-22](security-invariants.md), [what always holds](console-mode.md#what-always-holds)).
 - **Decision:**
-  1. KWin tells its scripts when a window has handed over a new picture. A script of ours, `pictures.js`, counts them for the window in use, and says once a second how many came and how long the longest wait for one was. Console mode's service loads it over KWin's own interface for scripts while the overlay is over a game, and takes it away again.
+  1. KWin tells its scripts when a window has handed over a new picture. A script of ours, `pictures.js`, counts them for the window in use, and says once a second how many came and how long the longest wait for one was. Console mode's service loads it over KWin's own interface for scripts while a game is in front, and takes it away again. It counts with the overlay off too: the menu over the game says how the last 30 seconds ran, so that somebody who only wants to know
+     doesn't need a window over the game all the time.
   2. The overlay (`Meter.qml`) is a window of ours at the top left, on KWin's layer over all others. It takes no key, no pointer and no touch, never becomes the window in use, and is there only while a game is.
   3. Three steps: off, the frame rate, everything. "Everything" adds the longest wait of each of the last 30 seconds, and the graphics card, the processor and the memory from KDE's sensors. What the PC doesn't say has no line. With the frame rate alone no sensor is read, so what reads them can be told apart from what draws over the game.
   4. It draws itself once a second and no more often: everything in it changes at the same moment, nothing in it moves, and it has no shadow and no blur. A test counts its pictures and fails above that.
   5. It is off until somebody turns it on: with one press in the menu over a game, or in console mode's settings. The choice stays.
 - **What the number is:** the pictures that reach the compositor. A game that draws more than it hands over, without vertical sync, shows a higher number in MangoHud. The script's clock knows whole milliseconds, which is too coarse for a "1% low" at a high frame rate, so the overlay doesn't show one.
-- **Rejected:** (1) MangoHud or a Vulkan layer of our own: code in the game. (2) Steam's own counter: only in Steam's games, and it needs Steam's overlay. (3) To follow the screen's pictures in the kernel: it needs root, and it counts the screen and not the game. (4) To redraw it 20 times a second in a size that KWin gives to the
-  plane for the pointer, so that the game's pictures could go to the screen as they are: it costs more where that doesn't work, and only a graphics card can show whether it does ([KI-773](known-issues.md)).
-- **Consequences:** KWin runs a few lines of ours for each picture of the game while the overlay shows. An anti-cheat that lists windows could see one of ours over the game, as with every overlay that is a window; no TGOS text says that one allows it.
+- **Rejected:** (1) MangoHud or a Vulkan layer of our own: code in the game. (2) Steam's own counter: only in Steam's games, and it needs Steam's overlay. (3) To follow the screen's pictures in the kernel: it needs root, and it counts the screen and not the game. (4) To lay it on the plane that a graphics
+  card has for the pointer, so that the game's pictures could go to the screen as they are: that plane has 64 by 64 dots on a card of the RX 9000 series (`max_cursor_size` in the kernel's driver for DCN 4.0.1), and the smallest overlay needs more. The goal is an ordinary overlay plane, and KWin 6.8.4 doesn't give one to it ([KI-773](known-issues.md)).
+- **Consequences:** KWin runs a few lines of ours for each picture of the game as long as it is in front. An anti-cheat that lists windows could see one of ours over the game, as with every overlay that is a window; no TGOS text says that one allows it.
 - **Evidence:** E-1177, [record](../evidence/console-mode/README.md#the-performance-overlay-e-1177), `src/tgos/console/pictures.py`, `packaging/console/qml/pictures.js`, `Meter.qml`, `Sensors.qml`, `tests/test_console_pictures.py`, `lab/console/screens.qml`.
 
+### D-630
+
+**Console mode has an arrow of its own, one light for the mouse and the controller, and its notices open what they are about (2026-12-30)**
+
+- **Status:** accepted, for version 0.9; UNIT, with the base's KWin in a container without a graphics card.
+- **Context:** the arrow of the mouse appeared with the menu over a game although nobody had touched the mouse, it was the desktop's, and what it pointed at didn't answer. A notice in the menu had words that nobody could get at over a game.
+- **Decision:**
+  1. The arrow is there only after a real move: three steps of the mouse and more than 12 points, without a pause of 0.4 seconds. A leap, a table that shakes and a window that opens under it bring nothing. A press of the controller, a key or three seconds at rest hide it.
+  2. It is a swept-back arrowhead of our own. [`arrow.py`](../packaging/console/arrow.py) draws it at the build, for every scale. Console mode's program alone reads it, by two variables that it sets for itself, so the desktop, games and other programs keep theirs.
+  3. There is one light. The mouse moves the same one that the controller moves, so two things never look chosen, and after the mouse is gone the controller goes on from there. A list stays where it is while the mouse is on it, and only the wheel moves it: otherwise another line would come under the arrow by itself.
+  4. A notice in the menu is a card with all of its words, and a press opens what the desktop would open ([D-595](#d-595)): both ask the same list, `Ways.qml` of the look. What opens gets the whole screen, with our window between it and the game, as with the switcher ([D-458](#d-458)).
+- **Rejected:** (1) A theme of arrows for the whole system: the desktop's arrow is for work close by and wasn't asked about. (2) To draw the arrow in our own window: it would follow the mouse one picture late, and every move would draw the window again over the game. (3) The emblem of a known series: it isn't ours.
+  (4) A question with "Open" and "Clear" for each notice: one press more, for words that fit on the card.
+- **Consequences:** a new Qt or libwayland that reads the arrow in another way shows the desktop's again; `check.py` stops the build then. What a notice opens is often made for a mouse ([KI-787](known-issues.md)).
+- **Evidence:** E-1191, [record](../evidence/console-mode/README.md#the-arrow-of-the-mouse-and-notices-that-open-e-1191), `Pointer.qml`, `Press.qml`, `News.qml`, `Notices.qml`, `lab/console/screens.qml`.
+
+### D-631
+
+**In console mode KWin hides the arrow of the mouse while a controller is used, with its own effect (2026-12-30)**
+
+- **Status:** accepted, for version 0.9, adds to [D-630](#d-630); UNIT, with the base's KWin in a container without a graphics card.
+- **Context:** our own screens hide the arrow (D-630), but many games leave it on the screen where the mouse was last, also when they are played with a controller. The game decides about it, and nothing of ours is in a game.
+- **Decision:**
+  1. KWin's effect "Hide Cursor" does it. It hides the arrow three seconds after the mouse was last moved, and shows it at the next movement or click. The seconds are in `/etc/xdg/kwinrc`; hiding at a key is off, because a key is no controller.
+  2. [`pointer.py`](../src/tgos/console/pointer.py) has KWin load the effect at the first press of a controller in console mode and take it away at the end of console mode. Somebody who plays with mouse and keyboard only never has it. A note says that KWin has it from us, so the next service takes it away when one was killed.
+  3. Only in console mode. On the desktop an arrow that goes away by itself would be a surprise, and Windows doesn't do it either. The switch for it is in KDE's settings, under Desktop Effects, and whoever has it on keeps it.
+- **Rejected:** (1) To move the mouse to the edge: a game would hear it, and it would be made-up input. (2) A window of ours over the game with an empty arrow: KWin would draw every picture of the game again ([KI-774](known-issues.md)). (3) An effect of our own: the base has one that does this.
+  (4) The effect on all the time: somebody at a strategy game with the mouse would lose the arrow while thinking.
+- **Consequences:** loading and taking away the effect each have KWin draw the whole screen once. The effect itself draws nothing and never keeps a game's picture from going straight to the screen (read in KWin 6.8.4's source: `isActive()` is always false). What it can't hide is in [KI-788](known-issues.md). `check.py` stops the build when a base's KWin has no such effect or other names for its settings.
+- **Evidence:** E-1198, [record](../evidence/console-mode/README.md#no-arrow-over-a-game-e-1198), `tests/test_console_pointer.py`.
 ### D-625
 
 **The repair of the sparse-rebind stutter on Radeon cards is taken when a base brings it; until then the kernel parameter is a person's own choice (2026-12-30)**

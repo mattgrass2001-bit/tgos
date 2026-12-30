@@ -58,7 +58,7 @@ Item {
             visible: key.tall
             anchors.centerIn: parent
             spacing: 10
-            Line { anchors.horizontalCenter: parent.horizontalCenter; name: key.tall ? key.icon : ""; size: 42; color: key.ink }
+            Line { visible: key.icon !== ""; anchors.horizontalCenter: parent.horizontalCenter; name: key.tall ? key.icon : ""; size: 42; color: key.ink }
             Words { inside: body.scale; anchors.horizontalCenter: parent.horizontalCenter; width: Math.min(implicitWidth, key.width - 24); text: key.text; textFormat: Text.PlainText; elide: Text.ElideRight; maximumLineCount: 1; color: key.ink; size: Look.small; weight: Font.DemiBold }
         }
         Row {

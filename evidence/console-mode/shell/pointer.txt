@@ -1,0 +1,64 @@
+# The arrow of the mouse in the menu over a game, and what a notice in the menu opens, with the base's real KWin 6.8.4 and Plasma in a container without a graphics card, 2026-12-30 (E-1191). Made-up controller and mouse.
+# lab/console/arrow.py takes two pictures by KWin, one with the pointer and one without, and says where they differ. "the screen does not come to rest": the game under it moves, so the two differ everywhere.
+# Code: 3181585e, and the one before it where it says so.
+
+===== Where the arrow is. The mouse lies at 699, 298 and nobody touches it until "after the mouse moved"
+-- the code before (b370cda3): the arrow comes with the menu
+ARROW FIRST menu, mouse untouched: 699 298
+ARROW menu after a press: the screen does not come to rest
+ARROW menu after the mouse moved: 979 458
+
+-- the code after
+ARROW desktop: 699 298
+ARROW home, mouse untouched: none
+ARROW in the game, mouse untouched: the screen does not come to rest
+ARROW FIRST menu, mouse untouched: none
+ARROW in the game after the mouse moved: 699 458
+ARROW menu: none
+ARROW menu after a press: the screen does not come to rest
+ARROW menu after the mouse moved: none
+ARROW menu again: the screen does not come to rest
+ARROW in the game, closed with the mouse: the screen does not come to rest
+ARROW menu, after it was closed with the mouse: none
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+
+===== A notice in the menu over a game: "Open" on one that leads to Files (x-tgos-opens=files), then one of a program that waits for the press
+-- game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1280,720|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1280,720|window|full=true|active=true
+-- a notice over the game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1280,720|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1280,720|window|full=true|active=true
+python3.15||layer=9|geo=0,0,1280,720|window|full=false|active=false
+-- opened
+-- the chat's
+steam_app_1145360|Lab game|layer=2|geo=0,0,1280,720|window|full=true|active=false
+org.kde.dolphin|Home — Dolphin|layer=2|geo=0,0,1280,720|window|full=true|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1280,720|window|full=true|active=true
+-- end
+org.kde.dolphin|Home — Dolphin|layer=2|geo=0,0,1280,720|window|full=true|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1280,720|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1280,720|window|full=true|active=true
+
+===== What is said on the bus when a notice with an answer of its own is opened: first the press, then the end of the notice
+default
+
+  Sender=:1.70  Destination=org.freedesktop.Notifications  Path=/org/freedesktop/Notifications  Interface=org.kde.NotificationManager  Member=InvokeAction
+          UINT32 1;
+          STRING "default";
+  Sender=:1.70  Path=/org/freedesktop/Notifications  Interface=org.freedesktop.Notifications  Member=ActionInvoked
+          UINT32 1;
+          STRING "default";
+  Sender=:1.79  Destination=:1.70  Path=/org/freedesktop/Notifications  Interface=org.freedesktop.Notifications  Member=CloseNotification
+          UINT32 1;
+  Sender=:1.70  Destination=:1.70  Path=/NotificationWatcher  Interface=org.kde.NotificationWatcher  Member=CloseNotification
+          UINT32 1;
+  Sender=:1.70  Path=/org/freedesktop/Notifications  Interface=org.freedesktop.Notifications  Member=NotificationClosed
+          UINT32 1;
+          UINT32 3;
+  Sender=:1.70  Destination=:1.79
+  Sender=:1.70  Destination=:1.70  Path=/NotificationWatcher  Interface=org.kde.NotificationWatcher  Member=CloseNotification
+          UINT32 1;
+  Sender=:1.70  Path=/org/freedesktop/Notifications  Interface=org.freedesktop.Notifications  Member=NotificationClosed
+          UINT32 1;
+          UINT32 3;
