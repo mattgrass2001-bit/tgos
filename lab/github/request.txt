@@ -11,8 +11,3 @@
 # "release-stages 0.1.10 update fallback runtime leave nvidia nvidia-update broken-service" for those stages of the release test, from that published version to this branch's images, and
 # "release-tests" for the unit tests as step 1 runs them, with the publishing scripts: both for a change to the release run itself (lab/github/release-run.sh).
 # A push that changes this file starts them; an empty list starts nothing.
-usb-new-1 a-usb-device-waits-until-the-pc-is-unlocked
-usb-new-2 a-usb-device-waits-until-the-pc-is-unlocked
-usb-old on-dev-gc090059 a-usb-device-waits-until-the-pc-is-unlocked
-sleeps-new fifty-sleeps
-card-new a-new-sd-card-waits-until-the-pc-is-unlocked sleep-with-a-loaded-update
