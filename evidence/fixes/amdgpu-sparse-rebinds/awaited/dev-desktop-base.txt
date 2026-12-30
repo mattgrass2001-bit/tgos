@@ -4,10 +4,12 @@
 #   python3 -I tools/unpack-base.py BASE
 #   python3 -I tools/awaited-repairs.py --root BASE; echo "exit status $?"
 # The module is the file of ../nm-check.txt for 7.3.9-ogc2.1 (the same SHA-256). The NVIDIA base of this date was not unpacked.
+# Made a second time after the tool's last corrections (E-1189). The first output differed in one line: the tool then named Forza Horizon 4, 5 and 6 as games that stutter, and only
+#   Forza Horizon 6 was recorded.
 
 kernel: 7.3.9-ogc2.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
 
-amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate stutter on Radeon cards (recorded for Forza Horizon 6)
   read usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko (51573122 bytes, SHA-256 116a84e49dc65774833f9a1634eb79c020bd62f4ace06681eed1c08c6bcad394): amdgpu_gem_va2_ioctl is not in it
   listed usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64 (1152 folders with 6311 entries; 1 symbolic link not followed: source): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
   read usr/lib64/libvulkan_radeon.so (18679656 bytes, SHA-256 26f6df3bcb8c98b6d67e12a0ca77e87b786b8cb8a855dcbcdf61997720842226): radv_vm_explicit_sync is not in it

@@ -34,7 +34,7 @@ MUTANTS = [
     ("17 a missing library counts as a library without the mark", [("    fd = below(root, path)\n    try:\n        size, digest",
                                                                     "    try:\n        fd = below(root, path)\n    except Missing:\n        return False, shown(path)\n    try:\n        size, digest")]),
     ("18 counts an entry for another driver", [('devices.append(attributes.get("driver", "radv") != "radv")', "devices.append(False)")]),
-    ("19 counts an option that is set to false as on", [('on += sum(value == "true" for value, _ in entries)', "on += len(entries)")]),
+    ("19 counts an option that is set to false as on", [('on += sum(value.lstrip(" \\f\\n\\r\\t\\v") == "true" for value, _ in entries)', "on += len(entries)")]),
     ("20 drops what stands before the fault of a drirc file", [('        return found, f"is not XML that can be read', '        return [], f"is not XML that can be read')]),
     ("21 takes an xz file of zeros for an empty module", [("    if begun or not streams:\n", "    if begun:\n")]),
     ("22 prints names of the base as they are", [('return "".join(c if c.isprintable() else "?" for c in text[:300])', "return text")]),
@@ -67,6 +67,13 @@ MUTANTS = [
     ("45 passes over a link or a pipe among the drirc files", [('    all_read = not any(n.endswith(".conf") for n in (*links, *others))\n', "")]),
     ("46 PARTLY says nothing about a kernel of a series that nobody has read", [("                 if kernel[1] > repair.looked and any(", "                 if False and any(")]),
     ("47 PARTLY names the newer series also where the kernel's part was found", [('and any(part.kind == "module" and not found[part] for part in repair.parts) else "")', 'else "")')]),
+    # what a last reading found
+    ("48 says NOT THERE, nothing to do, although a drirc file was not read", [("    elif not all_read:", "    elif False:")]),
+    ("49 a drirc file in an encoding that Python does not read ends the tool", [("    except (LookupError, ValueError) as e:", "    except ZeroDivisionError as e:")]),
+    ("50 takes white space before a value for part of the value", [('value.lstrip(" \\f\\n\\r\\t\\v") == "true"', 'value == "true"')]),
+    ("51 a closed <device> of another driver still counts as open", [("            others -= devices.pop()\n", "            devices.pop()\n")]),
+    ("52 a closed <shader> still counts as open", [('        elif name == "shader":\n            shaders -= 1\n', '        elif name == "shader":\n            pass\n')]),
+    ("53 a closed entry stays the current one", [('        elif name in ("application", "engine"):\n            entries.pop()\n', '        elif name in ("application", "engine"):\n            pass\n')]),
 ]
 
 

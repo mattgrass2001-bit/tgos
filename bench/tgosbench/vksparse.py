@@ -2,7 +2,7 @@
 
 A game with "tiled" textures binds and unbinds 64 KiB pages of them all the time while the camera turns (vkQueueBindSparse). With an AMD card every such page is one
 change of the card's page tables by the kernel. Linux 7.3 makes each change wait for all the work that the game has already given the card, and the game's next work wait
-for the change (KI-775, read in drivers/gpu/drm/amd/amdgpu: amdgpu_vm_clear_freed, amdgpu_cs_vm_handling). This program does the same without a game:
+for the change (KI-782, read in drivers/gpu/drm/amd/amdgpu: amdgpu_vm_clear_freed, amdgpu_cs_vm_handling). This program does the same without a game:
 
     python3 -m tgosbench.vksparse check
     python3 -m tgosbench.vksparse stall  [--binds 0,64,512,2048,0 --seconds 6 --frame-ms 8 --ahead 2] [--queue same] [--out FILE.json]

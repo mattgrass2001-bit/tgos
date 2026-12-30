@@ -112,17 +112,16 @@ changed while the PC runs (mode 0444, `amdgpu_drv.c:464`), and is no default of 
    wait", and "The PTE walker can then advance past unwritten entries, invoke the backend again, and return success for an incomplete mapping." The maintainer named in reason 1 answered
    that these error codes need to be removed and that such updates generally cannot fail ([answer](https://lists.freedesktop.org/archives/amd-gfx/2026-November/157076.html)). A patch of
    2026-12-11 that passes the error on ([patch](https://lists.freedesktop.org/archives/amd-gfx/2026-December/160144.html)) is in neither `v7.4` nor `amd-staging-drm-next` at
-   `e7b61e848adb`, and an automatic review on the list names five possible faults in it. Two earlier proposals that make the waits uninterruptible (2026-11-11 and 2026-11-17) are in
-   neither tree.
+   `e7b61e848adb`, and an automatic review on the list names five possible faults in it. Two earlier proposals are in neither tree either: one of 2026-11-11 makes the wait in
+   `amdgpu_vm_cpu_update` uninterruptible, and one of 2026-11-17 makes both waits so. To the second the maintainer answered that apart from one comment the patch looks good.
 
    A second place: in `amdgpu_vm_clear_freed` an interrupted wait frees the mapping although nothing was cleared (`amdgpu_vm.c:1609-1618`; 1626-1635 in Bazzite's `v7.3.9-ogc1`, where
-   the other places named here have the same lines). There the wait is the one for the game's earlier work (`amdgpu_vm_cpu.c:57`), which every unmap meets. The call then also skips the
+   the places named here in the other files have the same lines). There the wait is the one for the game's earlier work (`amdgpu_vm_cpu.c:57`), which every unmap meets. The call then also skips the
    write of the new mapping and reports success (`amdgpu_gem.c:793-810`); the next submission makes up for that write. A patch of 2026-12-15 adds a comment there that the clear fails
    only when the device is gone or memory is short ("[PATCH] drm/amdgpu: explain why amdgpu_vm_clear_freed() frees mappings on error"), and the maintainer approved it. An automatic
    review on the list answers that in this mode a pending signal makes it fail too, "while the VM stays usable". Both places are unchanged in `v7.4`.
 
-   What is left behind (concluded): after a lost write the entries are what they were. In a page table that means not valid for a fresh address, so the card faults when it reads there.
-   At a directory level the tables below the entry are freed all the same (`amdgpu_vm_pt.c:916-930`, `amdgpu_vm.c:1263`), so the entry then points at a freed page table. After a lost
+   What is left behind (concluded): after a lost write the entries are what they were. For a fresh address that means not valid, so the card faults when it reads there. After a lost
    clear the entries stay valid and point at the old memory. Where the range gets a new mapping in the same call (a rebind, or an unbind, which maps the range without memory), the next
    submission writes over them. After a plain unmap they stay until the address is mapped again, and they point at freed memory as soon as the program frees the buffer. How often a game
    meets any of this is not known.
@@ -139,17 +138,16 @@ a reset that worked. It counts no page fault in 27.2 hours of games without the 
 as not known. That record belongs to other work and is not on `dev` yet; we took these facts from it and did not read its log. We read whether the lost update of reason 2 can be behind
 the hang (E-1190). Read and concluded; nothing was run.
 
-- **Not directly.** A lost update leaves a hole, old entries or a pointer to a freed page table, in each case at an address that a driver asked for. RADV asks for every address with
+- **Not directly.** Whatever a lost update leaves behind, it is at an address that a driver asked for. RADV asks for every address with
   `AMDGPU_VA_RANGE_HIGH` (`src/amd/vulkan/winsys/amdgpu/radv_amdgpu_bo.c:473`, 554, 833 and 923 at `mesa-26.3.2`), and libdrm then takes it from one of the two ranges at and above the
   kernel's `high_va_offset` (`amdgpu/amdgpu_vamgr.c:252-259` and 365-383 in libdrm 2.4.133; `amdgpu_kms.c:1003-1006`). The second address of a sparse buffer differs from the first in
   one bit inside that range (`radv_amdgpu_bo.c:140`). All Mesa drivers in one process share this address space (libdrm 2.4.133 `amdgpu/amdgpu_device.c:207-227`); radeonsi asks for the
   high range as well, except for OpenCL (`src/gallium/winsys/amdgpu/drm/amdgpu_bo.c:1960`), and the kernel's own mappings are at the top (`amdgpu_vm.h:169-182`). In a fault's message
-  these addresses start at `0x8000 0000 0000` (`gmc_v12_0.c:104-105` keeps 48 bits). So no driver asked for a mapping at `0x59710000`, and the card followed a wrong pointer. The
+  these addresses start at `0x8000 0000 0000` (`gmc_v12_0.c:104-105` keeps 48 bits). So no graphics driver asked for a mapping at `0x59710000`, and the card followed a wrong pointer. The
   fault's status in E-1200 (client TCP, `PERMISSION_FAULTS` 0x3, no error of the page walk) is what the kernel's documentation gives for a shader that reads a page without a valid
   entry (`Documentation/gpu/amdgpu/debugging.rst:67-79`).
-- **Indirectly it cannot be excluded.** A lost write at a directory level leaves a pointer to a freed page table, and the card then reads other memory at an address that is in use. A
-  lost clear after a plain unmap leaves entries that point at freed memory, which the card reads only if something still uses that address. A pointer taken from such memory can be any
-  number. One fault message neither shows that nor excludes it.
+- **Indirectly it cannot be excluded.** A lost clear after a plain unmap leaves entries that point at freed memory, which the card reads only if something still uses that address. A
+  pointer taken from such memory can be any number. One fault message neither shows that nor excludes it.
 - **A wrong pointer has other sources too:** the game, vkd3d-proton, RADV, or a card that does not run stable. None of them needs the parameter.
 - **What would tell** **[UNTESTED]**: count, while a game runs, the error returns of `amdgpu_vm_cpu_update` that come through `amdgpu_vm_ptes_update` (each is a lost write of one batch
   of entries, `amdgpu_vm_pt.c:709`) and the error returns of `amdgpu_vm_update_range` inside `amdgpu_vm_clear_freed` (each is a lost clear of one mapping). Other error returns are not
@@ -196,7 +194,7 @@ neither the flag nor the ioctl in the three). The series' author, at Valve, post
 - *v1, 2026-05-29, 3 patches,* "[PATCH 0/3] drm/amdgpu: Explicit sync for PRT unmaps": a flag `AMDGPU_VM_EXPLICIT_SYNC` for the old ioctl, version 3.65. No reply found.
 - *v2, 2026-11-17, 10 patches,* "[PATCH v2 00/10] drm/amdgpu: Rework VM update ops for batching and explicit sync" ([news](https://www.phoronix.com/news/AMDGPU-Sparse-Gaming-Valve)): the
   ioctl `AMDGPU_GEM_VA2` in place of the flag. It does not hold the patch that puts many ranges into one job.
-- *What the maintainers ask for:* a maintainer of the graphics subsystem wants it named `VM_BIND` as in Xe and Nouveau, ideally on the shared `gpuvm` code (2026-11-18). AMD's maintainer
+- *What the maintainers ask for:* a maintainer of the graphics subsystem wants it named `VM_BIND` as in Xe and Nouveau, ideally on the shared `gpuvm` code (2026-11-18). One of the driver's two maintainers at AMD
   agrees and favors a `VM_BIND` that does not depend on the driver (2026-11-30). So the interface can still change (concluded). We found no approval of a patch and no v3.
 - *Findings on v2 without an answer on the list.* All five are named by an automatic review on the list (2026-11-17, its answers to patches 4, 6 and 9). We read the first three and
   the fifth in the source too, at `7.3.9-valve2`, and did not trace the fourth:
@@ -334,7 +332,7 @@ output shows the form. **[UNTESTED]** on a Radeon card. It is there for the day 
 ## When a base brings the repair
 
 `python3 -I tools/awaited-repairs.py --root FOLDER` looks into an unpacked base for the names that Valve's form of the repair has: `amdgpu_gem_va2_ioctl` in the driver, `radv_vm_explicit_sync` in
-RADV, and the programs it is on for (E-1189, [D-626](../../../docs/decisions.md#d-626), [outputs on real files](awaited/)). For the base that `dev` is built on it says NOT THERE
+RADV, and the programs it is on for (E-1189, [D-626](../../../docs/decisions.md#d-626), [outputs on real files](awaited/)). For the desktop base that `dev` is built on it says NOT THERE
 ([output](awaited/dev-desktop-base.txt)). The comparison of every new base runs it
 ([how](../../../docs/build-and-test.md#changing-the-base)); that step has not run on a real comparison yet, **[UNTESTED]**. Its answers, and what to do:
 

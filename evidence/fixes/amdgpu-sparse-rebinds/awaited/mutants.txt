@@ -1,6 +1,7 @@
-# Do the tests of tools/awaited-repairs.py notice a wrong tool? 47 changes to the tool, one at a time, and the tests of tests/test_awaited_repairs.py that fail with each.
+# Do the tests of tools/awaited-repairs.py notice a wrong tool? 53 changes to the tool, one at a time, and the tests of tests/test_awaited_repairs.py that fail with each.
 # 2026-12-30, in the cloud, Python 3.13.18, pytest 9.1.1, with the program zstd and without a zstd module of Python. mutants.py has the text of each change.
-# Changes 1 to 25 are those of the first run. 26 to 47 are faults and gaps that a second review found in the tool, each with the test that came of it. Change 40 keeps the tool busy for
+# Changes 1 to 25 are those of the first run. 26 to 47 are faults and gaps that a second review found in the tool, each with the test that came of it, and 48 to 53 came of a last
+# reading: three more corrections of the tool (48 to 50) and three lines of the reader of drirc files that no change had touched (51 to 53). Change 40 keeps the tool busy for
 # about two minutes with the file of its test, and the test stops it after 30 seconds.
 # Command, from the repository's root: python3 evidence/fixes/amdgpu-sparse-rebinds/awaited/mutants.py; echo "exit status $?"
 
@@ -20,12 +21,13 @@ MUTANT 4 keeps one byte too few of the last piece: 10 failed
     test_a_mark_that_lies_across_pieces_is_found [8: 1-; 1-.xz; 1-.gz; 1-.zst; ...]
     test_a_mark_across_the_border_of_a_real_piece [1: 20]
     test_the_search_however_the_stream_is_cut
-MUTANT 5 says NOT THERE or LOOK AGAIN where one part is there: 16 failed
+MUTANT 5 says NOT THERE or LOOK AGAIN where one part is there: 17 failed
     test_each_answer_and_its_exit_status [3: kernel only; RADV only; RADV only, newer kernel]
     test_partly_names_the_part_that_is_there_and_the_one_that_is_not
     test_partly_does_not_say_more_than_the_marks_show
     test_the_module_in_each_form_that_a_kernel_ships [4: without-; without-.xz; without-.gz; without-.zst]
     test_a_second_module_of_the_name_anywhere_below_the_kernel_folder [5: extra/amdgpu/amdgpu.ko.xz-the second one has the repair; updates/amdgpu.ko-the second one has the repair; updates/dkms/amdgpu.ko.zst-the second one has the repair; weak-updates/amdgpu.ko.gz-the second one has the repair; ...]
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
     test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
 MUTANT 6 says ARRIVED where one part is there: 16 failed
     test_each_answer_and_its_exit_status [3: kernel only; RADV only; RADV only, newer kernel]
@@ -50,12 +52,13 @@ MUTANT 11 no limit on the memory of xz: 1 failed
 MUTANT 12 stops reading at the first find: 3 failed
     test_the_search_however_the_stream_is_cut
     test_a_compressed_module_that_is_broken [2: cut off-.xz; cut off-.zst]
-MUTANT 13 reads a drirc file that declares an entity: 6 failed
+MUTANT 13 reads a drirc file that declares an entity: 7 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [1: an entity]
     test_arrived_claims_nothing_about_drirc_files_that_were_not_read [1: an entity]
     test_a_drirc_file_with_an_entity_is_not_read [5: a file; an address; inside the file; a parameter; ...]
 MUTANT 14 takes the first of two kernel folders: 1 failed
     test_the_kernel_folder_must_be_one_and_have_a_version [1: two]
-MUTANT 15 exit status 1 where it could not be found out: 65 failed
+MUTANT 15 exit status 1 where it could not be found out: 69 failed
     test_zstd_by_the_program_where_python_has_no_module
     test_a_file_that_holds_more_than_the_limit [4: ; .xz; .gz; .zst]
     test_an_xz_file_may_not_ask_for_much_memory
@@ -72,8 +75,9 @@ MUTANT 15 exit status 1 where it could not be found out: 65 failed
     test_a_file_that_cannot_be_read_to_its_end_is_not_an_answer [4: the module, when its SHA-256 is taken; the module, when it is searched; the library, when its SHA-256 is taken; the library, when it is searched]
     test_a_file_larger_than_the_limit_is_not_read
     test_a_name_that_does_not_print_reaches_no_terminal
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [4: a link; an entity; an encoding that Python does not read; no folder]
     test_the_command_as_the_guide_gives_it
-MUTANT 16 exit status 0 for ARRIVED, PARTLY and LOOK AGAIN: 106 failed
+MUTANT 16 exit status 0 for ARRIVED, PARTLY and LOOK AGAIN: 107 failed
     test_each_answer_and_its_exit_status [8: both parts; both parts, newer kernel; kernel only; RADV only; ...]
     test_partly_does_not_say_more_than_the_marks_show
     test_the_module_in_each_form_that_a_kernel_ships [8: with the mark-; with the mark-.xz; with the mark-.gz; with the mark-.zst; ...]
@@ -93,6 +97,7 @@ MUTANT 16 exit status 0 for ARRIVED, PARTLY and LOOK AGAIN: 106 failed
     test_a_name_that_does_not_print_reaches_no_terminal
     test_the_programs_for_which_the_option_is_on
     test_the_drirc_rules_as_mesa_has_them
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
     test_a_drirc_file_of_many_elements_inside_each_other
     test_many_lines_about_drirc_files_are_counted_and_not_printed
     test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
@@ -149,8 +154,9 @@ MUTANT 33 a fault of the tool itself ends it as Python does, with 1: 1 failed
     test_a_fault_of_the_tool_itself_is_not_an_answer
 MUTANT 34 exit status 1 after a fault of the tool itself: 1 failed
     test_a_fault_of_the_tool_itself_is_not_an_answer
-MUTANT 35 a drirc entry alone is no sign (NOT THERE, nothing to do): 3 failed
+MUTANT 35 a drirc entry alone is no sign (NOT THERE, nothing to do): 4 failed
     test_partly_does_not_say_more_than_the_marks_show
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
     test_a_drirc_entry_alone_is_a_sign_too [2: 7.3.9-ogc1.1.fc45.x86_64-NOT THERE; 7.5.0-ogc1.1.fc46.x86_64-LOOK AGAIN]
 MUTANT 36 says that no drirc file turns the option on, also when one was not read: 6 failed
     test_a_file_that_cannot_be_read_to_its_end_is_not_an_answer [1: the drirc file]
@@ -173,16 +179,30 @@ MUTANT 43 prints the target of a link as it is: 1 failed
     test_a_name_that_does_not_print_reaches_no_terminal
 MUTANT 44 says nothing when the list is empty: 1 failed
     test_a_list_without_an_entry
-MUTANT 45 passes over a link or a pipe among the drirc files: 2 failed
+MUTANT 45 passes over a link or a pipe among the drirc files: 3 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [1: a link]
     test_arrived_claims_nothing_about_drirc_files_that_were_not_read [2: a link; a pipe]
 MUTANT 46 PARTLY says nothing about a kernel of a series that nobody has read: 1 failed
     test_partly_does_not_say_more_than_the_marks_show
 MUTANT 47 PARTLY names the newer series also where the kernel's part was found: 1 failed
     test_partly_does_not_say_more_than_the_marks_show
-the tool as it is: 149 passed in 1.73s
+MUTANT 48 says NOT THERE, nothing to do, although a drirc file was not read: 4 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [4: a link; an entity; an encoding that Python does not read; no folder]
+MUTANT 49 a drirc file in an encoding that Python does not read ends the tool: 1 failed
+    test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read [1: an encoding that Python does not read]
+MUTANT 50 takes white space before a value for part of the value: 1 failed
+    test_white_space_before_a_value_is_passed_over_as_mesa_does
+MUTANT 51 a closed <device> of another driver still counts as open: 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+MUTANT 52 a closed <shader> still counts as open: 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+MUTANT 53 a closed entry stays the current one: 1 failed
+    test_the_drirc_rules_as_mesa_has_them
+the tool as it is: 154 passed in 1.92s
 exit status 0
 
-# The same for the places where the routine for a new base names the tool. These changes were made one at a time and taken back, and tests/test_awaited_repairs.py and
+# The same for the places where the routine for a new base names the tool, from the run of 47 (not made again for the last reading, which did not change these places). These changes
+# were made one at a time and taken back, and tests/test_awaited_repairs.py and
 # tests/test_new_base.py were run with each:
 # tools/new-base.py as it was before the change, and tools/new-base.py without COULD NOT BE FOUND OUT among the answers that it names:
 #     tests/test_new_base.py::test_a_kernel_that_was_examined_already_needs_no_second_sweep failed, both times

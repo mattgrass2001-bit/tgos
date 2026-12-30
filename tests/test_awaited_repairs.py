@@ -507,6 +507,9 @@ RULES = """<driconf>
             </application>
         </device>
     </device>
+    <device driver="radv">
+        <option name="radv_vm_explicit_sync" value="true" />
+    </device>
 </driconf>
 """
 
@@ -518,7 +521,35 @@ def test_the_drirc_rules_as_mesa_has_them(tmp_path, capsys):
     assert code == 1 and '  drirc: usr/share/drirc.d/50-rules.conf sets radv_vm_explicit_sync to "true" for every program (the option stands outside an entry)\n' in out, out
     assert '50-rules.conf sets radv_vm_explicit_sync to "true" for By its hash (application_versions "1:3", blake3 "ab12")\n' in out
     assert '50-rules.conf sets radv_vm_explicit_sync to "true" for an entry without a name (engine_name_match "An engine", engine_versions "2:2")\n' in out
-    assert "  drirc: radv_vm_explicit_sync is on for 3 programs\n" in out and "shader.exe" not in out and "inside.exe" not in out and "No drirc file" not in answers[0]
+    assert "  drirc: radv_vm_explicit_sync is on for 4 programs\n" in out and "shader.exe" not in out and "inside.exe" not in out and "No drirc file" not in answers[0]
+    assert out.count("(the option stands outside an entry)") == 2                                # the last one: after another driver's part, a <shader> and an entry were closed
+
+
+@pytest.mark.parametrize("change", ["a link", "an entity", "an encoding that Python does not read", "no folder"])
+def test_nothing_to_do_is_not_said_when_a_drirc_file_was_not_read(tmp_path, capsys, change):
+    """An entry that turns the option on is a sign of the repair by itself (PARTLY). So with no mark in the module and the library, a drirc file that was not read leaves the question open."""
+    root = base(tmp_path / "base", drirc={"00-mesa-defaults.conf": "<driconf/>"})
+    code, out, answers = said(root, capsys)
+    assert code == 0 and answers[0].startswith("NOT THERE: "), out
+    (tmp_path / "outside.conf").write_text(FORZA)
+    if change == "a link":
+        (root / DRIRC / "10-radv.conf").symlink_to(tmp_path / "outside.conf")
+    elif change == "an entity":
+        (root / DRIRC / "10-radv.conf").write_text("<!DOCTYPE driconf [<!ENTITY it 'x'>]><driconf/>")
+    elif change == "an encoding that Python does not read":
+        (root / DRIRC / "10-radv.conf").write_text("<?xml version='1.0' encoding='shift_jis'?><driconf/>")
+    else:
+        shutil.rmtree(root / DRIRC)
+    code, out, answers = said(root, capsys)
+    assert code == 2 and answers[0].startswith("COULD NOT BE FOUND OUT: ") and "not every drirc file could be read" in answers[0] and "NOT THERE" not in out and "Nothing to do" not in out, out
+    assert change != "an encoding that Python does not read" or "Python's XML reader does not take its encoding" in out
+
+
+def test_white_space_before_a_value_is_passed_over_as_mesa_does(tmp_path, capsys):
+    """parseValue in src/util/xmlconfig.c of Mesa 26.3.3 skips white space before a value, so value=" true" turns the option on."""
+    text = "<driconf><device driver='radv'><application name='Spaced' executable='spaced.exe'><option name='radv_vm_explicit_sync' value=' \ttrue'/></application></device></driconf>"
+    code, out, answers = said(base(tmp_path, drirc={"50-spaced.conf": text}), capsys)
+    assert code == 1 and "  drirc: radv_vm_explicit_sync is on for 1 program\n" in out and answers[0].startswith("PARTLY: "), out
 
 
 def test_a_drirc_file_of_many_elements_inside_each_other(tmp_path):
@@ -539,7 +570,7 @@ def test_many_lines_about_drirc_files_are_counted_and_not_printed(tmp_path, caps
     assert "more lines like these" not in said(root, capsys)[1]
     monkeypatch.setattr(ar, "NAMED", 2)
     code, out, answers = said(root, capsys)
-    assert code == 1 and "Forza Horizon 5" in out and "Forza Horizon 6" not in out and "  drirc: 1 more lines like these are not shown\n  drirc: radv_vm_explicit_sync is on for 3 programs\n" in out, out
+    assert code == 1 and "ForzaHorizon5.exe" in out and "forzahorizon6.exe" not in out and "  drirc: 1 more lines like these are not shown\n  drirc: radv_vm_explicit_sync is on for 3 programs\n" in out, out
 
 
 @pytest.mark.parametrize("kernel, answer", [(OLD, "NOT THERE"), (NEWER, "LOOK AGAIN")])

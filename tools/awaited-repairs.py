@@ -26,7 +26,9 @@ What it does not know: anything but its marks. A repair under other names in a k
 repair works. It reads the 64-bit library only, at the one path in its list, and of the drirc files only those in usr/share/drirc.d (Mesa also reads /etc/drirc, /etc/drirc.d and a
 person's own file). A base with two kernel folders, without the module or without the library gets no answer (exit status 2): the desktop base and the NVIDIA base of 0.1.10 both have one
 kernel folder, the module and the library, so another base has them elsewhere and somebody has to look. The same holds when a second file has the module's name anywhere below the kernel
-folder: depmod takes a module in updates/ before the kernel's own (depmod.d(5)), and a base can set another order, so the file in the kernel's own folder may not be the one that is loaded.
+folder: depmod takes a module in updates/ before the kernel's own (depmod.d(5)), and a base can set another order, so the file in the kernel's own folder may not be the one that is loaded. A module behind a link to a folder is not seen, and the
+answer does not change for it: the line `listed` names the links, so read it. And when no mark is found but a drirc file could not be read, there is no answer either, because an entry in it
+could be the one sign of the repair.
 
 The files of a base are other people's, and this may run as root on a mounted image. So it follows no symbolic link, not for the kernel folder, a file or a folder on the way to it. It reads
 regular files only, starts and imports nothing from FOLDER, reads a file in pieces of 1 MiB, and gives up on a file that holds more than 1 GiB, packed or unpacked. Of drirc files it reads
@@ -76,7 +78,7 @@ class Repair(NamedTuple):
 # A new entry: the marks must be names that only the repair brings (look in a file that has it and in one that has not), and `looked` the series whose source you read yourself.
 # `option` is read as an option of RADV: drirc() leaves out what a drirc file says for another driver.
 AWAITED = (
-    Repair(id="amdgpu-sparse-binding", record="KI-782", what="games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards",
+    Repair(id="amdgpu-sparse-binding", record="KI-782", what="games that rebind sparse Vulkan memory at a high rate stutter on Radeon cards (recorded for Forza Horizon 6)",
            page="evidence/fixes/amdgpu-sparse-rebinds/README.md", section="When a base brings the repair",
            parts=(Part("the kernel part", "module", "kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko", b"amdgpu_gem_va2_ioctl"),
                   Part("the RADV part", "file", "usr/lib64/libvulkan_radeon.so", b"radv_vm_explicit_sync")),
@@ -325,7 +327,7 @@ def drirc(data: bytes, option: str) -> tuple[list[tuple[str, str]], str]:
     """(value, program) for each entry of a drirc file that gives OPTION a value for RADV, and what is wrong with the file, if something is. Mesa reads such a file up to the first fault
     and keeps what stood before it, so those entries are in the answer too. A file that declares an entity is refused, so nothing outside the file is ever read. As in Mesa
     (src/util/xmlconfig.c of 26.3.3), an option outside an entry holds for every program, and one in a <shader> is none of the driver's. What is open is counted and never searched,
-    so that a file of many elements inside each other takes no longer than its size."""
+    so that a file of many elements inside each other is read in one pass."""
     found, devices, entries, others, shaders = [], [], [], 0, 0             # devices: for each open <device>, whether it is for another driver; others: how many of those are open
 
     def refuse(*_):
@@ -363,6 +365,8 @@ def drirc(data: bytes, option: str) -> tuple[list[tuple[str, str]], str]:
     parser.StartElementHandler, parser.EndElementHandler = start, end
     try:
         parser.Parse(data, True)
+    except (LookupError, ValueError) as e:                            # a declared encoding that Python's reader does not take
+        raise Unknown(f"was not read: Python's XML reader does not take its encoding ({type(e).__name__})") from None
     except xml.parsers.expat.ExpatError as e:
         return found, f"is not XML that can be read (line {e.lineno}: {xml.parsers.expat.errors.messages.get(e.code, e.code)}); Mesa keeps what stands before that"
     return found, ""
@@ -402,7 +406,7 @@ def programs(root: int, option: str) -> tuple[list[str], int, bool]:
         else:
             read.append(name)
         lines += [f"drirc: {folder}/{shown(name)} sets {option} to \"{shown(value)}\" for {who}" for value, who in entries]
-        on += sum(value == "true" for value, _ in entries)
+        on += sum(value.lstrip(" \f\n\r\t\v") == "true" for value, _ in entries)   # Mesa passes over white space before a value (parseValue in src/util/xmlconfig.c)
     if len(lines) > NAMED:
         lines = [*lines[:NAMED], f"drirc: {len(lines) - NAMED} more lines like these are not shown"]
     return [f"read {len(read)} drirc file{'s' * (len(read) != 1)} in {folder}: {', '.join(map(shown, read)) or 'none'}", *lines, f"drirc: {option} is on for {on} program{'s' * (on != 1)}"], on, all_read
@@ -441,6 +445,10 @@ def judge(root: int, kernel: tuple[str, tuple[int, int]] | Unknown, repair: Repa
         answer, text = "LOOK AGAIN", (f"No mark is in the base, but its kernel series {series} is newer than {looked}, the newest whose source was read ({repair.looked_on}). The marks are the names of "
                                       f"{repair.form}, and the kernel may bring the repair under other names. Read in {where} what would change the picture, then raise `looked` or change the "
                                       f"marks in tools/awaited-repairs.py.")
+    elif not all_read:                                                # an entry in a file that was not read would be a sign of the repair, so "nothing to do" would say too much
+        print(f"COULD NOT BE FOUND OUT: {repair.id} ({repair.record}), because no mark is in the module and the library, but not every drirc file could be read (above), and an entry there "
+              f"that turns {repair.option} on would be a sign of the repair. Look at the base by hand: {where}.")
+        return "COULD NOT BE FOUND OUT"
     else:
         answer, text = "NOT THERE", (f"No mark is in the base, and its kernel series {series} is not newer than {looked}, the newest series of mainline Linux whose source was read and found "
                                      f"without the repair ({repair.looked_on}). Nothing to do. The record: {where}.")

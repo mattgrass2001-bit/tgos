@@ -5,6 +5,8 @@
 #   python3 -I tools/awaited-repairs.py --root BASE; echo "exit status $?"
 # The module is the file of ../nm-check.txt for 7.3.9-ogc1.1 (the same SHA-256).
 # In the unpacked folder the kernel's `build` is a plain file, because tar makes no link that leads out of the folder. In a mounted image it is a link, and the line "listed" would name it too.
+# Made before the tool's last corrections (E-1189). Since then its line about the repair says "(recorded for Forza Horizon 6)" in place of the three names below, because only that
+#   game was recorded. dev-desktop-base.txt was made again with the corrected tool and differs from its first output in that line alone.
 
 kernel: 7.3.9-ogc1.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
 
