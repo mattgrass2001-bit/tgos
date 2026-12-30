@@ -23,12 +23,14 @@ Main {
         if (!["home", "library", "game", "starting", "settings"].includes(page)) { bad("no such page") }
         if (over && !questions[over]) { bad("no such question") }
         if ((over === "change" || over === "quit") && !running) { bad("a question without a game") }
-        if (visiting && !laid && over !== "menu" && over !== "switch" && over !== "change" && over !== "quit" && over !== "power" && over !== "notes" && over !== "sure") { bad("visiting without a menu") }
-        if (visiting && !laid && !running && over !== "switch" && over !== "sure") { bad("visiting nobody") }
+        if (visiting && !laid && !over) { Qt.callLater(m.left) }          // the last thing that lay over the program has just gone, and the program comes to the front once this press is over
+        else if (visiting && !laid && over !== "menu" && over !== "switch" && over !== "change" && over !== "quit" && over !== "power" && over !== "notes" && over !== "sure") { bad("visiting without a menu") }
+        else if (visiting && !laid && !running && over !== "switch" && over !== "sure") { bad("visiting nobody") }
         if (over === "notice" && !noticesItem?.waiting.length) { bad("a notice without words") }
         if (typeof top?.move !== "function" || typeof top?.act !== "function" || typeof top?.refuse !== "function") { bad("nothing answers the controller") }
         if (top?.index !== undefined && Array.isArray(top?.row) && top.index >= Math.max(1, top.row.length)) { bad("on " + top.index + " of " + top.row.length) }
     }
+    function left(): void { if (visiting && !laid && !over) { bad("visiting without a menu") } }
     function shake(): void {             // a stand-in for KDE's list of windows: games open late, never, twice, and close by themselves
         const w = windowsItem, news = noticesItem;
         if (over === "menu" && !rnd(4)) { choose(["power", "quit", "library", "settings", "desktop", "switch"][rnd(6)]); return }      // the far rows of the menu, more often than the way there leads to them

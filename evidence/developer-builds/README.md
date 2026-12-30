@@ -168,3 +168,28 @@ Built on 2026-12-30 from `dev-g0170cc4` and the console mode's next change ([D-6
 | `the-look-answers-at-once` | 24 of 25 in the same run: once in fifteen times the start menu waited 107 ms for its next picture. Again on another machine: 25 of 25, [run 52698156346](https://github.com/mattgrass2001-bit/tgos/actions/runs/52698156346) |
 
 **Not shown:** the arrow and the notices with a real graphics card and a real game, and a picture in HDR.
+
+## One build further, `dev-ga3fb22e`, and a sign-in that led back to the sign-in page (E-1194)
+
+Built on 2026-12-30 from `dev-g42bcebb`. The image differs in one line of the console mode, the repair of KI-789. All runs are VIRTUAL, on the published images.
+
+| Case | Result |
+|---|---|
+| An update from 0.1.10 to `dev-g42bcebb` and from there to the build, with an added package, a sign-in and `a-first-look-at-a-build` | 31 of 31, [run 52713781458](https://github.com/mattgrass2001-bit/tgos/actions/runs/52713781458), [log](dev-ga3fb22e-cowsay-after-g42bcebb.txt) |
+| `the-console-mode-over-other-programs` | 19 of 19, [run 52713767486](https://github.com/mattgrass2001-bit/tgos/actions/runs/52713767486) |
+| `random-presses-in-the-console-mode` | 11 of 12 in the same run. The case looked in the moment between the end of the menu and the game coming to the front, which is no fault of the console mode. The case waits for that now |
+| `the-console-mode-with-a-controller` | 67 of 73, [run 52713753724](https://github.com/mattgrass2001-bit/tgos/actions/runs/52713753724): the sign-in below. Again on two other machines: 80 of 80 each, [run 52720993475](https://github.com/mattgrass2001-bit/tgos/actions/runs/52720993475), [run 52721007307](https://github.com/mattgrass2001-bit/tgos/actions/runs/52721007307) |
+
+**The sign-in.** The last part of `the-console-mode-with-a-controller` starts the PC on a screen of 3840x2160 and signs in, with the console mode set to open. In the first run the password was taken and the session was opened, but 25 seconds later neither the console mode nor the desktop ran, and the picture showed the sign-in page again. All six failed checks follow from that. The two crashes in the last of them are the case's own programs, which found no screen when they were started after it.
+
+The case kept no journal, so **what ended the session is not known** (KI-758). To see it again, a new case, `signing-in-on-a-large-screen`, starts the PC twelve times on such a screen and signs in, eight times into the console mode and four times into the desktop. It writes down the journal when a session is gone.
+
+| Build | Starts on 3840x2160 | Went back to the sign-in page |
+|---|---|---|
+| `dev-ga3fb22e`, the new case on six machines ([run 52721190608](https://github.com/mattgrass2001-bit/tgos/actions/runs/52721190608), [run 52721206488](https://github.com/mattgrass2001-bit/tgos/actions/runs/52721206488), [run 52730348129](https://github.com/mattgrass2001-bit/tgos/actions/runs/52730348129), [run 52730364687](https://github.com/mattgrass2001-bit/tgos/actions/runs/52730364687), [run 52730379928](https://github.com/mattgrass2001-bit/tgos/actions/runs/52730379928), [run 52730395497](https://github.com/mattgrass2001-bit/tgos/actions/runs/52730395497)) | 72 | 0 |
+| `dev-ga3fb22e`, `the-console-mode-with-a-controller` three times | 3 | 1 |
+| `dev-gc090059`, the new case on one machine ([run 52721222791](https://github.com/mattgrass2001-bit/tgos/actions/runs/52721222791)) | 12 | 0 |
+
+The [lines of these runs](dev-ga3fb22e-4k-sign-ins.txt) are kept. One of 87 is too few to say in which build it began: nothing in the one changed line has to do with signing in, and `dev-g42bcebb` can have it as well.
+
+**Not shown:** the same on a real graphics card. In a VM the processor draws a picture of that size, and everything takes longer there.
