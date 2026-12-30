@@ -93,7 +93,10 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Main.qml", 'source: "Meter.qml"; active: window.shell && window.stage === 3', 'source: "Meter.qml"; active: window.stage === 3', "stays as it was chosen"),
     ("Meter.qml", "if (menu || behind) { return }", "", "beside the menu over a game"),
     ("Meter.qml", "meter.lies || meter.sums ? 1 : 0", "meter.counts || meter.sums ? 1 : 0", "beside the menu over a game"),
-    ("Main.qml", 'if (reading) { choose("notes") } else { told() }', "told()", "a notice in the menu"),
+    ("Main.qml", 'else if (over === "notes") { over = "menu" }', "", "a notice in the menu"),
+    ("News.qml", "y += c.height + 12 }", "y += 150 }", "cleared together"),
+    ("News.qml", "else if (at === -2) { slide.target = most }", "", "cleared together"),
+    ("News.qml", "else if (mine) {", "else if (!mine) {", "cleared together"),
     ("Notices.qml", 'if (kind === "default" || kind === "press")', "if (false)", "a notice in the menu"),
     ("Over.qml", "anchors.fill: parent; z: 2;", "anchors.fill: parent; z: 1;", "really moves the mouse"),
     ("Pointer.qml", "pointer.moves < 3 || way <= 12", "way <= 12", "really moves the mouse"),
@@ -112,7 +115,7 @@ def test_what_the_buttons_do_on_every_screen(qt):
          "the small window stays over the game", "a message is told behind the game", "the menu takes the keys away from the game", "the menu blinks as it closes",
          "the game hears what is pressed in the menu", "a game lies behind the next program", "another program shows behind a small game", "nothing goes behind a small game", "a game stays small",
          "a game and we fight over its size", "a menu that nobody can see", "a password goes into the game", "nobody can close the menu",
-         "Steam stays in Big Picture", "the overlay draws with each number of a sensor", "something in the overlay moves", "the overlay lies over any program", "a line of the menu lies under Power", "the overlay is on the desktop too", "the numbers beside the menu are the menu's own", "the overlay is there though it is off", "a notice from the menu forgets the menu", "a notice is closed before its program hears of the press", "the arrow of a button lies over ours", "one leap brings the arrow", "nothing hears of the mouse", "what lies behind the menu is lit", "a list slides under the arrow", "a section opens on the way to another",
+         "Steam stays in Big Picture", "the overlay draws with each number of a sensor", "something in the overlay moves", "the overlay lies over any program", "a line of the menu lies under Power", "the overlay is on the desktop too", "the numbers beside the menu are the menu's own", "the overlay is there though it is off", "a notice from the menu forgets the menu", "a notice lies over the next one", "the last notice is out of sight", "the lit notice is out of sight", "a notice is closed before its program hears of the press", "the arrow of a button lies over ours", "one leap brings the arrow", "nothing hears of the mouse", "what lies behind the menu is lit", "a list slides under the arrow", "a section opens on the way to another",
          "the overlay stays away after the TV was off"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""

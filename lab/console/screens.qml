@@ -491,37 +491,57 @@ QtObject {
         },
         "a notice in the menu opens what it is about, also over a game": function* () {
             const send = (id, title, hints) => Pc.notices.append({ notificationId: id, urgency: 2, summary: title, body: "All of its words.", applicationName: "Updates", desktopEntry: "org.kde.it", hints: hints, actionNames: { length: 0 } });
-            const pick = () => { m.choose("notes"); press("A") };
+            const waits = () => m.noticesItem.kept.map(n => n.title), word = () => m.top.hints.map(h => h.button);
             yield* portal();
             held();
             yield* moments();
             m.shell = true;
             yield* moments();
             Pc.did = [];
-            send(21, "First", {}); send(22, "Second", { way: "page updates" });
+            send(20, "Zero", {}); send(21, "First", {}); send(22, "Second", { way: "page updates" });
             yield* moments();
             press("C");
             yield ["the menu over the game", () => m.floats && m.over === "menu"];
-            is("two of them wait", m.noticesItem.kept.map(n => [n.title, n.way]), [["Second", "page updates"], ["First", ""]]);
-            pick(); yield* moments();
-            is("all of it, over the game", [m.over, m.floats, m.top.title, m.top.text, m.top.answers.map(a => a.what)], ["notice", true, "Second", "All of its words.", ["open", "clear"]]);
+            m.choose("notes"); yield* moments();
+            is("all of them, over the game", [m.over, m.floats, m.top.list.map(n => [n.title, n.text, n.from, n.way])], ["notes", true, [["Second", "All of its words.", "Updates", "page updates"], ["First", "All of its words.", "Updates", ""], ["Zero", "All of its words.", "Updates", ""]]]);
+            is("what the buttons do on one that opens", word(), ["yes", "cross", "no"]);
             press("B"); yield* moments();
-            is("back to the others", [m.over, m.floats, m.noticesItem.kept.length], ["choice", true, 2]);
-            press("B"); yield* moments();
-            is("and to the menu", [m.over, m.floats], ["menu", true]);
-            m.choose("notes"); yield* moments(); press("d"); press("A"); yield* moments();
-            is("one that leads nowhere has one answer", [m.top.title, m.top.answers.map(a => a.what)], ["First", ["ok"]]);
+            is("back to the menu", [m.over, m.floats], ["menu", true]);
+            m.choose("notes"); yield* moments(); press("d");
+            is("and on one that leads nowhere", [m.top.one.title, word()], ["First", ["cross", "no"]]);
             press("A"); yield* moments();
-            is("read, and the others are there again", [m.over, m.floats, m.noticesItem.kept.map(n => n.title), Pc.of("CloseNotification")], ["choice", true, ["Second"], [[21]]]);
-            press("A"); yield* moments(); press("A"); yield* moments();
+            is("a press does nothing there", [m.over, waits().length], ["notes", 3]);
+            press("X"); yield* moments();
+            is("cleared, and the light is on the one in its place", [m.over, m.floats, waits(), m.top.one.title, Pc.of("CloseNotification")], ["notes", true, ["Second", "Zero"], "Zero", [[21]]]);
+            press("u"); press("A"); yield* moments();
             is("opened", [Pc.of("go"), Pc.of("CloseNotification"), m.over, m.visiting], [[["page updates"]], [[21], [22]], "", false]);
             is("and says so", toast(), "Opening Updates…");
             send(23, "Third", { way: "default" });
             yield* moments();
-            pick(); yield* moments(); press("A"); yield* moments();
-            is("its program hears it before the notice is closed", [Pc.of("notice"), Pc.of("expect"), Pc.of("CloseNotification").length, m.noticesItem.kept.length], [[[23, "default"]], [["org.kde.it"]], 2, 0]);
+            press("S"); m.choose("notes"); yield* moments(); press("A"); yield* moments();
+            is("its program hears it before the notice is closed", [Pc.of("notice"), Pc.of("expect"), Pc.of("CloseNotification").length, waits()], [[[23, "default"]], [["org.kde.it"]], 2, ["Zero"]]);
             pass(1.1);
             is("closed", Pc.of("CloseNotification").pop(), [23]);
+        },
+        "the notices in the menu are cleared together, and the menu is there again": function* () {
+            m.shell = true;
+            yield* moments();
+            for (let i = 1; i <= 12; i++) { Pc.notices.append({ notificationId: i, urgency: 2, summary: "Notice " + i, body: i % 3 ? "Short." : "It has many words, so many that they need more than one line on the card, and then some more. ".repeat(9), applicationName: "Mail", desktopEntry: "", hints: {}, actionNames: { length: 0 } }) }
+            yield* moments();
+            press("S"); m.choose("notes"); yield* moments();
+            const port = within(m.top, c => c.clip === true, [])[0], cards = () => within(m.top, c => c.id_ !== undefined && c.gone === false && c.here !== undefined, []);
+            for (let i = 0; i < 12; i++) {
+                pass(1);
+                const mine = cards().filter(c => c.here);
+                is("one is lit, and all of it can be seen: " + i, [mine.length, mine[0].y >= 0, mine[0].y + mine[0].height <= port.height + 0.5], [1, true, true]);
+                press("d");
+            }
+            is("the line for all of them", [m.top.at, cards().filter(c => c.here).length], [-2, 0]);
+            const tops = cards().map(c => [c.y, c.height]).sort((a, b) => a[0] - b[0]);
+            is("none lies over another", tops.every((c, i) => !i || Math.abs(c[0] - tops[i - 1][0] - tops[i - 1][1] - 12) < 0.5), true);
+            press("A"); yield* moments();
+            is("all are closed", [Pc.of("CloseNotification").length, m.noticesItem.kept.length], [12, 0]);
+            is("and the menu is there again", m.over, "menu");
         },
         "of the notices that are not urgent only our own are told": function* () {
             const notice = (id, name) => Pc.notices.append({ notificationId: id, urgency: 2, summary: name, body: "", desktopEntry: name, hints: {}, actionNames: { length: 0 } });
@@ -1256,16 +1276,13 @@ QtObject {
             is("in the menu", [m.top.rows.includes("notes"), m.top.notes], [true, 2]);
             for (let i = 0; i < 9 && m.top.row !== "notes"; i++) { press("d") }
             press("A");
-            is("the list", m.top.shown?.options.map(e => e.text), ["Backup is done", "Ana"]);
-            press("dA");
-            pass(1);
-            yield ["the whole text", () => at === "home/notice"];
-            is("it", [m.top.title, m.top.text], ["Ana", "Are you there?"]);
-            yield ["a moment, so that no earlier press counts", () => Date.now() - m.top.since > 700];
-            press("A");
-            Pc.notices.remove(1);
+            is("the list", m.top.list?.map(n => [n.title, n.text]), [["Backup is done", "Are you there?"], ["Ana", "Are you there?"]]);
+            Pc.notices.remove(0);
             yield* moments();
-            press("C");
+            is("one that was taken back", [at, m.top.one.title], ["home/notes", "Backup is done"]);
+            press("X");
+            yield* moments();
+            is("and the last one", at, "home/menu");
             is("nothing is left", m.top.rows.includes("notes"), false);
         },
         "the volume shows when somebody turns it elsewhere": function* () {

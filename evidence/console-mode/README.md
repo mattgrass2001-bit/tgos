@@ -1,4 +1,4 @@
-# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, E-1177, from 2026-12-24 on)
+# Console mode: what was seen where (E-890 to E-899, E-1138 to E-1142, E-1163 to E-1174, E-1177, E-1191, from 2026-12-24 on)
 
 What it is: [docs/console-mode.md](../../docs/console-mode.md). Its files: [packaging/console](../../packaging/console/README.md). Why it is built this way: [D-450 to D-459](../../docs/decisions.md#d-450). For version 0.9.
 
@@ -490,17 +490,42 @@ UNIT: the base's real KWin 6.8.4 and Plasma in a container without a graphics ca
 
 | Case | Result |
 |---|---|
-| A game in full screen that draws 50 pictures a second, 12 seconds each with the overlay off, on "Frame rate", on "Everything", and off again | the game's own list has 49.4, 49.5, 49.4 and 49.5 pictures a second, and 126, 126, 126 and 127 waits of more than 30 ms. KWin took 8.7, 8.5, 9.0 and 8.5 seconds of processor time, console mode 0, 0.02, 0.05 and 0 |
-| What the script counted, for the same kind of game | 49 to 50 a second. KWin takes no more processor time with the script than without, also with a program that draws 950 pictures a second |
+| A game in full screen that draws 50 pictures a second, 12 seconds each with the overlay off, on "Frame rate", on "Everything", and off again | the game's own list has 49.5, 49.3, 49.4 and 49.4 pictures a second, and 127, 128, 127 and 126 waits of more than 30 ms. KWin took 10.1, 10.1, 10.8 and 9.6 seconds of processor time, console mode 0.02, 0.04, 0.07 and 0.01 |
 | An X11 game | 60 a second, as many as the screen has |
-| Console mode's service is killed | the count goes on within 9 seconds. The script of the old service has stopped |
-| The menu over the game | the overlay stays at the top left, the menu lies at the right |
+| A program that draws as fast as it can | 166 to 180 a second counted. The program doesn't say how many it drew, so the count has nothing to stand against there |
+| Console mode's service is killed | the count goes on within 9 seconds, and the next service takes the old one's script out of KWin |
+| The menu over the game | the last 30 seconds stand at the top left, the menu at the right. The game gets 40 to 47 pictures a second then in place of 60, because the processor draws the menu over it here |
 | The home screen, another program, the desktop | no overlay, and no script of ours counts |
-| 1920 by 1080, and 3840 by 2160 at 175 % | every line of the menu has room above "Power", and the letters are sharp |
+| 3840 by 2160 at 175 %, "Everything" | the overlay is sharp there. The processor manages about 20 pictures of the game a second in that size |
+
+The script counts whenever a game is in front, also with the overlay off, because the menu says how the last 30 seconds ran. So "off" above is with the count and without the window. An earlier measurement without the count had 49.4 pictures a second, and 8.5 to 9.0
+seconds of KWin's processor time; the two are from different runs, so the difference isn't the price of the count.
 
 The case "changes once a second" of [`lab/console/screens.qml`](../../lab/console/screens.qml) gives the overlay four new seconds, and twenty new numbers of the sensors between them. It fails when the overlay draws more than five pictures then. A sensor that is shown at once, and a movement that doesn't end, both make it fail.
 
-Not shown: a graphics card, a real game, HDR, and a variable refresh rate. So nobody knows yet what the overlay costs in a game that fills the graphics card ([KI-773, KI-774](../../docs/known-issues.md)). The lines for the graphics card and its memory were tried with made-up sensors only, because the container has no card.
+Not shown: a graphics card, a real game, HDR, and a variable refresh rate. In the source of KWin 6.8.4 a game goes to the screen as it is only when no other window lies over it, so with the overlay KWin draws every picture again. On a card that a game fills, such work waits behind the game's
+([KI-774](../../docs/known-issues.md)). The lines for the graphics card and its memory were tried with made-up sensors only, because the container has no card.
+
+## The arrow of the mouse, and notices that open (E-1191)
+
+[D-630](../../docs/decisions.md#d-630), on 2026-12-30. Reported from `dev-g00708f6` on the development PC, not recorded: the arrow of the mouse appeared with the menu over a game, and a notice that was picked in the menu didn't open.
+
+UNIT: the base's real KWin 6.8.4 and Plasma in a container without a graphics card, with a stand-in for a game, a made-up controller and a made-up mouse ([output](shell/pointer.txt), [the arrow](pictures/the-pointer.webp), [the notices](pictures/notices-in-the-menu.webp)).
+
+| Case | Before | Now |
+|---|---|---|
+| The menu opens over a game, and nobody has touched the mouse | the arrow is there. Each button has an arrow of its own in Qt, and lay above the one that hides it | no arrow |
+| The mouse moves | the arrow of the desktop, and nothing answers to it but a click | an arrowhead of our own. What it points at takes the one light that the controller moves, a press shows, the wheel scrolls, the right button goes back, and a slider can be dragged |
+| 3840 by 2160 at 175 % | | the arrow is sharp. It has 64 by 64 dots up to 200 %, which is what a graphics card of the RX 9000 series takes for its pointer |
+| A notice picked in the menu over a game | nothing: its text waited until a screen of ours was in front | it opens what it is about. Files came up over the whole screen, and "Keep playing" led back to the game in its full screen |
+| A notice with an answer of its own, as a chat has | nothing | its program hears of the press, and a second later the notice is closed. In the other order the program heard of it too late |
+
+The first repair showed the text of a picked notice over the game, with "Open" and "Clear" below it. Now each notice is a card with the sign of its sender and all of its words, so there is nothing left to open but what it is about: A opens it, X clears it, and one line clears all of them.
+
+The cases are in [`lab/console/screens.qml`](../../lab/console/screens.qml): the arrow comes only with a real move, never two things are lit, no list slides under an arrow at rest, twelve notices of different length lie below each other and each can be seen as a whole. `tests/test_console_screens.py` puts the old faults
+back in, and each makes its case fail.
+
+Not shown: a real mouse, a graphics card, a real game. The page of TGOS Security and the pages of Settings that a notice leads to were not opened from here, because the container has no dashboard; what is asked for them is the same as on the desktop ([D-595](../../docs/decisions.md#d-595)).
 
 ## Back on the desktop, and what the journal says
 

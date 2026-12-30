@@ -24,7 +24,7 @@ How we know what is written here: **read** means read in the base 45.20261221 (P
 - **A switcher:** the center button, held for half a second, shows everything that is open side by side: the picture of a game or the icon of a program, and its name. What was used last stands first, Home and Desktop stand at the end, and the controller is on the window that somebody came
   from before this one. A goes there, X closes it, B goes back. The menu leads there too: "What's open". It reads KDE's list of windows and shows no picture of what is in them ([D-458](decisions.md#d-458)). A program that is made for a mouse says so.
   Programs without a window that would sit in the desktop's tray, such as a voice chat, have a card there too that says "In the background".
-- **Notices:** while no game is in front, one line at the top says from whom something came. All of them wait in the menu under "Notices". An urgent one is asked in large, also over the home screen, and has to be closed.
+- **Notices:** while no game is in front, one line at the top says from whom something came. All of them wait in the menu under "Notices", each as a card with all of its words: A opens what it is about, X clears it. An urgent one is asked in large, also over the home screen, and has to be closed.
 - **Get games** opens a launcher that is on the PC: Steam in its own full-screen interface, Heroic and Lutris as they are. What works only on the desktop, such as setting up a network with a user name, says so and has a button that leads there.
 - **Settings:** Wi-Fi with passwords and the network cable, Bluetooth with pairing, sound outputs and microphones, resolution, refresh rate, HDR and variable refresh rate, updates, the result of the security checks with the names of what needs attention, starting in console mode after signing in, and whether the PC asks for the password after sleep and breaks.
 - **Turning off and restarting.** When a program on the desktop doesn't close, for example because it asks whether to save, the question comes to the TV: go back, or turn off anyway.
@@ -108,9 +108,9 @@ can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a
 
 **The game stays as it is** while something of ours lies over it: in use, in its full screen, and without hearing the controller. That is so with every controller that Steam and Proton can't read in a second way. With PlayStation's the game may leave the full screen; behind it is plain ground, and it gets the full screen back with the end of the menu.
 
-**The performance overlay** shows how a game runs, at the top left: the frame rate alone, or also the slowest picture of each second, the graphics card, the processor and the memory. The menu over the game has a line for it, and so have the settings. It is off by default. KWin counts the pictures, so nothing is loaded into the game ([D-618](decisions.md#d-618)). What it costs on a full graphics card isn't measured yet ([KI-774](known-issues.md)).
+**The performance overlay** shows how a game runs, at the top left: the frame rate alone, or also the slowest picture of each second, the graphics card, the processor and the memory. The menu over the game has a line for it, and so have the settings. It is off by default. KWin counts the pictures, so nothing is loaded into the game ([D-618](decisions.md#d-618)). What it costs on a full graphics card isn't measured yet ([KI-774](known-issues.md)). The menu over the game says how the last 30 seconds ran, also with the overlay off.
 
-**A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key.
+**A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key. What it points at is lit as with the controller, the wheel scrolls, and the right button goes back ([D-630](decisions.md#d-630)).
 
 ## What was tried
 
@@ -140,10 +140,11 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Valve's own controllers, by their numbers and codes | UNIT, made up, and read in the kernel's source, E-1171 | they have their own signs. Whether console mode hears one is open ([KI-768](known-issues.md)) |
 | The center button and the whole controller as console mode's own, with the base's kernel and its driver | UNIT, in a small virtual PC with a made-up Xbox controller over Bluetooth, E-1172 and E-1174 | as described here, 23 of 23 checks passed. No real Steam and no real game |
 | A game that leaves the full screen when it isn't the window in use, below everything that console mode can put over it | UNIT, in a container with the base's real KWin, E-1173 | it stays full and in use. Before, it became a small window with another program behind it |
-| The performance overlay over a game that draws 50 pictures a second, over one under X11, after a crash of the service, and at 3840 by 2160 and 175 % | UNIT, in a container with the base's real KWin and without a graphics card, E-1177 | it counts what the game draws, and the game's pictures come as evenly as without it |
+| The performance overlay over a game that draws 50 pictures a second, over one under X11, after a crash of the service, and at 3840 by 2160 and 175 % | UNIT, in a container with the base's real KWin and without a graphics card, E-1177 | the game's pictures come as evenly as without it |
+| The arrow of the mouse over a game and on every screen, and a notice that opens Files or is answered to its program | UNIT, in the same container, E-1191 | as described here |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 116 cases, four of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 123 cases, four of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -190,7 +191,7 @@ Step 5 decides the most. Linux tells every program every button, and from Proton
 
 - **The page Security is as trustworthy as the person's own session.** A program that already runs as the same person can take the place of the console's other half and answer for it ([KI-527](known-issues.md)). The check by a server is the one that counts, as everywhere in TGOS.
 - **What the desktop brings along is not there meanwhile:** the wallpaper and the bar of a second screen, the start menu and the Windows key, the clipboard's history, things on the desktop, and the menus of programs in the tray. Keys for the volume work, and the new volume stands at the top right, also over a game. Files goes on copying, as it is a program of its own (read).
-- **Notices can be read, but their buttons can't be pressed,** and they are gone from the list when console mode closes ([KI-533](known-issues.md)).
+- **A notice opens what it is about, but its other buttons can't be pressed,** and they are gone from the list when console mode closes ([KI-533](known-issues.md)).
 - **Copy large things in Files** and not on the desktop itself before opening it. The desktop waits for the copies that it notices, and it can miss one ([KI-534](known-issues.md)).
 - **It stays open behind the game** and holds about 250 MB of memory there, 160 MB of it its own (UNIT, drawn by the processor, which keeps the pictures in that memory too).
 - **Signing out from somewhere else** ends console mode too. When a program doesn't close, console mode asks: "Go back" keeps everything open, "Close anyway" goes on.

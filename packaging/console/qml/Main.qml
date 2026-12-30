@@ -9,7 +9,7 @@ Window {
     property bool calm: calm_.item?.still ?? false
     property string page: "home"         // home, library, game, starting, settings
     property string from: "home"         // where the page of a game was opened
-    property string over                 // what lies over the page: "", menu, switch, power, change, quit, sure, choice, typing, keep, notice, leaving
+    property string over                 // what lies over the page: "", menu, switch, power, change, quit, sure, choice, typing, keep, notes, notice, leaving
     property var running: null           // what was started last and has not closed; without KDE's list of windows it stays null, because nobody could say when it closed
     property var store: null             // the store in which the running game was started: it is there again when the game has closed
     property real since: 0
@@ -18,7 +18,7 @@ Window {
     property bool trial: false           // for the tests: the way to the desktop does not end the program, and the power stays on
     property var wanted: null            // the game to start once the running one is quit
     readonly property bool there: starting.opened         // a window of the running game is there
-    readonly property var top: ({ menu: menu, switch: switcher, power: power, change: change, quit: change, sure: sure, choice: choice, typing: typing, keep: keep, notice: notice, leaving: leaving }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
+    readonly property var top: ({ menu: menu, switch: switcher, power: power, change: change, quit: change, sure: sure, choice: choice, typing: typing, keep: keep, notes: news, notice: notice, leaving: leaving }[over] ?? { library: library, game: game, starting: starting, settings: settings }[page] ?? home)
 
     visible: true
     visibility: again === "game" ? Window.Minimized : Window.FullScreen
@@ -123,11 +123,11 @@ Window {
         if (over === "switch" && switcher.fromMenu) { switcher.fromMenu = false; over = "menu" }
         else if ((over === "menu" || over === "switch") && visiting) { yieldTo(); over = ""; visiting = false; if (fades) { return } if (!windows.item.back(last) && !(under && windows.item.back(under.win)) && running) { front() } }
         else if (over === "keep") { kept(false) }
-        else if (over === "notice") { if (reading) { choose("notes") } else { told() } }
+        else if (over === "notes") { over = "menu" }
+        else if (over === "notice") { told() }
         else if (over === "leaving") { if (leaving.long) { asked = false; over = "" } else { leaving.refuse() } }
         else if (over === "sure") { sure.chosen("stay") }
-        else if (over === "choice") { over = choice.request.up ?? "" }
-        else if (over === "typing") { over = "" }
+        else if (over === "choice" || over === "typing") { over = "" }
         else if (over === "change" && switcher.resume && !wanted) { over = "switch" }
         else if (over) { over = over !== "menu" && over !== "switch" && (over === "power" || !wanted) ? "menu" : "" }
         else if (page === "game") { page = from }
@@ -143,7 +143,7 @@ Window {
         else if (!over && (page === "home" || page === "library") && top.game) { game.game = top.game; from = page; page = "game" }
         else { top.refuse() }
     }
-    function cross(): void { release(false); if (over === "typing") { typing.drop() } else if (over === "menu" && running) { choose("quit") } else if (over === "switch") { switcher.close() } else { top.refuse() } }
+    function cross(): void { release(false); if (over === "typing") { typing.drop() } else if (over === "menu" && running) { choose("quit") } else if (over === "switch") { switcher.close() } else if (over === "notes") { news.cross() } else { top.refuse() } }
     function begin(): void { release(false); if (over === "typing") { typing.finish() } else if (!over || over === "menu" || over === "switch") { center() } else { top.refuse() } }        // Start
     function stays(): bool {             // it stays until it has its answer
         release(false);
@@ -391,7 +391,7 @@ Window {
     onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { asked = false; over = going = "" }         // somebody has answered it on the desktop. If the PC goes off, it does so without us
     onAskedChanged: windows.item?.fix(asked)
     onShellChanged: fill()
-    onOverChanged: { settle(); if (over !== "notice") { reading = null } if (!over && visiting) { Qt.callLater(returns) } if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
+    onOverChanged: { settle(); if (!over && visiting) { Qt.callLater(returns) } if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
     function hold(): void {
         if (shell && held && !going) { going = "end" }                // somebody has asked for the end of the session elsewhere, and only here can it be answered
         if (!held || held.id === answered || !going || going === "desktop" || over === "sure" && sure.request.held) { return }
@@ -406,7 +406,7 @@ Window {
             home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { settings.laid = visiting; if (visiting) { beneath = page; page = "settings"; over = "" } else { over = ""; page = "settings" } }, desktop: () => host.desktop(running ? () => over = "menu" : null),
             beside: () => { const next = wanted; running = wanted = null; over = ""; play(next) },
             quit: () => { wanted = null; switcher.resume = false; if (!running) { top.refuse() } else if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
-            notes: () => host.choose(qsTr("Notices"), notices.item.kept.map(n => ({ text: n.title || n.from, about: n.title ? n.from : "", icon: "bell", what: () => pick(n) })), "menu"),
+            notes: () => over = "notes",
             switch: () => { look(); switcher.start(true); over = "switch" },
             power: () => over = "power", sleep: () => { over = ""; if (!trial) { session.item?.suspend() } }, restart: () => leave("restart"), off: () => leave("off") }[what];
         if (act) { act() } else { top.refuse() }
@@ -423,7 +423,7 @@ Window {
         readonly property var running: window.running
         readonly property var meter: window.meterItem
         function ask(what: string, value: var, done: var): void { if (service.item) { service.item.ask(what, value, done) } else { done({ error: "no service" }) } }
-        function choose(title: string, options: var, up: var): void { choice.request = { title: title, options: options, up: up }; window.over = "choice" }        // `up`: where "Back" leads
+        function choose(title: string, options: var): void { choice.request = { title: title, options: options }; window.over = "choice" }
         function type(request: var, done: var): void { typing.request = request; typing.done = done; window.over = "typing" }
         function say(words: string, icon: string): void { toast.say(words, icon) }
         // Changes the TV's picture, and asks whether it can be seen, wherever the controller is by then. `done` hears what the TV has: after the change, and again if it went back
@@ -500,18 +500,16 @@ Window {
         function onOpened(): void { if (window.page === "starting" && !window.over) { ahead.restart() } }
     }
     Timer { id: ahead; interval: 500; onTriggered: if (window.active && window.page === "starting" && !window.over) { windows.item.forward() } }
-    readonly property var news: notices.item?.waiting[0] ?? null           // a notice waits until nothing else asks for an answer and no game is about to open
-    Timer { interval: 400; running: window.ours && !!window.news && !window.over && !window.pressed && window.page !== "starting"; onTriggered: { notice.since = Date.now(); notice.title = window.news.title; notice.text = window.news.text; window.over = "notice" } }
-    onNewsChanged: if (over === "notice" && !reading) { over = "" }       // told, or taken back by whoever sent it. The next one opens on its own
+    readonly property var next_: notices.item?.waiting[0] ?? null           // a notice waits until nothing else asks for an answer and no game is about to open
+    Timer { interval: 400; running: window.ours && !!window.next_ && !window.over && !window.pressed && window.page !== "starting"; onTriggered: { notice.since = Date.now(); notice.title = window.next_.title; notice.text = window.next_.text; notice.sign = window.next_.icon; window.over = "notice" } }
+    onNext_Changed: if (over === "notice") { over = "" }       // told, or taken back by whoever sent it. The next one opens on its own
     function told(): void { if (Date.now() - notice.since < 600) { notice.refuse() } else { over = ""; notices.item?.told() } }      // a press that was meant for what was there before does not count
-    // One that somebody picked in the menu. It lies over a game as the menu does, and "Back" leads to the others
-    property var reading: null
-    function pick(n: var): void { reading = n; notice.since = 0; notice.title = n.title || n.from; notice.text = n.text; over = "notice" }
-    function visit(n: var): void {       // what it is about comes to the front like any other program, with this window between it and a game
+    function read_(): void { if (over === "notes" && !news.list.length) { over = "menu" } }           // nothing waits anymore
+    function visit(n: var): void {       // what a notice in the menu is about comes to the front like any other program, with this window between it and a game
         const failed = () => host.say(qsTr("%1 didn’t open.").arg(n.from || n.title), "circle-alert");
         over = "";
         visiting = false;
-        host.say(qsTr("Opening %1…").arg(n.from || n.title), "bell");
+        host.say(qsTr("Opening %1…").arg(n.from || n.title), "arrow-right");
         windows.item.wait(failed);
         if (!notices.item.open(n)) { windows.item.awaited = null; failed() }
     }
@@ -525,7 +523,7 @@ Window {
     Loader { id: notices; source: "Notices.qml" }
     Binding { target: notices.item; property: "front"; value: window.ours; when: !!notices.item }
     Binding { target: notices.item; property: "alone"; value: window.shell; when: !!notices.item }
-    Connections { target: notices.item; function onPassing(title: string): void { toast.say(title, "bell") } }
+    Connections { target: notices.item; function onPassing(one: var): void { toast.tell(one) } }
     // The messages that also count during a game. While it is in front they lie over it (Above.qml), if no desktop is there: that one shows the volume itself
     function tell(words: string, icon: string): void { (ours || !above.item ? toast : above.item).say(words, icon) }
     Loader { id: above; source: "Above.qml"; active: window.shell && window.stage === 3 }          // not "asynchronous": behind a game Qt took its time with that, and the first messages were lost
@@ -787,6 +785,17 @@ Window {
             answers: [{ text: request.stay, icon: "arrow-left", what: "stay" }, { text: request.go, icon: request.icon, what: "go" }]
             onChosen: what => { window.over = ""; if (what === "go") { done() } else if (not) { not() } }
         }
+        News {
+            id: news
+            anchors.fill: parent
+            calm: window.still
+            open: window.face === "notes"
+            list: notices.item?.kept ?? []
+            onChosen: one => window.visit(one)
+            onCleared: ids => { for (const id of ids) { notices.item.clear(id) } notices.item.kept = notices.item.kept.filter(n => !ids.includes(n.id)) }
+            onPressed: window.back()
+            onListChanged: if (!list.length) { Qt.callLater(window.read_) }
+        }
         Choice { id: choice; anchors.fill: parent; calm: window.still; open: window.face === "choice"; onChosen: what => { window.over = ""; what() } }
         Typing { id: typing; property var done: null; anchors.fill: parent; calm: window.still; open: window.face === "typing"; onChosen: text => { window.over = ""; done(text) } }
         Question {                       // nobody has to answer: the old picture comes back by itself
@@ -807,9 +816,9 @@ Window {
             anchors.fill: parent
             calm: window.still
             open: window.face === "notice"
-            alone: answers.length < 2
-            answers: window.reading?.way ? [{ text: qsTr("Open"), icon: "arrow-right", what: "open" }, { text: qsTr("Clear"), icon: "x", what: "clear" }] : [{ text: qsTr("OK"), icon: "check", what: "ok" }]
-            onChosen: what => { const it = window.reading; if (!it) { window.told() } else if (what === "open") { window.visit(it) } else { notices.item.clear(it.id); if (notices.item.kept.length > 1) { notices.item.kept = notices.item.kept.filter(n => n.id !== it.id); window.choose("notes") } else { window.over = "menu" } } }
+            alone: true
+            answers: [{ text: qsTr("OK"), icon: "", what: "ok" }]
+            onChosen: window.told()
         }
         Leaving { id: leaving; anchors.fill: parent; calm: window.still; open: window.face === "leaving"; hides: window.going !== "desktop"; ring: window.homeward }
         Hints {                          // of the page or of what lies over it. None while the ring is there, and none when another program has the screen
