@@ -571,7 +571,9 @@ class Edge(Vm):
                 return True
             time.sleep(2)
         self.r.say(f"it did not sleep (successes before: {before}, after: {after}):\n" + self.out(
-            "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25"))
+            "grep -H . /sys/power/suspend_stats/{success,fail,last_failed_*}; journalctl -b -o short-monotonic --no-hostname --no-pager | grep -iE 'PM: |suspend|freez|sleep' | tail -25; "
+            # the kernel names a task that would not stop, with what it was doing, in the lines after its count of them
+            "echo '--- what would not stop, if anything:'; journalctl -b -k -o short-monotonic --no-hostname --no-pager | awk '/refusing to freeze/{n=32} n>0{print; n--}' | tail -70 | cut -c1-220"))
         return False
 
     def falls_asleep(self, minutes: float) -> float | None:

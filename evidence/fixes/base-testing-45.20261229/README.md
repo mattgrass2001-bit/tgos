@@ -75,6 +75,10 @@ The job ended with an error, and that was a fault of the comparison and not of t
 on Bazzite's hardware setup as the base ships it, while the build rewrites one line of it first (`image/build/build.sh`, step 6f, [D-243](../../../docs/decisions.md#d-243)). `lab/compare-bases/bazzite_sim.py` now runs that step from `build.sh` itself before it judges
 (`tests/test_compare_bases_sim.py`; tried on this base's own file: one finding before the step, none after). The build's own check passed on this base on GitHub.
 
+The same line ran once more with the repaired comparison ([run 52674269266](https://github.com/mattgrass2001-bit/tgos/actions/runs/52674269266), job `bases`), and the job ended without an error. For each of the four bases it says
+"build.sh step 6f on the copy of /usr/libexec/bazzite-hardware-setup: ok" and "0 finding(s)" on the copy that the build checks ([its section](compare-bases/bazzite-second-run.txt)). The other sections came out as in the first run,
+but for their first line and for warnings of that machine's podman. The archive's SHA-256 in that job's log is `8a133da7d2cd7b6b0cd6fb59114f958b5327e4e27a7681c648f47d28d2c07ba1`.
+
 ## The way back
 
 Read, not tried. The case: a PC runs the developer build `dev-g00708f6` (kernel 7.3.9-ogc1.1) and keeps 0.1.10 pinned; it loads a build on this base and starts it once. Can both older entries still start and open the encrypted disk?
