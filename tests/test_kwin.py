@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 HERE = REPO / "packaging/kwin"
 PART = HERE / "library"
-OURS, MARKER = (re.search(rf"^{name}=(\S+)", (HERE / "base.sh").read_text(), re.M)[1] for name in ("ours", "marker"))
+OURS, THEIRS, MARK = (re.search(rf"^{name}=(\S+)", (HERE / "base.sh").read_text(), re.M)[1] for name in ("ours", "theirs", "mark"))
 VERSION = OURS.split("-")[0]
 PATCHES = sorted((HERE / "patches").glob("*.patch"))
 
@@ -40,7 +40,7 @@ def test_the_readme_names_each_patch_with_where_it_comes_from():
         assert ids or "ours" in table[patch.name], f"{patch.name}: a commit of KWin's, or a change of ours"
         for commit in ids:
             assert commit in patch.read_text(), f"{patch.name} does not name {commit}"
-    assert any(MARKER in x for p in PATCHES for x in p.read_text().splitlines() if x.startswith("+")), "the mark by which base.sh knows the repair"
+    assert all(any(word in x for p in PATCHES for x in p.read_text().splitlines() if x.startswith("+")) for word in (THEIRS, MARK)), "the names by which base.sh knows the repair"
 
 
 def test_a_patch_changes_only_kwins_own_source():
@@ -74,6 +74,7 @@ esac
 """
 KWIN = r"""#!/bin/bash
 # libkwin.so.6
+[[ $0 == */kwin_wayland ]] || { echo "Could not load the Qt platform plugin"; exit 134; }
 case "$*" in
   --version) [[ -z ${DEAD:-} ]] || exit 134; echo "kwin $SAYS" ;;
   *--virtual*) [[ -z ${CRASHES:-} ]] || { echo "a crash"; exit 139; }; bash -c "${*: -1}" ;;
@@ -84,7 +85,7 @@ esac
 class Image:
     """An image whose base has this KWin, and the library that the first stage has made."""
 
-    def __init__(self, folder: Path, base=f"{OURS}.fc45", library="Fedora's library", made=f"our library {MARKER}"):
+    def __init__(self, folder: Path, base=f"{OURS}.fc45", library="Fedora's library", made=f"our library {MARK}"):
         self.folder, self.part = folder, folder / "part"
         shutil.copytree(HERE, self.part)
         (folder / "bin").mkdir()
@@ -98,7 +99,7 @@ class Image:
         self.program_file, self.plugin = folder / "kwin_wayland", folder / "screencast.so"
         self.plugin.write_text("a plugin that loads libkwin.so.6")
         for name, text in (("../kwin_wayland", KWIN.replace("$SAYS", base.split("-")[0])), ("rpm", RPM), ("wayland-info", "#!/bin/sh\necho \"interface: 'wl_compositor', version: 6\"\n"),
-                           ("ldd", '#!/bin/sh\necho "  libc.so.6 => /lib64/libc.so.6"\ncase "$2" in *"${LACKS:-nothing}"*) echo "undefined symbol: _ZN4KWin1xEv ($2)";; esac\n'),
+                           ("ldd", '#!/bin/sh\necho "  libc.so.6 => /lib64/libc.so.6"\ncase "$2" in *"${LACKS:-nothing}"*) echo "${ODD:-undefined symbol: _ZN4KWin1xEv} ($2)";; esac\n'),
                            ("getcap", '#!/bin/sh\n[ -z "$RIGHT" ] || echo "$1 $RIGHT"\n')):
             (folder / "bin" / name).write_text(text)
             (folder / "bin" / name).chmod(0o755)
@@ -107,7 +108,7 @@ class Image:
             text = (self.part / name).read_text()
             assert text.count(old) == 1
             (self.part / name).write_text(text.replace(old, new))
-        self.env = {"KWIN": base, "DIGEST": hashlib.sha256(b"Fedora's library" if library != f"a newer library {MARKER}" else library.encode()).hexdigest(), "LIBRARY": str(self.library),
+        self.env = {"KWIN": base, "DIGEST": hashlib.sha256(b"Fedora's library" if library != f"a newer library {THEIRS}" else library.encode()).hexdigest(), "LIBRARY": str(self.library),
                     "PROGRAM": str(self.program_file), "PLUGIN": str(self.plugin), "RIGHT": "cap_sys_nice=ep", "COMPILED": str(folder / "compiled")}
 
     def run(self, script="install.sh", *words, **more):
@@ -119,17 +120,17 @@ def test_the_library_of_this_build_comes_into_the_image(tmp_path):
     image = Image(tmp_path)
     done = image.run()
     assert done.returncode == 0, done.stderr
-    assert image.library.read_text() == f"our library {MARKER}" and image.library.stat().st_mode & 0o777 == 0o755
+    assert image.library.read_text() == f"our library {MARK}" and image.library.stat().st_mode & 0o777 == 0o755
     assert (image.folder / "lib64/libkwin.so.6").is_symlink() and len(list((image.folder / "lib64").iterdir())) == 2
     assert f"kwin-check: kwin {VERSION} with the library ours of {OURS}, sha256 {hashlib.sha256(image.made.read_bytes()).hexdigest()}. 2 files" in done.stdout
 
 
 def test_a_second_run_over_a_finished_image_exchanges_our_own_library(tmp_path):
     """lab/github/this-checkout.sh lays a change over a developer build. Its library has the repair and is ours, so it is no reason to leave out the new one."""
-    image = Image(tmp_path, library=f"our library of yesterday {MARKER}")
+    image = Image(tmp_path, library=f"our library of yesterday {MARK}")
     assert image.run("library/needed.sh").returncode == 0
     done = image.run()
-    assert done.returncode == 0 and image.library.read_text() == f"our library {MARKER}", done.stderr
+    assert done.returncode == 0 and image.library.read_text() == f"our library {MARK}", done.stderr
 
 
 @pytest.mark.parametrize("damage, says", [
@@ -139,6 +140,7 @@ def test_a_second_run_over_a_finished_image_exchanges_our_own_library(tmp_path):
     (lambda i: i.env.update(RIGHT="cap_sys_nice,cap_sys_admin=ep"), "has another right than cap_sys_nice=ep: "),
     (lambda i: i.env.update(LACKS="screencast.so"), "screencast.so does not find what it needs: undefined symbol"),
     (lambda i: i.env.update(LACKS="kwin_wayland"), "kwin_wayland does not find what it needs"),
+    (lambda i: i.env.update(LACKS="kwin_wayland", ODD="Symbol `_ZTVN4KWin11OutputLayerE' has different size in shared object, consider re-linking"), "kwin_wayland does not find what it needs: Symbol"),
     (lambda i: i.env.update(DEAD="1"), "KWin does not start"),
     (lambda i: i.env.update(CRASHES="1"), "KWin does not run without a screen: a crash"),
     (lambda i: (i.folder / "bin/wayland-info").write_text("#!/bin/sh\nexit 0\n"), "a program does not find KWin"),
@@ -157,13 +159,13 @@ def test_an_image_with_a_wrong_kwin_is_not_built(tmp_path, damage, says):
 
 def test_a_base_with_the_repair_keeps_its_own_kwin(tmp_path):
     """Also without anything compiled, because needed.sh has said so in the first stage."""
-    image = Image(tmp_path, base="6.9.0-1.fc45", library=f"a newer library {MARKER}")
+    image = Image(tmp_path, base="6.9.0-1.fc45", library=f"a newer library {THEIRS}")
     image.made.unlink()
     asked = image.run("library/needed.sh")
     assert asked.returncode == 3 and "NOTE the base's KWin 6.9.0-1.fc45 has merge request 10567 itself" in asked.stdout and "games may stutter with HDR again" in asked.stdout
     done = image.run()
     assert done.returncode == 0, done.stderr
-    assert "NOTE the base's KWin" in done.stdout and "with the library the base's own" in done.stdout and image.library.read_text() == f"a newer library {MARKER}"
+    assert "NOTE the base's KWin" in done.stdout and "with the library the base's own" in done.stdout and image.library.read_text() == f"a newer library {THEIRS}"
 
 
 @pytest.mark.parametrize("base", ["6.8.5-1.fc45", "6.9.0-1.fc45", f"{VERSION}-4.fc45", ""])

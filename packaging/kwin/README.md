@@ -21,7 +21,7 @@ hardware only where it can do the whole conversion exactly enough. Everything el
 | File | Where it comes from | When it can go |
 |---|---|---|
 | `0001-scene-surfaceitem_wayland-ignore-screencast-views-fo.patch` | KWin `610e4f3b0fa4c97838f28c981321e8ec2068aef2`. Fedora's own package has it, and it is the only patch there | when Fedora's package no longer has it |
-| `0002-compositor-only-move-the-encode-to-post-blending-if-.patch` | KWin `9646884916092ca11224471465169ba3f9a5de1e`, [merge request 10567](https://invent.kde.org/plasma/kwin/-/merge_requests/10567), open and planned for 6.9. Fitted to 6.8.4; the new virtual function stands last in its class | when the base's KWin has that commit |
+| `0002-compositor-only-move-the-encode-to-post-blending-if-.patch` | KWin `9646884916092ca11224471465169ba3f9a5de1e`, [merge request 10567](https://invent.kde.org/plasma/kwin/-/merge_requests/10567), open and planned for 6.9. Fitted to 6.8.4, and without its new virtual function (below) | when the base's KWin has that commit |
 | `0003-backends-drm-fix-DrmNamed1DLut-outputScaling-operati.patch` | KWin `e8415dc5a2ce8ea0fb517eb318d4c0ffc54f9fe3`, [merge request 9477](https://invent.kde.org/plasma/kwin/-/merge_requests/9477), approved and open, because with Night Light on, games with HDR of their own show white very dark in one report | when the base's KWin has merge request 9477 |
 | `0004-backends-drm-fix-DrmMultiplier-output-scaling-operat.patch` | KWin `ff242874d7d82b5cf28db9610e3195f39439adf1`, the same merge request | the same |
 | `0005-backends-drm-use-multipliers-for-normalizing.patch` | KWin `7d1a6feb9f6fda7a6db6ff9c8957e198621b6dbf`, the same merge request | the same |
@@ -55,9 +55,9 @@ Then sign out, wait 20 seconds, and sign in again, or restart the PC. For all ac
 
 One file: `/usr/lib64/libkwin.so.6.8.4`. `/usr/bin/kwin_wayland`, which has the right `cap_sys_nice`, is not touched, and neither are KWin's plugins.
 
-- The code for the display hardware and the compositor is in that library alone. Of the files that the patches change, KWin installs one header, `core/outputlayer.h`.
-- That header's class `OutputLayer` gets one more virtual function and no other member. Upstream puts it in the middle, which would move the functions behind it, and Fedora's `screencast.so` and `screenshot.so` have classes that
-  derive from this one. Patch 0002 puts it last instead: every other function keeps its place, and the new one is asked only of the layers that KWin's own backends make.
+- The code for the display hardware and the compositor is in that library alone, and the patches change no header that KWin gives to programs or plugins (`kwin-devel`).
+- Upstream's change adds a virtual function to the class `OutputLayer`. Fedora's `kwin_wayland` holds a copy of that class's table of functions, and `screencast.so` and `screenshot.so` have classes that derive from it: both would no longer fit.
+  Patch 0002 therefore asks the layer of the display hardware directly, and the class stays as it is. `install.sh` stops the build if a program was built for another form of a class (`different size`).
 - `packaging/look/build/run.sh` compares the exported functions: ours gives everything that Fedora's gives, except 17 constants of the C++ standard library that nothing asks KWin for (`library/lacks.txt`). `install.sh` asks the same from the other side, for each file of KWin's that loads the library.
 - In the base only programs and plugins of the package `kwin` load the library. We looked through every program and library of Bazzite testing-45.20261229.
 

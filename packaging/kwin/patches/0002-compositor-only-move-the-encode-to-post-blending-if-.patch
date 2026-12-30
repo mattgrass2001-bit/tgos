@@ -15,15 +15,15 @@ GAMMA_LUTS.
 Backport to 6.8.4: the check goes into EglGbmLayer (DrmPipelineLayer has it
 only on master), and the null check of FormatInfo::get() stays.
 
-TGOS: the new virtual function is the last one of OutputLayer, not the one after
-earlyScanoutChecks(), so that KWin's plugins in the base still fit.
+TGOS: upstream asks through a new virtual function of OutputLayer. Fedora's
+kwin_wayland and plugins hold copies of that class's table of functions, so
+here setupLayers() asks the layer of the DRM backend itself, and no class
+that they know changes.
 ---
- src/backends/drm/drm_egl_layer.cpp | 27 +++++++++-------
- src/backends/drm/drm_egl_layer.h   |  1 +
- src/compositor.cpp                 | 50 +++++++++++++++++++-----------
- src/core/outputlayer.cpp           |  5 +++
- src/core/outputlayer.h             |  7 +++++
- 5 files changed, 61 insertions(+), 29 deletions(-)
+ src/backends/drm/drm_egl_layer.cpp | 27 ++++++++------
+ src/backends/drm/drm_egl_layer.h   |  4 +++
+ src/compositor.cpp                 | 57 ++++++++++++++++++++----------
+ 3 files changed, 59 insertions(+), 29 deletions(-)
 
 diff --git a/src/backends/drm/drm_egl_layer.cpp b/src/backends/drm/drm_egl_layer.cpp
 index f7c02b7438..03ea9d3265 100644
@@ -71,22 +71,33 @@ index f7c02b7438..03ea9d3265 100644
      // kernel documentation says that
      // "Devices that don’t support subpixel plane coordinates can ignore the fractional part."
 diff --git a/src/backends/drm/drm_egl_layer.h b/src/backends/drm/drm_egl_layer.h
-index 74238da73a..b656fd05c1 100644
+index 74238da73a..270b2e5e3e 100644
 --- a/src/backends/drm/drm_egl_layer.h
 +++ b/src/backends/drm/drm_egl_layer.h
-@@ -36,6 +36,7 @@ public:
+@@ -33,6 +33,10 @@ public:
+     bool preparePresentationTest() override;
+     std::shared_ptr<DrmFramebuffer> currentBuffer() const override;
+     void releaseBuffers() override;
++    /**
++     * Returns whether this layer can and should apply the given color pipeline in hardware, for example for direct scanout
++     */
++    bool supportsColorPipeline(const ColorPipeline &pipeline) const;
  
  private:
      bool earlyScanoutChecks() override;
-+    bool supportsColorPipeline(const ColorPipeline &pipeline) const override;
-     bool importScanoutBuffer(GraphicsBuffer *buffer, FileDescriptor &&syncFd, const std::shared_ptr<OutputFrame> &frame) override;
-     SurfaceItem *presentedDirectScanoutItem() const override;
- 
 diff --git a/src/compositor.cpp b/src/compositor.cpp
-index 28151db6cb..2f67acc9bb 100644
+index 28151db6cb..bce0f5a056 100644
 --- a/src/compositor.cpp
 +++ b/src/compositor.cpp
-@@ -484,6 +484,19 @@ static Rect mapItemToOutputDeviceCoordinates(Item *item, RenderView *view, Logic
+@@ -10,6 +10,7 @@
+ 
+ #include "config-kwin.h"
+ 
++#include "backends/drm/drm_egl_layer.h"
+ #include "core/backendoutput.h"
+ #include "core/brightnessdevice.h"
+ #include "core/drm_formats.h"
+@@ -484,6 +485,25 @@ static Rect mapItemToOutputDeviceCoordinates(Item *item, RenderView *view, Logic
      return backendOutput->transform().map(scaledItemRect.translated(backendOutput->deviceOffset() - scaledOutputPos), backendOutput->pixelSize());
  }
  
@@ -103,10 +114,16 @@ index 28151db6cb..2f67acc9bb 100644
 +    return info && info->floatingPoint ? ColorPipeline::InputType::FloatingPoint : ColorPipeline::InputType::FixedPoint;
 +}
 +
++static bool layerSupportsColorPipeline(OutputLayer *layer, const ColorPipeline &pipeline)
++{
++    const auto drmLayer = dynamic_cast<const EglGbmLayer *>(layer);
++    return drmLayer ? drmLayer->supportsColorPipeline(pipeline) : pipeline.isIdentity();
++}
++
  static bool prepareDirectScanout(RenderView *view, LogicalOutput *logicalOutput, BackendOutput *backendOutput, const std::shared_ptr<OutputFrame> &frame)
  {
      if (!view->isVisible() || !view->layer()->scanoutDevice()) {
-@@ -503,8 +516,7 @@ static bool prepareDirectScanout(RenderView *view, LogicalOutput *logicalOutput,
+@@ -503,8 +523,7 @@ static bool prepareDirectScanout(RenderView *view, LogicalOutput *logicalOutput,
      if (!attrs) {
          return false;
      }
@@ -116,7 +133,7 @@ index 28151db6cb..2f67acc9bb 100644
          // Disallow direct scanout between GPUs, as
          // - there are some significant driver bugs with direct scanout from other GPUs,
          //   like https://gitlab.freedesktop.org/drm/amd/-/issues/2075
-@@ -516,15 +528,12 @@ static bool prepareDirectScanout(RenderView *view, LogicalOutput *logicalOutput,
+@@ -516,15 +535,12 @@ static bool prepareDirectScanout(RenderView *view, LogicalOutput *logicalOutput,
          return false;
      }
  
@@ -133,7 +150,7 @@ index 28151db6cb..2f67acc9bb 100644
      if (!layer->earlyScanoutChecks()) {
          return false;
      }
-@@ -799,24 +808,29 @@ std::pair<QList<Compositor::LayerData>, std::expected<void, OutputError>> Compos
+@@ -799,24 +815,29 @@ std::pair<QList<Compositor::LayerData>, std::expected<void, OutputError>> Compos
          toUpdate.insert(layer);
      }
  
@@ -165,7 +182,7 @@ index 28151db6cb..2f67acc9bb 100644
 +        const auto attrs = buffer ? buffer->dmabufAttributes() : nullptr;
 +        if (attrs && isScanoutDeviceCompatible(view->layer(), *attrs)) {
 +            const auto basePipeline = ColorPipeline::create(candidate->colorDescription(), baseBlend, candidate->renderingIntent(), bufferInputType(*attrs));
-+            if (!basePipeline.isIdentity() && !view->layer()->supportsColorPipeline(basePipeline)) {
++            if (!basePipeline.isIdentity() && !layerSupportsColorPipeline(view->layer(), basePipeline)) {
 +                const auto linearBlend = baseBlend->withTransferFunction(TransferFunction(TransferFunction::linear, 0, baseBlend->transferFunction().maxLuminance));
 +                // the output merges this before its own post blending color management, so that the
 +                // shared blend space encode cancels and the panel OETF ends up after blending
@@ -175,37 +192,3 @@ index 28151db6cb..2f67acc9bb 100644
          }
      }
      if (!postBlendOffloaded) {
-diff --git a/src/core/outputlayer.cpp b/src/core/outputlayer.cpp
-index 4c6e71970d..9f102873f9 100644
---- a/src/core/outputlayer.cpp
-+++ b/src/core/outputlayer.cpp
-@@ -113,6 +113,11 @@ bool OutputLayer::earlyScanoutChecks()
-     return false;
- }
- 
-+bool OutputLayer::supportsColorPipeline(const ColorPipeline &pipeline) const
-+{
-+    return pipeline.isIdentity();
-+}
-+
- bool OutputLayer::importScanoutBuffer(GraphicsBuffer *buffer, FileDescriptor &&syncFd, const std::shared_ptr<OutputFrame> &frame)
- {
-     return false;
-diff --git a/src/core/outputlayer.h b/src/core/outputlayer.h
-index c4ecad87b3..5764d6fea5 100644
---- a/src/core/outputlayer.h
-+++ b/src/core/outputlayer.h
-@@ -159,6 +159,13 @@ public:
- 
-     virtual void releaseBuffers() = 0;
- 
-+    /**
-+     * Returns whether this layer can and should apply the given color pipeline in hardware, for example for direct scanout.
-+     * TGOS: upstream has it after earlyScanoutChecks(). As the last virtual function it moves no other one, so plugins that
-+     * were built with KWin 6.8.4 still fit. Only the layers of an output are asked, which the backends make and no plugin
-+     */
-+    virtual bool supportsColorPipeline(const ColorPipeline &pipeline) const;
-+
- Q_SIGNALS:
-     void repaintScheduled();
- 
