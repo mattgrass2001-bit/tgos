@@ -1,0 +1,38 @@
+# the-console-mode-answers-at-once, 2026-12-30, developer build dev-g42bcebb, run 52691358701 (E-1201)
+
++++ ok: the desktop is open
++++ ok: the console mode is open
+home: the next game: done at 06:17:03
+a game's page: done at 06:17:28
+library: open: done at 06:18:11
+library: the next game: done at 06:19:05
+menu: open: done at 06:19:30
+menu: close: done at 06:20:07
+menu: the next line: done at 06:20:42
+settings: open: done at 06:21:26
+settings: another page: done at 06:22:22
+step                                               first  longest gap      at rest  frames  late  ms, median / worst; one picture stands 13.33 ms
+home: the next game                              59 / 82      53 / 53    594 / 617     142    59  ok
+a game's page                                    60 / 74      53 / 67    524 / 580     144    56  ok
+library: open                                    57 / 82      53 / 67    606 / 626     133    62  ok
+library: the next game                           42 / 58      27 / 53    323 / 538     224    11  ok
+menu: open                                       56 / 82      53 / 67    616 / 641     133    58  ok
+menu: close                                      68 / 78      53 / 67    627 / 636     143    59  ok
+menu: the next line                              67 / 74      53 / 67    517 / 536      90    39  ok
+settings: open                                   53 / 61      40 / 53    595 / 613     150    55  ok
+settings: another page                           32 / 42      40 / 40    524 / 537     222    11  ok
++++ ok: every step was measured
++++ ok: home: the next game: first_ms [58.8, 81.7], gap_ms [53.3, 53.3], done_ms [594.3, 617.1], frames 142
++++ ok: a game's page: first_ms [60.5, 73.6], gap_ms [53.3, 66.7], done_ms [523.5, 580.3], frames 144
++++ ok: library: open: first_ms [56.6, 82.5], gap_ms [53.3, 66.7], done_ms [605.6, 625.8], frames 133
++++ ok: library: the next game: first_ms [42.2, 57.7], gap_ms [26.7, 53.3], done_ms [323.2, 538.4], frames 224
++++ ok: menu: open: first_ms [55.8, 82.2], gap_ms [53.3, 66.7], done_ms [615.9, 641.4], frames 133
++++ ok: menu: close: first_ms [67.6, 78.5], gap_ms [53.3, 66.7], done_ms [626.6, 635.9], frames 143
++++ ok: menu: the next line: first_ms [67.3, 74.0], gap_ms [53.3, 66.7], done_ms [516.6, 535.8], frames 90
++++ ok: settings: open: first_ms [52.9, 60.6], gap_ms [40.0, 53.3], done_ms [594.7, 612.9], frames 150
++++ ok: settings: another page: first_ms [31.8, 41.5], gap_ms [40.0, 40.0], done_ms [524.1, 536.8], frames 222
++++ ok: at rest after all of it: frames 0
++++ ok: and it is still open
++++ ok: the console mode's log has no error:
++++ ok: tgos status: exit 3
+RESULT: PASS (16 checks passed, 0 failed)

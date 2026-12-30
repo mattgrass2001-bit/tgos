@@ -21,10 +21,11 @@ QtObject {
     property bool deaf: false            // programs do not close when they are asked to
     property int longest: 200            // the shortest time of KDE's animations; 1: none
     property var answers: ({})           // what the service is asked → what it says, or a function of what came with the question
+    property var held: null              // a list: answers wait in it until the case gives them
     property var did: []                 // everything that was asked of the PC, in turn: [what, ...]
     signal raised(string name)           // the list of windows was asked to put this one in front
 
-    function reset(): void { service = deaf = ending = false; plasma = true; listening = ""; longest = 1; answers = {}; did = []; watchers = []; devices = []; sounds = []; x11 = []; sensors = {} }
+    function reset(): void { service = deaf = ending = false; plasma = true; listening = ""; longest = 1; answers = {}; held = null; did = []; watchers = []; devices = []; sounds = []; x11 = []; sensors = {} }
     function note(...what): void { did.push(what) }
     function of(what: string): var { return did.filter(d => d[0] === what).map(d => d.slice(1)) }
     function tell(face: string, name: string, ...values): void { for (const w of watchers.filter(w => w.iface === face && typeof w["dbus" + name] === "function")) { w["dbus" + name](...values) } }
