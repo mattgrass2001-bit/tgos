@@ -13160,6 +13160,7 @@ def at_the_tv(v: Edge, hardware: str, width: int, height: int) -> None:
 
 
 WHERE_THE_ARROW_IS = "timeout 90 python3 ~/lab-console/arrow.py"
+HIDES_THE_ARROW = "qdbus-qt6 org.kde.KWin /Effects org.kde.kwin.Effects.isEffectLoaded hidecursor"          # KWin, over a game (D-631)
 
 
 def the_mouse_moves(v: Edge) -> str:
@@ -13244,6 +13245,10 @@ def the_console_mode_with_a_controller(v: Edge):
     v.r.check(couch.at() == "Files", f"and the same again to the other program: {couch.at()!r}")
     couch.press("A", 3)
     v.r.check(not the_games_life(v)[1], "it is in front of the game")
+    pointer(v, 860, 420)
+    wait(8)                                             # KWin hides it after three seconds
+    said, by = v.answer(WHERE_THE_ARROW_IS), v.answer(HIDES_THE_ARROW)
+    v.r.check((said, by) == ("none", "true"), f"the mouse was moved over a program, and its arrow goes again, because a controller is used: {said}, KWin hides it: {by}")
     couch.press("center", 3)
     v.picture("console-07-menu-over-another-program")
     couch.press("X", 2)
@@ -13335,6 +13340,7 @@ def the_console_mode_with_a_controller(v: Edge):
     v.picture("console-22-desktop")
     v.r.check(not v.answer(THE_CONSOLE) and v.answer("systemctl --user is-active tgos-console || true") == "inactive", f"the way to the desktop ends the console mode and its other half: {came}")
     v.r.check(bool(v.answer(THE_DESKTOP)), "and the desktop is there again")
+    v.r.check((by := v.answer(HIDES_THE_ARROW)) == "false", f"and the arrow of the mouse stays there: KWin hides it: {by}")
 
     v.r.check(v.answer("cat ~/.config/autostart/org.tgos.Console.desktop | grep -c ^Exec=tgos-console$") == "1", "it is to open after signing in")
     v.off()

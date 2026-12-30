@@ -3054,8 +3054,10 @@ class Sofa:
             for word in m[1].split():
                 self.press(word)
             return 0, ""
+        if command == ec.HIDES_THE_ARROW:
+            return 0, str(("an arrow that KWin hides" not in self.lacks) if self.runs else "an arrow for the desktop" in self.lacks).lower()
         if command == ec.WHERE_THE_ARROW_IS:
-            return 0, "859 300" if len([a for a in self.v.asked if a[0] == "input-send-event"]) > self.moves or "an arrow that is not there" in self.lacks else "none"
+            return 0, "859 300" if self.front != "files" and len([a for a in self.v.asked if a[0] == "input-send-event"]) > self.moves or "an arrow that is not there" in self.lacks else "none"
         if "lab-console/reader.py" in command and "base64" not in command:
             return 0, self.screen_reader() if self.runs else ""
         if command == ec.TAKES_FLATPAKS_NOTICES:
@@ -3119,7 +3121,7 @@ class Sofa:
 
 @pytest.mark.parametrize("lacks, said", [
     ("the start menu", "the start menu opens the console mode"), ("an arrow that is not there", "the mouse was not touched since it opened"), ("an arrow that comes", "the mouse moves, and its arrow is there"),
-    ("an arrow that goes", "the controller is used, and the arrow is gone"), ("the games", "the home screen has the games of this PC"), ("the game", "the game has opened and is in front"), ("INV-22", "nothing of the console mode is in it"),
+    ("an arrow that goes", "the controller is used, and the arrow is gone"), ("an arrow that KWin hides", "its arrow goes again, because a controller is used"), ("an arrow for the desktop", "the arrow of the mouse stays there"), ("the games", "the home screen has the games of this PC"), ("the game", "the game has opened and is in front"), ("INV-22", "nothing of the console mode is in it"),
     ("a frozen game", "the game goes on behind it"), ("the buttons", "the console mode does nothing with the buttons"), ("a game that closes", "the game was asked to close"),
     ("an urgent notice", "an urgent notice is on the TV"), ("its own notices", "a notice of TGOS's own is on the TV"), ("a notice that closes", "A closes an urgent notice"), ("Lutris", "Get games opens Lutris"),
     ("a wrong password", "the wrong password"), ("the old picture", "the old one is back"), ("what was kept", "it was confirmed and stays"), ("the lock", "a locked PC takes nothing from the controller"),
