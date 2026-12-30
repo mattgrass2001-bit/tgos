@@ -636,6 +636,10 @@ Every run is 3,500 presses, drawn by the processor in a container with the base'
 
 [`random.txt`](random.txt) has where the last eight were, state by state.
 
+**One moment that is allowed since 2026-12-30.** In a lab run on `dev-ga3fb22e` (VIRTUAL, [run 52713767486](https://github.com/mattgrass2001-bit/tgos/actions/runs/52713767486), 11 of 12 checks) one press of 4,000 in the second order was reported: X had closed the last thing that lay over a program, and the program wasn't in front yet.
+That comes a moment later, once the press is over. So the test looks again then, and reports it only if the program is still behind our window. In a container with the base's KWin (UNIT) the same state was made on purpose: the test before reports it, the new one doesn't, and with the line taken out that brings the program to the front the new one reports it too.
+A new case in [`lab/console/screens.qml`](../../lab/console/screens.qml) has the likeliest way there, a game that hasn't opened and is given up in the menu over its launcher. The launcher is in front again, also when the center button is pressed together with X.
+
 ## Speed (E-893)
 
 `bench/consoleperf.py`, five fresh starts, a library of 300 games with covers of real size, 1920 by 1080, drawn by the processor (four cores, no graphics card). The limit without a graphics card is 100 ms for both.

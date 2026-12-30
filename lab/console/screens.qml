@@ -229,6 +229,23 @@ QtObject {
             press("dA");
             is("opened", asked("launch"), [{ id: "lutris" }]);
         },
+        "a game that hasn't opened is given up in the menu over its launcher, and that one is in front again": function* () {
+            open("steam", 22, "app-steam@1.service", true);
+            for (const next of ["", "C"]) {              // and a press that comes before anything else has happened
+                yield* over("home/-");
+                yield* pick("steam:400");
+                is("asked for", [at, m.running?.id, m.there], ["starting/-", "steam:400", false]);
+                inFront("steam");
+                yield ["the launcher", () => !m.active];
+                press("C");
+                yield ["the menu over it", () => at === "starting/menu" && m.active && m.visiting];
+                press("X" + next);
+                yield ["the launcher again", () => !m.active];
+                is("given up" + next, [m.running, m.over, m.visiting], [null, "", false]);
+                inFront(mine);
+                yield ["ours", () => m.active];
+            }
+        },
         "a list of stores that comes late opens over nothing that somebody has gone on to": function* () {
             Pc.answers = Object.assign({}, Pc.answers, { launchers: { launchers: [{ id: "steam", name: "Steam", about: "" }, { id: "lutris", name: "Lutris", about: "" }] } });
             yield* portal();
