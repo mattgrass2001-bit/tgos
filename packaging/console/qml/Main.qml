@@ -53,7 +53,7 @@ Window {
     // Something that needs this window in front after all: a page of ours, the question before the PC turns off, a text that somebody may type on a real keyboard, and the end of the last controller, because only the keyboard is left then
     readonly property bool grounds: floats && (!visiting || over === "leaving" || over === "typing" || !pad.item?.here)
     onGroundsChanged: if (grounds) { Qt.callLater(() => { if (grounds) { land() } }) }
-    onFloatsChanged: { settle(); if (!floats) { lands.stop() } console.info(floats ? "over the game, with the controller" : "the game has the controller again") }
+    onFloatsChanged: { settle(); if (!floats) { lands.stop() } console.info(floats ? "over the game, with the controller" : "no longer over the game") }
     Timer { id: sinks; interval: Look.quick * 1000 + 200; onTriggered: window.fades = false }
     Timer { id: lands; interval: 700; onTriggered: window.floats = false }         // KWin has let nobody in
     readonly property bool covered: !ours && !!foremost && windows.item.shows(foremost) && (page !== "starting" || foremost.whole)
@@ -523,7 +523,11 @@ Window {
     Loader { id: gauge; source: "Meter.qml"; active: window.shell && window.stage === 3; onLoaded: host.ask("overlay", {}, answer => { if (gauge.item && answer.show) { gauge.item.show = answer.show } }) }
     Binding { target: gauge.item; property: "calm"; value: window.calm; when: !!gauge.item }
     Binding { target: gauge.item; property: "game"; value: window.plays; when: !!gauge.item }
-    Connections { target: gauge.item; function onChosen(show: string): void { host.ask("overlay", { show: show }, answer => { if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert") } }) } }
+    Binding { target: gauge.item; property: "menu"; value: window.over === "menu" && window.visiting && !!window.running && !window.running.tool && window.there; when: !!gauge.item }
+    Binding { target: gauge.item; property: "behind"; value: window.floats && window.over !== "menu"; when: !!gauge.item }
+    Binding { target: gauge.item; property: "win"; value: window.plays ? window.foremost?.win ?? null : null; when: !!gauge.item }
+    Connections { target: gauge.item; function onChosen(show: string): void { keeps.restart() } }
+    Timer { id: keeps; interval: 400; onTriggered: if (gauge.item) { host.ask("overlay", { show: gauge.item.show }, answer => { if (answer.error) { host.say(qsTr("That didn’t work."), "circle-alert") } }) } }       // once for several presses in a row
     readonly property alias meterItem: gauge.item
     Connections { target: sound.item; function onTurned(): void { if (window.ours ? window.over !== "menu" && window.page !== "settings" : above.item) { window.tell(sound.item.muted ? qsTr("Sound off") : Math.round(sound.item.level * 100) + "%", sound.item.muted ? "volume-x" : "volume-2") } } }
     Loader { id: pad; source: "Pad.qml" }

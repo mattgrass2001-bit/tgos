@@ -1,8 +1,11 @@
 """The count of the pictures for console mode's performance overlay (src/tgos/console/pictures.py, packaging/console/qml/pictures.js), and what of it is kept (facts.py)."""
 import json
+import os
 import re
 import shutil
 import subprocess
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -27,9 +30,9 @@ def test_what_nobody_can_read(said):
     assert pictures.means(said) is None
 
 
-def test_the_script_is_in_kwin_only_while_it_is_wanted():
+def test_the_script_is_in_kwin_only_while_it_is_wanted(tmp_path):
     asked = []
-    s = pictures.Script(lambda *what: asked.append(what), Path("/x/pictures.js"), 7)
+    s = pictures.Script(lambda *what: asked.append(what), tmp_path / "note", Path("/x/pictures.js"), 7)
     s.count(False)
     assert asked == []
     s.count(True)
@@ -39,6 +42,24 @@ def test_the_script_is_in_kwin_only_while_it_is_wanted():
     s.count(False)
     s.count(False)
     assert asked == [("unloadScript", "(s)", ("tgos-pictures-7-1",)), ("loadScript", "(ss)", ("/x/pictures.js", "tgos-pictures-7-2")), ("start", None, ()), ("unloadScript", "(s)", ("tgos-pictures-7-2",))]
+
+
+def test_the_script_of_a_service_that_was_killed_is_taken_away(tmp_path):
+    """Its successor has the same name on the bus and answers every script, so the old one would count on beside the new one."""
+    asked, note = [], tmp_path / "note"
+    pictures.Script(lambda *what: None, note, who=7).count(True)
+    s = pictures.Script(lambda *what: asked.append(what), note, who=8)
+    assert asked == [("unloadScript", "(s)", ("tgos-pictures-7-1",))] and not note.exists()
+    s.count(True)
+    assert note.read_text() == "tgos-pictures-8-1"
+    s.count(False)
+    assert not note.exists()
+    asked.clear()
+    note.write_text("somebody-elses-script")
+    pictures.Script(lambda *what: asked.append(what), note)
+    assert asked == []
+    pictures.Script(lambda *what: asked.append(what), tmp_path / "no such folder/note", who=9).count(True)
+    assert [what[0] for what in asked] == ["loadScript", "start"]
 
 
 def test_a_script_that_is_left_over_starts_nothing():
@@ -81,9 +102,20 @@ def script(steps: str) -> object:
 
 def test_the_script_counts():
     assert script("""
-        for (let i = 0; i < 100; i++) { pass(i === 50 ? 30 : 10); game.damaged.emit(); game.damaged.emit() }       // two parts of one picture
+        for (let i = 0; i < 100; i++) { pass(i === 50 ? 30 : 10); game.damaged.emit() }
         second(); pass(500); second(); pass(500); second(); game.damaged.emit(); pass(20); game.damaged.emit(); second();
         return sent""") == [{"pictures": 100, "ms": 1020, "longest": 30}, {"pictures": 0, "ms": 500, "longest": 500}, {"pictures": 0, "ms": 500, "longest": 1000}, {"pictures": 2, "ms": 20, "longest": 1000}]
+
+
+def test_two_pictures_in_one_millisecond_are_two():
+    assert script("for (let i = 0; i < 500; i++) { pass(2); game.damaged.emit(); game.damaged.emit() } second(); return sent") == [{"pictures": 1000, "ms": 1000, "longest": 2}]
+
+
+def test_the_time_that_the_pc_slept_is_no_slow_picture():
+    assert script("""
+        for (let i = 0; i < 50; i++) { pass(10); game.damaged.emit() }
+        pass(7200000); second(); for (let i = 0; i < 100; i++) { pass(10); game.damaged.emit() } second();
+        return sent""") == [{"pictures": 100, "ms": 1000, "longest": 10}]
 
 
 def test_the_script_follows_the_window_in_use():
@@ -99,6 +131,15 @@ def test_a_script_that_nobody_hears_stops():
         for (let i = 0; i < 4; i++) { hears = i === 3; pass(1000); second() }
         hears = false; for (let i = 0; i < 20; i++) { pass(1000); second() }
         return [sent.length, game.damaged.all.length, workspace.windowActivated.all.length, timers.some(t => t.runs)]""") == [9, 0, 0, False]
+
+
+def test_several_settings_at_once_are_all_kept(tmp_path, monkeypatch):
+    """Each question is answered in a thread of its own, and they share the file that the text is written to first."""
+    sync = os.fsync
+    monkeypatch.setattr(facts.os, "fsync", lambda f: (time.sleep(0.02), sync(f)))
+    with ThreadPoolExecutor(3) as pool:
+        said = list(pool.map(lambda show: facts.overlay({"show": show}, {"XDG_CONFIG_HOME": str(tmp_path)}), ["rate", "all", "off"] * 4))
+    assert len(said) == 12 and all(one["show"] in facts.OVERLAY for one in said)
 
 
 def test_what_the_overlay_shows_is_kept(tmp_path):
