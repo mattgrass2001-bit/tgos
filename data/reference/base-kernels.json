@@ -1,0 +1,22 @@
+{
+  "format": "tgos-base-kernels/1",
+  "description": "The kernel of the pinned base of each edition, while the list of boot files (boot-files.json) holds no version of TGOS with that kernel (D-572). Only the image build and two tools read this file, tools/bootfiles.py and tools/kernel-fixes.py: the build may name its own initramfs for such a kernel (D-115). No check of a PC or of a verifier reads it, and it names no initramfs. Written by tools/bootfiles.py add, which tools/new-base.py runs with --only-a-new-kernel. By hand a kernel is only ever taken out of it, so that no build stands on that kernel (docs/build-and-test.md, Changing the base).",
+  "kernels": [
+    {
+      "image": "tgos",
+      "kernel_version": "7.3.9-ogc2.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite@sha256:1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3",
+      "vmlinuz_sha256": "81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b",
+      "vmlinuz_authenticode_sha256": "0d9ca4b496f0e1d78dc955897d137b1eaf8a8ade2cf9b61ee677eb7e2bcebd83",
+      "vmlinuz_size": 19713040
+    },
+    {
+      "image": "tgos-nvidia",
+      "kernel_version": "7.3.9-ogc2.1.fc45.x86_64",
+      "base": "ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662",
+      "vmlinuz_sha256": "81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b",
+      "vmlinuz_authenticode_sha256": "0d9ca4b496f0e1d78dc955897d137b1eaf8a8ade2cf9b61ee677eb7e2bcebd83",
+      "vmlinuz_size": 19713040
+    }
+  ]
+}
