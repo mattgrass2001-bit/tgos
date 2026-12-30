@@ -18,8 +18,9 @@ Each build has a file named after its commit, and a second one, with the package
 | `dev-g07d02b7`, with the finished console mode, "Format…" and "End Task" (digest `sha256:689ab80aec8a...`) | `dev-g9a53e15` | [PASS, 31 checks](dev-g07d02b7-after-g9a53e15.txt) | [PASS, 31 checks](dev-g07d02b7-cowsay-after-g9a53e15.txt) |
 | `dev-gc090059`, with the third round of the console mode, "End Task" with a password and the repair of KI-757 (digest `sha256:dd6150bbdbde...`) | `dev-g00708f6` | | [PASS, 31 checks](dev-gc090059-cowsay-after-g00708f6.txt) |
 | `dev-g0170cc4`, the same with the HDR repair: Bazzite testing-45.20261229, kernel 7.3.9-ogc2.1 and KWin's own library with seven patches (digest `sha256:cbb47f3b3106...`) | `dev-g00708f6` | | [PASS, 31 checks](dev-g0170cc4-cowsay-after-g00708f6.txt) |
+| `dev-g42bcebb`, the same with no arrow over games in the console mode and its notices as cards (digest `sha256:ceb3a33cd5bf...`) | `dev-gc090059` | | [PASS, 31 checks](dev-g42bcebb-cowsay-after-gc090059.txt) |
 
-The last six were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
+The last seven were looked at in a shorter way (`next-0.1.10` in `lab/edge-cases-1.0/pc.sh`): the PC goes from 0.1.10 to the build that runs on the development PC, and from there to the new one, held to its digest, with both older ones in the boot menu. Then somebody signs in once, and every part is
 opened and photographed: the bar, the start menu, Files, the window for opening a file, Settings, System Updater, the console mode and the way out of it, and the lock screen three times. The way back was not run with them.
 
 What the long run with a package shows, step by step: a copy of 0.1.10 waits for the restart, as on the development PC. The load program is stopped 10 seconds after rpm-ostree began to load, and takes the build back. Then it loads the build with the package
@@ -150,3 +151,20 @@ The first image build with the HDR repair stopped in our own check of KWin, befo
 `dev-gc090059` was loaded on the development PC from the running `dev-g00708f6` on 2026-12-30, 03:05:28 to 03:07:17 UTC, for the next restart (PHYSICAL, the load alone).
 
 **Not shown by these runs:** a picture in HDR, a real graphics card, or a real game. A VM has no HDR screen, so none of them says anything about the HDR repair itself; only a start of the changed KWin with an ordinary picture is seen here.
+
+## The build after them, `dev-g42bcebb` (E-1193)
+
+Built on 2026-12-30 from `dev-g0170cc4` and the console mode's next change ([D-630](../../docs/decisions.md#d-630), [D-631](../../docs/decisions.md#d-631)). Its runs were made before it was loaded anywhere. All are VIRTUAL, on the published image: 345 of 348 checks passed.
+
+| Case | Result |
+|---|---|
+| An update from 0.1.10 to `dev-gc090059` and from there to the build, with an added package, a sign-in and `a-first-look-at-a-build` | 31 of 31, [run 52686406126](https://github.com/mattgrass2001-bit/tgos/actions/runs/52686406126) |
+| `the-sign-in-and-the-lock`, `the-menus-of-a-right-click` | 31 of 31, 22 of 22, [run 52691380364](https://github.com/mattgrass2001-bit/tgos/actions/runs/52691380364) |
+| `the-console-mode-over-other-programs`, `the-console-mode-answers-at-once` | 19 of 19, 16 of 16, [run 52691358701](https://github.com/mattgrass2001-bit/tgos/actions/runs/52691358701). Closing the menu takes 78 ms at worst until the first picture, against 106.6 ms on `dev-gc090059` |
+| `the-console-mode-in-the-desktops-place`, `the-center-button-opens-the-console-mode` | 38 of 38, 36 of 36, [run 52691369539](https://github.com/mattgrass2001-bit/tgos/actions/runs/52691369539) |
+| `the-console-mode-with-a-controller` | 79 of 80, [run 52691347637](https://github.com/mattgrass2001-bit/tgos/actions/runs/52691347637). The case moves the mouse in one leap, and the arrow comes only after three steps, as a hand makes them. `dev-gc090059` had shown it, because it counted one leap several times |
+| `random-presses-in-the-console-mode` | 11 of 12, [run 52691561856](https://github.com/mattgrass2001-bit/tgos/actions/runs/52691561856). Once in 12,000 presses the list of stores opened over a game, because the menu had been opened while the list was being read; B closed it (KI-789) |
+| `the-look-on-the-desktop` | 38 of 38, [run 52691391589](https://github.com/mattgrass2001-bit/tgos/actions/runs/52691391589) |
+| `the-look-answers-at-once` | 24 of 25 in the same run: once in fifteen times the start menu waited 107 ms for its next picture. Again on another machine: 25 of 25, [run 52698156346](https://github.com/mattgrass2001-bit/tgos/actions/runs/52698156346) |
+
+**Not shown:** the arrow and the notices with a real graphics card and a real game, and a picture in HDR.
