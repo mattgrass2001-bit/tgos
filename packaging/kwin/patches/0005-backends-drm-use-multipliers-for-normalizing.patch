@@ -1,0 +1,101 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Xaver Hugl <xaver.hugl@kde.org>
+Date: Fri, 26 Jun 2026 18:04:03 +0200
+Subject: [PATCH 5/8] backends/drm: use multipliers for normalizing
+
+The intention behind partially applying the matrix was to split the matrix up
+into a part that does scaling, and a part that does translation, rotation etc,
+so that values in the matrix wouldn't be as high and the hardware would be less
+likely to have issues with the resolution.
+
+However, this can backfire when the matrix is additionally used to scale values
+down to work with a LUT. For example, if we have hardware operations
+- 1D LUT
+- multiplier
+- matrix
+- 1D LUT
+
+and map the KWin color pipeline
+- gamma22 [0; 80]
+- matrix
+- clamp
+- inverse gamma22 [0; 80]
+
+into that, it results in
+- 1D LUT: gamma22 [0; 1]
+- multiplier: 80
+- matrix: matrix * 1/80
+- 1D LUT: clamp + gamma22 [0; 1]
+
+which is the opposite of what we attempted to achieve. Normalizing the output
+range instead means the matrix will usually operate on values closer to 1 and
+additional scaling is rarely needed.
+
+In the example, it would result in
+- 1D LUT: gamma22
+- multiplier: 1
+- matrix: matrix
+- 1D LUT: clamp + gamma22
+
+CCBUG: 521803
+(cherry picked from commit 7d1a6feb9f6fda7a6db6ff9c8957e198621b6dbf)
+---
+ src/backends/drm/drm_colorop.cpp | 38 ++++++++++++++------------------
+ 1 file changed, 17 insertions(+), 21 deletions(-)
+
+diff --git a/src/backends/drm/drm_colorop.cpp b/src/backends/drm/drm_colorop.cpp
+index e71c72ab32..be7fad60f6 100644
+--- a/src/backends/drm/drm_colorop.cpp
++++ b/src/backends/drm/drm_colorop.cpp
+@@ -866,12 +866,10 @@ std::optional<DrmAbstractColorOp::Priority> DrmMultiplier::colorOpPreference(con
+ void DrmMultiplier::program(DrmAtomicCommit *commit, const std::deque<ColorOp::Operation> &operations)
+ {
+     double factor = 1;
+-    // only the first op matters, output scaling should be ignored
+-    const auto &op = operations.front();
+-    if (const auto mult = std::get_if<ColorMultiplier>(&op)) {
+-        factor = mult->factors.x();
+-    } else if (const auto mat = std::get_if<ColorMatrix>(&op)) {
+-        factor = commonScaling(mat->mat);
++    for (const auto &op : operations) {
++        if (auto mult = std::get_if<ColorMultiplier>(&op)) {
++            factor *= mult->factors.x();
++        }
+     }
+     commit->addProperty(*m_value, doubleToFixed(factor));
+     if (m_bypass) {
+@@ -892,21 +890,19 @@ std::optional<DrmAbstractColorOp::Scaling> DrmMultiplier::inputScaling(const Col
+ std::optional<DrmAbstractColorOp::Scaling> DrmMultiplier::outputScaling(const ColorOp &op) const
+ {
+     if (const auto mat = std::get_if<ColorMatrix>(&op.operation)) {
+-        const float scaling = commonScaling(mat->mat);
+-        QMatrix4x4 remaining = mat->mat;
+-        remaining.scale(1.0 / scaling);
+-        if (!isFuzzyIdentity(remaining)) {
+-            return Scaling{
+-                .scaling = ColorMultiplier(scaling),
+-                .inverse = ColorOp{
+-                    .input = op.input * scaling,
+-                    .inputSpace = op.inputSpace,
+-                    .operation = ColorMatrix(remaining),
+-                    .output = op.output,
+-                    .outputSpace = op.outputSpace,
+-                },
+-            };
+-        }
++        const double scaling = 1.0 / op.input.max;
++        QMatrix4x4 adjusted = mat->mat;
++        adjusted.scale(1.0 / scaling);
++        return Scaling{
++            .scaling = ColorMultiplier(scaling),
++            .inverse = ColorOp{
++                .input = op.input * scaling,
++                .inputSpace = op.inputSpace,
++                .operation = ColorMatrix(adjusted),
++                .output = op.output,
++                .outputSpace = op.outputSpace,
++            }
++        };
+     }
+     return std::nullopt;
+ }

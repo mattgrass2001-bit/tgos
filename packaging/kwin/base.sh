@@ -1,4 +1,4 @@
-# For library/needed.sh and install.sh: which KWin the base has, and whether that one has the color repair itself.
+# For library/needed.sh and install.sh: which KWin the base has, and whether that one has the first half of the color repair itself, KWin's merge request 10567, on which our patches do not fit.
 # shellcheck shell=bash
 ours=6.8.4-3                       # the version and Fedora's build of it that patches/ and library/ were made for: library/build.sh starts from exactly its source
 marker=supportsColorPipeline       # a function that the repair adds to KWin's library (KWin's merge request 10567), by its name in the file
@@ -15,5 +15,5 @@ which_kwin() {  # sets version, and says "ours", "repaired" or "other: why"
   # The lab lays a change over a finished TGOS, whose library is the one of this folder. The repair counts as the base's only in the package's own file
   if [[ $sum && $(sha256sum <"$real") == "$sum "* ]] && has_repair "$real"; then said=repaired
   elif [[ $version == "$ours".* ]]; then said=ours
-  else said="other: the base has KWin $version, and packaging/kwin was made for $ours. Nothing in that library says that it has the color repair itself. Read packaging/kwin/README.md, \"When the base has another KWin\""; fi
+  else said="other: the base has KWin $version, and packaging/kwin was made for $ours. Nothing in that library says that it has merge request 10567 itself. Read packaging/kwin/README.md, \"When the base has another KWin\""; fi
 }

@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: TGOS <tgos@localhost>
+Date: Wed, 30 Dec 2026 01:29:50 +0000
+Subject: [PATCH 6/8] backends/drm: don't use tables that can't represent the
+ encoding
+
+A 1D lookup table in the plane has evenly spaced entries over linear light,
+so the dark shades of an inverse transfer function fall between the first few
+of them. A 3D lookup table with 17 entries per axis is too coarse as well.
+Only use named curves for the encoding, and drop a clamp in front of one if
+the curve has the same range. Everything else is composited.
+
+TGOS patch, not upstream. BUG 521803 and BUG 525839 describe the symptoms.
+---
+ src/backends/drm/drm_colorop.cpp | 38 +++++++++++++++++++++++++++-----
+ 1 file changed, 33 insertions(+), 5 deletions(-)
+
+diff --git a/src/backends/drm/drm_colorop.cpp b/src/backends/drm/drm_colorop.cpp
+index be7fad60f6..48a30650bc 100644
+--- a/src/backends/drm/drm_colorop.cpp
++++ b/src/backends/drm/drm_colorop.cpp
+@@ -251,6 +251,27 @@ bool DrmAbstractColorOp::matchPipeline(DrmAtomicCommit *commit, const ColorPipel
+     return true;
+ }
+ 
++/**
++ * An inverse transfer function in hardware saturates at the ends of its range, so a clamp to that
++ * same range right before it is redundant. Removing it allows using a named curve for the encoding
++ */
++static std::vector<ColorOp> withoutRedundantClamps(const std::vector<ColorOp> &ops)
++{
++    std::vector<ColorOp> ret;
++    for (size_t i = 0; i < ops.size(); i++) {
++        if (const auto clamp = std::get_if<ColorClamp>(&ops[i].operation); clamp && i + 1 < ops.size()) {
++            const auto encode = std::get_if<InverseColorTransferFunction>(&ops[i + 1].operation);
++            // both are in nits
++            if (encode && clamp->m_minValue <= encode->tf.minLuminance + 0.02
++                && clamp->m_maxValue >= encode->tf.maxLuminance * 0.95) {
++                continue;
++            }
++        }
++        ret.push_back(ops[i]);
++    }
++    return ret;
++}
++
+ bool DrmAbstractColorOp::matchPipeline(DrmGpu *gpu, const ColorPipeline &pipeline)
+ {
+     if (pipeline.isIdentity()) {
+@@ -264,7 +285,8 @@ bool DrmAbstractColorOp::matchPipeline(DrmGpu *gpu, const ColorPipeline &pipelin
+     }
+ 
+     // first, search for the most optimal pipeline, without calculating LUTs
+-    const auto ret = findColorPipelineAssignments(this, nullptr, pipeline.ops, std::nullopt);
++    const auto ops = withoutRedundantClamps(pipeline.ops);
++    const auto ret = findColorPipelineAssignments(this, nullptr, ops, std::nullopt);
+     if (!ret || ret->nextInverseInputScaling) {
+         m_cachedPipelineFail = pipeline;
+         return false;
+@@ -452,7 +474,13 @@ DrmLutColorOp32::DrmLutColorOp32(DrmAbstractColorOp *next, DrmProperty *prop, Dr
+ 
+ std::optional<DrmAbstractColorOp::Priority> DrmLutColorOp32::colorOpPreference(const ColorOp::Operation &op)
+ {
+-    if (std::holds_alternative<ColorTransferFunction>(op) || std::holds_alternative<InverseColorTransferFunction>(op)
++    if (std::holds_alternative<InverseColorTransferFunction>(op)) {
++        // The entries are spaced evenly over linear light here, so that all dark
++        // shades of an inverse transfer function fall between the first few of them.
++        // Without a named curve for it, compositing is better than wrong colors
++        return std::nullopt;
++    }
++    if (std::holds_alternative<ColorTransferFunction>(op)
+         || std::holds_alternative<ColorTonemapper>(op) || std::holds_alternative<std::shared_ptr<ColorTransformation>>(op)) {
+         // the required resolution depends heavily on the function and on the input and output ranges / multipliers
+         // but this is good enough for now
+@@ -734,9 +762,9 @@ DrmLut3DColorOp::DrmLut3DColorOp(DrmAbstractColorOp *next, DrmProperty *value, D
+ 
+ std::optional<DrmAbstractColorOp::Priority> DrmLut3DColorOp::colorOpPreference(const ColorOp::Operation &op)
+ {
+-    // everything can be represented as a 3D lut,
+-    // but resolution isn't great, so push it to other ops if possible
+-    return Priority::Low;
++    // everything can be represented as a 3D lut, but with 17 entries per axis the
++    // result is visibly different from compositing. Compositing is better than wrong colors
++    return std::nullopt;
+ }
+ 
+ bool DrmLut3DColorOp::canBeInputOrOutput(ColorspaceType type) const

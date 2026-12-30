@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts KWin's library with the color repair (library/, compiled in the first stage of image/Containerfile) in the place of the base's, and looks at what is there then: it is the file that
-# this build made, KWin and all its parts find in it what they need, KWin keeps its one right, and KWin starts. A base whose own KWin has the repair keeps that one.
+# this build made, KWin and all its parts find in it what they need, KWin keeps its one right, and KWin starts. A base whose own KWin has the first half of the repair (base.sh) keeps that one.
 #
 # usage: packaging/kwin/install.sh /        COMPILED=FOLDER is where packaging/look/build/run.sh has put the compiled parts, /compiled in the image build
 set -euo pipefail
@@ -13,7 +13,7 @@ program=/usr/bin/kwin_wayland
 which_kwin
 made=${COMPILED:-/compiled}/$(<"$here/library/makes.txt")
 case $said in
-  repaired) echo "packaging/kwin: NOTE the base's KWin $version has the color repair itself. It stays, and this folder can go"; name="the base's own" ;;
+  repaired) echo "packaging/kwin: NOTE the base's KWin $version has merge request 10567 itself. It stays. Read packaging/kwin/README.md, \"When the base has another KWin\": if the rest is missing, games may stutter with HDR again"; name="the base's own" ;;
   ours)
     [[ -f $made ]] || stop "the library is missing: the first stage of image/Containerfile has not made $made (packaging/kwin/README.md)"
     has_repair "$made" || stop "$made has not the color repair"

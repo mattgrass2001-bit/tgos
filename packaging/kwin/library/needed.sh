@@ -5,6 +5,6 @@ source "$(dirname "${BASH_SOURCE[0]}")/../base.sh"
 which_kwin
 case $said in
   ours) ;;
-  repaired) echo "packaging/kwin: NOTE the base's KWin $version has the color repair itself. It stays, and this folder can go"; exit 3 ;;
+  repaired) echo "packaging/kwin: NOTE the base's KWin $version has merge request 10567 itself. It stays. Read packaging/kwin/README.md, \"When the base has another KWin\": if the rest is missing, games may stutter with HDR again"; exit 3 ;;
   *) echo "packaging/kwin: ${said#other: }" >&2; exit 1 ;;
 esac
