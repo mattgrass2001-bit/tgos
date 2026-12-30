@@ -1403,17 +1403,21 @@ def new_base_step(lst: Path, root: Path, image: str = "tgos"):
                           capture_output=True, text=True)
 
 
-@pytest.mark.parametrize("change, skipped", [
-    ({}, True),
-    ({"vmlinuz_sha256": "33" * 32, "vmlinuz_authenticode_sha256": "44" * 32}, False),       # the same version, another file
-    ({"vmlinuz_sha256": "33" * 32}, False),                                                # signed again: the Authenticode digest stays
-    ({"vmlinuz_authenticode_sha256": "44" * 32}, False),
-    ({"image": "tgos-nvidia"}, False),                                                     # listed for the other edition only
-    ({"kernel_version": "7.9.8-test.fc45.x86_64"}, False),                                 # the same file under another version
+@pytest.mark.parametrize("change, does", [
+    ({}, "skips"),
+    ({"vmlinuz_sha256": "33" * 32, "vmlinuz_authenticode_sha256": "44" * 32}, "refuses"),   # the same version, another file
+    ({"vmlinuz_sha256": "33" * 32}, "refuses"),                                            # signed again: the Authenticode digest stays
+    ({"vmlinuz_authenticode_sha256": "44" * 32}, "refuses"),
+    ({"image": "tgos-nvidia"}, "names"),                                                   # listed for the other edition only
+    ({"kernel_version": "7.9.8-other.fc45.x86_64", "vmlinuz_sha256": "33" * 32, "vmlinuz_authenticode_sha256": "44" * 32}, "names"),
+    ({"kernel_version": "7.9.8-test.fc45.x86_64"}, "refuses"),                             # the same file under another version
 ])
-def test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition(tmp_path, change, skipped):
+def test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition(tmp_path, change, does):
     """D-571. The step adds nothing only where the build would find the kernel (own_initramfs_entries): the same edition, version,
-    file and Authenticode digest. One of them alone is another kernel, and the step must not say that the list holds it."""
+    file and Authenticode digest. One of them alone is another kernel, and the step must not say that the list holds it. D-572: a
+    kernel that the list does not hold is named beside the list, and one that shares a name with a listed kernel and not all three
+    is refused with nothing written, because one of the two is then not what its name says."""
+    skipped = does == "skips"
     root, _ = fake_root(tmp_path)
     lst = tmp_path / "list.json"
     lst.write_text(json.dumps({"format": "tgos-boot-files/1", "entries": []}))
@@ -1425,13 +1429,17 @@ def test_the_step_for_a_new_base_skips_only_the_very_kernel_of_its_edition(tmp_p
     lst.write_text(json.dumps(data))
     r = new_base_step(lst, root)
     assert ("the list holds this kernel already" in r.stdout) is skipped, r.stdout + r.stderr
-    if skipped:
-        assert r.returncode == 0 and json.loads(lst.read_text()) == data
-    from tgos.policy.bootfiles import BootFilesList, own_initramfs_entries
+    from tgos.policy.bootfiles import BootFilesList, load_base_kernels, own_initramfs_entries
+    assert json.loads(lst.read_text()) == data, r.stdout + r.stderr                               # the list is never changed (D-571)
+    assert r.returncode == (1 if does == "refuses" else 0), r.stdout + r.stderr
+    if does == "refuses":
+        assert "share a name of the kernel and not all three" in r.stderr and not (tmp_path / "base-kernels.json").exists(), r.stderr
+    named, problems = load_base_kernels(tmp_path / "base-kernels.json")
+    assert not problems and [k.image for k in named] == (["tgos"] if does == "names" else []), (named, problems, r.stdout)    # D-572
     (tmp_path / "later").mkdir()
     later, _ = fake_root(tmp_path / "later", initrd=fake_initramfs("the same kernel in a later base"))
-    lst.write_text(json.dumps(data))
-    assert bool(own_initramfs_entries(later, "tgos", BootFilesList.load(lst), "base", "9.9.10")) is skipped     # the build's own answer
+    assert bool(own_initramfs_entries(later, "tgos", BootFilesList.load(lst), "base", "9.9.10")) is skipped     # the list alone
+    assert bool(own_initramfs_entries(later, "tgos", BootFilesList.load(lst), "base", "9.9.10", base_kernels=named)) is (does != "refuses")
 
 
 def test_the_step_for_a_new_base_refuses_a_kernel_that_the_list_withdraws(tmp_path):

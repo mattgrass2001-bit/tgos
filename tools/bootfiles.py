@@ -69,9 +69,9 @@ from tgos.policy.bootfiles import (BASE_KERNELS_FORMAT, DEFAULT_BASE_KERNELS, DE
 
 BASE_KERNELS_DESCRIPTION = (
     "The kernel of the pinned base of each edition, while the list of boot files (boot-files.json) holds no version of TGOS with that "
-    "kernel (D-572). Only the image build and tools/bootfiles.py read this file: the build may name its own initramfs for such a kernel "
-    "(D-115). No check of a PC or of a verifier reads it, and it names no initramfs. Written by tools/bootfiles.py add "
-    "--only-a-new-kernel, which tools/new-base.py runs; never by hand.")
+    "kernel (D-572). Only the image build and two tools read this file, tools/bootfiles.py and tools/kernel-fixes.py: the build may name "
+    "its own initramfs for such a kernel (D-115). No check of a PC or of a verifier reads it, and it names no initramfs. Written by "
+    "tools/bootfiles.py add, which tools/new-base.py runs with --only-a-new-kernel; never by hand.")
 
 _REF = re.compile(r"(?P<host>[a-z0-9.-]+)/(?P<repo>[a-z0-9._/-]+)@(?P<digest>sha256:[0-9a-f]{64})")
 _LAYER_LABELS = ("rpm/kernel-core", "initramfs.img")

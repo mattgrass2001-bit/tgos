@@ -303,6 +303,16 @@ K-5 needs it ([D-331](../../docs/decisions.md#d-331)). An older release's initrd
 which the PC's own report no longer counts), `release` (the version that brings the record) and `stable_since` (the day it became stable, at least 30 days
 before `from`). An entry with neither is never believed on the PC's word.
 
+## `base-kernels.json`: the kernel of a new base, for the build alone (D-572)
+
+A base whose kernel no version of TGOS has had cannot stand in `boot-files.json`: an entry needs an initramfs, and the one that Bazzite made is no file of TGOS
+([D-571](../../docs/decisions.md#d-571)). So `tools/bootfiles.py add --only-a-new-kernel`, which `tools/new-base.py` runs, names such a kernel here: `image`, `kernel_version`,
+`vmlinuz_sha256`, `vmlinuz_authenticode_sha256`, `vmlinuz_size` and the `base` it was read from. The format is `tgos-base-kernels/1`. The image build reads the file
+(`load_base_kernels()`, `own_initramfs_entries()`) and may then add its own initramfs for that kernel to the image's copy of `boot-files.json`, as it does for a listed kernel.
+`tools/kernel-fixes.py` counts the kernel's missing repairs. No check of a PC or of a verifier reads the file, and it names no initramfs and no version
+([D-572](../../docs/decisions.md#d-572)). A file that is absent names no kernel; a file with any fault names none either, and the build stops on it. Each edition has at most one
+kernel here, and `add` takes it out when the list gets a version of TGOS with that kernel. The file is absent while both pinned bases have a listed kernel.
+
 ## `deployments.json`: the deployments a release published (K-11, D-121)
 
 Format `tgos-deployments/1`. Each entry names an `image`, the `releases`, `cfs_sha256` (the SHA-256 of the deployment's
