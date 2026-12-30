@@ -77,7 +77,7 @@ Window {
     readonly property alias sheets: pages
     readonly property alias floors: ground
     // One rule for everything that is opened over a program, also from there on: as long as somebody is `visiting`, no page of ours shows, and when nothing lies over that program anymore, it is in front again.
-    onCoveredChanged: settle()
+    onCoveredChanged: { settle(); if (covered && windows.item.awaited) { windows.item.awaited = null } }          // it was open already, and has only come to the front
     onVisitingChanged: settle()
     readonly property bool lost: visiting && over === "quit" && !(under && windows.item.shown.includes(under))       // the game under the question has closed
     onLostChanged: if (lost) { Qt.callLater(() => { if (lost) { visiting = clear = false; under = null } }) }
@@ -105,6 +105,8 @@ Window {
     // One press of a direction or of a button, wherever it comes from: a key, a controller. A button counts when it is let go where it was pressed.
     property var pressed: null
     function go(x: int, y: int): void { release(false); if (!yields && !early()) { top.move(x, y) } }
+    function roll(by: int): void { top.flat ? go(by, 0) : go(0, by) }          // the wheel of the mouse
+    function undo(): void { if (!yields && !early()) { back() } }               // its right button
     function press(down: bool): void {
         if (yields || early()) { return }
         if (down && Date.now() - closed < 1000) { closed = Date.now(); top.refuse(); return }       // it was meant for the game that has just closed, and so is the next one right after it
@@ -121,10 +123,11 @@ Window {
         if (over === "switch" && switcher.fromMenu) { switcher.fromMenu = false; over = "menu" }
         else if ((over === "menu" || over === "switch") && visiting) { yieldTo(); over = ""; visiting = false; if (fades) { return } if (!windows.item.back(last) && !(under && windows.item.back(under.win)) && running) { front() } }
         else if (over === "keep") { kept(false) }
-        else if (over === "notice") { told() }
+        else if (over === "notice") { if (reading) { choose("notes") } else { told() } }
         else if (over === "leaving") { if (leaving.long) { asked = false; over = "" } else { leaving.refuse() } }
         else if (over === "sure") { sure.chosen("stay") }
-        else if (over === "choice" || over === "typing") { over = "" }
+        else if (over === "choice") { over = choice.request.up ?? "" }
+        else if (over === "typing") { over = "" }
         else if (over === "change" && switcher.resume && !wanted) { over = "switch" }
         else if (over) { over = over !== "menu" && over !== "switch" && (over === "power" || !wanted) ? "menu" : "" }
         else if (page === "game") { page = from }
@@ -388,7 +391,7 @@ Window {
     onHeldChanged: if (held) { hold() } else if (over === "sure" && sure.request.held) { asked = false; over = going = "" }         // somebody has answered it on the desktop. If the PC goes off, it does so without us
     onAskedChanged: windows.item?.fix(asked)
     onShellChanged: fill()
-    onOverChanged: { settle(); if (!over && visiting) { Qt.callLater(returns) } if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
+    onOverChanged: { settle(); if (over !== "notice") { reading = null } if (!over && visiting) { Qt.callLater(returns) } if (over === "menu") { toast.leave() } if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) } }       // whatever took its place: as long as nobody has answered, the PC goes off all the same
     function hold(): void {
         if (shell && held && !going) { going = "end" }                // somebody has asked for the end of the session elsewhere, and only here can it be answered
         if (!held || held.id === answered || !going || going === "desktop" || over === "sure" && sure.request.held) { return }
@@ -403,7 +406,7 @@ Window {
             home: () => { over = ""; visiting = false; page = "home" }, library: () => { over = ""; visiting = false; page = "library" }, settings: () => { settings.laid = visiting; if (visiting) { beneath = page; page = "settings"; over = "" } else { over = ""; page = "settings" } }, desktop: () => host.desktop(running ? () => over = "menu" : null),
             beside: () => { const next = wanted; running = wanted = null; over = ""; play(next) },
             quit: () => { wanted = null; switcher.resume = false; if (!running) { top.refuse() } else if (there) { over = "change" } else { quit() } }, end: quit, force: () => { change.forced = true; host.ask("stop", { pids: windows.item.pids() }, answer => { }) },
-            notes: () => host.choose(qsTr("Notices"), notices.item.kept.map(n => ({ text: n.title || n.from, about: n.title ? n.from : "", icon: "bell", what: () => { over = ""; notices.item.open(n.id) } }))),
+            notes: () => host.choose(qsTr("Notices"), notices.item.kept.map(n => ({ text: n.title || n.from, about: n.title ? n.from : "", icon: "bell", what: () => pick(n) })), "menu"),
             switch: () => { look(); switcher.start(true); over = "switch" },
             power: () => over = "power", sleep: () => { over = ""; if (!trial) { session.item?.suspend() } }, restart: () => leave("restart"), off: () => leave("off") }[what];
         if (act) { act() } else { top.refuse() }
@@ -420,7 +423,7 @@ Window {
         readonly property var running: window.running
         readonly property var meter: window.meterItem
         function ask(what: string, value: var, done: var): void { if (service.item) { service.item.ask(what, value, done) } else { done({ error: "no service" }) } }
-        function choose(title: string, options: var): void { choice.request = { title: title, options: options }; window.over = "choice" }
+        function choose(title: string, options: var, up: var): void { choice.request = { title: title, options: options, up: up }; window.over = "choice" }        // `up`: where "Back" leads
         function type(request: var, done: var): void { typing.request = request; typing.done = done; window.over = "typing" }
         function say(words: string, icon: string): void { toast.say(words, icon) }
         // Changes the TV's picture, and asks whether it can be seen, wherever the controller is by then. `done` hears what the TV has: after the change, and again if it went back
@@ -499,8 +502,19 @@ Window {
     Timer { id: ahead; interval: 500; onTriggered: if (window.active && window.page === "starting" && !window.over) { windows.item.forward() } }
     readonly property var news: notices.item?.waiting[0] ?? null           // a notice waits until nothing else asks for an answer and no game is about to open
     Timer { interval: 400; running: window.ours && !!window.news && !window.over && !window.pressed && window.page !== "starting"; onTriggered: { notice.since = Date.now(); notice.title = window.news.title; notice.text = window.news.text; window.over = "notice" } }
-    onNewsChanged: if (over === "notice") { over = "" }       // told, or taken back by whoever sent it. The next one opens on its own
+    onNewsChanged: if (over === "notice" && !reading) { over = "" }       // told, or taken back by whoever sent it. The next one opens on its own
     function told(): void { if (Date.now() - notice.since < 600) { notice.refuse() } else { over = ""; notices.item?.told() } }      // a press that was meant for what was there before does not count
+    // One that somebody picked in the menu. It lies over a game as the menu does, and "Back" leads to the others
+    property var reading: null
+    function pick(n: var): void { reading = n; notice.since = 0; notice.title = n.title || n.from; notice.text = n.text; over = "notice" }
+    function visit(n: var): void {       // what it is about comes to the front like any other program, with this window between it and a game
+        const failed = () => host.say(qsTr("%1 didn’t open.").arg(n.from || n.title), "circle-alert");
+        over = "";
+        visiting = false;
+        host.say(qsTr("Opening %1…").arg(n.from || n.title), "bell");
+        windows.item.wait(failed);
+        if (!notices.item.open(n)) { windows.item.awaited = null; failed() }
+    }
     readonly property alias windowsItem: windows.item
     readonly property alias noticesItem: notices.item
     Loader { id: windows; source: "Windows.qml"; onLoaded: { item.me = window.me; item.ask = host.ask } }
@@ -579,6 +593,7 @@ Window {
         Item {
             id: pages
             anchors.fill: parent
+            enabled: window.stage > 1 && !window.over && !window.going       // for the mouse: what lies over them has it alone
             opacity: veil.value * (1 - switcher.shown)
             visible: opacity > 0
             // only the picture comes nearer. Words that are stretched look ragged as long as it lasts, so what has any moves without changing its size
@@ -613,6 +628,7 @@ Window {
                     { name: qsTr("Settings"), about: qsTr("Wi-Fi, controllers, sound and your TV"), image: Qt.resolvedUrl("settings.svg").toString(), page: "settings" }]
                 onChosen: entry => { if (entry.page === "store") { window.shop() } else if (entry.page) { window.page = entry.page } else { window.play(entry) } }
                 visible: opacity > 0
+                enabled: window.page === "home"
                 opacity: 1 - gone_.value
                 away: gone_.value
                 Spring { id: gone_; target: window.page === "home" ? 0 : 1; calm: window.calm }
@@ -626,6 +642,7 @@ Window {
                 ready: home.ready
                 onChosen: entry => { game.game = entry; window.from = "library"; window.page = "game" }
                 visible: opacity > 0
+                enabled: window.page === "library"
                 opacity: Math.max(open.value, warm.running ? 0.004 : 0)
                 transform: Translate { y: 30 * (1 - open.value) }
                 Timer { interval: 900; running: home.ready && home.games.length > 0; onTriggered: if (window.page === "home") { warm.start() } }
@@ -641,6 +658,7 @@ Window {
                 there: window.there
                 onChosen: entry => window.play(entry)
                 visible: opacity > 0
+                enabled: window.page === "game"
                 opacity: shown
                 shown: seen.value
                 Spring { id: seen; target: window.page === "game" ? 1 : 0; calm: window.calm }
@@ -670,7 +688,7 @@ Window {
         }
     }
     Loader { id: lid; source: "Over.qml"; onLoaded: item.open = Qt.binding(() => window.floats || window.fades) }
-    Connections { target: lid.item; function onTaken(): void { window.floats = window.fades = false } }         // the controller is the game's again, and the center button opens the menu anew
+    Connections { target: lid.item; function onTaken(): void { window.floats = window.fades = false } function onBack(): void { window.undo() } function onRolled(by: int): void { window.roll(by) } }         // the controller is the game's again, and the center button opens the menu anew
     Item {
         id: cover                        // what may lie over a game. It is in this window, on top of the pages, or in the one of Over.qml
         parent: lid.item?.open ? lid.item.place : window.contentItem
@@ -687,6 +705,7 @@ Window {
             clock: now.text
             host: host
             open: window.page === "settings"
+            enabled: open && !window.over
             visible: opacity > 0
             opacity: into.value * (1 - switcher.shown)
             transform: Translate { y: settings.laid ? 0 : 30 * (1 - into.value) }
@@ -788,9 +807,9 @@ Window {
             anchors.fill: parent
             calm: window.still
             open: window.face === "notice"
-            alone: true
-            answers: [{ text: qsTr("OK"), icon: "check", what: "ok" }]
-            onChosen: window.told()
+            alone: answers.length < 2
+            answers: window.reading?.way ? [{ text: qsTr("Open"), icon: "arrow-right", what: "open" }, { text: qsTr("Clear"), icon: "x", what: "clear" }] : [{ text: qsTr("OK"), icon: "check", what: "ok" }]
+            onChosen: what => { const it = window.reading; if (!it) { window.told() } else if (what === "open") { window.visit(it) } else { notices.item.clear(it.id); if (notices.item.kept.length > 1) { notices.item.kept = notices.item.kept.filter(n => n.id !== it.id); window.choose("notes") } else { window.over = "menu" } } }
         }
         Leaving { id: leaving; anchors.fill: parent; calm: window.still; open: window.face === "leaving"; hides: window.going !== "desktop"; ring: window.homeward }
         Hints {                          // of the page or of what lies over it. None while the ring is there, and none when another program has the screen
@@ -838,7 +857,7 @@ Window {
             Words { id: needs; anchors.centerIn: parent; text: qsTr("This window needs a mouse or keyboard."); color: Look.text; sheet: 1; size: Look.plain * Look.scale }
         }
     }
-    Pointer { id: pointer; anchors.fill: parent; z: 2 }
+    Pointer { id: pointer; anchors.fill: parent; z: 2; onBack: window.undo(); onRolled: by => window.roll(by) }
     Timer { id: now; property real time: Date.now(); readonly property string text: new Date(time).toLocaleTimeString(Qt.locale("en_US"), "h:mm AP"); interval: 1000; repeat: true; running: window.ours; triggeredOnStart: true; onTriggered: time = Date.now() }
 
     Component.onCompleted: {             // "list=file:…" on the command line: a list for the tests instead of this PC's

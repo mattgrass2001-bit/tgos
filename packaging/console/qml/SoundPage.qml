@@ -18,7 +18,7 @@ Page {
         for (let i = 0; i < list.count; i++) { const d = list.itemAt(i)?.device; if (d && d.name !== "auto_null") { all.push(d) } }
         if (!all.length) { return [] }
         const top = [{ key: key + "-title", head: title }], out = key === "out";
-        if (chosen) { top.splice(out ? 0 : 1, 0, { key: key + "-level", first: out, text: out ? qsTr("Volume") : title, icon: chosen.muted ? quiet : drawing, level: chosen.volume / PulseAudio.NormalVolume, turn: x => louder(chosen, 0.05 * x), act: () => { chosen.muted = !chosen.muted } }) }
+        if (chosen) { top.splice(out ? 0 : 1, 0, { key: key + "-level", first: out, text: out ? qsTr("Volume") : title, icon: chosen.muted ? quiet : drawing, level: chosen.volume / PulseAudio.NormalVolume, turn: x => louder(chosen, 0.05 * x), slide: to => louder(chosen, to - chosen.volume / PulseAudio.NormalVolume), act: () => { chosen.muted = !chosen.muted } }) }
         return top.concat(all.map(d => ({ key: key + d.name, text: plain(OutputNames.of(d, all, out)), marked: d === chosen, act: () => d.default = true })));
     }
     Repeater { id: outputs; model: PulseObjectFilterModel { sourceModel: SinkModel {} filterOutInactiveDevices: true } Item { required property var model; readonly property var device: model.PulseObject } }

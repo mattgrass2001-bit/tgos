@@ -15,6 +15,7 @@ Item {
     readonly property real grown: focus_.value
     height: plate.height                // without one a screen reader takes it for hidden
     signal clicked
+    signal pointed                       // the mouse has gone there
 
     Accessible.role: Accessible.Button
     Accessible.name: name
@@ -23,7 +24,7 @@ Item {
     z: here ? 2 : grown > 0.01 ? 1 : 0
 
     Spring { id: focus_; target: card.here ? 1 : 0; calm: card.calm }
-    Spring { id: push; target: card.pressed ? 1 : 0; response: card.pressed ? Look.press : Look.quick; calm: card.calm }
+    Spring { id: push; readonly property bool down: card.pressed || card.here && press.down; target: down ? 1 : 0; response: down ? Look.press : Look.quick; calm: card.calm }
 
     Plate {
         id: plate
@@ -39,7 +40,7 @@ Item {
         Line { visible: card.drawing !== ""; anchors.centerIn: parent; name: card.drawing; size: 76 }
         Own { id: own; visible: !card.image && !card.drawing; anchors.centerIn: parent; size: 120; icon: card.icon }
         Rectangle { anchors.fill: parent; radius: plate.radius; color: "#b80a0c10"; visible: card.closing; Ring { anchors.centerIn: parent; calm: card.calm; visible: card.closing } }
-        MouseArea { anchors.fill: parent; onClicked: card.clicked() }
+        Press { id: press; onPointed: card.pointed(); onClicked: card.clicked() }
     }
     Column {
         y: plate.height + 18 + 14 * card.grown

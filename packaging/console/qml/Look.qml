@@ -40,6 +40,7 @@ QtObject {
     readonly property int closed: 500 * beat         // on the way back it closes, and cools down from then on
     readonly property int cooled: 950 * beat         // it is out. The desktop isn't shown before that
     property var intro: null                         // the window with the ring, while the way from the desktop is shown (Intro.qml)
+    property Item under: null                        // what can be pressed and lies under the arrow of the mouse (Press.qml)
     property real began: 0                           // when the ring began to move
     property string pad: "xbox"                      // whose signs are on the buttons of the controller: xbox, playstation, nintendo, steam, steam-2015 (Sign.qml)
 }
