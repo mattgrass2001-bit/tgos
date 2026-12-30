@@ -4,16 +4,15 @@
   tools/bootfiles.py read --root DIR                   the kernel and initramfs digests of an image root
   tools/bootfiles.py read --registry REF               the same, streamed from a registry (ghcr.io, anonymous pull)
   tools/bootfiles.py add --image NAME --release VER --base BASE_REF (--root DIR | --registry REF) [--published REF]
-                         [--only-a-new-kernel]
-  tools/bootfiles.py verify                            every entry is valid and no two entries contradict each other
+                         [--only-a-new-kernel]         reads base-kernels.json next to the list too, and writes it when what it names changes
+  tools/bootfiles.py verify                            every entry is valid and no two entries contradict each other; base-kernels.json
+                                                       next to the list is read too, and checked against the list
 
 `add` records the files of one image variant (NAME is `tgos` or `tgos-nvidia`) for a release. Up to 0.1.8 TGOS boots its
 base's kernel and initramfs unchanged (image/build/build.sh), so the base's own image gives the same values as the TGOS
-image built on it. Since 0.1.9 TGOS builds its own initramfs, and the build needs only the kernel in the list: at a base
-change, run `add --only-a-new-kernel` with the new base for both variants before the first build, or the build stops
-(check_image_root). With that option `add` adds nothing when the list holds the base's kernel for the variant (same version,
-file and Authenticode digest), because the base's own initramfs is no file of TGOS (D-571); it refuses a kernel that an entry
-of the list withdraws; and for a kernel that is new it still adds the entry with the base's initramfs (KI-725). `--registry` reads the layers whose history names `rpm/kernel-core` or `initramfs.img` (how
+image built on it. Since 0.1.9 TGOS builds its own initramfs: at a base change, run `add --only-a-new-kernel` with the new base
+for both variants before the first build, or the build stops (check_image_root); what the option does is said below.
+`--registry` reads the layers whose history names `rpm/kernel-core` or `initramfs.img` (how
 Bazzite's chunked images are cut, seen 2026-12-15) and, for a TGOS image, every layer that TGOS's build added on top of its
 base (E-257): the image names its base by digest (label io.tgos.base.image), the base's uncompressed layer digests must be
 the first of the image's, and a file in a later layer replaces the labeled one. A whiteout or a link over vmlinuz,
@@ -34,10 +33,17 @@ which its PCs' own report of the IOMMU no longer counts (refusal.py for the form
 file given with --file, and the file base-kernels.json next to it when `add` changes what that file names.
 
 `add --only-a-new-kernel` is the step for a new base (tools/new-base.py), which has no initramfs of TGOS yet. It never adds an entry
-for the base's own initramfs (D-571). A kernel that the list holds needs nothing. A kernel that the list does not hold is named, with
-its three values and without an initramfs, in base-kernels.json (D-572): the build reads that file to name its own initramfs for the
-kernel, and no judge reads it. The list gets the kernel at the release, with the initramfs of the published image, and that `add`
-takes the kernel's name out of base-kernels.json. A kernel that the list withdraws is refused. `verify` reads base-kernels.json too.
+for the base's own initramfs (D-571), and it does not write the list at all. A kernel that the list holds for the variant (same
+version, file and Authenticode digest) needs nothing, and an earlier name of the variant in base-kernels.json goes. A kernel that the
+list does not hold is named in base-kernels.json (D-572), with its three values, its size and its base and without an initramfs: the
+build reads that file to name its own initramfs for the kernel, and no judge reads it. The list gets the kernel at the release, with
+the initramfs of the published image, and that `add` takes the kernel's name out of base-kernels.json. Refused, with nothing
+written: a kernel that the list withdraws, and an image with more than one kernel (an edition has one pinned base, and a base one
+kernel). `verify` reads base-kernels.json too. A kernel named there must not be one that the list withdraws, or that the list holds
+for the same variant already; it must not share one of its three names with another kernel, in the list or named for the other
+variant, without sharing all three; and its base must be pinned by digest. A base-kernels.json with a fault is never written over:
+`add` names the fault and stops. Then put the file back as the repository has it, with no kernel in it if need be, and run the step
+for both variants (docs/build-and-test.md "Changing the base").
 """
 from __future__ import annotations
 
@@ -64,14 +70,15 @@ from tgos.evidence import strict_json_loads  # noqa: E402
 from tgos.policy import initramfs  # noqa: E402
 from tgos.policy.authenticode import authenticode_digest  # noqa: E402
 from tgos.policy.bootfiles import (BASE_KERNELS_FORMAT, DEFAULT_BASE_KERNELS, DEFAULT_BOOT_FILES, FORMAT,  # noqa: E402
-                                   KERNEL_CONFIG_LIMIT, BootFilesList, image_boot_files, is_there, kernel_config_file_problems,
+                                   KERNEL_CONFIG_LIMIT, BaseKernel, BootFilesList, image_boot_files, kernel_config_file_problems,
                                    kernel_config_match_problems, kernel_config_problems, load_base_kernels)
 
 BASE_KERNELS_DESCRIPTION = (
     "The kernel of the pinned base of each edition, while the list of boot files (boot-files.json) holds no version of TGOS with that "
     "kernel (D-572). Only the image build and two tools read this file, tools/bootfiles.py and tools/kernel-fixes.py: the build may name "
     "its own initramfs for such a kernel (D-115). No check of a PC or of a verifier reads it, and it names no initramfs. Written by "
-    "tools/bootfiles.py add, which tools/new-base.py runs with --only-a-new-kernel; never by hand.")
+    "tools/bootfiles.py add, which tools/new-base.py runs with --only-a-new-kernel. By hand a kernel is only ever taken out of it, so "
+    "that no build stands on that kernel (docs/build-and-test.md, Changing the base).")
 
 _REF = re.compile(r"(?P<host>[a-z0-9.-]+)/(?P<repo>[a-z0-9._/-]+)@(?P<digest>sha256:[0-9a-f]{64})")
 _LAYER_LABELS = ("rpm/kernel-core", "initramfs.img")
@@ -367,38 +374,57 @@ def _base_kernels_file(list_path: Path) -> Path:
     return list_path.with_name(DEFAULT_BASE_KERNELS.name)
 
 
-def _stage_base_kernels(list_path: Path, changes: list[tuple[str, dict | None]]) -> Path | None:
+def _as_named(k: BaseKernel) -> dict:
+    """A kernel as base-kernels.json holds it."""
+    return {"image": k.image, "kernel_version": k.kernel_version, "base": k.base, "vmlinuz_sha256": k.vmlinuz_sha256,
+            "vmlinuz_authenticode_sha256": k.vmlinuz_authenticode_sha256, "vmlinuz_size": k.vmlinuz_size}
+
+
+def _stage_base_kernels(path: Path, named: list[BaseKernel], changes: list[tuple[str, dict | None]]) -> Path | None:
     """D-572: data/reference/base-kernels.json holds, for each edition, the kernel of its pinned base while the list of boot files does
-    not hold that kernel. Each change is (edition, kernel): the kernel takes the place of the edition's entry, and None removes it.
-    The file as it would stand is written next to it with `.new` and returned; None when nothing would change."""
-    path = _base_kernels_file(list_path)
-    if is_there(path):
-        data = strict_json_loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or data.get("format") != BASE_KERNELS_FORMAT or not isinstance(data.get("kernels"), list):
-            raise SystemExit(f"{path}: not a {BASE_KERNELS_FORMAT} file")
-    else:
-        data = {"format": BASE_KERNELS_FORMAT, "description": BASE_KERNELS_DESCRIPTION, "kernels": []}
-    new = list(data["kernels"])
+    not hold that kernel. `named` is what the file names now, read by the build's own rules (load_base_kernels), so nothing of a file
+    with a fault is carried over. Each change is (edition, kernel): the kernel takes the place of the edition's, and None removes it.
+    The file as it would stand is written next to it with `.new` and returned, with the description of today; None when nothing
+    would change."""
+    new = [_as_named(k) for k in named]
     for image, kernel in changes:
-        new = [k for k in new if not (isinstance(k, dict) and k.get("image") == image)] + ([kernel] if kernel else [])
-    new.sort(key=lambda k: str(k.get("image")) if isinstance(k, dict) else "")
-    if new == data["kernels"] or (not new and not is_there(path)):
+        new = [k for k in new if k["image"] != image] + ([kernel] if kernel else [])
+    new.sort(key=lambda k: k["image"])
+    if new == sorted((_as_named(k) for k in named), key=lambda k: k["image"]):
         return None
     staged = path.with_name(path.name + ".new")
-    _write(staged, {**data, "kernels": new})
+    _write(staged, {"format": BASE_KERNELS_FORMAT, "description": BASE_KERNELS_DESCRIPTION, "kernels": new})
     return staged
 
 
 def add(args) -> int:
     path = Path(args.file)
+    beside = _base_kernels_file(path)
     data = _load_raw(path)
     found = _read(args)
-    refused = _config_problems(found)
-    if refused:                 # a kernel that D-125 does not hold for is never published (E-254)
-        for p in refused:
+
+    def refuse(*problems: str) -> int:
+        for p in problems:
             print(f"problem: {p}", file=sys.stderr)
         print(f"{path}: not changed", file=sys.stderr)
         return 1
+
+    refused = _config_problems(found)
+    if refused:                 # a kernel that D-125 does not hold for is never published (E-254)
+        return refuse(*refused)
+    # D-572: what the file beside the list names, by the build's own rules. A file with a fault names nothing there, so nothing of it
+    # is taken over and it is not written over either: which of its kernels were meant cannot be told.
+    named, unread = load_base_kernels(beside)
+    if unread:
+        refuse(*unread)
+        print(f"{beside.name}: not changed either. Put it back as the repository has it, with no kernel in it if need be, and run the "
+              "step for a new base for both editions (docs/build-and-test.md, Changing the base)", file=sys.stderr)
+        return 1
+    if args.only_a_new_kernel and len(found) != 1:
+        # An edition has one name: of two kernels the second would take the first one's place, or a listed one would take the name out.
+        return refuse(f"{args.image}: the image has {len(found)} kernels ({', '.join(b['kernel_version'] for b in found)}); an edition has "
+                      "one pinned base, and a base one kernel")
+    done: list[str] = []                                    # what is said once the files are written, and not before
     base_kernels: list[tuple[str, dict | None]] = []
     for b in found:
         initrd = [f["sha256"] for f in b["initrd"]]
@@ -406,6 +432,10 @@ def add(args) -> int:
                   and e.get("vmlinuz_sha256") == b["vmlinuz_sha256"]
                   and e.get("vmlinuz_authenticode_sha256") == b["vmlinuz_authenticode_sha256"]]
         same = [e for e in kernel if [f.get("sha256") for f in e.get("initrd", [])] == initrd]
+        # the edition's name beside the list, and whether it is this kernel by the three values that the list goes by
+        mine = [k for k in named if k.image == args.image]
+        this = [k for k in mine if (k.kernel_version, k.vmlinuz_sha256, k.vmlinuz_authenticode_sha256)
+                == (b["kernel_version"], b["vmlinuz_sha256"], b["vmlinuz_authenticode_sha256"])]
         if args.only_a_new_kernel:
             # D-571: the build needs to know the kernel and names its own initramfs (D-115, own_initramfs_entries). The base's own
             # initramfs is no file of TGOS since 0.1.9, and an entry for it would let K-10 match a start of the plain base.
@@ -414,22 +444,24 @@ def add(args) -> int:
             names = {b["kernel_version"], b["vmlinuz_sha256"], b["vmlinuz_authenticode_sha256"]}
             gone = [e for e in data["entries"] if e.get("withdrawn") and names & {e.get("kernel_version"), e.get("vmlinuz_sha256"), e.get("vmlinuz_authenticode_sha256")}]
             if gone:
-                print(f"problem: {args.image} {b['kernel_version']}: the list withdraws this kernel ({gone[0]['withdrawn']}); "
-                      "no build can stand on a base with it", file=sys.stderr)
-                print(f"{path}: not changed", file=sys.stderr)
-                return 1
+                return refuse(f"{args.image} {b['kernel_version']}: the list withdraws this kernel ({gone[0]['withdrawn']}); "
+                              "no build can stand on a base with it")
             if kernel:
                 base_kernels.append((args.image, None))
-                print(f"{args.image} {b['kernel_version']}: the list holds this kernel already "
-                      f"(for {', '.join(sorted({r for e in kernel for r in e.get('releases', [])}))}); nothing added for the base's own initramfs")
+                done.append(f"{args.image} {b['kernel_version']}: the list holds this kernel already "
+                            f"(for {', '.join(sorted({r for e in kernel for r in e.get('releases', [])}))}); nothing added for the base's own initramfs")
+                done += [f"{args.image} {b['kernel_version']}: {beside.name} no longer names {k.kernel_version} for {args.image}; the list holds "
+                         "the kernel of this base" for k in mine]
             else:
                 # D-572: a kernel that no version of TGOS has had. The list gets an entry only with an initramfs that TGOS built, at
                 # the release; until then the kernel stands in base-kernels.json, which the build reads and no judge does.
                 base_kernels.append((args.image, {"image": args.image, "kernel_version": b["kernel_version"], "base": args.base,
                                                   "vmlinuz_sha256": b["vmlinuz_sha256"],
                                                   "vmlinuz_authenticode_sha256": b["vmlinuz_authenticode_sha256"], "vmlinuz_size": b["vmlinuz_size"]}))
-                print(f"{args.image} {b['kernel_version']}: a kernel that the list does not hold (vmlinuz {b['vmlinuz_sha256'][:16]}...); "
-                      f"named in {_base_kernels_file(path).name} for the build, and nothing added to the list for the base's own initramfs")
+                done.append(f"{args.image} {b['kernel_version']}: a kernel that the list does not hold (vmlinuz {b['vmlinuz_sha256'][:16]}...); "
+                            f"named in {beside.name} for the build, and nothing added to the list for the base's own initramfs")
+                done += [f"{args.image} {b['kernel_version']}: {beside.name} no longer names {k.kernel_version} for {args.image}, the kernel "
+                         "of an earlier base" for k in mine if k not in this]
             continue
         if same:
             e = same[0]
@@ -437,32 +469,41 @@ def add(args) -> int:
                 e["records_state"] = True
             if args.release not in e.setdefault("releases", []):
                 e["releases"].append(args.release)
-            print(f"{args.image} {b['kernel_version']}: listed already; release {args.release} added")
+            done.append(f"{args.image} {b['kernel_version']}: listed already; release {args.release} added")
         else:
             e = {"image": args.image, "kernel_version": b["kernel_version"], "base": args.base,
                  "vmlinuz_sha256": b["vmlinuz_sha256"], "vmlinuz_authenticode_sha256": b["vmlinuz_authenticode_sha256"],
                  "vmlinuz_size": b["vmlinuz_size"], "initrd": b["initrd"], "releases": [args.release],
                  "published_images": [], "withdrawn": "", "records_state": b["records_state"]}
             data["entries"].append(e)
-            print(f"{args.image} {b['kernel_version']}: new entry (vmlinuz {b['vmlinuz_sha256'][:16]}..., "
-                  f"initramfs {initrd[0][:16]}..., which {'records' if b['records_state'] else 'does not record'} the security state)")
+            done.append(f"{args.image} {b['kernel_version']}: new entry (vmlinuz {b['vmlinuz_sha256'][:16]}..., "
+                        f"initramfs {initrd[0][:16]}..., which {'records' if b['records_state'] else 'does not record'} the security state)")
         if args.published and args.published not in e.setdefault("published_images", []):
             e["published_images"].append(args.published)
-        if any(k.is_kernel_of(args.image, b) for k in load_base_kernels(_base_kernels_file(path))[0]):
+        if this:                                             # another kernel's name stays: the pinned base still has that one
             base_kernels.append((args.image, None))          # D-572: the list holds the kernel from here on, so the name beside it goes
-            print(f"{args.image} {b['kernel_version']}: {_base_kernels_file(path).name} no longer names this kernel, which the list holds now")
-    staged = path.with_name(path.name + ".new")
-    _write(staged, data)
-    beside = _stage_base_kernels(path, base_kernels) if base_kernels else None
-    if _verify(staged, shown=path, base_kernels=beside) != 0:        # both files are written only once they hold (review RB-11)
-        staged.unlink()
-        if beside:
-            beside.unlink()
-        print(f"{path}: not changed", file=sys.stderr)
-        return 1
-    os.replace(staged, path)
-    if beside:
-        os.replace(beside, _base_kernels_file(path))
+            done.append(f"{args.image} {b['kernel_version']}: {beside.name} no longer names this kernel, which the list holds now")
+    # Both files are written only once they hold together (review RB-11), and whatever stops this, no staged file stays behind:
+    # data/ goes into every image as it is. The step for a new base does not write the list at all (D-571).
+    staged = None if args.only_a_new_kernel else path.with_name(path.name + ".new")
+    named_new = None
+    try:
+        if staged is not None:
+            _write(staged, data)
+        named_new = _stage_base_kernels(beside, named, base_kernels)
+        if _verify(staged or path, shown=path, base_kernels=named_new) != 0:
+            print(f"{path}: not changed", file=sys.stderr)
+            return 1
+        if staged is not None:
+            os.replace(staged, path)
+        if named_new is not None:
+            os.replace(named_new, beside)
+    finally:
+        for left in (staged, named_new):
+            if left is not None:
+                left.unlink(missing_ok=True)
+    for line in done:
+        print(line)
     return 0
 
 
@@ -512,17 +553,26 @@ def _verify(path: Path, shown: Path | None = None, base_kernels: Path | None = N
             problems.append(f"Authenticode {auth[:16]}... is listed with {len(files)} different kernel files")
     beside = base_kernels or _base_kernels_file(shown or path)             # D-572: what the build may take for a kernel beside the list
     kernels, unread = load_base_kernels(beside)
-    problems += [p.replace(beside.name, DEFAULT_BASE_KERNELS.name) for p in unread]
-    for k in kernels:
+    name = DEFAULT_BASE_KERNELS.name
+    problems += [p.replace(beside.name, name) for p in unread]
+    for n, k in enumerate(kernels):
         names = {k.kernel_version, k.vmlinuz_sha256, k.vmlinuz_authenticode_sha256}
+        if not _REF.fullmatch(k.base):          # the unit test for the pinned bases compares it with lab/bases.sh
+            problems.append(f"{name}: the base of {k.image} {k.kernel_version}, {k.base!r:.100}, is not pinned by digest (HOST/REPO@sha256:...)")
         for e in lst.entries:
             theirs = {e.kernel_version, e.vmlinuz_sha256, e.vmlinuz_authenticode_sha256}
             if e.withdrawn and names & theirs:
-                problems.append(f"{DEFAULT_BASE_KERNELS.name}: {k.image} {k.kernel_version} is a kernel that the list withdraws")
+                problems.append(f"{name}: {k.image} {k.kernel_version} is a kernel that the list withdraws; the name of {k.image} has to go "
+                                "(docs/build-and-test.md, Changing the base)")
+            elif names == theirs and e.image == k.image:        # the file is for a kernel that no version has had; this name is left over
+                problems.append(f"{name}: {k.image} {k.kernel_version} is a kernel that the list holds for {k.image} already ({e.label}); "
+                                f"the name of {k.image} is left over, and `add` for that edition takes it out")
             elif names & theirs and names != theirs:      # a version is one kernel, and a file has one of each digest
-                problems.append(f"{DEFAULT_BASE_KERNELS.name}: {k.image} {k.kernel_version} and the list's {e.label} share a name of the kernel and not all three")
-        if sum(1 for o in kernels if o.image == k.image) > 1:
-            problems.append(f"{DEFAULT_BASE_KERNELS.name}: more than one kernel for {k.image}; an edition has one pinned base")
+                problems.append(f"{name}: {k.image} {k.kernel_version} and the list's {e.label} share a name of the kernel and not all three")
+        for o in kernels[n + 1:]:                 # and the same between the two editions' names: one of the two is not what its name says
+            theirs = {o.kernel_version, o.vmlinuz_sha256, o.vmlinuz_authenticode_sha256}
+            if names & theirs and names != theirs:
+                problems.append(f"{name}: {k.image} {k.kernel_version} and {o.image} {o.kernel_version} share a name of the kernel and not all three")
     problems = list(dict.fromkeys(problems))
     said: dict[tuple, tuple] = {}
     for e in lst.entries:           # the same two files under another name record the same (D-331)

@@ -29,7 +29,7 @@ from tgos.policy.kernelfixes import DEFAULT_LIST, FORMAT, KernelFixes  # noqa: E
 
 BOOT_FILES = DEFAULT_LIST.with_name("boot-files.json")
 RECORDS, RELEASES = "https://git.kernel.org/pub/scm/linux/security/vulns.git", "https://cdn.kernel.org/pub/linux/kernel/"
-ABOUT = ("Written by tools/kernel-fixes.py, not by hand. For each kernel of a TGOS release: the later versions of Linux that were the first to repair published flaws which this kernel still has, the day "
+ABOUT = ("Written by tools/kernel-fixes.py, not by hand. For each kernel of a TGOS release, and of a pinned base that base-kernels.json names: the later versions of Linux that were the first to repair published flaws which this kernel still has, the day "
          "each came out, and how many flaws. By the kernel project's CVE records and the version's number: a repair that was taken in early still counts as missing. `read` is the day of the records.")
 
 

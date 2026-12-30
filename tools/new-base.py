@@ -8,15 +8,17 @@ the same Bazzite with the same kernel, or are not newer than the pinned ones. Th
 
     lab/bases.sh                          the two digests
     data/reference/base-kernels.json      the kernel of both images, when the list of boot files does not hold it yet (tools/bootfiles.py, D-572); without the kernel the build stops.
-                                          boot-files.json itself is not changed: the base's own initramfs is no file of TGOS (D-571)
+                                          Nothing is added to boot-files.json: the base's own initramfs is no file of TGOS (D-571). Entries that only VERSION names and
+                                          that were never published still go from it (below)
     data/reference/kernel-modules.json    the kernel's modules (tools/kernelmodules.py)
     tests/fixtures/kernel/                two of the three tables of a kernel that is new here (evidence/fixes/real-pc/kernel/tables.py)
     data/reference/kernel-fixes.json      the published repairs that the kernels lack, with --records (tools/kernel-fixes.py)
 
-and prints what is left: the lines for lab/github/request.txt that compare the two bases and boot the new kernel with every parameter, and what a person has to read. Entries of an earlier base for
+and prints what is left: the lines for lab/github/request.txt that compare the two bases and boot the new kernel with every parameter, and what a person has to read. Entries that an earlier build or base left for
 the same VERSION, which was never published, go; from an entry that another version has too, only VERSION goes. lab/bases.sh is written last: when the step fails before that, it can be started again. Nothing is committed. About ten GB are read and not kept. Whether Universal Blue signed the images is checked by the build (lab/bases.sh).
 
-`--tag testing` takes Bazzite's trial version: only for a flaw that cannot wait, and never without the full tests. Needs git, the program `zstd`, and `objdump` for the tables.
+`--tag testing` takes Bazzite's trial version: only for a flaw that cannot wait, and never without the full tests. `--tag` also takes the tag of one day, such as `testing-45.20261229`, for example when
+the moving tag names two different builds for the two editions. Needs git, the program `zstd`, and `objdump` for the tables.
 Exit status: 0 done, 1 there is nothing newer, 2 something went wrong; the files that were changed are then named by `git status`.
 """
 import argparse
@@ -118,6 +120,15 @@ def run(*command) -> None:
     subprocess.run([str(c) for c in command], check=True, cwd=REPO)
 
 
+def changed() -> list[str]:
+    """The files that differ from the last commit, new ones too: a new table or a list that is left out of the commit fails only on GitHub."""
+    try:
+        said = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--untracked-files=all"], capture_output=True, text=True, check=True, timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ["could not be looked up: run `git status`"]
+    return [f"{line[3:]}{' (new: git add)' * line.startswith('??')}" for line in said.splitlines()]
+
+
 def tables(folder: Path, kernel: str, reference: str) -> None:
     """The two tables that are read out of the kernel's files; the third needs a VM for each word (the sweep)."""
     short = f"the base {reference[:reference.index('sha256:') + 7 + 12]}"
@@ -157,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
             gone, shared = without_earlier(lst, key, a.version)
             if gone or shared:
                 path.write_text(json.dumps(lst, indent=2) + "\n")
-                print(f"{name}.json: {gone} entries of an earlier base for {a.version} are gone")
+                print(f"{name}.json: {gone} entries of an earlier build or base for {a.version} are gone")
             for other in shared:
                 print(f"{name}.json: {a.version} no longer stands in the entry of {other}, which other versions have too. Look whether the earlier base brought something into it that they do not have")
         for variant, (_, image) in IMAGES.items():
@@ -174,6 +185,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"new-base: {type(e).__name__}: {e}", file=sys.stderr)
         return 2
     swept = (FIXTURES / f"param-effects-{kernel}.tsv").exists()
+    print("\nChanged in this checkout:", *(f"   {line}" for line in changed()), sep="\n")
     print(f"\nLeft to do (docs/build-and-test.md, \"Changing the base\"):\n\n1. On a wip/ branch, in lab/github/request.txt ({datetime.date.today()}):\n")
     last, note = last_published(tested)
     print("\n".join([*(f"   {line}" for line in requests(last, today)[:1 if swept else None]), *[note] * bool(note)]))
