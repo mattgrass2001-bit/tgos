@@ -1,0 +1,37 @@
+18:46:10 to 18:47:25 6586 pictures, 756 tenths
+picture time: middle 10.5 ms; 120 slow tenths, 579 normal ones
+                              normal      slow   correlation with the picture time
+Xwayland cpu%                    1.0       0.4   -0.77
+Xwayland wake/s                336.4     160.5   -0.79
+bluetoothd cpu%                  0.8       0.5   -0.43
+bluetoothd wake/s              107.9      57.6   -0.47
+busiest thread %                53.4      78.0   +0.64
+card compute %                   0.2       0.9   +0.43
+card gfx %                      96.0      50.2   -0.91
+disk MB/s                       17.3     107.5   +0.28
+evicted MiB                      0.0       0.0   +0.00
+game cpu%                      583.4     444.9   -0.51
+gtt                            453.7     479.1   +0.93
+kwin_wayland cpu%                7.0       3.1   -0.90
+kwin_wayland wake/s          12146.9    1385.3   -0.86
+picture ms                      10.2      28.6   +1.00
+second thread %                 48.4      51.6   +0.09
+tgos-controller cpu%             0.0       0.0   -0.01
+tgos-controller wake/s           3.0       1.4   -0.10
+usb irq/s                      125.5     109.9   -0.28
+vram                         11549.6   11545.6   -0.01
+vram change MiB/s               19.8      59.2   +0.11
+winedevice.exe cpu%              1.5       0.9   -0.39
+winedevice.exe wake/s         2203.4    1327.9   -0.33
+wineserver cpu%                  5.5       5.5   -0.11
+wineserver wake/s             7986.5   11763.7   +0.10
+busiest thread when slow: [('forzahorizon6.e', 120)]
+slow at: ['18:46:16 17ms', '18:46:16 16ms', '18:46:22 35ms', '18:46:22 33ms', '18:46:22 34ms', '18:46:22 32ms', '18:46:22 36ms', '18:46:23 33ms', '18:46:23 34ms', '18:46:23 33ms', '18:46:23 33ms', '18:46:23 34ms', '18:46:24 33ms', '18:46:24 33ms', '18:46:24 33ms', '18:46:24 32ms', '18:46:24 33ms', '18:46:25 33ms', '18:46:25 33ms', '18:46:25 33ms']
+18:46:10   95 fps, usb    162/s max, kwin 13989/s max, bluetooth  212/s max, wineserver   5%
+18:46:20   54 fps, usb    152/s max, kwin 13908/s max, bluetooth  192/s max, wineserver   5%
+18:46:30   92 fps, usb    143/s max, kwin 14050/s max, bluetooth  182/s max, wineserver   6%
+18:46:40   99 fps, usb    152/s max, kwin 13608/s max, bluetooth  192/s max, wineserver   7%
+18:46:50   94 fps, usb    142/s max, kwin 13827/s max, bluetooth  172/s max, wineserver   5%
+18:47:00   46 fps, usb    151/s max, kwin 13824/s max, bluetooth  142/s max, wineserver   5%
+18:47:10   91 fps, usb    152/s max, kwin 14206/s max, bluetooth  192/s max, wineserver   6%
+18:47:20   81 fps, usb    141/s max, kwin 14472/s max, bluetooth  152/s max, wineserver   5%

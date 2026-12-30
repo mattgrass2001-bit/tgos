@@ -1,0 +1,21 @@
+who gives the card work (context, ring, client, pieces): [(5528, 'sdma1', '18446744073709551613', 430661), (5766, 'gfx_0.0.0', '1408', 52428), (498, 'gfx_0.0.0', '77', 10618), (5813, 'comp_1.1.1', '1408', 2250), (5763, 'comp_1.0.1', '1408', 1667), (6181, 'gfx_0.0.0', '1488', 1504), (5760, 'comp_1.1.0', '1408', 845), (182, 'sdma0', '18446744073709551608', 190), (180, 'sdma0', '18446744073709551608', 183)]
+game's context 5766 ; contexts on the copy engine [(5528, '18446744073709551613', 430661), (180, '18446744073709551608', 183), (182, '18446744073709551608', 190), (1338, '18446744073709551613', 8)]
+what waits for what:
+   sdma1 18446744073709551613 waits for gfx_0.0.0 of the game 2917 times, together 8847 ms
+   gfx_0.0.0 of the game waits for sdma1 18446744073709551613 2873 times, together 4414 ms
+   comp_1.1.1 1408 waits for sdma1 18446744073709551613 1993 times, together 10449 ms
+   comp_1.1.1 1408 waits for ? ? 1595 times, together 0 ms
+   sdma1 18446744073709551613 waits for comp_1.1.1 1408 1224 times, together 124 ms
+   comp_1.0.1 1408 waits for ? ? 1052 times, together 0 ms
+   gfx_0.0.0 of the game waits for ? ? 361 times, together 0 ms
+   comp_1.0.1 1408 waits for sdma1 18446744073709551613 277 times, together 1612 ms
+middle 10.1 ms
+normal (up to 1.3 x)                4612 pictures,   9.4 ms, page table jobs per picture      15, card without game work   0.1 ms
+long (1.6 x to 30 ms)                432 pictures,  19.7 ms, page table jobs per picture     653, card without game work   5.0 ms
+very long (over 40 ms)                12 pictures,  48.7 ms, page table jobs per picture     386, card without game work  29.1 ms
+   pictures with     0 to    20 page table jobs:  4132, middle  10.0 ms, 95%  10.9 ms, long ones  0.9%
+   pictures with    20 to   100 page table jobs:   302, middle   3.9 ms, 95%  17.4 ms, long ones  6.0%
+   pictures with   100 to   250 page table jobs:   272, middle  11.0 ms, 95%  18.3 ms, long ones 28.3%
+   pictures with   250 to   500 page table jobs:   139, middle  17.3 ms, 95%  20.3 ms, long ones 60.4%
+   pictures with   500 to  1000 page table jobs:   168, middle  16.7 ms, 95%  23.6 ms, long ones 54.8%
+   pictures with  1000 to 99999 page table jobs:   139, middle  19.0 ms, 95%  28.8 ms, long ones 97.8%

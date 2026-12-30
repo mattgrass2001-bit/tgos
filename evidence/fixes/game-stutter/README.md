@@ -1,4 +1,4 @@
-# Games that stutter on the desktop with HDR on (E-1086 to E-1089)
+# Games that stutter on the desktop with HDR on (E-1086 to E-1089, E-1184)
 
 Games were reported to stutter on a real PC with a Radeon RX 9070 XT, a 4K monitor with 240 Hz and HDR on ([KI-695](../../../docs/known-issues.md)). In short:
 
@@ -7,6 +7,7 @@ Games were reported to stutter on a real PC with a Radeon RX 9070 XT, a 4K monit
 - They come in turn early and late, because Steam's window behind the game draws as often as the game does (E-1087).
 - TGOS minimizes Steam's window while a game covers it ([D-545](../../../docs/decisions.md#d-545), E-1088). In the first real game Steam was hidden whenever the game was in front, and the game was reported as
   "mostly smooth" with two stutters (E-1089). **What the script does to the stutter on a real card was not measured.**
+- In Forza Horizon 6 with ray tracing 22 pictures came late in the 7 seconds in which KWin drew them again, and none in the 38 seconds after it stopped (E-1184, PHYSICAL). Steam's window was not the reason there.
 
 ## Two recordings, HDR on and HDR off (E-1087)
 
@@ -77,6 +78,29 @@ card and no crash; `kernel.split_lock_mitigate` is 0, so the kernel did not hold
 graphics of the PC wakes about every 23 seconds, and NetworkManager's dispatcher runs about once a minute. Nothing ties them to the stutters.
 
 **Not shown:** a gain. This is one short game, judged by feel, without the same game beside it on the same build with the script off. The measurement that is still open: `bench/screenpace.py watch` with HDR on, the same place of one game, once with the script and once without.
+
+## Forza Horizon 6 with ray tracing: late pictures only while KWin draws (E-1184)
+
+PHYSICAL, 2026-12-29, one PC, 0.9 `dev-g00708f6` with the script of E-1088 on, KWin 6.8.4, Linux 7.3.9-ogc1.1, Mesa 26.3.2, Radeon RX 9070 XT, 4K at 240 Hz, adaptive sync "Never". The game's own benchmark at 3840 x 2160 without
+upscaling, preset Extreme with ray tracing, 33 pictures a second. The kernel parameter `amdgpu.vm_update_mode=3` was set for another fault ([KI-775](../../../docs/known-issues.md)). Recorded with `bench/screenpace.py watch`; no event was
+lost. The recordings stay on that PC, because they name the programs that ran. [`late-pictures.py`](late-pictures.py) made [`late-pictures.txt`](late-pictures.txt) from them. "Late" is a picture that stays on the screen for more than 1.5
+times the median.
+
+| | HDR on, first run | HDR on, second run | HDR off, first 7 seconds | HDR off, the 38 seconds after them |
+|---|---|---|---|---|
+| Does KWin draw the picture again? | yes | yes | yes | **no** |
+| Pictures on the screen | 1,447 in 45 s | 983 in 32 s | 239 | 1,273 |
+| Late ones | 106 | 47 | 22 | **0** |
+
+- **The game is even in all of them.** It finished 1, 2 and 1 pictures later than 1.5 times its median in the three recordings. While a late picture stood on the screen, the game always finished two.
+- **KWin's drawing waits behind the game.** From asked for to done it takes 26 to 30 ms (median), because one piece of the game's work with ray tracing takes about that long. So at 33 pictures a second it can miss a whole picture.
+- **The last two columns are one recording.** KWin stopped drawing after 7 seconds, and from then on no picture was late. We do not know what made it stop.
+- **The script of E-1088 is not enough here.** Steam's window drew nothing in these recordings, and the pictures were late all the same.
+- **Wide color alone does not make KWin draw.** HDR was switched off in the monitor's own menu, as far as the log shows. The driver still sent the color space BT.2020 to the screen while KWin did not draw.
+- **Drawing again does not always make a picture late.** In the last 17 seconds of the second run KWin drew all the time and none was late.
+
+The stutter was reported as the same in both runs with HDR on, and as gone with HDR off. Two things were seen on the way and not explained. The process of KWin woke up about 18,000 times a second while it drew, and about 200 times when it
+did not. And when the monitor went away for a second, as HDR was switched off in it, the running game hung (reported) and had to be ended.
 
 ## What KWin can do with a game's picture while HDR is on (E-1086)
 
