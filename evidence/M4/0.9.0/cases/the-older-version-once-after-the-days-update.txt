@@ -1,0 +1,20 @@
+the-older-version-once-after-the-days-update: cases KI-490. VIRTUAL. 2026-12-29 09:40:17Z, seed 1798532376, f7b15820238a6668f456f7b8e8d97a15e042dda8, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
+Connection 'lab-net' (263c2c14-6a95-4032-b73c-d05c5e32d9b1) successfully added.
++++ ok: a new password, an account and a network are there: ['1001', 'network', '0726cbf57192']
++++ ok: the daily update has run by its timer: ['0', 'inactive', '1']
++++ ok: the second line of the boot menu is picked (['second entry chosen', 'login'])
++++ ok: it is "older", for this one start: good | *older
+now, the next daily update, 4 a.m. tomorrow and today, the timer, runs in this start: ['1798537704', '1798603989', '1798603200', '1798516800', 'active', '0']
++++ ok: in the older version the next daily update is due at 4 a.m., and none has run
++++ ok: the next start: no service is started again and again
+the next start: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
++++ ok: the password, the account and the network are there: ['1001', 'network', '0726cbf57192']
++++ ok: tgos status: exit 3
+RESULT: PASS (12 checks passed, 0 failed)

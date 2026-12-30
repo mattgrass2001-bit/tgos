@@ -243,8 +243,8 @@ Done when `tgos why` names a Heroic game with the right start and end in a VM, f
 
 ### 18. Console mode on a real television
 
-An optional interface for a television and a controller, with the look of the desktop and in its place, is part of 0.9 ([console-mode.md](console-mode.md), [D-450](decisions.md#d-450) to [D-459](decisions.md#d-459)). What is left needs a real PC: [seventeen short steps](console-mode.md#what-only-a-real-pc-can-answer) with a controller, a television and real
-launchers. Step 5 decides whether the menu over a game stays as it is ([KI-525](known-issues.md)). After that, in this order: the lock and the sign-in with a controller, and a pointer on the stick for windows of other programs. Done when each step has its answer in a record.
+An optional interface for a television and a controller, with the look of the desktop and in its place, is part of 0.9 ([console-mode.md](console-mode.md), [D-450](decisions.md#d-450) to [D-459](decisions.md#d-459)). What is left needs a real PC: [nineteen short steps](console-mode.md#what-only-a-real-pc-can-answer) with a controller, a television and real
+launchers. Steps 4 and 5 decide whether the game and Steam leave the menu alone, as they did in the lab ([D-614](decisions.md#d-614) to [D-616](decisions.md#d-616)). After that, in this order: the lock and the sign-in with a controller, and a pointer on the stick for windows of other programs. Done when each step has its answer in a record.
 
 ## What version 0.9 needs, and what is left for 1.0
 
@@ -256,8 +256,8 @@ What 0.9 still needs is in one table there, [What is left](release-criteria-0.9.
 
 1. the one case that is left, seven days without a restart, which runs on GitHub's machines until about 2026-12-30 ([how](build-and-test.md#the-lab-on-githubs-machines)); no case
    asks for a change to TGOS anymore (since 2026-12-24);
-2. the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
-   faults hold the release;
+2. *the pass is done (E-458):* the freeze, one pass of everything on the version itself, and the release. [When testing ends](release-criteria-0.9.md#when-testing-ends) says how much is tested then, and which
+   faults hold the release. Nothing that the pass found does ([results](../evidence/M4/0.9.0/cases/README.md)); the release itself is left;
 3. *done with a pre-release (E-848):* two attestations on the development PC, which show the TPM's new proof on a real chip (task 15);
 4. before `stable` moves to 0.9: an independent review of the security of the new pages for signing in and for the lock ([D-510](decisions.md#d-510)). Everything else about them was reviewed. Done when somebody who did not write them has looked at
    what happens to a typed password and whether the lock can be passed, and what was found is repaired.

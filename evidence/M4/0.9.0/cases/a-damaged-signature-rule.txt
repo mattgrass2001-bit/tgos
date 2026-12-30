@@ -1,0 +1,21 @@
+a-damaged-signature-rule: cases 9.8, D-388. VIRTUAL. 2026-12-29 08:15:19Z, seed 1798527559, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: with the empty file nothing can be loaded: Error: loading trust policy: invalid policy in "/etc/containers/policy.json": unexpected end of JSON input
++++ ok: TGOS's rule is back for ghcr.io/mattgrass2001-bit, ghcr.io/mattgrass2001-bit/tgos-dev, ghcr.io/mattgrass2001-bit/tgos-nvidia-dev, and what no rule names is refused ([{'type': 'reject'}])
++++ ok: the empty file is kept beside it: 600 root root 0
++++ ok: the journal says so: Starting tgos-update-rule.service - TGOS: updates are accepted only with the project's signature...
+/etc/containers/policy.json is damaged (invalid policy in "/etc/containers/policy.json": unexpected end of JSON input), and nothing can be loaded with it: the image's copy with TGOS's rule goes in its place
+the damaged file is kept as /etc/containers/policy.json.damaged; a rule that was added on this PC is only in that one
+/etc/containers/policy.json: put back the rule that updates must be signed (the file was damaged)
+tgos-update-rule.service: Deactivated successfully.
+Finished tgos-update-rule.service - TGOS: updates are accepted only with the project's signature.
++++ ok: a version without a signature is refused (*older | 0.9.0): error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: A signature was required, but no signature exists
++++ ok: a version with another key's is refused (*older | 0.9.0): error: Switching: Switching (ostree): Preparing import: Fetching manifest: failed to invoke method OpenImage: cryptographic signature verification failed: invalid signature when validating ASN.1 encoded signature, invalid signature when validating ASN.1 encoded signature
+uupd.service: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: a right update after it: no service is started again and again
+a right update after it: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: a right update after it (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
++++ ok: the rule is still there
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

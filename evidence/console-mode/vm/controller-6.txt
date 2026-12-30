@@ -1,0 +1,81 @@
+# the-console-mode-with-a-controller, 2026-12-29, console mode's files of commit da18537f on the developer build before it, run 52573590292 (E-1167)
+
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=c8d69f5fb3b7d52262e114a314d61cde4120d62983aaaf7ad06a74c0b01e9450)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: a made-up router is in the air
++++ ok: the start menu opens the console mode
++++ ok: the desktop has ended, and the console mode is there in its place: no plasmashell
++++ ok: the home screen has the games of this PC, the last one played first: [['application', 'org.tgos.Console', '', ''], ['frame', 'TGOS', '', ''], ['heading', 'Hades', '', ''], ['button', 'Hades', 'here', ''], ['button', 'Portal', '', ''], ['button', 'Celeste', '', ''], ['button', 'Library', '', ''], ['button', 'Get games', '', ''], ['button', 'Settings', '', '']]
++++ ok: the controller is on the first game: 'Hades'
++++ ok: the mouse was not touched since it opened, and its arrow is not on the screen: none
++++ ok: the mouse moves, and its arrow is there: 699 298
++++ ok: the controller is used, and the arrow is gone: none
++++ ok: right, right: the controller of the PC moves it to the third: 'Celeste'
++++ ok: the game has opened and is in front (366 pictures)
++++ ok: its launcher was asked by the address, once: steam://rungameid/1145360
++++ ok: the game belongs to the person's own systemd, and nothing of the console mode is in it
++++ ok: the center button brings the menu over the game: ['org.tgos.Console', 'TGOS', 'Menu', 'Hades', 'Keep playing', 'Home', 'Quit game', 'Volume', 'Play sound on', 'What’s open, 2', 'Settings', 'Desktop', 'Power']
++++ ok: the game goes on behind it
++++ ok: the way to the desktop is in this menu too, and it asks first: 'Stay'
++++ ok: B leads back to the menu: 'Keep playing'
++++ ok: B leads back to the game
++++ ok: while the game is in front, the console mode does nothing with the buttons
++++ ok: holding the center button shows what is open, on the window from before: 'Hades' of ['org.tgos.Console', 'TGOS', 'Files', 'Hades', 'Welcome', 'Home']
++++ ok: A leads back to the game
++++ ok: and the same again to the other program: 'Files'
++++ ok: it is in front of the game
++++ ok: the game was asked to close, and it did
++++ ok: a program of the desktop that was opened meanwhile stays open
++++ ok: X closes it there
++++ ok: the home screen is back on the game: 'Hades'
++++ ok: a game that hangs is still there, and can be forced to quit: ['TGOS', 'Quitting Hades…', 'Go back', 'Force quit']
++++ ok: then it is gone, and the home screen is back: 'Hades'
++++ ok: a controller that is plugged in while the console mode is open works: 'Portal'
++++ ok: an urgent notice is on the TV, in large
++++ ok: A closes an urgent notice, and starts nothing: 'Hades'
++++ ok: a notice of TGOS's own is on the TV, in large
++++ ok: A closes a notice of TGOS's own, and starts nothing: 'Hades'
++++ ok: Steam is asked for its big screen, also with its small window open: steam://open/bigpicture
++++ ok: and closes it
++++ ok: Get games opens Lutris
++++ ok: Lutris belongs to the person's own systemd, and nothing of the console mode is in it
++++ ok: the page Wi-Fi: Sound, TV and picture, Updates, Security, Console mode, Wi-Fi, Cable, Lab Wi-Fi
++++ ok: the page Bluetooth: TGOS, Wi-Fi, Bluetooth, Sound, TV and picture, Updates, Security, Console mode
++++ ok: the page Sound: Bluetooth, Sound, TV and picture, Updates, Security, Console mode, Volume, QEMU USB Audio
++++ ok: the page TV and picture: Bluetooth, Sound, TV and picture, Updates, Security, Console mode, Resolution, 1920 × 1080, Refresh rate, 75 Hz
++++ ok: the page Updates: Bluetooth, Sound, TV and picture, Updates, Security, Console mode, Version, TGOS 0.9.0, Go to the desktop
++++ ok: the page Security: Bluetooth, Sound, TV and picture, Updates, Security, Console mode, This virtual machine passed the checks, Go to the desktop
++++ ok: the page Console mode: TV and picture, Updates, Security, Console mode, Start in console mode after signing in, Hold the center button to open it, Ask for your password after sleep and breaks, Go to the desktop
++++ ok: the wrong password: no such network is kept
++++ ok: the console mode is in front, and no window of the desktop asks for anything: 'Lab Wi-Fi, Couldn’t connect'
++++ ok: the right password: Lab Wi-Fi:wlan0
++++ ok: the console mode is in front, and no window of the desktop asks for anything: 'Lab Wi-Fi'
++++ ok: the picture is 1024x768: 1024x768@60.00*
++++ ok: nobody answered, and the old one is back: 1920x1080@75.00*
++++ FAILED: the controller gets to 'Keep it': it is on 'Resolution, 1920 × 1080'
++++ FAILED: it was confirmed and stays: 1920x1080@75.00*
++++ ok: the switch is on
++++ ok: `loginctl lock-sessions`: Class=user LockedHint=yes 
++++ ok: `loginctl unlock-sessions`: Class=user LockedHint=no 
++++ ok: a locked PC takes nothing from the controller: 'Settings', and 'Settings' after it
++++ ok: a second start brings the first one to the front, and there is still one
++++ ok: the console mode's log has no error:
++++ ok: it asks before it goes to the desktop: 'Stay'
++++ FAILED: the way to the desktop ends the console mode and its other half
++++ ok: and the desktop is there again
++++ ok: it is to open after signing in
++++ ok: after signing in the PC starts in console mode, and no desktop starts behind it: no plasmashell
++++ ok: after signing in the console mode is there, on a screen of 3840x2160: 'Hades', 1 s after the first 25
++++ ok: a game that was opened on the desktop is in the menu: ['org.tgos.Console', 'TGOS', 'Menu', 'Portal', 'Keep playing', 'Home', 'Quit game', 'Volume', 'Play sound on', 'What’s open, 1', 'Settings', 'Desktop', 'Power']
++++ ok: Restart with a game in an X11 window: the session has ended at once
++++ ok: Restart: a program does not close, and the console mode says so: ['TGOS', 'Lab game isn’t closing', 'Go back', 'Restart anyway']
++++ ok: the center button leaves the question there: ['TGOS', 'Lab game isn’t closing', 'Go back', 'Restart anyway']
++++ ok: and brings it back when another window lies over it: 'Go back'
++++ ok: Go back: the PC stays on, with the program
++++ ok: Turn off: a program does not close, and the console mode says so: ['TGOS', 'Lab game isn’t closing', 'Go back', 'Turn off anyway']
++++ ok: Turn off anyway: the PC is off
++++ ok: nothing has crashed
+RESULT: FAIL (76 checks passed, 3 failed)
+0 of 1 cases passed; failed: the-console-mode-with-a-controller

@@ -20,6 +20,7 @@ Item {
     readonly property var game: index >= 0 && index < row.length ? row[index] : null
     readonly property bool shops: ready && stores.length > 2      // with one store there is nothing to choose
     property int column: 0               // where the controller goes back to after a short last row
+    readonly property var hints: (game ? [{ button: "yes", text: qsTr("Open") }] : []).concat([{ button: "no", text: qsTr("Back") }])
     signal chosen(var entry)
 
     function go(to: int): void { used = going = true; index = to; going = false }
@@ -66,27 +67,27 @@ Item {
 
     Item {
         id: port
-        anchors { fill: parent; topMargin: 152 }
+        anchors { fill: parent; topMargin: 152; bottomMargin: 128 }
         clip: true
         transform: Translate { x: nudge.x; y: nudge.y }
-        Spring { id: slide; calm: library.calm || !library.going && !slide.running; response: 0.34; target: -Math.max(0, Math.min(Math.floor(Math.max(0, library.index) / library.across) * sheet.cellHeight, Math.ceil(sheet.count / library.across) * sheet.cellHeight - port.height + 40)) }
+        Spring { id: slide; calm: library.calm || !library.going && !slide.running; response: Look.slow; target: -Math.max(0, Math.min(Math.floor(Math.max(0, library.index) / library.across) * sheet.cellHeight, Math.ceil(sheet.count / library.across) * sheet.cellHeight - 2 * sheet.cellHeight)) }
         GridView {
             id: sheet
             x: 96
             width: library.across * cellWidth
             height: port.height
-            cellWidth: 251
-            cellHeight: 426
-            topMargin: 32
+            cellWidth: 253
+            cellHeight: 396               // two rows, and the words of the second end where the line of the buttons begins
+            topMargin: 30
             interactive: false
-            cacheBuffer: 426
-            contentY: { model; return -32 - slide.value }       // with another number of games it goes to its top by itself
+            cacheBuffer: 396
+            contentY: { model; return -30 - slide.value }       // with another number of games it goes to its top by itself
             model: library.ready ? library.row.length : 0
             delegate: Cover {
                 required property int index
                 readonly property var game: library.row[index] ?? ({})
-                width: 221
-                height: 394
+                width: 209
+                height: 378
                 name: game.name ?? ""
                 image: game.tall || game.wide || ""
                 below: game.store ?? ""
@@ -96,15 +97,16 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: if (library.index === parent.index) { library.act() } else { library.go(parent.index); library.column = parent.index % library.across } }
             }
         }
+        Rectangle { visible: sheet.count > 2 * library.across; readonly property real ends: Math.ceil(sheet.count / library.across) * sheet.cellHeight; readonly property real long: (port.height - 40) * port.height / ends; x: 1852; y: 20 + (port.height - 40 - height) * Math.max(0, Math.min(1, -slide.value / (ends - 2 * sheet.cellHeight))); width: 4; height: long; radius: 2; color: Look.mute; opacity: 0.5 }          // how much more there is, as in a list
         Grid {                           // the shapes of the covers while the list is being read
-            x: 96; y: 32
+            x: 96; y: 30
             visible: !library.ready
             columns: library.across
-            columnSpacing: 30; rowSpacing: 131
+            columnSpacing: 44; rowSpacing: 117
             Repeater {
                 model: 14
                 Rectangle {
-                    width: 221; height: 295; radius: Look.tile; color: "white"; opacity: 0.09
+                    width: 209; height: 279; radius: Look.tile; color: "white"; opacity: 0.09
                     SequentialAnimation on opacity { running: !library.calm && !library.ready; loops: Animation.Infinite; NumberAnimation { to: 0.045; duration: 700; easing.type: Easing.InOutSine } NumberAnimation { to: 0.09; duration: 700; easing.type: Easing.InOutSine } }
                 }
             }
@@ -113,8 +115,8 @@ Item {
             anchors.centerIn: parent
             visible: library.ready && library.games.length === 0
             spacing: 14
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; font { pixelSize: 44; weight: Font.DemiBold } }
-            Text { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Trying again…") : qsTr("Games you install show up here."); color: Look.text; font.pixelSize: 32 }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; text: library.unread ? qsTr("Your games couldn’t be read") : qsTr("No games yet"); color: "white"; size: Look.large; weight: Font.DemiBold }
+            Words { anchors.horizontalCenter: parent.horizontalCenter; visible: library.unread; text: qsTr("Trying again…"); color: Look.text; size: Look.plain }
         }
     }
 
@@ -122,7 +124,7 @@ Item {
         id: head
         x: 96; y: 60
         spacing: 12
-        Text { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Library"); color: "white"; rightPadding: 28; font { pixelSize: 56; weight: Font.DemiBold } }
+        Words { anchors.verticalCenter: parent.verticalCenter; text: qsTr("Library"); color: "white"; width: implicitWidth + 28; size: Look.title; weight: Font.DemiBold }
         Repeater {
             model: library.shops ? library.stores : []
             Rectangle {
@@ -138,12 +140,12 @@ Item {
                 Accessible.name: label.text
                 Accessible.focusable: true
                 Accessible.focused: tab.here
-                Text { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? Look.ink : Look.text; font { pixelSize: 30 } }
+                Words { id: label; anchors.centerIn: parent; text: tab.modelData || qsTr("All"); textFormat: Text.PlainText; color: tab.here ? Look.ink : Look.text; size: Look.plain }
                 MouseArea { anchors.fill: parent; onClicked: { library.store = tab.modelData; library.index = -1 } }
             }
         }
     }
-    Text { visible: head.x + head.width + 30 < x; anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+    Words { visible: head.x + head.width + 30 < x; anchors { right: parent.right; rightMargin: 96 } y: 76; text: library.clock; color: Look.text; size: Look.plain; even: true }
 
     function refuse(): void { nudge.go(1, 0) }
     Nudge { id: nudge; calm: library.calm }

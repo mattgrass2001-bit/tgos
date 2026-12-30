@@ -1,0 +1,41 @@
+a-new-passphrase-with-the-pin: cases IN-14. VIRTUAL. 2026-12-29 09:29:56Z, seed 1798531515, f7b15820238a6668f456f7b8e8d97a15e042dda8, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+kernel's line, --append=rd.luks.uuid=luks-13ca1da9-d9cd-4542-a414-3a5e62fc3a8a: Staging deployment...done
+Changes queued for next boot. Run "systemctl reboot" to start a reboot
+the start asks: Please enter passphrase for disk luks-13ca1da9-d9cd-4542-a414-3a5e62fc3a8a::[    3.441676] dracut-initqueue[601]: Failed to start systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62fc3a8a.service: Unit systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62f
++++ ok: the start asked for the passphrase, and it opens the disk
++++ ok: the chip has a key for the disk that asks for a PIN: [2,[true]] the disk on this PC only, and the chip makes whoever guesses wait. Six digits or more;
+letters work too.
+
+Without a PIN: the disk opens by itself. Then the encryption protects a disk that is
+taken out of the PC, but NOT a PC that is stolen or left alone: whoever has it can change
+the start or bring a system on a USB stick, and the chip opens the disk for that too.
+
+Use a PIN? [Y/n] 
+/dev/disk/by-uuid/13ca1da9-d9cd-4542-a414-3a5e62fc3a8a: first the passphrase of the disk, then the new PIN, twice.
+Argon2id benchmark: 2 iterations, 1835 MiB, 4 lanes, ~2149ms.
+New TPM2 token enrolled as key slot 1.
+
+Done. From the next start on, type the PIN when the start asks for the "LUKS2 token PIN".
+ended 0
+the start asks: Please enter LUKS2 token PIN::[    3.465552] dracut-initqueue[599]: Failed to start systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62fc3a8a.service: Unit systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62fc3a8a.service not found.
++++ ok: the start asks for the PIN, and it opens the disk
++++ ok: before: the passphrase opens the disk, the one that is to come does not
++++ ok: with no disk named, the disk behind /var gets a new passphrase that the PIN vouches for: No device specified, defaulting to '/dev/vdb' (backing /var).
+Automatically discovered security TPM2 token unlocks volume.
+New password enrolled as key slot 2.
+ended 0
++++ ok: the new passphrase opens the disk
++++ ok: the old passphrase still opens it
++++ ok: one key more, and the chip's key still asks for a PIN: [3,[true]]
++++ ok: with the disk's name at the end, as for a second disk: Automatically discovered security TPM2 token unlocks volume.
+New password enrolled as key slot 3.
+ended 0
++++ ok: one key more again: [4,[true]]
+the start asks: Please enter LUKS2 token PIN::[    3.427570] dracut-initqueue[602]: Failed to start systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62fc3a8a.service: Unit systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62fc3a8a.service not found.
++++ ok: at the next start the PIN still opens the disk
++++ ok: tgos status: exit 3
+the start asks: Please enter LUKS2 token PIN::[    3.423943] dracut-initqueue[597]: Failed to start systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62fc3a8a.service: Unit systemd-cryptsetup@luks\\x2d13ca1da9\\x2dd9cd\\x2d4542\\x2da414\\x2d3a5e62fc3a8a.service not found.
+the start asks: Please enter passphrase for disk luks-13ca1da9-d9cd-4542-a414-3a5e62fc3a8a::
++++ ok: with Secure Boot off the PIN is not enough, and the new passphrase opens the disk at the start
+RESULT: PASS (13 checks passed, 0 failed)

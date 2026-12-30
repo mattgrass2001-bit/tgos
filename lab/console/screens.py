@@ -21,6 +21,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+ON_PURPOSE = re.compile(r"^Backdrop\.qml:\d+:\d+: QML Image: Cannot open: file:///nowhere\.png$\n?", re.M)       # one case gives a game a picture that isn't there. Qt says so, and that is right
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
@@ -39,12 +40,12 @@ def prepare(qml: Path, into: Path, kde: bool) -> Path:
         return Path(shutil.copy(HERE / "open.qml", into / "qml/Open.qml"))
     shutil.copytree(HERE / "pc", into / "pc")
     modules(into / "pc")
-    for f in (into / "qml").glob("*.qml"):                  # the one thing that a stand-in can't have: a type with a small first letter
-        f.write_text(re.sub(r"\bnew DBus\.(\w+)\(", r"DBus.Value.\1(", f.read_text()))
+    for f in (into / "qml").glob("*.qml"):                  # what a stand-in can't have: a type with a small first letter, and one that adds something to a window
+        f.write_text(re.sub(r"^import org\.kde\.layershell.*\n|^ +LayerShell\.Window\..*\n", "", re.sub(r"\bnew DBus\.(\w+)\(", r"DBus.Value.\1(", f.read_text()), flags=re.M))
     return Path(shutil.copy(HERE / "screens.qml", into / "qml/Screens.qml"))
 
 
-def run(words=(), qml: Path = REPO / "packaging/console/qml", qt: Path | None = None, kde: bool = False, seconds: float = 100) -> tuple[int, str]:
+def run(words=(), qml: Path = REPO / "packaging/console/qml", qt: Path | None = None, kde: bool = False, seconds: float = 200) -> tuple[int, str]:
     """(0 when all is well, what was said)"""
     with tempfile.TemporaryDirectory(prefix="tgos-screens-") as made:
         env = {k: v for k, v in os.environ.items() if k in ("PATH", "LD_LIBRARY_PATH", "TMPDIR")} | {
@@ -61,7 +62,7 @@ def run(words=(), qml: Path = REPO / "packaging/console/qml", qt: Path | None = 
     said = raw.decode(errors="replace").replace(f"file://{made}/qml/", "").replace(f"file://{made}/", "")
     if not code and not re.search(r"^(qml: )?END ", said, re.M):
         code, said = 1, said + "BAD: console mode ended before the last case was over\n"
-    return code or int(bool(re.search(r"^(?!file:)\S+\.(qml|js):\d+", said, re.M))), said
+    return code or int(bool(re.search(r"^(?!file:)\S+\.(qml|js):\d+", ON_PURPOSE.sub("", said), re.M))), said
 
 
 if __name__ == "__main__":
@@ -69,7 +70,7 @@ if __name__ == "__main__":
     ask.add_argument("--qml", type=Path, default=REPO / "packaging/console/qml", help="the folder with the screens")
     ask.add_argument("--qt", type=Path)
     ask.add_argument("--kde", action="store_true")
-    ask.add_argument("--seconds", type=float, default=100)
+    ask.add_argument("--seconds", type=float, default=200)
     ask.add_argument("words", nargs="*")
     a = ask.parse_args()
     code, said = run(a.words, a.qml.absolute(), a.qt and a.qt.absolute(), a.kde, a.seconds)

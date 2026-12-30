@@ -1,0 +1,15 @@
+a-card-that-comes-back-at-once: cases KI-255. VIRTUAL. 2026-12-29 12:58:22Z, seed 1798549060, 719a145e152704a9d4109c4f3e9a53b3cead7e4b, as installed
+the PC runs sha256:221fb451b233c1b4900556e849d68af84f3297f3976f57afcf1e1df5e10b4319: VARIANT_ID=bazzite BUILD_ID=TGOS 0.1.10 release on Bazzite Stable (F45.20261221)
++++ ok: somebody has logged in: Class=user LockedHint=no
+ext4 at once: seconds until it was open: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
++++ ok: ext4: put in again at once, the card opened in 10 of 10 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 0
+ext4; sleep 2: seconds until it was open: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
++++ ok: ext4: put in again after two seconds, it opened in 10 of 10 rounds (skipped: 0, without a reason: 0)
+btrfs at once: seconds until it was open: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
++++ ok: btrfs: put in again at once, the card opened in 10 of 10 rounds, and in 0 the base's script skipped it because the one for the card that went was still at work; without a reason: 0
+btrfs; sleep 2: seconds until it was open: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
++++ ok: btrfs: put in again after two seconds, it opened in 10 of 10 rounds (skipped: 0, without a reason: 0)
++++ ok: nobody locked the screen meanwhile: Class=user LockedHint=no
++++ ok: a card that comes in the first moments after a login opens within a minute; seconds until then: [1, 1, 0]
++++ ok: tgos status: exit 3
+RESULT: PASS (8 checks passed, 0 failed)

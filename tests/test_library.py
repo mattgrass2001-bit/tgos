@@ -235,6 +235,7 @@ def test_a_slow_launcher_takes_no_time_from_the_next(tmp_path):
 
     def slow(home, tick):
         while True:
+            time.sleep(0.01)            # it waits, as one with a slow drive does. One that computes without a pause holds Python itself, and every file of the next one then costs 5 ms
             tick()
         yield
     left_out = []

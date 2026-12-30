@@ -1,0 +1,20 @@
+# the-console-mode-over-other-programs, 2026-12-29, console mode's files of commit f2795af5 on the developer build before it, run 52547580899 (E-1141)
+
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=c8d69f5fb3b7d52262e114a314d61cde4120d62983aaaf7ad06a74c0b01e9450)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: on the desktop one fills the place above the bar, and one is small: {'Green': [0, 0, 2194, 1182], 'Blue': [783, 380, 720, 470]}
++++ ok: Green has the whole screen, down to where the bar was: ((3, 155, 4), (0, 170, 0)), {'name': 'Green', 'frame': [0, 0, 2194, 1234], 'inside': [0, 40, 2194, 1194], 'full': False, 'active': True, 'minimized': False}
++++ ok: hold over Green, and back: it can be seen in each of 272 pictures, and no page of ours: [(3, 155, 4), (3, 155, 5), (4, 123, 8), (5, 113, 9), (6, 77, 12), (7, 57, 14), (8, 39, 16), (8, 40, 16), (8, 42, 16), (8, 47, 15)]
++++ ok: center over Green, and back: it can be seen in each of 262 pictures, and no page of ours: [(3, 155, 4), (3, 155, 5), (11, 122, 14), (17, 107, 20), (20, 102, 24), (22, 99, 26), (22, 100, 25), (23, 99, 26)]
++++ ok: Blue has the whole screen, down to where the bar was: ((3, 3, 182), (0, 0, 200)), {'name': 'Blue', 'frame': [0, 0, 2194, 1234], 'inside': [0, 40, 2194, 1194], 'full': False, 'active': True, 'minimized': False}
++++ ok: hold over Blue, and back: it can be seen in each of 284 pictures, and no page of ours: [(3, 3, 182), (3, 4, 183), (4, 5, 146), (6, 7, 101), (7, 8, 75), (8, 9, 51), (8, 9, 52), (8, 9, 56), (8, 9, 62)]
++++ ok: center over Blue, and back: it can be seen in each of 268 pictures, and no page of ours: [(3, 3, 182), (3, 4, 183), (9, 10, 151), (16, 17, 128), (20, 21, 120), (22, 23, 116), (23, 24, 114), (23, 24, 115)]
++++ ok: the game is in front
++++ ok: hold over Hades, and back: it can be seen in each of 186 pictures, and no page of ours: [(35, 21, 23), (35, 22, 23), (36, 22, 23), (37, 22, 23), (40, 24, 25), (45, 26, 25), (55, 30, 27), (77, 41, 30), (146, 70, 42)]
++++ ok: center over Hades, and back: it can be seen in each of 191 pictures, and no page of ours: [(85, 48, 39), (91, 53, 42), (91, 53, 43), (96, 58, 45), (101, 63, 48), (101, 64, 48), (102, 64, 48), (103, 64, 48), (111, 64, 44), (125, 66, 43), (146, 70, 42)]
++++ ok: and it is in front again
++++ ok: the desktop is there, and both have the size from before: {'Green': [0, 0, 2194, 1182], 'Blue': [783, 380, 720, 470]}, 1 s after the first 8
++++ ok: the console mode's log has no error:
+RESULT: PASS (15 checks passed, 0 failed)

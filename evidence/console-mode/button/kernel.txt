@@ -1,0 +1,45 @@
+# tgos-console-button with the kernel of the base (7.3.9-ogc1.1.fc45) in a virtual PC without TGOS, 2026-12-29 (E-1163). The controllers come from /dev/uinput. Stand-ins: the lock's service, logind's files and systemctl.
+# The lines of the VM's graphics driver and what came after the last line of the program are left out.
+== up after 8.93 s, 7.3.9-ogc1.1.fc45.x86_64
+Starting systemd-udevd version 262.2-1.fc45
+
+Timed out while waiting for udev queue to empty.
+
+== devices after 96.80 s
+<6>watching game controller event4 (One)
+at rest after 3 looks
+open: 1
+resident: VmRSS: 18604 kB  RssAnon: 9788 kB  RssFile: 8816 kB  
+Pss:               12884 kB
+Private_Dirty:      9788 kB
+nobody touches anything for 20 s: woke 0 times, 0 us
+163.821 flood: 5794 moves
+a stick moves for 20 s: woke 0 times, 0 us
+other buttons: woke 0 times
+/tmp/in.sh: line 9: /tmp/asked: No such file or directory
+held for 3 s: 0 starts so far
+/tmp/in.sh: line 9: /tmp/asked: No such file or directory
+held for 4.5 s, let go, 1 s more: 0 starts so far
+184.186 ---- the center button goes down
+the center button was held for 5 seconds: console mode opens
+held for 12 s: 1 starts so far
+190.20 systemctl --user start --no-block tgos-console-mode.service
+<6>watching game controller event5 (Two)
+open with a second controller: 2
+the center button was held for 5 seconds: console mode opens
+both say the same press: 2 starts so far
+open when the second is gone: 1
+a controller goes away while it is held: 2 starts so far
+open while locked: 0
+locked while it is held: 2 starts so far
+<6>watching game controller event4 (One)
+open again: 1
+the center button was held for 5 seconds: nothing opens, console mode is open
+console mode is open: 2 starts so far
+the center button was held for 5 seconds: nothing opens, another person's desktop is on the screen
+another person's desktop is in front: 2 starts so far
+resident at the end: 18796 kB, processor time of its whole life: 339 ticks of 10 ms
+open when the lock's service is gone: 0
+<6>watching game controller event4 (One)
+and back: 1
+ended with 143

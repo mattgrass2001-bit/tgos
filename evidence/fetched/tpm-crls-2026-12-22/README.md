@@ -13,3 +13,6 @@ is byte-for-byte the stored one.
 
 Fetched once more on 2026-12-23 at 00:43 UTC for 0.1.10, in the same way: all 122 files are the same bytes as here. So the list stays as it is,
 and no second copy is kept.
+
+Fetched a third time on 2026-12-29 at 05:42 UTC for 0.9.0, in the same way: all 122 answered HTTP 200, 47 are the same bytes as here and 75 are newer. The list built from them has the same
+182 revoked certificates, so the image keeps the list that it has, and no second copy is kept.

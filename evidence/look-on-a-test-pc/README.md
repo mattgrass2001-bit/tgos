@@ -32,6 +32,33 @@ What stood behind the 15 checks that did not pass:
 
 The repaired cases have to pass on a whole build before their parts leave KI-477.
 
+## The first candidate of version 0.9.0 (E-458, VIRTUAL)
+
+2026-12-29, the whole image `dev-g9a53e15` on virtual PCs of GitHub's machines, in the pass on the version ([all results](../M4/0.9.0/cases/README.md)). No graphics card: the processor draws. The pictures of each were looked at, in dark and in light.
+
+| Case | Result |
+|---|---|
+| [`the-look-on-the-desktop`](../M4/0.9.0/cases/the-look-on-the-desktop.txt) | passed, 38 checks |
+| [`the-notices-of-the-look`](../M4/0.9.0/cases/the-notices-of-the-look.txt) | passed, 22 checks |
+| [`the-look-of-the-programs`](../M4/0.9.0/cases/the-look-of-the-programs.txt) | passed, 24 checks |
+| [`the-windows-of-the-look`](../M4/0.9.0/cases/the-windows-of-the-look.txt) | passed, 27 checks |
+| [`the-look-answers-at-once`](../M4/0.9.0/cases/the-look-answers-at-once.txt) | passed, 23 checks |
+| [`a-program-that-crashes`](../M4/0.9.0/cases/a-program-that-crashes.txt) | passed, 33 checks |
+| [`a-crash-is-kept-and-told`](../M4/0.9.0/cases/a-crash-is-kept-and-told.txt) | passed, 43 checks |
+| [`a-disk-that-had-errors-is-told-of`](../M4/0.9.0/cases/a-disk-that-had-errors-is-told-of-evening.txt) | passed, 18 checks |
+| [`the-apps-that-are-not-kdes`](../M4/0.9.0/cases/the-apps-that-are-not-kdes-look-again.txt) | passed, 34 checks |
+| [`one-picture-or-two`](../M4/0.9.0/cases/one-picture-or-two.txt) | passed, 12 checks |
+| [`typing-with-a-finger`](../M4/0.9.0/cases/typing-with-a-finger.txt) | passed, 12 checks |
+| [`a-dragged-window-leaves-no-trail`](../M4/0.9.0/cases/a-dragged-window-leaves-no-trail.txt) | passed, 8 checks |
+| [`the-password-of-a-network`](../M4/0.9.0/cases/the-password-of-a-network-menus-again.txt) | passed, 13 checks |
+| [`the-menus-of-a-right-click`](../M4/0.9.0/cases/the-menus-of-a-right-click-menus-again.txt) | passed, 15 checks |
+| [`the-small-windows-of-the-bar`](../M4/0.9.0/cases/the-small-windows-of-the-bar-bar-again.txt) | 24 passed, 1 did not: right after a password the first line that is chosen from the clipboard's list doesn't arrive ([KI-259](../../docs/known-issues.md)) |
+| [`a-bluetooth-device-is-added`](../M4/0.9.0/cases/a-bluetooth-device-is-added-bar-again.txt) | 31 passed, 1 did not: the case counted a line of the program's log about a connection that its own stand-in refuses |
+
+System Updater ended at once when the system asked it to, as at a restart (0 s; [`a-first-look-at-a-build`](../M4/0.9.0/cases/a-first-look-at-a-build-words.txt)), and a program from Flathub got the rule for bold letters ([`the-everyday-programs-of-a-new-pc`](../M4/0.9.0/cases/the-everyday-programs-of-a-new-pc-evening.txt)).
+
+**Not shown:** a graphics card, a real Bluetooth or Wi-Fi adapter, a touch screen, a second real screen, and what the sounds are like.
+
 ## Adding a Bluetooth device (E-1101, UNIT)
 
 "Pair Device…" opened KDE's wizard: a page of text, a list without pictures and a "Next" button, in another shape than every other window. The window is ours now ([D-560](../../docs/decisions.md#d-560)). It was tried in a container with the real base's KWin, Plasma and GTK, and with a stand-in for BlueZ that plays an

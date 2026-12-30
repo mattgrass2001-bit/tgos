@@ -1,0 +1,3457 @@
+a-program-takes-all-the-memory: cases 12.3, KI-325. VIRTUAL. 2026-12-29 14:42:09Z, seed 1798555291, 45ad33400c68eded1d796153a8d9777f18bfb031, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
+at the start: MemAvailable: 10128 MB; Slab: 176 MB; open files: 2624; processes: 295; plasmashell: 297916 kB; Archived and active journals take up 33.1M in the file system.; failed: 0
+round 1, until-0.1.10: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=stop Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=inactive OOMPolicy=
+max max max max
+Mem: 11924 4665 5440 392 2687 7258 Swap: 5961 0 5961
+round 1, until-0.1.10: the largest groups by the files that they read, in MiB:
+2621 (shared 392) .
+1490 (shared 386) ./user.slice/user-1000.slice
+1490 (shared 386) ./user.slice
+946 (shared 5) ./system.slice
+854 (shared 386) ./user.slice/user-1000.slice/user@1000.service
+401 (shared 348) ./user.slice/user-1000.slice/user@1000.service/app.slice
+385 (shared 38) ./user.slice/user-1000.slice/user@1000.service/session.slice
+371 (shared 347) ./user.slice/user-1000.slice/user@1000.service/app.slice/app-org.tgos.Welcome@autostart.service
+304 (shared 0) ./system.slice/cardwired.service
+258 (shared 22) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-kwin_wayland.service
+218 (shared 0) ./system.slice/lab-probe.service
+75 (shared 15) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-plasmashell.service
+75 (shared 0) ./init.scope
+64 (shared 0) ./user.slice/user-1000.slice/user@1000.service/background.slice
+the programs that read most from the disk, in MiB:
+361 /usr/lib/systemd/systemd --switched-root --system --deserialize=49 rhgb
+306 /usr/bin/cardwired
+218 python3 /var/home/tgos/lab-short/probe.py 900
+118 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :0 --xwayland
+96 /usr/bin/plasma-keyboard
+80 /usr/lib/systemd/systemd --user
+60 /usr/bin/plasmashell --no-respawn
+39 /usr/bin/startplasma-wayland
+session-7.scope: Consumed 2.543s CPU time over 39.131s wall clock time, 603.3M memory peak.
+Mounted on Used /run 2 /tmp 1 /dev/shm 1
+ActiveState=inactive ExecMainStartTimestampMonotonic=0 MemoryPeak=[not set] CPUUsageNSec=[not set]
+560.82
+20
+round 1, until-0.1.10: {"browser": {"start": 55.603, "seconds": 512.5, "frames": 5036, "over_50ms": 535, "longest_ms": 1815, "longest_at_s": 325.5, "lost_s": 8.5}, "game": {"start": 55.777, "seconds": 512.3, "frames": 29586, "over_50ms": 135, "longest_ms": 408, "longest_at_s": 291.8, "lost_s": 17.58}, "kwin": {"asked": 5004, "longest_ms": 1680, "longest_at_s": 327.7, "lost_s": 2.8, "errors": []}, "plasmashell": {"asked": 4909, "longest_ms": 5739, "longest_at_s": 290.6, "lost_s": 12.45, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 560.15 most 561", "ended_by": "Out of memory: Killed process 4416 (python3)", "scores": "200 200 100 100", "weight_and_swap_max": ["1234", "max"], "most": 561, "swap_left": 1, "files": ["0", "595"]}
+67.25 free 6845 swap 5961 game 0
+72.57 free 6137 swap 5961 game 0
+77.79 free 5423 swap 5961 game 0
+82.94 free 4724 swap 5961 game 0
+88.10 free 3929 swap 5961 game 0
+93.25 free 3205 swap 5961 game 0
+98.41 free 2540 swap 5961 game 0
+103.69 free 1903 swap 5961 game 0
+109.67 free 898 swap 5844 game 0
+115.87 free 841 swap 5738 game 96
+122.64 free 819 swap 5395 game 271
+130.55 free 839 swap 5005 game 469
+137.38 free 849 swap 4697 game 471
+147.37 free 967 swap 4266 game 471
+160.46 free 1109 swap 3758 game 475
+167.50 free 998 swap 3488 game 478
+175.39 free 1079 swap 3210 game 477
+183.17 free 1047 swap 3291 game 476
+190.53 free 936 swap 3379 game 477
+198.31 free 848 swap 3472 game 487
+206.01 free 820 swap 3426 game 561
+213.93 free 814 swap 3025 game 510
+220.62 free 836 swap 2677 game 476
+228.18 free 914 swap 2432 game 476
+237.27 free 1038 swap 2071 game 476
+244.85 free 1092 swap 1732 game 476
+251.90 free 1150 swap 1418 game 476
+258.88 free 1231 swap 1106 game 476
+266.29 free 1262 swap 704 game 476
+267.07 free 1265 swap 677 game 476
+267.77 free 1271 swap 645 game 476
+268.55 free 1272 swap 622 game 476
+269.30 free 1276 swap 596 game 476
+270.10 free 1281 swap 571 game 476
+270.88 free 1284 swap 553 game 476
+271.93 free 1290 swap 533 game 476
+272.87 free 1301 swap 493 game 476
+273.74 free 1311 swap 458 game 476
+274.55 free 1314 swap 431 game 476
+275.61 free 1332 swap 416 game 489
+276.33 free 1293 swap 456 game 485
+276.96 free 1107 swap 661 game 485
+277.68 free 1092 swap 675 game 485
+278.78 free 1085 swap 680 game 485
+279.62 free 1084 swap 680 game 485
+280.70 free 1090 swap 670 game 484
+281.60 free 1081 swap 673 game 484
+282.38 free 1071 swap 680 game 484
+283.28 free 1055 swap 690 game 484
+291.19 free 1088 swap 811 game 478
+303.20 free 1120 swap 806 game 476
+314.50 free 1132 swap 785 game 476
+319.27 free 1100 swap 685 game 478
+321.35 free 1111 swap 673 game 478
+322.70 free 1160 swap 616 game 478
+323.37 free 1189 swap 578 game 477
+324.35 free 1206 swap 557 game 477
+324.99 free 1214 swap 542 game 476
+325.83 free 1226 swap 527 game 476
+327.34 free 1240 swap 510 game 476
+328.54 free 1260 swap 479 game 476
+329.49 free 1282 swap 452 game 476
+332.30 free 1347 swap 379 game 476
+334.03 free 1378 swap 344 game 476
+334.97 free 1418 swap 296 game 476
+335.93 free 1442 swap 266 game 476
+337.29 free 1450 swap 228 game 476
+338.85 free 1456 swap 186 game 476
+341.61 free 1472 swap 412 game 476
+344.67 free 1465 swap 276 game 476
+345.28 free 1315 swap 435 game 476
+345.95 free 1261 swap 485 game 476
+347.44 free 1288 swap 424 game 476
+349.27 free 1303 swap 353 game 476
+350.43 free 1300 swap 315 game 476
+351.25 free 1283 swap 299 game 476
+351.96 free 1274 swap 304 game 477
+352.80 free 1274 swap 306 game 478
+353.52 free 1266 swap 327 game 478
+354.22 free 1112 swap 500 game 477
+355.60 free 1106 swap 484 game 478
+357.00 free 1115 swap 463 game 478
+358.37 free 1113 swap 463 game 478
+359.57 free 1118 swap 453 game 478
+360.29 free 1118 swap 450 game 478
+361.50 free 1120 swap 444 game 478
+362.30 free 1123 swap 441 game 478
+362.96 free 1123 swap 439 game 479
+363.85 free 1120 swap 441 game 478
+364.58 free 1126 swap 434 game 478
+365.78 free 1126 swap 431 game 478
+366.63 free 1130 swap 430 game 478
+368.21 free 1135 swap 427 game 477
+368.98 free 1147 swap 413 game 477
+369.90 free 1154 swap 402 game 477
+370.71 free 1160 swap 395 game 477
+371.65 free 1161 swap 389 game 476
+372.35 free 1171 swap 375 game 476
+373.46 free 1175 swap 368 game 476
+374.80 free 1135 swap 407 game 476
+375.63 free 1139 swap 402 game 476
+376.34 free 1144 swap 398 game 476
+377.10 free 1144 swap 398 game 476
+378.20 free 1150 swap 391 game 476
+379.62 free 1151 swap 390 game 476
+380.89 free 1152 swap 387 game 476
+383.06 free 1216 swap 313 game 476
+383.64 free 1222 swap 308 game 476
+384.39 free 1227 swap 303 game 476
+385.20 free 1227 swap 301 game 476
+386.11 free 1229 swap 303 game 476
+386.91 free 1234 swap 297 game 476
+387.69 free 1238 swap 292 game 476
+388.40 free 1241 swap 286 game 476
+389.28 free 1239 swap 302 game 476
+389.94 free 1094 swap 507 game 476
+390.61 free 1096 swap 506 game 476
+391.30 free 1100 swap 501 game 476
+392.10 free 1105 swap 497 game 476
+392.89 free 1112 swap 489 game 476
+393.78 free 1120 swap 480 game 476
+394.96 free 1126 swap 474 game 476
+395.79 free 1133 swap 466 game 476
+396.43 free 1136 swap 461 game 476
+397.14 free 1133 swap 464 game 476
+397.97 free 1133 swap 463 game 476
+398.60 free 1134 swap 462 game 476
+399.29 free 1133 swap 464 game 476
+399.99 free 1133 swap 465 game 476
+400.87 free 1131 swap 467 game 476
+401.59 free 1128 swap 468 game 476
+402.31 free 1125 swap 468 game 476
+403.15 free 1127 swap 465 game 476
+403.76 free 1132 swap 459 game 476
+404.46 free 1134 swap 455 game 476
+405.19 free 1135 swap 452 game 476
+405.83 free 1143 swap 441 game 476
+406.61 free 1153 swap 430 game 476
+407.53 free 1158 swap 422 game 476
+408.31 free 1164 swap 412 game 476
+408.96 free 1200 swap 377 game 476
+409.52 free 1181 swap 444 game 476
+410.06 free 1144 swap 484 game 476
+410.69 free 1137 swap 502 game 476
+411.38 free 1111 swap 525 game 476
+412.01 free 1112 swap 529 game 476
+412.60 free 1113 swap 529 game 476
+413.30 free 1114 swap 529 game 476
+413.95 free 1112 swap 531 game 476
+414.50 free 1010 swap 656 game 476
+415.29 free 985 swap 698 game 476
+417.45 free 983 swap 698 game 476
+421.62 free 950 swap 733 game 476
+428.42 free 980 swap 702 game 476
+429.25 free 984 swap 699 game 476
+430.00 free 984 swap 697 game 476
+430.60 free 988 swap 692 game 476
+431.28 free 992 swap 688 game 476
+431.92 free 995 swap 683 game 476
+432.59 free 999 swap 680 game 476
+433.36 free 1004 swap 674 game 476
+434.03 free 1008 swap 669 game 476
+434.73 free 1017 swap 660 game 476
+435.51 free 1023 swap 652 game 476
+436.26 free 1029 swap 643 game 476
+437.00 free 1034 swap 635 game 476
+438.07 free 1038 swap 630 game 476
+439.36 free 1049 swap 615 game 476
+440.16 free 1061 swap 598 game 476
+440.93 free 1069 swap 590 game 476
+441.67 free 1073 swap 584 game 476
+442.29 free 1091 swap 564 game 476
+443.19 free 1097 swap 550 game 476
+443.90 free 1102 swap 519 game 476
+444.54 free 1109 swap 415 game 476
+445.51 free 1115 swap 409 game 476
+446.17 free 1122 swap 402 game 476
+446.80 free 1128 swap 394 game 476
+447.33 free 1140 swap 379 game 476
+447.89 free 1125 swap 395 game 476
+448.45 free 1112 swap 407 game 476
+449.01 free 1111 swap 405 game 476
+449.57 free 1114 swap 399 game 476
+450.13 free 1102 swap 421 game 476
+450.71 free 1099 swap 422 game 476
+451.37 free 1094 swap 423 game 476
+452.01 free 1084 swap 424 game 476
+452.65 free 1075 swap 430 game 476
+453.24 free 1066 swap 431 game 476
+453.80 free 1024 swap 468 game 476
+454.35 free 1010 swap 485 game 476
+454.91 free 1007 swap 483 game 476
+455.63 free 1012 swap 475 game 476
+456.41 free 1019 swap 465 game 476
+457.15 free 1020 swap 478 game 476
+457.80 free 1025 swap 471 game 476
+458.59 free 1025 swap 469 game 476
+459.19 free 1063 swap 427 game 476
+459.71 free 1086 swap 529 game 476
+462.62 free 909 swap 693 game 476
+463.28 free 918 swap 674 game 476
+463.87 free 923 swap 662 game 478
+464.42 free 943 swap 639 game 480
+465.21 free 983 swap 593 game 482
+465.87 free 1011 swap 557 game 485
+466.45 free 1047 swap 518 game 484
+467.07 free 1086 swap 472 game 484
+467.62 free 1100 swap 455 game 484
+468.20 free 1127 swap 423 game 483
+469.01 free 1137 swap 311 game 483
+469.57 free 1156 swap 255 game 482
+470.17 free 1178 swap 231 game 482
+470.73 free 1186 swap 221 game 482
+471.31 free 1188 swap 219 game 482
+471.84 free 1190 swap 213 game 481
+472.38 free 1187 swap 213 game 481
+472.91 free 1202 swap 242 game 481
+473.50 free 1164 swap 287 game 481
+474.17 free 1151 swap 296 game 480
+475.04 free 1151 swap 292 game 480
+475.76 free 1145 swap 284 game 480
+476.32 free 1135 swap 293 game 480
+476.98 free 1132 swap 296 game 480
+477.59 free 1129 swap 295 game 480
+478.21 free 1131 swap 290 game 479
+478.80 free 1154 swap 265 game 479
+479.36 free 1180 swap 238 game 479
+479.97 free 1207 swap 209 game 479
+480.78 free 1226 swap 187 game 478
+481.49 free 1234 swap 175 game 478
+482.11 free 1254 swap 151 game 478
+482.72 free 1286 swap 119 game 478
+483.30 free 1319 swap 85 game 477
+483.92 free 1338 swap 64 game 477
+484.49 free 1339 swap 76 game 477
+485.05 free 1319 swap 99 game 476
+485.66 free 1310 swap 108 game 476
+486.25 free 1295 swap 125 game 476
+486.87 free 1265 swap 157 game 476
+487.42 free 1249 swap 174 game 476
+488.02 free 1244 swap 181 game 476
+488.62 free 1245 swap 178 game 476
+489.26 free 1242 swap 180 game 476
+489.85 free 1241 swap 181 game 476
+490.46 free 1186 swap 238 game 476
+490.99 free 1076 swap 350 game 476
+491.53 free 897 swap 538 game 476
+495.48 free 860 swap 747 game 476
+502.45 free 910 swap 695 game 476
+503.65 free 927 swap 673 game 476
+509.06 free 909 swap 697 game 476
+509.74 free 916 swap 689 game 476
+510.53 free 914 swap 681 game 476
+511.21 free 919 swap 670 game 479
+511.80 free 928 swap 654 game 481
+512.60 free 941 swap 633 game 486
+513.27 free 959 swap 613 game 484
+514.04 free 962 swap 605 game 487
+514.59 free 969 swap 595 game 488
+515.24 free 972 swap 589 game 488
+516.10 free 976 swap 576 game 490
+516.85 free 982 swap 563 game 490
+517.60 free 984 swap 557 game 491
+518.38 free 980 swap 592 game 490
+518.92 free 983 swap 588 game 489
+519.49 free 982 swap 586 game 489
+520.11 free 981 swap 588 game 488
+520.69 free 976 swap 592 game 487
+521.41 free 973 swap 595 game 487
+522.08 free 968 swap 599 game 486
+522.72 free 972 swap 595 game 486
+523.29 free 973 swap 593 game 485
+523.87 free 967 swap 598 game 485
+524.78 free 976 swap 592 game 484
+525.38 free 975 swap 588 game 483
+526.09 free 970 swap 596 game 483
+526.66 free 968 swap 597 game 482
+527.40 free 959 swap 607 game 482
+528.16 free 960 swap 606 game 481
+528.72 free 951 swap 660 game 480
+529.41 free 938 swap 664 game 480
+530.56 free 947 swap 648 game 479
+531.22 free 955 swap 638 game 478
+531.74 free 966 swap 627 game 478
+532.28 free 956 swap 640 game 477
+532.84 free 944 swap 654 game 477
+533.39 free 950 swap 644 game 477
+533.95 free 943 swap 652 game 476
+534.59 free 963 swap 630 game 476
+535.78 free 825 swap 787 game 476
+541.47 free 903 swap 693 game 476
+542.41 free 941 swap 651 game 476
+543.16 free 959 swap 626 game 476
+543.78 free 1017 swap 559 game 476
+544.34 free 1056 swap 511 game 476
+544.98 free 1087 swap 417 game 476
+545.61 free 1120 swap 305 game 476
+546.32 free 1169 swap 248 game 476
+547.16 free 1220 swap 189 game 476
+548.28 free 1248 swap 161 game 476
+549.25 free 1258 swap 152 game 476
+550.01 free 1268 swap 142 game 476
+550.77 free 1276 swap 135 game 476
+551.72 free 1289 swap 120 game 476
+552.27 free 1302 swap 97 game 476
+552.82 free 1302 swap 94 game 476
+553.42 free 1267 swap 310 game 476
+553.96 free 1271 swap 304 game 476
+554.48 free 1307 swap 273 game 476
+555.04 free 1286 swap 228 game 476
+555.60 free 1288 swap 168 game 476
+556.34 free 1315 swap 82 game 477
+556.88 free 1315 swap 40 game 477
+557.43 free 1311 swap 0 game 477
+557.95 free 1231 swap 0 game 477
+558.47 free 1120 swap 2 game 477
+559.00 free 999 swap 4 game 477
+559.52 free 855 swap 5 game 477
+560.11 free 873 swap 1 game 477
+end 560.15 most 561
+late 243947 613
+late 245061 55
+late 246364 60
+late 249061 118
+late 249880 70
+late 250479 65
+late 250579 54
+late 251083 59
+late 251681 54
+late 251779 52
+late 253080 177
+late 253458 94
+late 253560 55
+late 253959 77
+late 254160 69
+late 254364 97
+late 254662 103
+late 254965 52
+late 255465 65
+late 255565 56
+late 255868 116
+late 256291 80
+late 256485 137
+late 256923 64
+late 257123 122
+late 257645 58
+late 258156 89
+late 258647 75
+late 259346 186
+late 259633 73
+late 260232 51
+late 260532 56
+late 260932 75
+late 261336 71
+late 261432 57
+late 261636 159
+late 261896 75
+late 261996 449
+late 262547 161
+late 263209 96
+late 263409 116
+late 263826 93
+late 264027 52
+late 264226 92
+late 264330 63
+late 264530 73
+late 264640 538
+late 265478 95
+late 265588 130
+late 266619 58
+late 266721 77
+late 267519 55
+late 268138 66
+late 268219 85
+late 268418 72
+late 268718 141
+late 269262 105
+late 269770 156
+late 270135 155
+late 270791 51
+late 271292 74
+late 271495 64
+late 271691 100
+late 271996 106
+late 272410 164
+late 272778 67
+late 272894 95
+late 273190 58
+late 273291 105
+late 273408 75
+late 273496 53
+late 273606 232
+late 273941 108
+late 274152 166
+late 274318 134
+late 274452 71
+late 274552 90
+late 274653 75
+late 274853 75
+late 274961 62
+late 275258 55
+late 275454 102
+late 275660 54
+late 275761 163
+late 276027 70
+late 276526 124
+late 276650 56
+late 278550 104
+late 279666 75
+late 280054 99
+late 280156 53
+late 280254 56
+late 280454 92
+late 280756 52
+late 280856 102
+late 281159 163
+late 281322 76
+late 281431 93
+late 281626 105
+late 281731 68
+late 281834 113
+late 282049 116
+late 282266 80
+late 282377 212
+late 318853 132
+late 319499 227
+late 321926 95
+late 322330 71
+late 322533 73
+late 322626 66
+late 323226 59
+late 324027 52
+late 324326 65
+late 324926 99
+late 325126 52
+late 325328 98
+late 325526 1815
+late 327542 54
+late 327642 62
+late 328142 54
+late 330543 53
+late 330642 52
+late 330942 53
+late 331143 55
+late 331442 54
+late 331842 69
+late 331943 55
+late 336442 57
+late 338642 68
+late 338850 79
+late 339343 129
+late 344278 57
+late 361376 57
+late 363978 76
+late 364173 52
+late 364674 81
+late 380373 72
+late 381173 68
+late 382176 158
+late 383339 63
+late 383434 73
+late 383634 57
+late 402534 98
+late 404635 60
+late 404935 52
+late 405334 64
+late 405437 70
+late 405734 56
+late 405836 79
+late 406134 82
+late 406438 56
+late 406536 77
+late 406735 57
+late 406834 97
+late 407235 89
+late 408835 59
+late 409435 86
+late 410534 76
+late 411034 50
+late 412934 111
+late 416045 70
+late 417445 53
+late 418046 68
+late 424948 71
+late 426046 54
+late 436846 109
+late 442562 99
+late 445964 102
+late 446367 50
+late 446566 106
+late 446774 80
+late 446881 53
+late 446972 59
+late 447173 105
+late 447478 135
+late 447814 87
+late 448515 66
+late 448913 63
+late 454018 68
+late 454614 73
+late 455414 56
+late 457013 59
+late 458913 57
+late 459115 72
+late 459728 53
+late 459815 62
+late 460914 77
+late 461113 55
+late 461214 59
+late 461715 56
+late 462614 71
+late 469013 53
+late 469613 57
+late 469713 75
+late 471413 58
+late 472414 81
+late 472713 51
+late 474614 98
+late 480514 60
+late 480613 54
+late 480713 51
+late 480813 57
+late 480915 59
+late 481014 52
+late 481313 177
+late 481790 56
+late 482090 82
+late 482191 73
+late 482290 69
+late 482390 121
+late 482615 133
+late 483048 101
+late 483450 68
+late 483550 52
+late 483750 63
+late 483850 113
+late 484065 66
+late 484164 102
+late 484567 87
+late 484767 54
+late 484870 110
+late 485080 56
+late 485180 58
+late 486280 60
+late 487080 51
+late 491583 89
+late 491883 52
+late 492382 86
+late 493180 100
+late 494382 75
+late 494682 73
+late 495281 80
+late 495982 70
+late 500081 73
+{"name": "browser", "start": 55.603, "seconds": 512.5, "frames": 5036, "over_50ms": 535, "longest_ms": 1815, "longest_at_s": 325.5, "lost_s": 8.50}
+
+==> /var/home/tgos/lab-short/game.txt <==
+game ready
+late 49089 84
+late 49192 50
+late 49324 53
+late 49473 63
+late 49681 56
+late 53784 106
+late 106309 105
+late 110732 50
+late 111487 58
+late 112093 51
+late 120372 62
+late 121333 143
+late 122125 61
+late 132864 56
+late 138523 53
+late 141311 63
+late 141411 53
+late 141464 57
+late 141680 79
+late 141811 63
+late 142884 57
+late 144504 57
+late 145498 51
+late 148553 64
+late 149976 58
+late 150885 80
+late 151060 63
+late 151141 56
+late 151386 100
+late 151714 70
+late 153790 57
+late 153929 61
+late 154187 52
+late 160544 93
+late 176490 109
+late 184680 51
+late 188806 74
+late 199134 55
+late 201206 104
+late 205264 57
+late 208594 332
+late 209827 51
+late 219703 87
+late 228634 55
+late 234893 67
+late 236529 60
+late 236621 146
+late 243309 231
+late 243561 103
+late 243778 142
+late 243920 60
+late 243986 97
+late 244083 90
+late 244173 82
+late 244256 104
+late 260768 52
+late 261427 59
+late 268734 55
+late 282256 352
+late 282801 66
+late 282867 197
+late 283064 111
+late 283175 185
+late 283360 96
+late 283479 133
+late 283612 278
+late 283890 91
+late 283981 214
+late 284196 59
+late 284255 116
+late 284371 63
+late 284434 80
+late 284815 115
+late 284930 126
+late 285056 67
+late 285479 63
+late 285845 137
+late 286131 64
+late 286195 81
+late 286276 65
+late 286341 71
+late 286412 62
+late 286525 124
+late 286648 65
+late 286713 59
+late 286772 74
+late 286877 60
+late 286937 85
+late 287022 89
+late 287314 73
+late 287387 63
+late 287450 56
+late 287506 55
+late 287561 66
+late 287772 105
+late 287973 127
+late 288484 65
+late 288688 73
+late 288918 72
+late 289767 60
+late 290193 274
+late 290467 293
+late 290877 310
+late 291187 137
+late 291324 147
+late 291471 95
+late 291642 181
+late 291842 408
+late 292318 212
+late 293257 57
+late 293505 80
+late 293609 91
+late 293700 84
+late 294157 111
+late 294286 96
+late 295610 67
+late 295787 57
+late 298769 70
+late 298906 51
+late 300080 76
+late 303651 123
+late 304237 51
+late 311705 61
+late 311834 81
+late 314455 68
+late 359498 105
+late 412767 80
+late 413131 56
+late 415389 91
+late 449277 92
+late 459538 67
+late 468695 90
+late 474436 59
+late 480337 65
+late 482523 83
+{"name": "game", "start": 55.777, "seconds": 512.3, "frames": 29586, "over_50ms": 135, "longest_ms": 408, "longest_at_s": 291.8, "lost_s": 17.58}
+
+==> /var/home/tgos/lab-short/hog.txt <==
+
+==> /var/home/tgos/lab-short/probe.txt <==
+probe ready
+late kwin 245480 180
+late kwin 245956 163
+late kwin 266418 729
+late kwin 327456 137
+late kwin 327695 1680
+{"name": "kwin", "asked": 5004, "longest_ms": 1680, "longest_at_s": 327.7, "lost_s": 2.8, "errors": []}
+late plasmashell 90478 127
+late plasmashell 96565 1420
+late plasmashell 98086 516
+late plasmashell 128815 113
+late plasmashell 245567 156
+late plasmashell 245935 107
+late plasmashell 246177 144
+late plasmashell 284445 569
+late plasmashell 285119 1017
+late plasmashell 286240 404
+late plasmashell 290573 5739
+late plasmashell 396601 112
+late plasmashell 506672 1989
+late plasmashell 508761 446
+{"name": "plasmashell", "asked": 4909, "longest_ms": 5739, "longest_at_s": 290.6, "lost_s": 12.45, "errors": []}
++++ ok: round 1, until-0.1.10: the memory ran out, and 561 MiB of the game went into the swap (Out of memory: Killed process 4416 (python3))
+round 1, shipped: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=continue Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=active OOMPolicy=stop
+max 0 max max
+Mem: 11924 4643 5406 392 2743 7280 Swap: 5961 0 5961
+round 1, shipped: the largest groups by the files that they read, in MiB:
+2676 (shared 392) .
+1492 (shared 387) ./user.slice/user-1000.slice
+1492 (shared 387) ./user.slice
+1451 (shared 387) ./user.slice/user-1000.slice/user@1000.service
+998 (shared 348) ./user.slice/user-1000.slice/user@1000.service/app.slice
+944 (shared 5) ./system.slice
+595 (shared 0) ./user.slice/user-1000.slice/user@1000.service/app.slice/app-steam-app236390-4711.scope
+374 (shared 38) ./user.slice/user-1000.slice/user@1000.service/session.slice
+371 (shared 347) ./user.slice/user-1000.slice/user@1000.service/app.slice/app-org.tgos.Welcome@autostart.service
+304 (shared 0) ./system.slice/cardwired.service
+246 (shared 22) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-kwin_wayland.service
+218 (shared 0) ./system.slice/lab-probe.service
+76 (shared 15) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-plasmashell.service
+75 (shared 0) ./user.slice/user-1000.slice/user@1000.service/background.slice
+the programs that read most from the disk, in MiB:
+595 /var/home/tgos/lab-short/frames game 60 900 357 357 476 /var/home/tgos/lab-short/game.bin
+377 /usr/lib/systemd/systemd --switched-root --system --deserialize=49 rhgb
+306 /usr/bin/cardwired
+218 python3 /var/home/tgos/lab-short/probe.py 900
+117 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :0 --xwayland
+92 /usr/lib/systemd/systemd --user
+86 /usr/bin/plasma-keyboard
+62 /usr/bin/plasmashell --no-respawn
+Mounted on Used /run 2 /tmp 1 /dev/shm 1
+ActiveState=active ExecMainStartTimestampMonotonic=49660782 MemoryPeak=8921088 CPUUsageNSec=4172432000
+530.10
+21
+round 1, shipped: {"browser": {"start": 50.574, "seconds": 487.0, "frames": 4783, "over_50ms": 657, "longest_ms": 1309, "longest_at_s": 291.0, "lost_s": 8.26}, "game": {"start": 52.373, "seconds": 485.2, "frames": 28768, "over_50ms": 36, "longest_ms": 202, "longest_at_s": 289.5, "lost_s": 4.37}, "kwin": {"asked": 4775, "longest_ms": 896, "longest_at_s": 271.6, "lost_s": 1.9, "errors": []}, "plasmashell": {"asked": 4640, "longest_ms": 10176, "longest_at_s": 293.8, "lost_s": 15.62, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 529.28 most 0", "ended_by": "Memory cgroup out of memory: Killed process 4329 (python3)", "scores": "100 200 100 100", "weight_and_swap_max": ["1234", "0"], "most": 0, "swap_left": 0, "files": ["595", "595"]}
+63.24 free 6859 swap 5961 game 0
+68.41 free 5918 swap 5961 game 0
+73.56 free 5124 swap 5961 game 0
+78.71 free 4293 swap 5961 game 0
+83.86 free 3202 swap 5961 game 0
+89.01 free 2449 swap 5961 game 0
+94.19 free 1506 swap 5961 game 0
+99.97 free 772 swap 5846 game 0
+107.02 free 770 swap 5450 game 0
+114.87 free 745 swap 5009 game 0
+124.87 free 757 swap 4620 game 0
+133.55 free 767 swap 4232 game 0
+144.51 free 774 swap 3707 game 0
+154.80 free 838 swap 3525 game 0
+163.54 free 854 swap 3555 game 0
+170.65 free 875 swap 3521 game 0
+177.81 free 833 swap 3566 game 0
+185.31 free 854 swap 3587 game 0
+192.75 free 860 swap 3584 game 0
+200.00 free 860 swap 3598 game 0
+207.82 free 866 swap 3575 game 0
+216.08 free 876 swap 3570 game 0
+222.87 free 894 swap 3563 game 0
+230.75 free 874 swap 3568 game 0
+237.72 free 883 swap 3420 game 0
+244.86 free 867 swap 3433 game 0
+252.19 free 838 swap 3450 game 0
+259.54 free 852 swap 3438 game 0
+265.79 free 916 swap 2979 game 0
+271.50 free 918 swap 2144 game 0
+279.65 free 914 swap 1527 game 0
+285.67 free 927 swap 1061 game 0
+291.93 free 920 swap 1211 game 0
+298.98 free 899 swap 1223 game 0
+305.88 free 838 swap 1260 game 0
+313.28 free 825 swap 1263 game 0
+320.76 free 844 swap 1255 game 0
+329.49 free 928 swap 1165 game 0
+338.48 free 1032 swap 906 game 0
+348.53 free 1139 swap 749 game 0
+352.68 free 1171 swap 628 game 0
+353.90 free 1180 swap 561 game 0
+354.74 free 1178 swap 552 game 0
+355.54 free 1173 swap 540 game 0
+356.39 free 1171 swap 558 game 0
+357.06 free 1175 swap 553 game 0
+357.77 free 1180 swap 549 game 0
+358.50 free 1181 swap 547 game 0
+359.39 free 1183 swap 545 game 0
+360.22 free 1184 swap 545 game 0
+361.05 free 1184 swap 543 game 0
+361.78 free 1186 swap 542 game 0
+362.59 free 1187 swap 541 game 0
+363.28 free 1188 swap 538 game 0
+364.05 free 1190 swap 537 game 0
+364.79 free 1191 swap 535 game 0
+365.57 free 1192 swap 534 game 0
+366.30 free 1196 swap 530 game 0
+367.09 free 1199 swap 526 game 0
+367.83 free 1202 swap 522 game 0
+368.58 free 1202 swap 522 game 0
+369.35 free 1206 swap 519 game 0
+369.96 free 1207 swap 517 game 0
+370.75 free 1211 swap 511 game 0
+371.76 free 1214 swap 506 game 0
+372.59 free 1215 swap 503 game 0
+373.33 free 1216 swap 502 game 0
+373.96 free 1218 swap 499 game 0
+374.65 free 1218 swap 498 game 0
+375.38 free 1219 swap 496 game 0
+376.16 free 1221 swap 494 game 0
+377.05 free 1224 swap 490 game 0
+378.05 free 1228 swap 485 game 0
+379.01 free 1228 swap 482 game 0
+379.98 free 1230 swap 478 game 0
+380.76 free 1230 swap 476 game 0
+381.51 free 1226 swap 482 game 0
+382.24 free 1224 swap 505 game 0
+382.88 free 1207 swap 525 game 0
+383.59 free 1209 swap 525 game 0
+384.21 free 1205 swap 528 game 0
+384.80 free 1204 swap 529 game 0
+385.42 free 1204 swap 529 game 0
+386.01 free 1194 swap 537 game 0
+386.85 free 1194 swap 537 game 0
+387.63 free 1195 swap 535 game 0
+388.26 free 1187 swap 541 game 0
+388.89 free 1187 swap 543 game 0
+389.44 free 1172 swap 563 game 0
+389.97 free 1168 swap 570 game 0
+390.54 free 1161 swap 578 game 0
+391.09 free 1143 swap 600 game 0
+391.97 free 1141 swap 603 game 0
+392.60 free 1131 swap 616 game 0
+393.40 free 1131 swap 614 game 0
+394.12 free 1132 swap 612 game 0
+394.65 free 1123 swap 623 game 0
+395.20 free 1128 swap 619 game 0
+395.75 free 1094 swap 618 game 0
+403.39 free 892 swap 880 game 0
+410.62 free 951 swap 825 game 0
+417.31 free 926 swap 844 game 0
+424.11 free 926 swap 803 game 0
+431.90 free 988 swap 715 game 0
+438.09 free 1000 swap 700 game 0
+438.65 free 1000 swap 699 game 0
+439.20 free 1010 swap 689 game 0
+439.76 free 1021 swap 674 game 0
+440.34 free 1022 swap 682 game 0
+441.03 free 1028 swap 674 game 0
+441.65 free 1031 swap 670 game 0
+442.35 free 1034 swap 675 game 0
+443.17 free 1035 swap 672 game 0
+444.11 free 1034 swap 670 game 0
+444.79 free 1037 swap 666 game 0
+445.58 free 1039 swap 664 game 0
+446.26 free 1042 swap 661 game 0
+446.95 free 1043 swap 659 game 0
+447.60 free 1036 swap 667 game 0
+448.32 free 1003 swap 699 game 0
+452.18 free 909 swap 798 game 0
+458.53 free 947 swap 748 game 0
+464.81 free 992 swap 705 game 0
+466.03 free 1001 swap 694 game 0
+466.60 free 1007 swap 687 game 0
+467.20 free 1016 swap 677 game 0
+468.18 free 1019 swap 648 game 0
+469.20 free 1022 swap 578 game 0
+470.14 free 1027 swap 530 game 0
+470.96 free 1033 swap 534 game 0
+471.59 free 1034 swap 532 game 0
+472.16 free 1038 swap 531 game 0
+472.76 free 1044 swap 524 game 0
+473.44 free 1045 swap 519 game 0
+473.99 free 1036 swap 526 game 0
+474.56 free 1026 swap 548 game 0
+475.13 free 1028 swap 545 game 0
+475.67 free 1042 swap 659 game 0
+478.65 free 873 swap 844 game 0
+485.91 free 881 swap 820 game 0
+492.00 free 895 swap 803 game 0
+498.94 free 895 swap 819 game 0
+505.58 free 923 swap 774 game 0
+511.76 free 819 swap 889 game 0
+517.68 free 834 swap 851 game 0
+523.71 free 846 swap 734 game 0
+524.28 free 851 swap 686 game 0
+524.87 free 847 swap 600 game 0
+525.44 free 823 swap 516 game 0
+525.99 free 829 swap 405 game 0
+526.53 free 837 swap 299 game 0
+527.06 free 842 swap 189 game 0
+527.60 free 848 swap 77 game 0
+528.21 free 836 swap 0 game 0
+528.73 free 756 swap 1 game 0
+529.27 free 2359 swap 36 game 0
+end 529.28 most 0
+late 255621 111
+late 255832 65
+late 255932 84
+late 256032 127
+late 256559 72
+late 256758 71
+late 257160 59
+late 257860 75
+late 258258 70
+late 258560 69
+late 258660 91
+late 258758 69
+late 259158 77
+late 259259 57
+late 259360 55
+late 259858 54
+late 260059 81
+late 260159 60
+late 260259 73
+late 261060 90
+late 261758 89
+late 262458 83
+late 263561 59
+late 263959 144
+late 264205 77
+late 265905 55
+late 266410 103
+late 266613 74
+late 268513 145
+late 268858 73
+late 268959 81
+late 269058 57
+late 269258 54
+late 269359 95
+late 270059 55
+late 270259 59
+late 270358 63
+late 270465 53
+late 270659 548
+late 271407 85
+late 271507 156
+late 271903 86
+late 272201 112
+late 272420 85
+late 272516 81
+late 272714 51
+late 273118 112
+late 273429 58
+late 274033 70
+late 274129 53
+late 274331 74
+late 274635 109
+late 274846 60
+late 275449 148
+late 275798 61
+late 276397 64
+late 277700 63
+late 277808 97
+late 278406 72
+late 278707 85
+late 278806 51
+late 279005 125
+late 279531 95
+late 279731 232
+late 280063 74
+late 280164 51
+late 280264 53
+late 280466 99
+late 280985 88
+late 281174 123
+late 281798 132
+late 281930 188
+late 282221 63
+late 282519 112
+late 282835 174
+late 283211 109
+late 283421 74
+late 283522 172
+late 283810 54
+late 283896 74
+late 284094 103
+late 284298 81
+late 284502 150
+late 284753 52
+late 284954 184
+late 286040 151
+late 286493 169
+late 286662 64
+late 286765 64
+late 287062 78
+late 287463 87
+late 287566 83
+late 288064 81
+late 288262 62
+late 288563 88
+late 288762 69
+late 288965 158
+late 289229 73
+late 289336 84
+late 289426 176
+late 289702 76
+late 289804 106
+late 290011 138
+late 290249 78
+late 290359 89
+late 290859 76
+late 291027 1309
+late 292437 50
+late 292542 525
+late 293373 172
+late 293862 94
+late 294756 69
+late 294866 63
+late 295160 124
+late 295785 277
+late 296484 86
+late 296776 479
+late 297359 163
+late 297667 233
+late 297900 116
+late 298117 356
+late 298681 96
+late 298977 372
+late 299450 127
+late 299578 252
+late 299930 706
+late 301051 275
+late 301690 78
+late 301883 348
+late 302331 67
+late 302431 380
+late 302930 301
+late 303437 166
+late 303806 56
+late 304205 67
+late 304404 69
+late 304509 118
+late 305228 61
+late 306029 91
+late 306129 70
+late 306531 53
+late 306828 61
+late 307228 78
+late 307327 51
+late 307832 59
+late 307934 102
+late 309141 73
+late 309437 53
+late 309637 54
+late 309938 66
+late 310339 60
+late 310453 60
+late 311337 57
+late 311538 53
+late 311937 66
+late 312337 99
+late 312537 68
+late 313236 64
+late 313338 66
+late 313836 116
+late 314154 110
+late 314865 50
+late 315066 58
+late 316265 67
+late 316465 50
+late 317265 52
+late 320165 51
+late 320765 67
+late 320865 96
+late 321165 73
+late 321264 61
+late 321865 80
+late 323264 53
+late 323564 77
+late 323664 59
+late 324464 56
+late 324564 59
+late 324765 55
+late 325066 68
+late 325265 150
+late 325517 66
+late 326216 134
+late 326550 83
+late 326650 71
+late 326850 62
+late 327253 55
+late 327350 71
+late 327850 55
+late 328250 74
+late 328550 73
+late 328652 69
+late 329150 86
+late 329250 136
+late 330088 63
+late 330886 59
+late 331587 76
+late 331788 60
+late 333587 64
+late 336087 120
+late 336307 79
+late 336810 96
+late 337008 56
+late 337907 69
+late 340707 71
+late 340907 71
+late 341110 52
+late 341609 69
+late 342109 76
+late 342707 55
+late 342810 71
+late 346908 58
+late 347011 104
+late 348017 64
+late 348115 110
+late 348528 59
+late 348725 98
+late 349325 103
+late 349629 93
+late 350230 71
+late 350330 93
+late 351130 100
+late 351331 102
+late 352733 58
+late 353133 63
+late 353346 84
+late 353533 64
+late 353635 61
+late 353934 92
+late 354334 122
+late 354660 67
+late 354856 62
+late 354956 72
+late 355356 59
+late 356058 59
+late 356857 65
+late 358357 61
+late 358464 67
+late 358556 62
+late 362060 52
+late 362156 55
+late 362759 53
+late 363156 71
+late 363758 69
+late 364059 63
+late 366561 62
+late 366662 81
+late 367556 54
+late 372760 54
+late 373257 73
+late 373657 54
+late 375556 69
+late 375756 56
+late 375856 65
+late 376156 87
+late 376757 149
+late 376906 74
+late 377706 101
+late 377907 50
+late 378007 54
+late 378407 87
+late 379107 82
+late 379408 77
+late 379707 73
+late 379807 68
+late 380207 54
+late 380308 98
+late 380408 94
+late 391608 57
+late 392107 61
+late 393309 55
+late 394008 52
+late 394707 71
+late 394907 79
+late 395109 62
+late 395207 58
+late 395308 88
+late 396007 55
+late 396207 52
+late 396307 57
+late 399807 65
+late 400507 53
+late 400807 107
+late 407914 54
+late 409515 59
+late 412220 55
+late 414515 52
+late 414614 53
+late 417214 83
+late 417514 55
+late 417615 74
+late 417715 60
+late 417915 74
+late 418214 74
+late 418715 63
+late 418815 59
+late 421415 53
+late 425814 70
+late 425918 59
+late 426014 52
+late 426514 80
+late 427017 87
+late 427214 77
+late 427914 65
+late 428119 64
+late 428414 55
+late 428514 55
+late 428717 53
+late 429314 87
+late 429514 91
+late 430314 56
+late 430414 84
+late 430519 51
+late 432617 57
+late 432714 58
+late 445015 76
+late 445219 77
+late 446114 68
+late 446316 92
+late 446422 65
+late 446914 56
+late 447117 80
+late 447519 81
+late 447617 74
+late 448614 57
+late 449416 77
+late 450314 70
+late 451916 65
+late 454015 57
+late 457916 80
+late 458116 69
+late 463315 56
+late 463619 56
+late 468820 54
+late 469914 58
+late 471614 77
+late 477516 53
+{"name": "browser", "start": 50.574, "seconds": 487.0, "frames": 4783, "over_50ms": 657, "longest_ms": 1309, "longest_at_s": 291.0, "lost_s": 8.26}
+
+==> /var/home/tgos/lab-short/game.txt <==
+game ready
+late 268863 84
+late 268987 95
+late 269107 86
+late 270023 57
+late 270199 55
+late 289028 96
+late 289350 180
+late 289530 202
+late 289732 66
+late 289963 86
+late 290099 189
+late 291107 97
+late 291570 62
+late 291631 179
+late 291910 63
+late 292489 64
+late 293393 58
+late 294376 61
+late 294604 59
+late 295364 61
+late 295787 92
+late 296601 73
+late 296882 68
+late 297064 57
+late 298466 57
+late 298627 90
+late 299149 53
+late 299792 61
+late 300056 52
+late 300177 86
+late 300314 51
+late 301069 163
+late 303817 108
+late 476406 63
+late 476544 57
+late 476947 109
+{"name": "game", "start": 52.373, "seconds": 485.2, "frames": 28768, "over_50ms": 36, "longest_ms": 202, "longest_at_s": 289.5, "lost_s": 4.37}
+
+==> /var/home/tgos/lab-short/hog.txt <==
+
+==> /var/home/tgos/lab-short/probe.txt <==
+probe ready
+late kwin 51177 705
+late kwin 271286 252
+late kwin 271644 896
+late kwin 332339 222
+{"name": "kwin", "asked": 4775, "longest_ms": 896, "longest_at_s": 271.6, "lost_s": 1.9, "errors": []}
+late plasmashell 50280 706
+late plasmashell 51326 264
+late plasmashell 110285 107
+late plasmashell 156258 153
+late plasmashell 291521 193
+late plasmashell 291817 655
+late plasmashell 292576 337
+late plasmashell 293831 10176
+late plasmashell 350325 216
+late plasmashell 410283 302
+late plasmashell 479502 2434
+late plasmashell 482036 628
+{"name": "plasmashell", "asked": 4640, "longest_ms": 10176, "longest_at_s": 293.8, "lost_s": 15.62, "errors": []}
++++ ok: round 1, shipped: the game has its files in the memory (595 of 595 MiB)
++++ ok: round 1, shipped: the kernel ended the program that took the memory, and only that (Memory cgroup out of memory: Killed process 4329 (python3))
++++ ok: round 1, shipped: it was ended at a limit of its own when the swap was nearly full, or with such a limit in the moment in which nothing was left, or at the start of the shortage (Memory cgroup out of memory: Killed process 4329 (python3), with a limit, 0 MiB of the swap free)
++++ ok: round 1, shipped: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds (0 MiB)
++++ ok: round 1, shipped: a second after such a change the setting is there again (['1234', '0'])
++++ FAILED: round 1, shipped: the longest frame of the game took 202 ms, and it lost 4.37 s in all
++++ ok: round 1, shipped: the window manager answered within 896 ms
++++ ok: round 1, shipped: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: 100 200 100 100)
++++ ok: round 1, shipped: the game and the browser did not end ({'game': 'active', 'browser': 'active', 'hog': 'failed'})
++++ ok: round 1, shipped: the desktop is the same as before
+round 1, shipped: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9089 MiB at most
+app-org.example.Hog-1.scope has grown by 477 MiB in 8 s, and 406 MiB are left: it may take that and no more
+tgos-game-memory.service: Consumed 4.258s CPU time over 8min 17.369s wall clock time, 8.5M memory peak.
++++ ok: round 1, shipped: the unit ran, some seconds after the last game it has ended, and no app has a limit
++++ ok: round 1, shipped: the unit has not failed in between (['0'])
+round 2, until-0.1.10: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=stop Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=inactive OOMPolicy=
+max max max max
+Mem: 11924 4143 5908 48 2398 7781 Swap: 5961 0 5961
+round 2, until-0.1.10: the largest groups by the files that they read, in MiB:
+2331 (shared 48) .
+1148 (shared 43) ./user.slice/user-1000.slice
+1148 (shared 43) ./user.slice
+1107 (shared 43) ./user.slice/user-1000.slice/user@1000.service
+949 (shared 5) ./system.slice
+651 (shared 1) ./user.slice/user-1000.slice/user@1000.service/app.slice
+388 (shared 41) ./user.slice/user-1000.slice/user@1000.service/session.slice
+304 (shared 0) ./system.slice/cardwired.service
+256 (shared 22) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-kwin_wayland.service
+218 (shared 0) ./system.slice/lab-probe.service
+78 (shared 19) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-plasmashell.service
+75 (shared 0) ./init.scope
+65 (shared 0) ./user.slice/user-1000.slice/user@1000.service/background.slice
+the programs that read most from the disk, in MiB:
+599 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+378 /usr/lib/systemd/systemd --switched-root --system --deserialize=49 rhgb
+307 /usr/bin/cardwired
+218 python3 /var/home/tgos/lab-short/probe.py 900
+117 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :0 --xwayland
+106 /usr/lib/systemd/systemd --user
+97 /usr/bin/plasma-keyboard
+62 /usr/bin/plasmashell --no-respawn
+app-steam-app236390-1.scope: Consumed 932ms CPU time over 1.306s wall clock time, 595.4M memory peak.
+Mounted on Used /run 2 /tmp 1 /dev/shm 1
+ActiveState=inactive ExecMainStartTimestampMonotonic=0 MemoryPeak=[not set] CPUUsageNSec=[not set]
+496.38
+20
+round 2, until-0.1.10: {"browser": {"start": 51.54, "seconds": 452.9, "frames": 4430, "over_50ms": 601, "longest_ms": 2766, "longest_at_s": 101.5, "lost_s": 9.33}, "game": {"start": 51.537, "seconds": 452.9, "frames": 26267, "over_50ms": 88, "longest_ms": 1392, "longest_at_s": 102.1, "lost_s": 13.34}, "kwin": {"asked": 4385, "longest_ms": 1557, "longest_at_s": 271.3, "lost_s": 3.37, "errors": []}, "plasmashell": {"asked": 4238, "longest_ms": 8410, "longest_at_s": 294.1, "lost_s": 17.74, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 493.93 most 560", "ended_by": "Out of memory: Killed process 4412 (python3)", "scores": "200 200 100 100", "weight_and_swap_max": ["1234", "max"], "most": 560, "swap_left": 0, "files": ["0", "595"]}
+63.33 free 7378 swap 5961 game 0
+68.49 free 6292 swap 5961 game 0
+73.64 free 5495 swap 5961 game 0
+78.81 free 4682 swap 5961 game 0
+83.98 free 3711 swap 5961 game 0
+89.15 free 2896 swap 5961 game 0
+94.31 free 2085 swap 5961 game 0
+99.48 free 1073 swap 5961 game 0
+107.86 free 795 swap 5331 game 96
+116.66 free 780 swap 4787 game 464
+124.35 free 787 swap 4396 game 474
+132.58 free 797 swap 4104 game 472
+142.71 free 819 swap 4037 game 475
+151.14 free 831 swap 3907 game 481
+163.99 free 830 swap 3433 game 499
+173.49 free 887 swap 3146 game 483
+183.67 free 936 swap 2844 game 478
+192.74 free 1044 swap 2455 game 480
+200.06 free 1079 swap 2131 game 476
+207.65 free 1140 swap 1840 game 476
+215.24 free 1205 swap 1542 game 476
+226.99 free 1058 swap 1376 game 476
+235.96 free 1019 swap 1459 game 476
+243.99 free 846 swap 1606 game 476
+260.22 free 1222 swap 1178 game 477
+269.09 free 1198 swap 1085 game 476
+278.55 free 1229 swap 1043 game 476
+287.01 free 1211 swap 1062 game 476
+296.92 free 1214 swap 1033 game 476
+306.78 free 1220 swap 1080 game 476
+315.84 free 1213 swap 1083 game 476
+326.07 free 1295 swap 984 game 476
+336.94 free 1241 swap 1176 game 476
+349.15 free 1213 swap 912 game 481
+356.46 free 1245 swap 865 game 478
+364.12 free 1054 swap 1107 game 476
+370.35 free 1186 swap 953 game 476
+378.49 free 1284 swap 840 game 476
+385.47 free 1074 swap 981 game 481
+392.98 free 1033 swap 1102 game 479
+404.01 free 1361 swap 583 game 478
+405.04 free 1390 swap 550 game 478
+405.67 free 1392 swap 547 game 478
+406.32 free 1387 swap 549 game 478
+406.97 free 1382 swap 553 game 478
+407.87 free 1380 swap 555 game 478
+408.54 free 1383 swap 551 game 478
+409.21 free 1383 swap 550 game 477
+409.99 free 1327 swap 609 game 476
+410.62 free 1270 swap 673 game 476
+411.96 free 1135 swap 815 game 476
+420.90 free 1010 swap 1062 game 478
+429.91 free 1034 swap 1019 game 480
+436.48 free 1017 swap 1062 game 477
+444.79 free 1077 swap 950 game 476
+453.10 free 1082 swap 821 game 476
+460.80 free 1064 swap 867 game 476
+470.08 free 935 swap 1102 game 476
+477.81 free 1018 swap 1008 game 476
+483.38 free 1063 swap 697 game 476
+483.96 free 1033 swap 634 game 476
+484.54 free 1031 swap 524 game 476
+485.12 free 1052 swap 444 game 476
+485.80 free 1051 swap 370 game 476
+486.66 free 976 swap 329 game 476
+487.35 free 983 swap 238 game 476
+487.89 free 1006 swap 116 game 476
+488.53 free 1000 swap 74 game 476
+489.15 free 979 swap 0 game 476
+489.68 free 998 swap 3 game 476
+490.34 free 900 swap 4 game 476
+490.89 free 843 swap 0 game 476
+491.90 free 624 swap 2 game 476
+492.62 free 567 swap 0 game 476
+493.22 free 498 swap 0 game 476
+493.82 free 458 swap 0 game 477
+end 493.93 most 560
+late 234879 51
+late 235380 104
+late 235885 50
+late 236586 60
+late 237084 51
+late 237585 53
+late 238085 72
+late 238385 67
+late 238584 87
+late 239086 56
+late 239385 108
+late 239893 83
+late 240796 68
+late 242495 58
+late 242596 53
+late 242994 64
+late 243195 110
+late 244507 59
+late 244908 168
+late 246078 65
+late 250177 105
+late 250782 78
+late 250887 96
+late 250983 64
+late 251584 104
+late 253388 55
+late 254389 66
+late 254588 52
+late 254888 97
+late 256588 60
+late 257588 60
+late 258388 55
+late 261206 86
+late 261395 55
+late 262092 81
+late 263092 68
+late 263592 52
+late 263892 56
+late 265392 50
+late 265794 55
+late 265892 84
+late 266092 74
+late 266193 53
+late 268093 59
+late 268492 61
+late 268794 80
+late 270597 77
+late 271108 81
+late 271592 52
+late 272497 150
+late 273347 54
+late 273451 97
+late 273749 64
+late 273850 91
+late 274253 58
+late 274351 72
+late 274449 69
+late 275149 100
+late 275556 102
+late 275667 99
+late 276366 54
+late 276466 72
+late 276766 90
+late 277574 126
+late 279401 108
+late 279611 76
+late 279928 102
+late 280235 66
+late 281732 83
+late 282565 106
+late 282776 115
+late 283094 58
+late 283291 92
+late 283392 72
+late 283792 93
+late 284691 59
+late 284792 57
+late 285492 108
+late 285802 152
+late 286159 187
+late 286448 163
+late 286720 77
+late 287114 76
+late 287212 67
+late 287413 54
+late 288019 76
+late 288312 105
+late 288518 108
+late 288731 236
+late 288966 128
+late 289094 116
+late 289611 56
+late 289713 61
+late 289916 74
+late 290311 64
+late 290411 75
+late 290536 95
+late 290732 72
+late 291331 56
+late 291535 77
+late 291937 113
+late 292351 107
+late 292661 72
+late 292760 160
+late 292919 139
+late 295371 60
+late 296359 105
+late 296567 118
+late 297586 57
+late 297987 87
+late 298086 69
+late 298889 61
+late 301086 66
+late 301400 85
+late 301588 93
+late 303190 82
+late 308785 114
+late 309299 69
+late 311201 74
+late 311399 62
+late 312503 76
+late 317500 73
+late 337499 56
+late 338699 101
+late 339807 82
+late 339907 114
+late 340328 121
+late 340950 62
+late 341249 78
+late 341558 93
+late 341952 53
+late 342253 117
+late 342972 58
+late 343174 53
+late 343276 94
+late 343775 119
+late 344003 115
+late 344118 62
+late 344220 82
+late 344619 121
+late 344906 51
+late 345059 53
+late 345557 76
+late 345959 72
+late 346158 51
+late 347958 73
+late 348257 60
+late 348757 52
+late 349557 85
+late 350157 97
+late 350265 63
+late 350357 94
+late 350657 65
+late 351164 86
+late 351364 681
+late 352146 86
+late 352654 59
+late 353261 104
+late 354167 54
+late 355966 64
+late 356665 120
+late 357786 64
+late 360986 64
+late 363492 66
+late 364586 89
+late 364688 92
+late 365191 55
+late 365287 68
+late 365389 86
+late 366287 184
+late 366672 70
+late 366872 81
+late 366975 60
+late 367272 54
+late 367778 73
+late 368074 59
+late 368174 87
+late 368477 57
+late 368574 62
+late 368672 90
+late 369072 54
+late 369373 87
+late 369572 71
+late 369771 60
+late 370075 103
+late 370379 55
+late 370479 107
+late 370687 57
+late 370986 106
+late 371294 69
+late 371394 76
+late 372096 96
+late 372494 88
+late 372694 61
+late 372794 64
+late 373300 66
+late 373495 82
+late 373793 64
+late 374294 65
+late 374496 62
+late 374594 56
+late 375094 64
+late 375795 52
+late 376093 62
+late 376394 58
+late 376494 54
+late 377297 55
+late 377995 71
+late 378593 88
+late 378793 71
+late 383395 51
+late 384595 79
+late 387194 67
+late 387495 117
+late 389913 60
+late 390512 84
+late 390914 64
+late 393529 67
+late 393715 58
+late 395022 65
+late 396012 64
+late 396713 56
+late 396813 100
+late 397414 58
+late 397514 191
+late 397806 152
+late 398359 56
+late 398561 76
+late 399161 75
+late 399260 70
+late 399959 58
+late 400058 55
+late 401259 59
+late 401658 56
+late 401860 60
+late 403358 56
+late 403558 67
+late 403759 67
+late 404558 54
+late 404658 91
+late 404758 65
+late 404858 69
+late 405058 91
+late 405158 50
+late 405458 69
+late 405658 72
+late 405758 94
+late 405958 74
+late 406858 57
+late 407260 69
+late 407361 55
+late 407559 57
+late 407867 58
+late 409261 54
+late 410858 69
+late 411759 68
+late 411859 66
+late 412058 125
+late 412285 62
+late 412388 108
+late 412798 143
+late 413144 115
+late 413361 85
+late 415363 64
+late 415963 52
+late 416060 62
+late 417568 70
+late 417765 54
+late 418060 68
+late 418360 65
+late 419060 126
+late 420087 84
+late 423586 91
+late 423886 56
+late 423986 121
+late 424509 141
+late 424765 84
+late 425053 76
+late 425153 87
+late 425453 87
+late 426253 56
+late 427856 109
+late 428769 52
+{"name": "browser", "start": 51.540, "seconds": 452.9, "frames": 4430, "over_50ms": 601, "longest_ms": 2766, "longest_at_s": 101.5, "lost_s": 9.33}
+
+==> /var/home/tgos/lab-short/game.txt <==
+game ready
+late 51983 52
+late 85643 52
+late 93643 51
+late 102099 1392
+late 103677 260
+late 104037 556
+late 104593 568
+late 105242 85
+late 105737 62
+late 106515 68
+late 106882 68
+late 107011 61
+late 107089 60
+late 107432 52
+late 107642 57
+late 107961 54
+late 108073 51
+late 108303 87
+late 108555 65
+late 108855 62
+late 109093 91
+late 110006 71
+late 110112 85
+late 110748 57
+late 111256 53
+late 111792 76
+late 113026 62
+late 113313 56
+late 113386 55
+late 115655 57
+late 117036 58
+late 121584 56
+late 124728 53
+late 124912 61
+late 125230 236
+late 127578 59
+late 128051 77
+late 128571 59
+late 128738 51
+late 136301 71
+late 141040 52
+late 142627 86
+late 182325 64
+late 199862 61
+late 203758 77
+late 205107 93
+late 205557 94
+late 214188 58
+late 214430 109
+late 214958 251
+late 332876 74
+late 345680 55
+late 346796 63
+late 370221 84
+late 388297 56
+late 439689 589
+late 440837 56
+late 440892 123
+late 441147 53
+late 441247 83
+late 441330 59
+late 441421 53
+late 441740 51
+late 441859 70
+late 441954 57
+late 442046 62
+late 442109 51
+late 442160 94
+late 442254 79
+late 442430 60
+late 442514 115
+late 442745 57
+late 442801 56
+late 443052 77
+late 443177 141
+late 443318 108
+late 443426 100
+late 443526 104
+late 443630 139
+late 443769 50
+late 443819 77
+late 443896 50
+late 443947 79
+late 444025 608
+late 444944 61
+late 445006 64
+late 445122 156
+late 445279 51
+{"name": "game", "start": 51.537, "seconds": 452.9, "frames": 26267, "over_50ms": 88, "longest_ms": 1392, "longest_at_s": 102.1, "lost_s": 13.34}
+
+==> /var/home/tgos/lab-short/hog.txt <==
+
+==> /var/home/tgos/lab-short/probe.txt <==
+probe ready
+late kwin 86442 310
+late kwin 271294 1557
+late kwin 333356 159
+late kwin 333616 1506
+{"name": "kwin", "asked": 4385, "longest_ms": 1557, "longest_at_s": 271.3, "lost_s": 3.37, "errors": []}
+late plasmashell 84278 1285
+late plasmashell 85664 214
+late plasmashell 94314 209
+late plasmashell 144347 183
+late plasmashell 245269 266
+late plasmashell 271315 1830
+late plasmashell 273429 214
+late plasmashell 294081 8410
+late plasmashell 384336 312
+late plasmashell 394263 125
+late plasmashell 443796 4551
+late plasmashell 448447 510
+late plasmashell 453432 204
+{"name": "plasmashell", "asked": 4238, "longest_ms": 8410, "longest_at_s": 294.1, "lost_s": 17.74, "errors": []}
++++ ok: round 2, until-0.1.10: the game's files count for the group of its first start (0 of 595 MiB for its own)
++++ ok: round 2, until-0.1.10: the memory ran out, and 560 MiB of the game went into the swap (Out of memory: Killed process 4412 (python3))
+round 2, shipped: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=continue Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=active OOMPolicy=stop
+max 0 max max
+Mem: 11924 4130 5919 48 2400 7794 Swap: 5961 0 5961
+round 2, shipped: the largest groups by the files that they read, in MiB:
+2333 (shared 48) .
+1148 (shared 43) ./user.slice/user-1000.slice
+1148 (shared 43) ./user.slice
+1107 (shared 43) ./user.slice/user-1000.slice/user@1000.service
+951 (shared 5) ./system.slice
+651 (shared 1) ./user.slice/user-1000.slice/user@1000.service/app.slice
+388 (shared 41) ./user.slice/user-1000.slice/user@1000.service/session.slice
+304 (shared 0) ./system.slice/cardwired.service
+257 (shared 22) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-kwin_wayland.service
+218 (shared 0) ./system.slice/lab-probe.service
+79 (shared 19) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-plasmashell.service
+75 (shared 0) ./init.scope
+65 (shared 0) ./user.slice/user-1000.slice/user@1000.service/background.slice
+the programs that read most from the disk, in MiB:
+599 sshd: /usr/sbin/sshd -D [listener] 0 of 10-100 startups
+379 /usr/lib/systemd/systemd --switched-root --system --deserialize=49 rhgb
+307 /usr/bin/cardwired
+218 python3 /var/home/tgos/lab-short/probe.py 900
+116 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :0 --xwayland
+106 /usr/lib/systemd/systemd --user
+99 /usr/bin/plasma-keyboard
+63 /usr/bin/plasmashell --no-respawn
+app-steam-app236390-1.scope: Consumed 834ms CPU time over 1.310s wall clock time, 595.4M memory peak.
+Mounted on Used /run 2 /tmp 1 /dev/shm 1
+ActiveState=active ExecMainStartTimestampMonotonic=50210387 MemoryPeak=8118272 CPUUsageNSec=3419662000
+491.56
+20
+round 2, shipped: {"browser": {"start": 52.399, "seconds": 446.5, "frames": 4402, "over_50ms": 608, "longest_ms": 561, "longest_at_s": 283.0, "lost_s": 6.1}, "game": {"start": 52.461, "seconds": 446.4, "frames": 26699, "over_50ms": 6, "longest_ms": 252, "longest_at_s": 437.9, "lost_s": 0.98}, "kwin": {"asked": 4378, "longest_ms": 1152, "longest_at_s": 269.7, "lost_s": 1.72, "errors": []}, "plasmashell": {"asked": 4280, "longest_ms": 5902, "longest_at_s": 290.1, "lost_s": 11.8, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 490.78 most 0", "ended_by": "Memory cgroup out of memory: Killed process 4350 (python3)", "scores": "100 200 100 100", "weight_and_swap_max": ["1234", "0"], "most": 0, "swap_left": 1, "files": ["0", "595"]}
+64.03 free 7373 swap 5961 game 0
+69.17 free 6335 swap 5961 game 0
+74.31 free 5523 swap 5961 game 0
+79.45 free 4733 swap 5961 game 0
+84.60 free 3768 swap 5961 game 0
+89.75 free 2841 swap 5961 game 0
+94.89 free 1998 swap 5961 game 0
+100.07 free 958 swap 5958 game 0
+106.93 free 783 swap 5318 game 0
+114.26 free 731 swap 4874 game 0
+123.52 free 738 swap 4412 game 0
+132.60 free 765 swap 4243 game 0
+141.06 free 784 swap 4189 game 0
+154.43 free 862 swap 4093 game 0
+164.45 free 870 swap 4091 game 0
+171.20 free 856 swap 4163 game 0
+177.96 free 859 swap 4158 game 0
+185.22 free 845 swap 4172 game 0
+192.28 free 865 swap 4117 game 0
+199.13 free 880 swap 4006 game 0
+206.32 free 866 swap 3227 game 0
+212.39 free 889 swap 2728 game 0
+219.13 free 918 swap 2198 game 0
+225.79 free 932 swap 1892 game 0
+231.90 free 944 swap 1507 game 0
+238.46 free 966 swap 1503 game 0
+245.63 free 978 swap 1475 game 0
+253.33 free 989 swap 1446 game 0
+261.14 free 987 swap 1427 game 0
+268.24 free 991 swap 1436 game 0
+275.68 free 898 swap 1585 game 0
+282.23 free 940 swap 1641 game 0
+290.51 free 923 swap 1657 game 0
+298.61 free 952 swap 1645 game 0
+306.93 free 958 swap 1645 game 0
+314.92 free 938 swap 1683 game 0
+323.22 free 1015 swap 1579 game 0
+331.83 free 1117 swap 1443 game 0
+342.87 free 1210 swap 1006 game 0
+349.63 free 1363 swap 874 game 0
+355.92 free 1368 swap 831 game 0
+364.25 free 1362 swap 841 game 0
+373.22 free 1431 swap 750 game 0
+375.24 free 1462 swap 685 game 0
+375.86 free 1480 swap 630 game 0
+376.51 free 1501 swap 604 game 0
+377.14 free 1523 swap 578 game 0
+377.83 free 1504 swap 600 game 0
+378.39 free 1499 swap 599 game 0
+378.95 free 1501 swap 595 game 0
+379.54 free 1503 swap 598 game 0
+380.16 free 1500 swap 599 game 0
+380.73 free 1498 swap 592 game 0
+381.29 free 1503 swap 581 game 0
+381.83 free 1531 swap 624 game 0
+386.58 free 1314 swap 975 game 0
+392.48 free 1091 swap 1224 game 0
+398.75 free 1131 swap 1130 game 0
+407.84 free 1016 swap 1198 game 0
+417.29 free 1067 swap 1125 game 0
+423.58 free 1067 swap 1126 game 0
+429.70 free 962 swap 1269 game 0
+437.45 free 1074 swap 1131 game 0
+445.63 free 1134 swap 1039 game 0
+452.66 free 867 swap 1407 game 0
+460.80 free 885 swap 1390 game 0
+466.58 free 848 swap 1421 game 0
+473.59 free 848 swap 1432 game 0
+479.18 free 885 swap 1223 game 0
+482.69 free 933 swap 600 game 0
+483.23 free 901 swap 484 game 0
+483.76 free 906 swap 352 game 0
+484.36 free 1012 swap 288 game 0
+485.19 free 1027 swap 231 game 0
+485.79 free 1047 swap 168 game 0
+486.42 free 1065 swap 118 game 0
+486.96 free 1085 swap 66 game 0
+487.67 free 1105 swap 11 game 0
+488.25 free 999 swap 1 game 0
+488.78 free 916 swap 2 game 0
+489.32 free 823 swap 4 game 0
+489.95 free 816 swap 2 game 0
+490.74 free 1066 swap 1 game 0
+end 490.78 most 0
+late 216619 58
+late 217412 52
+late 217511 64
+late 218211 52
+late 218513 52
+late 218714 75
+late 218811 51
+late 219911 70
+late 220113 61
+late 221512 60
+late 222212 58
+late 222312 54
+late 222712 62
+late 222812 63
+late 223014 75
+late 223113 54
+late 223311 112
+late 224125 53
+late 224325 366
+late 226391 70
+late 226491 59
+late 227391 546
+late 229838 54
+late 230136 75
+late 231137 53
+late 231437 68
+late 231837 67
+late 231938 89
+late 232037 50
+late 232437 53
+late 233240 68
+late 233338 61
+late 233437 53
+late 233840 73
+late 234040 56
+late 234138 102
+late 234441 60
+late 234643 76
+late 236941 70
+late 237041 87
+late 238043 84
+late 238240 52
+late 238542 60
+late 238740 72
+late 238840 74
+late 239141 100
+late 239443 68
+late 240142 66
+late 240442 54
+late 242041 51
+late 242442 57
+late 243442 72
+late 245141 51
+late 245342 56
+late 245741 89
+late 245841 70
+late 245941 66
+late 246242 66
+late 247444 55
+late 248842 53
+late 249845 51
+late 251442 53
+late 251541 56
+late 252043 52
+late 253142 57
+late 254241 99
+late 255041 71
+late 255142 73
+late 255443 54
+late 255942 68
+late 256042 69
+late 256343 91
+late 256644 66
+late 256942 55
+late 257843 56
+late 257942 72
+late 258041 64
+late 258242 101
+late 258443 73
+late 258642 70
+late 259243 116
+late 259759 68
+late 259960 199
+late 260559 103
+late 261266 54
+late 261363 111
+late 261774 85
+late 263874 70
+late 265174 370
+late 265544 368
+late 266512 62
+late 266613 66
+late 266913 81
+late 267412 89
+late 267613 96
+late 267812 83
+late 268412 65
+late 268614 123
+late 268847 169
+late 269116 173
+late 269409 69
+late 269496 116
+late 269721 75
+late 270117 66
+late 270220 144
+late 270465 262
+late 270827 54
+late 270935 52
+late 271328 101
+late 271530 126
+late 271757 66
+late 271957 174
+late 272233 103
+late 272437 92
+late 272547 55
+late 272640 74
+late 272947 76
+late 273037 64
+late 273437 57
+late 273537 56
+late 274043 94
+late 274546 54
+late 274940 54
+late 275239 76
+late 275339 68
+late 275540 83
+late 275839 58
+late 275943 133
+late 276185 104
+late 276790 105
+late 277100 99
+late 277199 52
+late 277318 110
+late 277530 58
+late 277629 72
+late 278130 192
+late 278323 76
+late 278530 70
+late 278723 206
+late 278929 64
+late 279133 108
+late 279442 52
+late 279548 210
+late 279959 81
+late 280159 72
+late 280360 56
+late 281064 68
+late 281259 53
+late 282173 60
+late 282258 109
+late 282869 60
+late 282968 561
+late 283632 96
+late 283734 193
+late 284032 72
+late 284229 51
+late 284428 52
+late 284529 54
+late 284829 81
+late 284928 52
+late 285028 73
+late 285232 335
+late 285667 194
+late 285973 84
+late 286063 71
+late 286263 64
+late 286464 268
+late 286833 87
+late 286933 118
+late 287951 89
+late 288151 85
+late 288357 81
+late 289551 172
+late 289826 345
+late 290284 156
+late 290942 114
+late 291457 92
+late 292457 84
+late 292558 67
+late 292761 85
+late 292857 107
+late 293366 54
+late 294066 72
+late 294265 72
+late 294367 68
+late 294465 101
+late 295066 107
+late 295572 75
+late 297076 57
+late 297573 57
+late 300572 65
+late 302572 71
+late 302773 61
+late 303972 61
+late 304073 80
+late 304973 53
+late 305373 60
+late 306072 65
+late 306573 67
+late 307172 65
+late 307273 63
+late 307473 54
+late 307573 71
+late 307772 58
+late 307872 51
+late 307972 62
+late 309073 112
+late 309584 53
+late 309987 50
+late 310085 57
+late 310487 56
+late 310985 53
+late 311084 51
+late 311185 100
+late 311385 51
+late 311485 52
+late 311685 53
+late 312087 63
+late 312285 113
+late 312500 64
+late 312599 69
+late 312699 115
+late 312914 55
+late 313020 85
+late 313314 70
+late 313616 86
+late 313816 58
+late 313916 91
+late 314121 71
+late 314315 68
+late 314415 54
+late 314515 70
+late 314616 54
+late 314716 61
+late 314816 54
+late 314916 65
+late 315215 78
+late 315615 53
+late 316715 55
+late 317115 59
+late 317517 86
+late 317915 51
+late 318214 50
+late 318314 64
+late 318414 62
+late 318514 58
+late 319014 216
+late 319230 66
+late 319431 76
+late 319636 83
+late 319731 74
+late 319832 168
+late 320201 142
+late 320544 102
+late 320846 53
+late 320947 85
+late 321348 56
+late 321446 115
+late 330763 62
+late 331162 135
+late 331597 57
+late 333901 97
+late 337600 53
+late 339498 50
+late 349902 55
+late 350198 59
+late 350804 111
+late 351215 52
+late 351315 118
+late 351933 90
+late 352034 63
+late 352334 64
+late 352533 90
+late 352633 102
+late 352837 120
+late 352956 107
+late 353265 85
+late 353364 91
+late 353665 59
+late 353765 82
+late 355164 108
+late 355572 64
+late 355772 63
+late 355973 80
+late 356273 92
+late 356373 62
+late 356673 60
+late 356882 72
+late 357075 65
+late 357873 50
+late 358773 117
+late 359091 70
+late 360591 59
+late 360890 67
+late 361291 65
+late 361991 72
+late 362591 61
+late 363191 103
+late 363595 64
+late 363695 78
+late 364194 86
+late 364594 81
+late 365295 60
+late 365694 97
+late 366094 66
+late 367795 57
+late 373697 53
+late 379294 70
+late 379400 92
+late 379701 57
+late 381194 69
+late 383400 51
+late 384195 50
+late 384394 55
+late 384494 65
+late 384895 74
+late 385294 53
+late 386794 76
+late 387796 62
+late 388194 64
+late 388695 69
+late 389594 51
+late 389695 68
+late 389794 79
+late 389896 77
+late 389996 53
+late 390194 90
+late 390294 179
+late 390774 69
+late 391075 111
+late 391186 58
+late 391286 107
+late 391795 103
+late 393200 55
+late 393397 57
+late 393899 70
+late 394397 65
+late 394599 60
+late 398898 63
+late 400200 84
+late 400300 58
+late 401305 56
+late 401398 55
+late 401797 66
+late 401997 69
+late 405397 406
+late 406704 82
+late 407005 69
+late 407404 62
+late 408903 84
+late 409004 56
+late 417603 68
+late 417703 89
+late 418003 51
+late 419303 58
+late 419504 65
+late 419604 85
+late 419704 69
+late 420303 99
+late 420603 64
+late 420803 99
+late 421005 100
+late 421405 62
+late 421706 55
+late 424505 66
+late 429106 51
+late 434706 50
+{"name": "browser", "start": 52.399, "seconds": 446.5, "frames": 4402, "over_50ms": 608, "longest_ms": 561, "longest_at_s": 283.0, "lost_s": 6.10}
+
+==> /var/home/tgos/lab-short/game.txt <==
+game ready
+late 269097 96
+late 271420 73
+late 437635 68
+late 437940 252
+late 438931 96
+late 439074 112
+{"name": "game", "start": 52.461, "seconds": 446.4, "frames": 26699, "over_50ms": 6, "longest_ms": 252, "longest_at_s": 437.9, "lost_s": 0.98}
+
+==> /var/home/tgos/lab-short/hog.txt <==
+
+==> /var/home/tgos/lab-short/probe.txt <==
+probe ready
+late kwin 93895 335
+late kwin 94331 102
+late kwin 269389 200
+late kwin 269689 1152
+late kwin 330428 135
+{"name": "kwin", "asked": 4378, "longest_ms": 1152, "longest_at_s": 269.7, "lost_s": 1.72, "errors": []}
+late plasmashell 91314 1402
+late plasmashell 92817 304
+late plasmashell 93428 143
+late plasmashell 269596 1498
+late plasmashell 271382 124
+late plasmashell 290115 5902
+late plasmashell 391357 245
+late plasmashell 439346 1968
+late plasmashell 441415 499
+late plasmashell 442015 104
+{"name": "plasmashell", "asked": 4280, "longest_ms": 5902, "longest_at_s": 290.1, "lost_s": 11.8, "errors": []}
++++ ok: round 2, shipped: the game's files count for the group of its first start (0 of 595 MiB for its own)
++++ ok: round 2, shipped: the kernel ended the program that took the memory, and only that (Memory cgroup out of memory: Killed process 4350 (python3))
++++ ok: round 2, shipped: it was ended at a limit of its own when the swap was nearly full, or with such a limit in the moment in which nothing was left, or at the start of the shortage (Memory cgroup out of memory: Killed process 4350 (python3), with a limit, 1 MiB of the swap free)
++++ ok: round 2, shipped: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds (0 MiB)
++++ ok: round 2, shipped: a second after such a change the setting is there again (['1234', '0'])
++++ ok: round 2, shipped: the longest frame of the game took 252 ms, and it lost 0.98 s in all
++++ FAILED: round 2, shipped: the window manager answered within 1152 ms
++++ ok: round 2, shipped: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: 100 200 100 100)
++++ ok: round 2, shipped: the game and the browser did not end ({'game': 'active', 'browser': 'active', 'hog': 'failed'})
++++ ok: round 2, shipped: the desktop is the same as before
+round 2, shipped: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9068 MiB at most
+app-org.example.Hog-1.scope has grown by 711 MiB in 9 s, and 601 MiB are left: it may take that and no more
+tgos-game-memory.service: Consumed 3.518s CPU time over 7min 38.034s wall clock time, 12.4M memory peak.
++++ ok: round 2, shipped: the unit ran, some seconds after the last game it has ended, and no app has a limit
++++ ok: round 2, shipped: the unit has not failed in between (['0'])
+round 3, until-0.1.10: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=stop Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=inactive OOMPolicy=
+max max max max
+Mem: 11924 4141 5895 44 2408 7782 Swap: 5961 0 5961
+round 3, until-0.1.10: the largest groups by the files that they read, in MiB:
+2341 (shared 44) .
+1144 (shared 39) ./user.slice/user-1000.slice
+1144 (shared 39) ./user.slice
+1103 (shared 39) ./user.slice/user-1000.slice/user@1000.service
+951 (shared 5) ./system.slice
+651 (shared 1) ./user.slice/user-1000.slice/user@1000.service/app.slice
+595 (shared 0) ./user.slice/user-1000.slice/user@1000.service/app.slice/app-steam-app236390-4711.scope
+380 (shared 38) ./user.slice/user-1000.slice/user@1000.service/session.slice
+304 (shared 0) ./system.slice/cardwired.service
+253 (shared 22) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-kwin_wayland.service
+218 (shared 0) ./system.slice/lab-probe.service
+75 (shared 15) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-plasmashell.service
+75 (shared 0) ./init.scope
+68 (shared 0) ./user.slice/user-1000.slice/user@1000.service/background.slice
+the programs that read most from the disk, in MiB:
+595 /var/home/tgos/lab-short/frames game 60 900 357 357 476 /var/home/tgos/lab-short/game.bin
+380 /usr/lib/systemd/systemd --switched-root --system --deserialize=51 rhgb
+307 /usr/bin/cardwired
+218 python3 /var/home/tgos/lab-short/probe.py 900
+119 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :0 --xwayland
+110 /usr/lib/systemd/systemd --user
+91 /usr/bin/plasma-keyboard
+62 /usr/bin/plasmashell --no-respawn
+Mounted on Used /run 2 /tmp 1 /dev/shm 1
+ActiveState=inactive ExecMainStartTimestampMonotonic=0 MemoryPeak=[not set] CPUUsageNSec=[not set]
+378.05
+19
+round 3, until-0.1.10: {"browser": {"start": 51.107, "seconds": 334.1, "frames": 3267, "over_50ms": 478, "longest_ms": 1581, "longest_at_s": 91.1, "lost_s": 6.74}, "game": {"start": 52.67, "seconds": 332.6, "frames": 17224, "over_50ms": 332, "longest_ms": 1604, "longest_at_s": 321.3, "lost_s": 44.57}, "kwin": {"asked": 3268, "longest_ms": 1895, "longest_at_s": 324.2, "lost_s": 3.11, "errors": []}, "plasmashell": {"asked": 3169, "longest_ms": 5230, "longest_at_s": 289.9, "lost_s": 13.1, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 376.22 most 637", "ended_by": "Out of memory: Killed process 4354 (python3)", "scores": "200 200 100 100", "weight_and_swap_max": ["1234", "max"], "most": 637, "swap_left": 0, "files": ["595", "595"]}
+63.53 free 7363 swap 5961 game 0
+68.68 free 6339 swap 5961 game 0
+73.85 free 5528 swap 5961 game 0
+78.99 free 4728 swap 5961 game 0
+84.14 free 3741 swap 5961 game 0
+89.30 free 2841 swap 5961 game 0
+94.46 free 2082 swap 5961 game 0
+99.66 free 1021 swap 5961 game 0
+108.01 free 785 swap 5166 game 62
+116.03 free 751 swap 4735 game 145
+123.16 free 763 swap 4411 game 304
+132.79 free 759 swap 4149 game 472
+141.31 free 739 swap 4096 game 469
+149.76 free 759 swap 3473 game 478
+157.32 free 791 swap 3176 game 476
+164.65 free 829 swap 2826 game 476
+174.67 free 826 swap 1974 game 476
+182.82 free 822 swap 1727 game 476
+191.19 free 783 swap 1812 game 476
+200.74 free 741 swap 1905 game 476
+212.35 free 724 swap 1912 game 523
+222.32 free 721 swap 1900 game 518
+230.48 free 722 swap 1899 game 531
+238.01 free 720 swap 1897 game 570
+246.30 free 716 swap 1892 game 589
+255.29 free 712 swap 1899 game 614
+264.55 free 711 swap 1918 game 628
+272.37 free 710 swap 1907 game 558
+281.03 free 758 swap 1860 game 558
+289.11 free 748 swap 1869 game 561
+296.22 free 731 swap 1855 game 611
+303.14 free 732 swap 1879 game 535
+309.70 free 725 swap 1879 game 551
+316.61 free 725 swap 1877 game 525
+324.94 free 811 swap 1776 game 495
+333.50 free 967 swap 1572 game 600
+343.06 free 1090 swap 1211 game 494
+349.42 free 1146 swap 1168 game 476
+356.48 free 1144 swap 1088 game 476
+361.57 free 1145 swap 610 game 477
+362.11 free 1144 swap 507 game 477
+362.65 free 1142 swap 409 game 477
+363.18 free 1142 swap 290 game 477
+363.78 free 1143 swap 182 game 477
+364.33 free 1143 swap 88 game 477
+364.85 free 1144 swap 0 game 477
+365.37 free 1008 swap 0 game 477
+365.89 free 870 swap 0 game 476
+366.49 free 732 swap 0 game 476
+367.06 free 612 swap 1 game 477
+367.65 free 556 swap 0 game 478
+368.18 free 447 swap 0 game 480
+368.75 free 374 swap 0 game 481
+369.32 free 320 swap 0 game 482
+369.85 free 259 swap 1 game 483
+370.46 free 222 swap 0 game 485
+371.00 free 176 swap 0 game 487
+371.59 free 131 swap 0 game 489
+372.19 free 72 swap 0 game 490
+372.80 free 54 swap 0 game 492
+376.16 free 20 swap 0 game 493
+end 376.22 most 637
+late 283988 120
+late 284429 201
+late 284733 230
+late 284962 142
+late 285204 78
+late 285306 299
+late 285808 218
+late 286026 163
+late 286190 211
+late 286504 443
+late 287147 221
+late 287368 69
+late 287470 112
+late 287583 83
+late 287789 97
+late 287997 78
+late 288088 107
+late 288194 113
+late 288608 52
+late 289229 184
+late 289815 54
+late 291615 85
+late 291815 94
+late 292315 68
+late 292416 90
+late 298920 83
+late 299714 59
+late 300014 112
+late 301326 51
+late 301526 88
+late 302428 71
+late 303026 51
+late 303127 59
+late 307728 52
+late 309626 74
+late 309728 109
+late 309836 69
+late 312936 57
+late 318937 110
+late 323478 92
+late 323570 155
+late 324279 78
+{"name": "browser", "start": 51.107, "seconds": 334.1, "frames": 3267, "over_50ms": 478, "longest_ms": 1581, "longest_at_s": 91.1, "lost_s": 6.74}
+
+==> /var/home/tgos/lab-short/game.txt <==
+game ready
+late 89664 257
+late 89953 1203
+late 99172 55
+late 107374 50
+late 152399 132
+late 152531 708
+late 153239 473
+late 153712 503
+late 154215 959
+late 155174 203
+late 155378 361
+late 155739 423
+late 156162 662
+late 156825 179
+late 157004 115
+late 157151 190
+late 158095 91
+late 158500 55
+late 160202 144
+late 165433 87
+late 165786 56
+late 165842 119
+late 165977 122
+late 166100 66
+late 166214 62
+late 166401 84
+late 166485 53
+late 166538 72
+late 166633 66
+late 166764 87
+late 166901 70
+late 166972 65
+late 167037 118
+late 167155 80
+late 167235 84
+late 167319 58
+late 167509 54
+late 167563 59
+late 167622 85
+late 167735 59
+late 167794 57
+late 168606 50
+late 168980 50
+late 172745 70
+late 174939 70
+late 175245 62
+late 175340 76
+late 175686 51
+late 175994 56
+late 176168 55
+late 176339 73
+late 176432 51
+late 177519 80
+late 177862 81
+late 180203 50
+late 180530 66
+late 182253 57
+late 183117 123
+late 183256 100
+late 183424 63
+late 184770 57
+late 184827 61
+late 185060 82
+late 186721 52
+late 186955 58
+late 189581 78
+late 190646 74
+late 190774 74
+late 190848 63
+late 191886 80
+late 193003 52
+late 193664 65
+late 195420 70
+late 195631 52
+late 195767 51
+late 195883 61
+late 196122 65
+late 196249 67
+late 197140 61
+late 197409 66
+late 197715 52
+late 198158 59
+late 198234 76
+late 198418 64
+late 198499 64
+late 198714 73
+late 198804 71
+late 200393 64
+late 200752 67
+late 200894 53
+late 201013 52
+late 201726 69
+late 201886 80
+late 202106 66
+late 202996 62
+late 204246 56
+late 204318 72
+late 204982 61
+late 205368 147
+late 205618 61
+late 205696 58
+late 206105 85
+late 206376 111
+late 206505 152
+late 206674 62
+late 206736 65
+late 206833 88
+late 207014 75
+late 207167 86
+late 207286 60
+late 207533 78
+late 207611 67
+late 207678 79
+late 207798 78
+late 209135 51
+late 209470 56
+late 209742 60
+late 210215 58
+late 210403 61
+late 210481 90
+late 210604 86
+late 213728 52
+late 214902 82
+late 215092 68
+late 215892 53
+late 216283 55
+late 216702 53
+late 217684 58
+late 217759 64
+late 217884 59
+late 218009 52
+late 218641 72
+late 218768 52
+late 219384 70
+late 219775 56
+late 220298 54
+late 220569 65
+late 221184 63
+late 222410 112
+late 222682 53
+late 222734 52
+late 223235 58
+late 224447 66
+late 224649 62
+late 225452 51
+late 226532 62
+late 226841 75
+late 227030 78
+late 227972 80
+late 228827 53
+late 228939 52
+late 228991 55
+late 230256 62
+late 230352 70
+late 232616 60
+late 234154 67
+late 234588 55
+late 235285 60
+late 235426 66
+late 235819 53
+late 235969 73
+late 236130 55
+late 237481 63
+late 238684 52
+late 238796 97
+late 239048 105
+late 239153 51
+late 247715 81
+late 248128 66
+late 248274 83
+late 248693 161
+late 250383 56
+late 252426 55
+late 253661 57
+late 256592 68
+late 256661 89
+late 256750 50
+late 256800 91
+late 256891 69
+late 256960 51
+late 257153 63
+late 257937 54
+late 258279 51
+late 258468 52
+late 258631 58
+late 259359 59
+late 259666 82
+late 259992 51
+late 260286 50
+late 261718 94
+late 261949 64
+late 262013 101
+late 262386 55
+late 265449 53
+late 266520 71
+late 266591 65
+late 266655 93
+late 267460 51
+late 267632 152
+late 268555 64
+late 268636 81
+late 268846 83
+late 269206 127
+late 269456 153
+late 269610 94
+late 269722 68
+late 269963 61
+late 270047 219
+late 270266 53
+late 270318 99
+late 270485 67
+late 272407 65
+late 272497 55
+late 272910 56
+late 272985 108
+late 273390 84
+late 273586 54
+late 273674 58
+late 274220 70
+late 274307 112
+late 274752 65
+late 274916 55
+late 275067 71
+late 275273 53
+late 275436 55
+late 276212 68
+late 276947 105
+late 277070 60
+late 277288 54
+late 277510 109
+late 277636 50
+late 277756 54
+late 277860 91
+late 278008 231
+late 278257 126
+late 278554 81
+late 278634 58
+late 278709 85
+late 278811 64
+late 278875 78
+late 279074 72
+late 279238 56
+late 279466 80
+late 279863 68
+late 280676 52
+late 281300 154
+late 281547 91
+late 282822 96
+late 282978 60
+late 283196 61
+late 283257 132
+late 283407 120
+late 283644 51
+late 283796 94
+late 283920 55
+late 284218 82
+late 284351 77
+late 284461 83
+late 284544 82
+late 284626 60
+late 284777 67
+late 284861 61
+late 284939 131
+late 285070 76
+late 285176 72
+late 285318 72
+late 285508 54
+late 285561 54
+late 285634 95
+late 285746 56
+late 286180 63
+late 286446 53
+late 286532 55
+late 287438 54
+late 287543 59
+late 288291 63
+late 288674 57
+late 291649 88
+late 314313 55
+late 314372 51
+late 314423 61
+late 314485 123
+late 314750 156
+late 315960 97
+late 316317 107
+late 316470 51
+late 316521 74
+late 316705 64
+late 316769 93
+late 317359 134
+late 317493 84
+late 317772 51
+late 317885 58
+late 318073 103
+late 318327 61
+late 318388 53
+late 318561 136
+late 318697 56
+late 318781 97
+late 318878 54
+late 319068 103
+late 319372 97
+late 319469 51
+late 319580 84
+late 319664 78
+late 319742 82
+late 319824 82
+late 319906 94
+late 320044 70
+late 320114 131
+late 320245 70
+late 320315 64
+late 320380 86
+late 320465 63
+late 320528 96
+late 320624 141
+late 320765 191
+late 320956 203
+late 321158 148
+late 321306 1604
+late 323078 70
+late 323537 103
+late 323640 56
+late 323778 90
+late 323932 52
+late 324067 63
+late 324130 101
+late 324231 215
+late 324445 97
+late 324542 75
+late 324651 63
+late 324757 80
+{"name": "game", "start": 52.670, "seconds": 332.6, "frames": 17224, "over_50ms": 332, "longest_ms": 1604, "longest_at_s": 321.3, "lost_s": 44.57}
+
+==> /var/home/tgos/lab-short/hog.txt <==
+
+==> /var/home/tgos/lab-short/probe.txt <==
+probe ready
+late kwin 271109 222
+late kwin 271432 1079
+late kwin 324240 1895
+{"name": "kwin", "asked": 3268, "longest_ms": 1895, "longest_at_s": 324.2, "lost_s": 3.11, "errors": []}
+late plasmashell 108113 707
+late plasmashell 108920 560
+late plasmashell 156147 288
+late plasmashell 271304 1486
+late plasmashell 272891 165
+late plasmashell 273158 142
+late plasmashell 286192 169
+late plasmashell 289899 5230
+late plasmashell 324243 1978
+late plasmashell 327529 2222
+late plasmashell 329851 627
+{"name": "plasmashell", "asked": 3169, "longest_ms": 5230, "longest_at_s": 289.9, "lost_s": 13.1, "errors": []}
++++ ok: round 3, until-0.1.10: the memory ran out, and 637 MiB of the game went into the swap (Out of memory: Killed process 4354 (python3))
+round 3, shipped: Id=app-steam-app236390-4711.scope ActiveState=active OOMPolicy=continue Id=app-org.example.Browser-1.scope ActiveState=active OOMPolicy=stop Id=tgos-game-memory.service ActiveState=active OOMPolicy=stop
+max 0 max max
+Mem: 11924 4163 5875 49 2412 7761 Swap: 5961 0 5961
+round 3, shipped: the largest groups by the files that they read, in MiB:
+2345 (shared 49) .
+1149 (shared 43) ./user.slice/user-1000.slice
+1149 (shared 43) ./user.slice
+1108 (shared 43) ./user.slice/user-1000.slice/user@1000.service
+952 (shared 5) ./system.slice
+651 (shared 1) ./user.slice/user-1000.slice/user@1000.service/app.slice
+595 (shared 0) ./user.slice/user-1000.slice/user@1000.service/app.slice/app-steam-app236390-4711.scope
+378 (shared 42) ./user.slice/user-1000.slice/user@1000.service/session.slice
+304 (shared 0) ./system.slice/cardwired.service
+246 (shared 22) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-kwin_wayland.service
+218 (shared 0) ./system.slice/lab-probe.service
+80 (shared 19) ./user.slice/user-1000.slice/user@1000.service/session.slice/plasma-plasmashell.service
+75 (shared 0) ./user.slice/user-1000.slice/user@1000.service/background.slice
+75 (shared 0) ./init.scope
+the programs that read most from the disk, in MiB:
+596 /var/home/tgos/lab-short/frames game 60 900 357 357 476 /var/home/tgos/lab-short/game.bin
+380 /usr/lib/systemd/systemd --switched-root --system --deserialize=51 rhgb
+307 /usr/bin/cardwired
+218 python3 /var/home/tgos/lab-short/probe.py 900
+118 /usr/bin/kwin_wayland --wayland-fd 7 --socket wayland-1 --xwayland-fd 8 --xwayland-fd 9 --xwayland-display :0 --xwayland
+116 /usr/lib/systemd/systemd --user
+86 /usr/bin/plasma-keyboard
+63 /usr/bin/plasmashell --no-respawn
+Mounted on Used /run 2 /tmp 1 /dev/shm 1
+ActiveState=active ExecMainStartTimestampMonotonic=50013395 MemoryPeak=7942144 CPUUsageNSec=1179206000
+331.50
+20
+round 3, shipped: {"browser": {"start": 51.308, "seconds": 287.7, "frames": 2854, "over_50ms": 332, "longest_ms": 238, "longest_at_s": 211.5, "lost_s": 2.25}, "game": {"start": 52.169, "seconds": 286.8, "frames": 17144, "over_50ms": 9, "longest_ms": 145, "longest_at_s": 277.3, "lost_s": 0.92}, "kwin": {"asked": 2836, "longest_ms": 801, "longest_at_s": 272.1, "lost_s": 0.99, "errors": []}, "plasmashell": {"asked": 2782, "longest_ms": 2280, "longest_at_s": 279.9, "lost_s": 6.5, "errors": []}, "alive": {"game": "active", "browser": "active", "hog": "failed"}, "same_desktop": true, "last": "end 330.14 most 0", "ended_by": "Memory cgroup out of memory: Killed process 4433 (python3)", "scores": "100 200 100 100", "weight_and_swap_max": ["1234", "0"], "most": 0, "swap_left": 0, "files": ["595", "595"]}
+63.78 free 7355 swap 5961 game 0
+68.92 free 6289 swap 5961 game 0
+74.07 free 5483 swap 5961 game 0
+79.23 free 4658 swap 5961 game 0
+84.37 free 3608 swap 5961 game 0
+89.52 free 2683 swap 5961 game 0
+94.67 free 1833 swap 5961 game 0
+101.93 free 857 swap 5581 game 0
+108.53 free 765 swap 5186 game 0
+116.81 free 773 swap 4725 game 0
+124.86 free 787 swap 4329 game 0
+135.38 free 763 swap 4278 game 0
+148.24 free 772 swap 4292 game 0
+157.99 free 818 swap 4197 game 0
+165.25 free 787 swap 4285 game 0
+172.40 free 796 swap 3413 game 0
+182.60 free 771 swap 2266 game 0
+192.82 free 772 swap 1850 game 0
+203.46 free 765 swap 1880 game 0
+211.02 free 765 swap 1916 game 0
+219.09 free 764 swap 1908 game 0
+229.37 free 758 swap 1892 game 0
+237.97 free 757 swap 1886 game 0
+246.33 free 756 swap 1883 game 0
+253.73 free 752 swap 1904 game 0
+261.84 free 752 swap 1904 game 0
+270.25 free 749 swap 1924 game 0
+277.11 free 749 swap 1921 game 0
+285.31 free 813 swap 1851 game 0
+292.20 free 819 swap 1864 game 0
+299.90 free 814 swap 1861 game 0
+306.23 free 767 swap 1882 game 0
+311.74 free 764 swap 1683 game 0
+318.13 free 766 swap 808 game 0
+319.77 free 764 swap 698 game 0
+320.65 free 778 swap 653 game 0
+321.19 free 777 swap 592 game 0
+322.02 free 774 swap 558 game 0
+323.05 free 794 swap 518 game 0
+323.85 free 826 swap 470 game 0
+324.65 free 837 swap 441 game 0
+325.52 free 843 swap 420 game 0
+326.14 free 848 swap 381 game 0
+326.68 free 858 swap 278 game 0
+327.29 free 888 swap 180 game 0
+327.86 free 938 swap 82 game 0
+328.41 free 962 swap 0 game 0
+328.96 free 848 swap 0 game 0
+329.52 free 653 swap 0 game 0
+330.09 free 2060 swap 106 game 0
+end 330.14 most 0
+==> /var/home/tgos/lab-short/browser.txt <==
+browser ready
+late 70106 91
+late 70202 54
+late 70312 70
+late 70703 86
+late 70804 64
+late 72701 64
+late 73404 65
+late 74301 57
+late 74600 72
+late 76301 84
+late 98801 74
+late 99901 95
+late 100102 61
+late 100304 64
+late 100601 122
+late 101824 74
+late 102226 98
+late 102526 67
+late 102825 79
+late 103224 53
+late 103425 59
+late 104225 64
+late 104324 53
+late 104424 56
+late 104826 99
+late 105225 97
+late 105330 74
+late 105427 52
+late 105630 128
+late 107360 51
+late 115058 124
+late 118387 52
+late 118682 61
+late 119482 75
+late 119983 67
+late 120182 84
+late 120382 129
+late 120511 75
+late 120611 60
+late 120711 68
+late 120811 81
+late 121811 69
+late 123411 56
+late 123513 78
+late 123612 91
+late 123713 115
+late 124028 81
+late 124129 195
+late 124324 82
+late 124524 117
+late 124641 89
+late 124741 125
+late 124866 56
+late 125168 97
+late 125266 122
+late 125389 116
+late 125905 62
+late 126005 90
+late 126208 89
+late 126406 156
+late 126562 78
+late 126662 101
+late 126864 66
+late 126964 74
+late 127066 143
+late 127508 58
+late 128208 56
+late 128508 87
+late 128609 148
+late 128757 60
+late 128859 152
+late 129213 67
+late 129411 85
+late 129511 59
+late 129611 87
+late 129811 66
+late 130011 88
+late 130213 72
+late 130711 54
+late 130811 63
+late 130913 59
+late 131112 54
+late 132612 51
+late 132712 78
+late 133311 97
+late 133413 76
+late 133511 69
+late 133611 72
+late 133911 118
+late 134029 81
+late 134130 98
+late 134330 93
+late 134529 62
+late 135031 62
+late 135131 126
+late 135257 102
+late 135459 66
+late 136459 109
+late 136869 78
+late 137073 52
+late 137170 54
+late 138569 159
+late 138728 147
+late 139775 72
+late 140174 52
+late 140374 76
+late 140474 62
+late 140975 51
+late 142176 51
+late 143075 53
+late 143174 72
+late 143476 84
+late 143575 53
+late 143674 58
+late 143774 61
+late 143974 52
+late 144074 62
+late 144574 109
+late 145183 65
+late 145587 101
+late 146088 159
+late 146349 110
+late 146559 82
+late 148058 74
+late 148158 153
+late 148511 66
+late 148611 139
+late 148950 212
+late 149262 123
+late 149788 73
+late 149889 60
+late 149989 50
+late 150386 114
+late 150500 132
+late 150733 151
+late 150986 61
+late 151084 81
+late 151384 76
+late 151684 74
+late 152784 53
+late 152884 111
+late 154697 84
+late 154995 57
+late 155095 70
+late 155897 61
+late 157797 66
+late 158196 52
+late 160495 69
+late 160997 59
+late 161196 105
+late 161601 83
+late 163102 68
+late 163202 63
+late 163801 55
+late 163901 54
+late 164901 53
+late 165501 59
+late 165602 53
+late 168501 99
+late 168603 104
+late 168707 62
+late 169007 109
+late 169316 85
+late 169416 53
+late 169517 73
+late 169616 72
+late 169816 70
+late 170216 64
+late 170517 150
+late 170767 61
+late 170869 59
+late 171066 65
+late 171166 83
+late 171266 101
+late 171367 72
+late 171568 128
+late 171796 89
+late 171996 88
+late 172196 67
+late 172396 75
+late 172796 66
+late 172896 90
+late 172997 109
+late 173105 156
+late 173562 77
+late 173661 78
+late 173762 105
+late 176167 51
+late 176367 82
+late 180067 76
+late 180267 87
+late 180567 131
+late 180698 64
+late 180798 71
+late 180998 200
+late 181498 120
+late 181618 57
+late 181718 109
+late 181929 74
+late 182028 54
+late 183129 71
+late 185029 55
+late 186928 71
+late 187229 68
+late 191528 68
+late 191629 93
+late 191728 62
+late 191829 118
+late 192047 132
+late 192281 122
+late 192504 75
+late 192605 131
+late 192735 113
+late 192950 70
+late 193049 54
+late 193150 100
+late 193250 70
+late 193351 113
+late 197164 53
+late 197664 66
+late 198865 72
+late 199064 56
+late 199364 60
+late 199565 100
+late 199664 68
+late 199765 53
+late 199865 118
+late 200183 170
+late 200654 62
+late 200753 96
+late 201756 53
+late 202455 51
+late 202553 52
+late 202953 57
+late 203253 66
+late 203455 75
+late 203553 61
+late 203655 62
+late 204053 60
+late 204153 56
+late 204353 54
+late 204554 78
+late 204753 80
+late 205055 126
+late 206487 90
+late 206881 56
+late 207281 73
+late 207381 67
+late 207482 53
+late 207781 52
+late 208381 74
+late 209781 50
+late 209981 56
+late 210581 83
+late 210681 80
+late 210881 53
+late 211083 82
+late 211181 74
+late 211381 168
+late 211549 238
+late 211887 73
+late 211988 53
+late 212088 65
+late 212192 62
+late 212288 166
+late 212556 57
+late 212756 84
+late 212854 67
+late 213154 50
+late 215054 66
+late 215656 50
+late 216655 66
+late 216854 51
+late 217154 58
+late 217256 72
+late 223954 53
+late 224454 51
+late 224856 64
+late 225657 84
+late 225954 93
+late 227254 68
+late 227856 54
+late 228154 68
+late 229354 88
+late 229556 69
+late 230155 82
+late 230254 52
+late 230754 74
+late 231054 61
+late 231155 75
+late 231256 97
+late 231959 65
+late 232154 56
+late 233255 63
+late 233356 62
+late 235254 61
+late 235457 96
+late 236255 55
+late 237354 69
+late 240754 62
+late 245054 78
+late 245155 56
+late 246956 99
+late 248362 70
+late 249054 67
+late 249255 94
+late 249754 56
+late 250354 52
+late 264454 70
+late 264554 95
+late 264854 58
+late 264954 229
+late 265784 114
+late 267098 137
+late 267436 153
+late 268689 84
+late 268790 81
+late 268889 62
+late 269188 144
+late 269332 55
+late 269933 54
+late 270933 82
+late 271437 150
+late 271793 110
+late 272205 60
+late 272304 59
+late 273004 93
+late 273206 58
+late 273907 81
+late 274204 55
+late 274607 60
+late 278806 70
+{"name": "browser", "start": 51.308, "seconds": 287.7, "frames": 2854, "over_50ms": 332, "longest_ms": 238, "longest_at_s": 211.5, "lost_s": 2.25}
+
+==> /var/home/tgos/lab-short/game.txt <==
+game ready
+late 210697 104
+late 277179 112
+late 277292 145
+late 277531 108
+late 277658 65
+late 277723 89
+late 277887 85
+late 278072 66
+late 278222 97
+{"name": "game", "start": 52.169, "seconds": 286.8, "frames": 17144, "over_50ms": 9, "longest_ms": 145, "longest_at_s": 277.3, "lost_s": 0.92}
+
+==> /var/home/tgos/lab-short/hog.txt <==
+
+==> /var/home/tgos/lab-short/probe.txt <==
+probe ready
+late kwin 63500 194
+late kwin 271925 121
+late kwin 272147 801
+{"name": "kwin", "asked": 2836, "longest_ms": 801, "longest_at_s": 272.1, "lost_s": 0.99, "errors": []}
+late plasmashell 61981 1173
+late plasmashell 94668 131
+late plasmashell 95003 101
+late plasmashell 121953 133
+late plasmashell 272026 1234
+late plasmashell 273360 293
+late plasmashell 279942 2280
+late plasmashell 282322 1559
+{"name": "plasmashell", "asked": 2782, "longest_ms": 2280, "longest_at_s": 279.9, "lost_s": 6.5, "errors": []}
++++ ok: round 3, shipped: the game has its files in the memory (595 of 595 MiB)
++++ ok: round 3, shipped: the kernel ended the program that took the memory, and only that (Memory cgroup out of memory: Killed process 4433 (python3))
++++ ok: round 3, shipped: it was ended at a limit of its own when the swap was nearly full, or with such a limit in the moment in which nothing was left, or at the start of the shortage (Memory cgroup out of memory: Killed process 4433 (python3), with a limit, 0 MiB of the swap free)
++++ ok: round 3, shipped: at most 100 MiB of the game went into the swap, although systemd wrote its settings again every three seconds (0 MiB)
++++ ok: round 3, shipped: a second after such a change the setting is there again (['1234', '0'])
++++ ok: round 3, shipped: the longest frame of the game took 145 ms, and it lost 0.92 s in all
++++ ok: round 3, shipped: the window manager answered within 801 ms
++++ ok: round 3, shipped: the game, the window manager and the panel are not the kernel's first choice (scores of game, browser, KWin, plasmashell: 100 200 100 100)
++++ ok: round 3, shipped: the game and the browser did not end ({'game': 'active', 'browser': 'active', 'hog': 'failed'})
++++ ok: round 3, shipped: the desktop is the same as before
+round 3, shipped: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9083 MiB at most
+app-org.example.Hog-1.scope has grown by 769 MiB in 8 s, and 601 MiB are left: it may take that and no more
+tgos-game-memory.service: Consumed 1.270s CPU time over 4min 58.555s wall clock time, 10M memory peak, 1.6M memory swap peak.
++++ ok: round 3, shipped: the unit ran, some seconds after the last game it has ended, and no app has a limit
++++ ok: round 3, shipped: the unit has not failed in between (['0'])
++++ ok: the limit ended the program in 3 of 3 rounds and in 1 of 1 second starts, and at most one in three ended in another way (0)
+beside a full swap: 4304 MiB were left, then left: 1355 5961 17
+late: 3391729664 3977244672
+app-org.example.Late-1.scope has grown by 1895 MiB in 9 s, and 1877 MiB are left: it may take that and no more
++++ ok: the swap was nearly full, and the app took most of the memory that was left (17 of 5961 MiB of the swap free; 4304 MiB left before, 1355 after)
++++ ok: beside a full swap: the app had a limit on the way
++++ ok: an app that fits beside a full swap goes on, like all others (['active', 'active', 'active'], nobody was ended)
++++ ok: beside a full swap: the desktop is the same as before
+after the full swap: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 9053 MiB at most
+app-org.example.Late-1.scope has grown by 1895 MiB in 9 s, and 1877 MiB are left: it may take that and no more
+app-org.example.Late-1.scope has no limit anymore: there is room again
+tgos-game-memory.service: Consumed 1.164s CPU time over 1min 11.226s wall clock time, 7.1M memory peak.
++++ ok: after the full swap: the unit ran, some seconds after the last game it has ended, and no app has a limit
++++ ok: after the full swap: the unit has not failed in between (['0'])
+{"name": "game", "start": 93.766, "seconds": 58.1, "frames": 3485, "over_50ms": 0, "longest_ms": 9, "longest_at_s": 52.1, "lost_s": 0.00}
+{"name": "idle", "start": 58.389, "seconds": 104.1, "frames": 105, "over_50ms": 0, "longest_ms": 1, "longest_at_s": 1.0, "lost_s": 0.00}
+late ready
+{"name": "late", "start": 120.076, "seconds": 42.4, "frames": 424, "over_50ms": 0, "longest_ms": 0, "longest_at_s": 25.4, "lost_s": 0.00}
+total used free shared buff/cache available Mem: 11924 9195 1431 48 1614 2729 Swap: 5961 0 5961
+memory: current 3756892160 high max swap.max 0 swap.current 0 current 6562623488 high max swap.max max swap.current 1198927872
+total used free shared buff/cache available Mem: 11924 11547 206 39 504 376 Swap: 5961 1257 4704
++++ ok: nothing of the game went into the swap
++++ ok: for the sleep the game may go into the swap, and after it no more: now 0
+Starting systemd-suspend.service - System Suspend...
+Successfully froze unit 'user.slice'.
+tgos-game-memory: for the sleep, app-steam-app236390-4711.scope may go into the swap
+Performing sleep operation 'suspend'...
+System returned from sleep operation 'suspend'.
+Successfully thawed unit 'user.slice'.
+systemd-suspend.service: Deactivated successfully.
+Finished systemd-suspend.service - System Suspend.
+late 96708 109
+late 97117 63
+late 97317 92
+late 97717 95
+late 97817 60
+late 98517 52
+late 98817 314
+late 99233 103
+late 99436 55
+late 99536 77
+late 99636 66
+late 99736 59
+late 99836 64
+late 99937 129
+late 100268 144
+late 100514 174
+late 100788 63
+late 100988 76
+late 101188 57
+late 101288 66
+late 101388 57
+late 101488 58
+late 101588 74
+late 101688 67
+late 101788 63
+late 101888 59
+late 101988 57
+late 102088 59
+late 102188 109
+late 102396 73
+late 102596 125
+late 102925 110
+late 103157 73
+late 103339 164
+late 103805 106
+late 104013 58
+late 104513 117
+{"name": "big", "start": 37.025, "seconds": 107.0, "frames": 795, "over_50ms": 53, "longest_ms": 1587, "longest_at_s": 91.4, "lost_s": 2.37}
+late 76713 58
+{"name": "game", "start": 53.258, "seconds": 90.7, "frames": 3880, "over_50ms": 1, "longest_ms": 58, "longest_at_s": 76.7, "lost_s": 0.58}
++++ ok: an app that had most of the memory before the game started goes on, and so does the game
++++ ok: nobody was ended, and the desktop is the same as before (nobody)
+after that game: inactive success
+Starting tgos-game-memory.service - TGOS: the running game stays out of the swap...
+Started tgos-game-memory.service - TGOS: the running game stays out of the swap.
+a game runs: it stays out of the swap while it needs 8802 MiB at most
++++ ok: after that game: the unit ran, some seconds after the last game it has ended, and no app has a limit
++++ ok: after that game: the unit has not failed in between (['0'])
++++ ok: Steam and a game go on when the kernel has ended one of their processes, and another app ends as a whole (['app-steam-app1-1.scope active success continue', 'app-steam@lab.service active success continue', 'app-org.example.Other-1.scope failed oom-kill stop'], ['Memory cgroup out of memory: Killed process 2079 (tail)', 'Memory cgroup out of memory: Killed process 2127 (tail)', 'Memory cgroup out of memory: Killed process 2168 (tail)'])
++++ ok: tgos status: exit 3
+RESULT: FAIL (54 checks passed, 2 failed)

@@ -12,6 +12,8 @@ import pytest
 
 from consolebus import Bus
 from tgos.console import buttons as T
+from tgos.console import devices as D
+from tgos.console import own as O
 from tgos.console import pad as P
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,14 +57,33 @@ def test_the_diagonal_does_not_jump_between_two_directions():
 
 
 @pytest.mark.parametrize("driver, yes, no, more, other", [("xpad", 0x130, 0x131, 0x134, 0x133), ("microsoft", 0x130, 0x131, 0x134, 0x133),
-                                                          ("playstation", 0x130, 0x131, 0x133, 0x134), ("nintendo", 0x131, 0x130, 0x133, 0x134)])
+                                                          ("playstation", 0x130, 0x131, 0x133, 0x134), ("nintendo", 0x131, 0x130, 0x133, 0x134),
+                                                          ("hid-steam", 0x130, 0x131, 0x134, 0x133)])
 def test_the_buttons_of_each_maker(driver, yes, no, more, other):
     pad = one(driver=driver)
     assert pad.event(KEY, yes, 1, 0) == [("press", True)] and pad.event(KEY, yes, 2, 0) == [] and pad.event(KEY, yes, 0, 0) == [("press", False)]
     assert pad.event(KEY, no, 1, 0) == [("key", "back")] and pad.event(KEY, no, 0, 0) == []
     assert pad.event(KEY, more, 1, 0) == [("key", "more")] and pad.event(KEY, other, 1, 0) == [("key", "x")]
     assert pad.event(KEY, CENTER, 1, 0) == [] and pad.event(KEY, CENTER, 0, 0.1) == [("key", "center")] and pad.event(KEY, START, 1, 0) == [("key", "start")]
-    assert pad.kind == {"playstation": "playstation", "nintendo": "nintendo"}.get(driver, "xbox")
+    assert pad.kind == {"playstation": "playstation", "nintendo": "nintendo", "hid-steam": "steam"}.get(driver, "xbox")
+
+
+# what drivers/hid/hid-steam.c of Linux 7.3 gives each of Valve's controllers: BTN_THUMB and BTN_THUMB2 are a finger on a pad, and the "hats" are where it lies there
+VALVE = {*range(0x130, 0x132), 0x133, 0x134, *range(0x136, 0x13f), *range(0x220, 0x224), 0x121, 0x122, 0x2c0, 0x2c1}
+
+
+@pytest.mark.parametrize("product, kind", [(0x1102, "steam-2015"), (0x1142, "steam-2015"), (0x1205, "steam"), (0x1302, "steam"), (0x1303, "steam"), (0x1304, "steam"), (0x1305, "steam")])
+@pytest.mark.parametrize("listed", [True, False])
+def test_valves_own_controllers(product, kind, listed, known):
+    axes = {code: [-32767, 32767, 0, 0] for code in (0x00, 0x01, 0x03, 0x04, 0x10, 0x11, 0x12, 0x13)}
+    its = T.layout("hid-steam", VALVE, axes, T.Number(3, 0x28de, product, 0x111, b"Steam Controller"), known if listed else None)
+    assert (its.kind, its.does) == (kind, {0x130: "yes", 0x131: "back", 0x133: "x", 0x134: "more", START: "start", CENTER: "center"}) and its.sure
+    pad = P.Pad(axes, its)
+    pad.rest(axes)
+    assert pad.event(ABS, 0x10, 9000, 0) == [] == pad.event(ABS, 0x11, -32767, 0)           # a thumb rests on the left pad
+    assert pad.event(KEY, 0x223, 1, 0) == [("go", 1, 0)] and pad.event(KEY, 0x223, 0, 0) == []        # and presses it down
+    assert pad.event(ABS, 0, 32767, 1) == [("go", 1, 0)]
+    assert not {0x10, 0x11} & pad.wanted(True)[1] and pad.wanted(False) == ({CENTER}, set())
 
 
 def test_what_was_held_before_we_listen_does_not_count():
@@ -226,8 +247,9 @@ class Room:
     """Controllers as pipes, in place of the helper's Watcher."""
 
     def __init__(self, count=1):
+        self.alarms = []
         self.devices, self.ends, self.said, self.masks, self.now, self.scans = {}, [], [], [], 0.0, 0
-        self.is_ = {}
+        self.is_, self.held = {}, []                    # held: each time a controller was taken away from everybody else, or given back
         for n in range(count):
             self.plug(n)
         self.pads = P.Pads(self, lambda *what: self.said.append(what), self, lambda: self.now, lambda fd, keys, axes: self.masks.append(bool(axes)))
@@ -235,13 +257,18 @@ class Room:
 
     def plug(self, n, axes=XBOX, driver="xpad", keys=T.NAMED, its=T.Number()):
         r, w = os.pipe2(os.O_NONBLOCK)
-        self.is_[r] = self.is_[f"event{n}"] = SimpleNamespace(axes={k: list(v) for k, v in axes.items()}, driver=driver, keys=keys, its=its, down=set(), end=w)
+        self.is_[r] = self.is_[f"event{n}"] = SimpleNamespace(name=n, axes={k: list(v) for k, v in axes.items()}, driver=driver, keys=keys, its=its, down=set(), end=w)
         self.devices[f"/dev/input/event{n}"] = (r, n, self.is_[r].axes)
         self.ends.append(w)
 
     def ioctl(self, fd, request, room):
         its = self.is_[fd].its
-        if request == P.EVIOCGKEY:                      # the kernel says which are down and throws the waiting events of buttons away (evdev.c, evdev_handle_get_val)
+        if request == O.GRAB:
+            self.held.append((self.is_[fd].name, bool(room)))
+            return 0
+        if request == O.READ:
+            raise OSError(22, "its driver has no such table")
+        if request == D.EVIOCGKEY:                      # the kernel says which are down and throws the waiting events of buttons away (evdev.c, evdev_handle_get_val)
             try:
                 os.write(self.is_[fd].end, b"".join(self.EVENT.pack(*e) for e in self.EVENT.iter_unpack(os.read(fd, 1 << 16)) if e[2] != KEY))
             except BlockingIOError:
@@ -620,7 +647,7 @@ def test_the_masks_as_the_kernel_reads_them():
 
     def ioctl(fd, request, raw):
         kind, size, at = struct.unpack("@IIQ", raw)
-        assert request == P.EVIOCSMASK and size % 8 == 0                       # drivers/input/evdev.c takes whole words only
+        assert request == D.EVIOCSMASK and size % 8 == 0                       # drivers/input/evdev.c takes whole words only
         seen[kind] = ctypes.string_at(at, size)
     assert P.mask(3, *one().wanted(False), ioctl)
     assert ABOUT.bits_from_bytes(seen[KEY]) == {CENTER, HOME} and not any(seen[ABS]) and not any(seen[2]) and not any(seen[4])
@@ -644,7 +671,7 @@ def test_with_the_real_program_that_knows_controllers_and_one_that_types_too(tmp
         return out
 
     def ioctl(fd, request, raw):
-        if request == P.EVIOCSMASK:
+        if request == D.EVIOCSMASK:
             kind, size, at = struct.unpack("@IIQ", raw)
             masks.setdefault(names[fd], {})[kind] = ABOUT.bits_from_bytes(ctypes.string_at(at, size))
             return raw
@@ -675,12 +702,15 @@ def test_with_the_real_program_that_knows_controllers_and_one_that_types_too(tmp
 
 
 @pytest.fixture
-def serving(monkeypatch):
+def serving(monkeypatch, tmp_path):
     """serve() on a made-up bus (consolebus.py) with one controller. Call it with what happens: it runs until the plan ends the loop."""
     def main(plan, lock=False):
         bus, room = Bus(monkeypatch, lock), Room()
-        about = SimpleNamespace(Watcher=lambda poke: room, EVENT=ABOUT.EVENT, read_axes=room.read_axes, fd_capabilities=room.fd_capabilities, bits_from_bytes=ABOUT.bits_from_bytes)
+        about = SimpleNamespace(Watcher=lambda poke, closer: room, EVENT=ABOUT.EVENT, read_axes=room.read_axes, fd_capabilities=room.fd_capabilities, bits_from_bytes=ABOUT.bits_from_bytes)
         monkeypatch.setattr(P, "helper", lambda path: about)
+        monkeypatch.setattr(P.Pads.here, "__defaults__", (tmp_path,))              # not what this PC has under the same names
+        monkeypatch.setattr(O.only, "__defaults__", (tmp_path, tmp_path))
+        monkeypatch.setattr(O, "alarm", lambda on: room.alarms.append(bool(on)))
         P.serve(bus)
         plan(bus, room)
         bus.run()
@@ -704,7 +734,7 @@ def test_the_program_tells_the_screens_and_only_while_the_screen_is_not_locked(s
         bus.at(5, lambda: got.update(locked=(bus.get(P.PATH, "Front"), dict(room.devices))))
         bus.at(6, bus.quit)
     bus, room = serving(plan)
-    assert bus.said == [("Battery", -1), ("Battery", -1), ("Kind", "xbox"), ("Key", "start"), ("Go", 1, 0)] and got == {"open": True, "locked": (False, {})}
+    assert bus.said == [("Here", True), ("Alone", True), ("Battery", -1), ("Here", True), ("Alone", True), ("Battery", -1), ("Kind", "xbox"), ("Key", "start"), ("Go", 1, 0), ("Alone", False)] and got == {"open": True, "locked": (False, {})}
 
 
 @pytest.mark.parametrize("lock", [True, None], ids=["locked", "nobody can say"])
@@ -792,6 +822,54 @@ def test_who_begins_to_listen_hears_that_there_is_no_center_button(serving):
     assert ("Center", False) in before and ("Center", False) in bus.said[len(before):]
 
 
+def test_the_last_controller_that_goes_is_told_and_one_that_is_back(serving):
+    def plan(bus, room):
+        def change(at, what, *values):
+            bus.at(at, lambda: (what(*values), bus.monitors[0]().changed()))
+        ends = room.ends
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "center")
+        bus.at(2, bus.said.clear)
+        change(3, room.plug, 1)                                 # a second one comes, and one of the two goes
+        change(5, lambda: os.close(ends[0]))
+        change(20, lambda: os.close(ends[1]))                   # a cable is put in: away for a second, and back
+        change(21, room.plug, 2)
+        bus.at(30, lambda: got.append([said for said in bus.said if said[0] == "Here"]))
+        change(40, lambda: os.close(ends[2]))
+        bus.at(41.9, lambda: got.append(("Here", False) in bus.said))
+        bus.at(42.5, lambda: got.append(bus.said.count(("Here", False))))
+        bus.at(60, bus.call, ":1.7", P.PATH, "Listen", "all")   # who listens hears how it is
+        change(70, room.plug, 3)
+        bus.at(71, bus.quit)
+    got = []
+    bus, _room = serving(plan)
+    assert got == [[], False, 1] and [said for said in bus.said if said[0] == "Here"] == [("Here", False), ("Here", False), ("Here", True)]
+
+
+def test_a_locked_pc_says_nothing_about_its_controllers(serving):
+    """There the devices are closed, and none of them has gone."""
+    def plan(bus, room):
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "center")
+        bus.at(2, bus.said.clear)
+        bus.at(3, bus.locks, True)
+        bus.at(40, room.plug, 0)
+        bus.at(41, bus.locks, False)
+        bus.at(50, lambda: (os.close(room.ends[1]), bus.monitors[0]().changed()))
+        bus.at(51, bus.locks, True)                             # within the two seconds
+        bus.at(70, bus.quit)
+    bus, _room = serving(plan)
+    assert [said for said in bus.said if said[0] == "Here"] == []
+
+
+def test_a_controller_that_a_program_has_made_is_not_one_that_is_there(tmp_path):
+    room = ready(2)
+    for n, place in ((0, "virtual/input/input30"), (1, "virtual/misc/uhid/0005:045E:0B13.0001/input/input31")):       # Steam's copy, and a Bluetooth controller
+        (tmp_path / "devices" / place / f"event{n}").mkdir(parents=True)
+        (tmp_path / f"event{n}").symlink_to(tmp_path / "devices" / place / f"event{n}")
+    assert room.pads.here(tmp_path) is True
+    room.pads.gone("/dev/input/event1")
+    assert room.pads.here(tmp_path) is False
+
+
 def test_the_charge_is_the_lowest_one(tmp_path):
     room = ready(3)
     for n, charge in ((0, "80\n"), (1, "35\n"), (2, "nothing")):
@@ -800,3 +878,138 @@ def test_the_charge_is_the_lowest_one(tmp_path):
         (folder / "capacity").write_text(charge)
     assert room.pads.battery(tmp_path) == 35
     assert ready(1).pads.battery(tmp_path / "none") == -1
+
+
+# While the menu lies over a game, the game stays the window in use, and nobody but us hears the controller (own.py, D-615)
+
+def test_under_the_menu_a_game_hears_nothing_and_the_menu_everything():
+    room = ready(2, "center")
+    room.pads.listen("hold")
+    assert room.masks[-2:] == [True, True] and not room.held
+    assert room.pads.grasp() is False and room.held == [(0, True), (1, True)] and room.pads.ours == {*room.pads.pads}
+    room.send(0, (KEY, B, 1), (KEY, B, 0), (ABS, P.HAT_Y, 1), (ABS, P.HAT_Y, 0), (KEY, A, 1), (KEY, A, 0), (KEY, CENTER, 1), (KEY, CENTER, 0))
+    assert room.said == [("kind", "xbox"), ("key", "back"), ("go", 0, 1), ("press", True), ("press", False), ("key", "center")]
+    room.pads.listen("center")
+    assert room.pads.grasp() is False and room.held[2:] == [(0, False), (1, False)] and not room.pads.ours
+    room.send(0, (KEY, B, 1))
+    assert room.said[-1] == ("key", "center")
+
+
+@pytest.mark.parametrize("what", ["a button", "a stick", "the right one", "the d-pad", "a trigger"])
+def test_a_controller_is_taken_once_nothing_on_it_is_held(what):
+    """What is down in that moment would stay down for the game: it hears no end of it. Until then a press is the game's, and does nothing in the menu."""
+    room = ready(mode="center")
+    its = room.is_["event0"]
+    its.axes.update({3: [-32768, 32767, 0, 1], 4: [-32768, 32767, 0, 1], 2: [0, 1023, 0, 1]})
+    code, at = {"a stick": (1, -32768), "the right one": (3, 20000), "the d-pad": (P.HAT_X, 1), "a trigger": (2, 900)}.get(what, (None, 0))
+    before = its.axes[code][2] if code is not None else 0
+    if code is None:
+        its.down = {CENTER}
+    else:
+        its.axes[code][2] = at
+    room.pads.listen("hold")
+    room.now = 1
+    assert room.pads.grasp() is True and not room.held
+    room.send(0, (KEY, B, 1), (KEY, B, 0))
+    assert not room.said
+    its.down = set()
+    if code is not None:
+        its.axes[code][2] = before
+    assert room.pads.grasp() is False and room.held == [(0, True)]
+    room.send(0, (KEY, B, 1))
+    assert room.said[-1] == ("key", "back")
+
+
+def test_a_stick_that_never_rests_or_a_switch_that_stays_down_does_not_keep_the_menu_from_working():
+    room = ready(mode="center")
+    room.is_["event0"].axes[1][2], room.is_["event0"].down = 30000, {START}
+    room.pads.listen("hold")
+    room.now = P.LATE - 0.1
+    assert room.pads.grasp() is True and not room.held
+    room.now = P.LATE
+    assert room.pads.grasp() is False and room.held == [(0, True)]
+    room.pads.listen("center")
+    assert room.pads.grasp() is True and len(room.held) == 1                    # the button that closed the menu is still down: its end isn't for the game either
+    room.now += P.LET
+    assert room.pads.grasp() is False and room.held[-1] == (0, False)
+
+
+def test_the_long_press_that_opened_what_is_open_ends_without_closing_it():
+    room = ready(mode="center")
+    room.send(0, (KEY, CENTER, 1))
+    room.is_["event0"].down = {CENTER}
+    room.now = P.HOLD
+    room.pads.held()
+    room.pads.listen("hold")
+    assert room.said[-1] == ("key", "switch") and room.pads.grasp() is True
+    room.is_["event0"].down = set()                                             # it comes up, and asking the kernel throws that away
+    assert room.pads.grasp() is False and room.said[-1] == ("key", "switch")
+    room.send(0, (KEY, CENTER, 1))
+    room.is_["event0"].down = {CENTER}
+    room.pads.listen("center")                                                  # closed in between
+    assert room.pads.grasp() is True
+    room.is_["event0"].down = set()
+    assert room.pads.grasp() is False and room.said[-1] == ("key", "center")    # and a press whose end is thrown away like that still counts
+
+
+@pytest.mark.parametrize("how", ["the screens are gone", "locked", "it is gone"])
+def test_whatever_happens_everybody_hears_the_controller_again(how):
+    room = ready(mode="hold")
+    assert not room.pads.grasp() and room.held == [(0, True)]
+    if how == "the screens are gone":                                           # at once, whatever is held
+        room.is_["event0"].down = {B}
+        room.pads.own(True)
+        assert room.held == [(0, True), (0, False)]
+        room.pads.grasp()
+        room.pads.listen("center")
+        room.pads.own(False)
+        assert room.held[-1] == (0, False)
+    elif how == "locked":
+        room.pads.lock(True)
+        assert not room.devices                                                 # closed, and with the file goes the hold
+    else:
+        os.close(room.ends[0])
+        room.send = None
+        assert room.pads.grasp() is False
+        assert room.pads.read("/dev/input/event0") is False
+    assert not room.pads.ours
+
+
+def test_a_second_controller_that_comes_while_the_menu_is_open_is_taken_too():
+    room = ready(mode="hold")
+    room.pads.grasp()
+    room.plug(1)
+    room.pads.scan()
+    assert room.pads.grasp() is False and room.held == [(0, True), (1, True)]
+
+
+def test_only_controllers_that_nobody_can_read_in_another_way_are_enough():
+    """A PlayStation controller: its raw reports are there for the person's own programs, too, and Steam reads those."""
+    room = ready(2)
+    room.pads.owner = SimpleNamespace(only=lambda node: node.endswith("0"))
+    assert room.pads.alone_() is False
+    room.close("/dev/input/event1")
+    room.pads.scan()
+    assert room.pads.alone_() is True
+    room.close("/dev/input/event0")
+    room.pads.scan()
+    assert room.pads.alone_() is False
+
+
+def test_the_program_takes_the_controller_as_soon_as_it_rests_and_lets_go_when_the_screens_crash(serving):
+    def plan(bus, room):
+        its = room.is_["event0"]
+        bus.at(1, bus.call, ":1.7", P.PATH, "Listen", "center")
+        bus.at(2, setattr, its, "down", {CENTER})
+        bus.at(3, bus.call, ":1.7", P.PATH, "Listen", "hold")
+        bus.at(5, lambda: got.append((list(room.held), bus.get(P.PATH, "Front"))))
+        bus.at(5, setattr, its, "down", set())
+        bus.at(6, lambda: got.append(list(room.held)))
+        bus.at(7, press, room, 0, (KEY, B, 1), (KEY, B, 0))
+        bus.at(20, bus.leaves, ":1.7")
+        bus.at(21, lambda: got.append(list(room.held)))
+        bus.at(22, bus.quit)
+    got = []
+    bus, room = serving(plan)
+    assert got == [([], True), [(0, True)], [(0, True), (0, False)]] and ("Alone", True) in bus.said and ("Key", "back") in bus.said
+    assert room.alarms.count(True) >= 5 and room.alarms[-1] is False                     # put off again and again while it is ours, and then there is none

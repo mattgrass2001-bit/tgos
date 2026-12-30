@@ -223,7 +223,7 @@ def test_the_page_security_says_what_is_wrong(monkeypatch):
 
 def entry(folder, name):
     (folder / "applications").mkdir(parents=True, exist_ok=True)
-    (folder / "applications" / name).write_text("[Desktop Entry]\n")
+    (folder / "applications" / name).write_text(f"[Desktop Entry]\nIcon={name.split('.')[-2]}\n" if "." in name[:-8] else "[Desktop Entry]\n")
 
 
 def test_the_launchers_that_are_here(tmp_path):
@@ -234,6 +234,7 @@ def test_the_launchers_that_are_here(tmp_path):
     entry(tmp_path / "b", "com.epicgames.launcher.desktop")
     found = F.launchers([tmp_path / "a", tmp_path / "b"])
     assert [(x["id"], x["name"], bool(x["about"])) for x in found] == [("steam", "Steam", False), ("heroic", "Heroic", False), ("lutris", "Lutris", True), ("epic", "Epic Games", True)]      # the last two need a mouse
+    assert [x["icon"] for x in found] == ["", "hgl", "Lutris", "launcher"]
     windows = (CONSOLE / "qml/Windows.qml").read_text()
     houses = dict(re.findall(r'(\w+): \{ names: \[([^\]]*)\], unit:', windows))
     assert set(houses) == {x["id"] for x in found}                          # it knows the windows of each of them
@@ -262,9 +263,9 @@ def by_node(world, code):
 def by_windows(open_, code):
     """What CODE returns inside Windows.qml, with these windows open: (name, program, unit[, is it an X11 window]). A window that is put into `open` later is made with w()."""
     file = (CONSOLE / "qml/Windows.qml").read_text()
-    lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "houses", "launchers", "system")}
+    lists = {name: re.sub(r"\s+// .*", "", re.search(rf"^    readonly property var {name}: (.*?)\n(?=    \S)", file, re.M | re.S)[1]) for name in ("small", "prompts", "houses", "launchers", "system")}
     names = re.findall(r"^    function (\w+)\(", file, re.M)
-    given = "open: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, awaited: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
+    given = "open: [], foremost: null, fills: false, grown: [], looked: [], start: null, before: [], late: false, playing: false, closing: false, ending: false, counted: 0, others: [], asked: null, awaited: null, lives: false, shown: [], unseen: '', unit: '', first: 0, since: 0, me: '', mine: 'org.tgos.console', asks: [], heard: []"
     code = f"""{" ".join(f"{name} = {js};" for name, js in lists.items())} {functions("Windows.qml", *names)}
         const w = (name, pid, unit, x11) => ({{ name, pid, unit, x11: !!x11, win: name + pid, full: false, index: 0, model: {{ display: name, IsActive: false }} }});
         const timer = {{ interval: 6000, runs: false, start() {{ this.runs = true }}, stop() {{ this.runs = false }}, restart() {{ this.runs = true }} }};
@@ -326,8 +327,8 @@ def test_the_game_that_was_given_up_is_not_taken_for_the_next_one():
 def test_a_program_that_fills_the_screen_is_not_the_game(entry, first):
     """Firefox showed a video in full screen beside a game, and "Quit game" closed both."""
     other = ("org.mozilla.firefox", 51, "app-flatpak-org.mozilla.firefox-7.scope")
-    assert by_windows([], f"""follow({{ id: "{entry}" }}); {f"open.push(w(...{json.dumps(first)}));" if first else ""} const film = w(...{json.dumps(other)}); film.full = true; open.push(film); count(); return its().map(w => w.name)""") == ([first[0]] if first else [])
-    assert by_windows([], f"""follow({{ id: "heroic:gog:1" }}); const it = w("a.exe", 52, null); it.full = true; open.push(it); count(); const early = playing; it.unit = "init.scope"; count(); return [early, playing]""") == [False, True]
+    assert by_windows([], f"""follow({{ id: "{entry}" }}); {f"open.push(w(...{json.dumps(first)}));" if first else ""} const film = w(...{json.dumps(other)}); film.full = film.fills = true; open.push(film); count(); return its().map(w => w.name)""") == ([first[0]] if first else [])
+    assert by_windows([], f"""follow({{ id: "heroic:gog:1" }}); const it = w("a.exe", 52, null); it.full = it.fills = true; open.push(it); count(); const early = playing; it.unit = "init.scope"; count(); return [early, playing]""") == [False, True]
 
 
 def test_a_game_that_was_open_before_can_be_shown_and_quit():
@@ -399,8 +400,8 @@ def test_what_of_a_game_still_runs(tmp_path, monkeypatch):
     ("sure", False, True, ["menu", ""]), ("", False, True, ["menu", ""])])
 def test_the_center_button_hides_no_question_that_holds_up_a_restart(over, held, active, then):
     """The PC restarts after two minutes, whatever is on the screen. Half a password isn't thrown away either."""
-    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, did: "", visiting: false, center: 0, stays: 0, switcher: {{ }}, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, requestActivate() {{ }},
-        top: {{ refuse() {{ world.did = "refused" }} }}, windows: {{ item: {{ front() {{ world.did = "in front" }} }} }}"""
+    world = f"""over: {json.dumps(over)}, active: {json.dumps(active)}, ours: {json.dumps(active)}, did: "", visiting: false, center: 0, stays: 0, switcher: {{ }}, release() {{ }}, back() {{ }}, sure: {{ request: {{ held: {json.dumps(held)} }} }}, rise() {{ world.did = "in front" }}, lifts: false,
+        top: {{ refuse() {{ world.did = "refused" }} }}, windows: {{ item: {{ }} }}"""
     assert by_node(world, functions("Main.qml", "stays", "center") + "center(); return [over, did]") == then
 
 
@@ -409,8 +410,8 @@ def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change,
     """HOLD runs when KWin asks, and after everything else that comes over the screens. It asks once, and in front: the program's own window may lie over it."""
     main = (CONSOLE / "qml/Main.qml").read_text()
     assert re.search(r"onHeldChanged: if \(held\) \{ hold\(\) \}", main) and "if (held) { Qt.callLater(hold) } else if (!over) { Qt.callLater(claim) }" in main
-    world = """over: "leaving", held: { id: 7 }, answered: -1, going: "restart", shell: false, asked: true, others: ["Kate"], hold: 0, fronts: 0, asks: 0, answers: [], sure: { request: {} }, qsTr: text => text, requestActivate() { },
-        windows: { item: { front() { world.fronts++ }, show() { } } }, notices: { item: { go(on) { world.answers.push(on) } } },
+    world = """over: "leaving", held: { id: 7 }, answered: -1, going: "restart", shell: false, asked: true, others: ["Kate"], hold: 0, fronts: 0, asks: 0, answers: [], sure: { request: {} }, qsTr: text => text, rise() { world.fronts++ },
+        windows: { item: { show() { } } }, notices: { item: { go(on) { world.answers.push(on) } } },
         host: { question(request, yes, no) { world.asks++; world.sure.request = request; world.over = "sure"; world.yes = yes; world.no = no } }, yes: 0, no: 0"""
     code = "String.prototype.arg = function(x) { return this.replace(/%\\d/, x) };" + functions("Main.qml", "hold")
     assert by_node(world, f"{code} {change}; hold(); hold(); return [asks, fronts]") == [asks, asks]
@@ -423,7 +424,7 @@ def test_the_question_that_holds_up_a_restart_stays_until_it_is_answered(change,
         assert by_node(world, f"{code} hold(); over = ''; no(); hold(); return [asks, answers, over, asked]") == [1, [False], "", False]
 
 
-PLAYING = """over: "", page: "home", running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [], home: { ready: true, games: [], row: [], index: 0 }, claim: 0, drop: 0, ended: 0, shop: 0,
+PLAYING = """over: "", page: "home", yields: false, early: () => false, running: null, store: null, wanted: null, visiting: false, since: 0, dropped: null, there: false, asks: [], follows: [], open: [], pressed: null, closed: 0, unseen: "", adopts: [], did: [], home: { ready: true, games: [], row: [], index: 0 }, claim: 0, drop: 0, ended: 0, shop: 0,
         starting: { begin(g) { this.game = g; this.opened = false }, opened: false }, ahead: { restart() { } }, front() { world.did.push("front") }, top: { refuse() { world.did.push("refused") }, act() { world.did.push("act") } }, adopt(w) { world.adopts.push(w.win) },
         host: { ask(what, value) { world.asks.push([what, value.id]) } }, release(counts) { const was = world.pressed; world.pressed = null; if (was && counts) { was.act() } },
         windows: { item: { there: true, closing: false, lives: false, quit() { }, giveUp() { world.did.push("no longer waits") }, follow(entry, doubt) { world.follows.push([entry.id, doubt]); return world.open.includes(entry.id) }, of(test) { return [{ win: "a" }, { win: "b" }].filter(test) } } }, play: 0, quit: 0, press: 0"""
@@ -667,7 +668,7 @@ def test_another_program_has_the_services_name(serving, capsys):
 
 
 def test_the_screens_ask_only_what_the_service_answers():
-    asked = {m for f in QML for called in re.findall(r"""\bask\(([^,]+),""", f.read_text()) for m in re.findall('"(\\w+)"', called)}
+    asked = {m for f in QML for called in re.findall(r"""\bask\(([^,]+),|for \(const what of \[([^\]]+)\]\) \{ ask\(what,""", f.read_text()) for m in re.findall('"(\\w+)"', "".join(called))}
     assert asked == set(F.ANSWERS)
 
 
@@ -708,7 +709,7 @@ def test_console_mode_ends_when_somebody_else_answers(monkeypatch, capsys):
     ran = []
     monkeypatch.setattr(app, "stranger", lambda: "process 977 has the name")
     app.beware(lambda argv, **_: ran.append(argv), ran.append)
-    assert ran[0][:2] == [app.SHOW_NOTICE, "--urgency=critical"] and ran[1:] == [1] and "process 977" in capsys.readouterr().err
+    assert ran[0][:2] == [app.SHOW_NOTICE, "--urgency=critical"] and ran[1:] == [app.REFUSES] and "process 977" in capsys.readouterr().err
     monkeypatch.setattr(app, "stranger", lambda: "")
     app.beware(lambda argv, **_: ran.append(argv), ran.append)
     assert len(ran) == 2
@@ -747,17 +748,51 @@ def test_every_drawing_that_is_named_is_there():
     named = set()
     for f in QML:
         text = re.sub(r'===? "[^"]*"', "", f.read_text())
-        for part in re.findall(r"\b(?:icon|drawing): ([^,;}\n]+)", text) + re.findall(r"Line \{[^}]*?name: ([^;}\n]+)", text) + re.findall(r"say\([^\n]*?, ([^\n]*?)\)", text):
+        for part in re.findall(r"\b(?:icon|drawing): ([^,;}\n]+)", text) + re.findall(r"Line \{[^}]*?name: ([^;}\n]+)", text) + re.findall(r"\b(?:say|tell)\([^\n]*?, ([^\n]*?)\)", text):
             named |= set(re.findall(r'"([a-z][a-z0-9-]*)"', part))
     assert len(drawn) > 35 and named <= drawn, sorted(named - drawn)
     assert {"wifi", "wifi-off", "wifi-low", "tv", "x", "circle-alert", "battery-low"} <= named      # what the search has to find
 
 
-def test_text_is_big_enough_for_a_couch_and_has_two_weights():
+def test_text_is_big_enough_for_a_couch_and_has_four_sizes_and_two_weights():
+    look = (CONSOLE / "qml/Look.qml").read_text()
+    assert [int(re.search(rf"readonly property int {name}: (\d+)", look)[1]) for name in ("small", "plain", "large", "title")] == [28, 32, 44, 56]
     for f in QML:
         text = f.read_text()
-        assert all(int(n) >= 28 for n in re.findall(r"pixelSize: (\d+)", text) if n != "22"), f.name                 # 22: the letter in the round sign of a button
-        assert set(re.findall(r"weight: Font\.(\w+)", text)) <= {"DemiBold", "Bold"} and ("Font.Bold" not in text or f.name == "Name.qml"), f.name
+        sizes = [found[1] for part in re.split(r"\bWords \{", text)[1:] if (found := re.search(r"\bsize: ([^;}\n]*)", part))]
+        assert f.name in ("Name.qml", "Sign.qml", "Plate.qml", "Dial.qml") or not [size for size in sizes if re.search(r"\d{2}", size)], f.name        # a game's name, the letter in the round sign of a button, a name in place of a picture and the ring have their own
+        assert set(re.findall(r"weight: Font\.(\w+)", text)) <= {"DemiBold", "Bold"} or f.name == "Words.qml", f.name
+        assert "Font.Bold" not in text or f.name == "Name.qml", f.name
+
+
+def test_every_text_is_one_of_ours():
+    """Words.qml draws letters for the dots of the screen. One text that Qt draws by itself is stretched with the sheet, and looks ragged once KDE's part for icons has been loaded (E-1168)."""
+    for f in QML:
+        text = re.sub(r"//.*", "", f.read_text())
+        assert f.name == "Words.qml" or not re.search(r"(?:^|[\s;{])(?:Text|TextEdit|TextInput|Label) \{|renderType|pixelSize|pointSize", text), f.name
+    assert not re.search(r"setTextRenderType|setDefaultTextRenderType", (ROOT / "src/tgos/console/app.py").read_text())           # says it for the whole program, and that part says something else later
+
+
+# --- the ring on the way in and out ----------------------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("own, systems, moves", [
+    ("", "", True), ("[KDE]\nAnimationDurationFactor=0\n", "", False), ("[KDE]\nLookAndFeelPackage=x\nAnimationDurationFactor=0.0\n", "", False), ("[KDE]\nAnimationDurationFactor=0.25\n", "", True),
+    ("[Other]\nAnimationDurationFactor=0\n", "", True), ("[KDE]\nx=1\n\n[Other]\nAnimationDurationFactor=0\n", "", True), ("[KDE]\nAnimationDurationFactor=\n", "", True),
+    ("", "[KDE]\nAnimationDurationFactor=0\n", False), ("[KDE]\nAnimationDurationFactor=1\n", "[KDE]\nAnimationDurationFactor=0\n", True), (None, "[KDE]\nAnimationDurationFactor=0\n", False), (None, None, True)])
+def test_whether_animations_are_turned_off_is_known_before_the_first_picture(tmp_path, own, systems, moves):
+    for folder, text in (("home", own), ("etc", systems)):
+        (tmp_path / folder).mkdir()
+        if text is not None:
+            (tmp_path / folder / "kdeglobals").write_text(text)
+    assert app.moving(tmp_path / "home", f"{tmp_path}/nowhere:{tmp_path}/etc") is moves
+
+
+def test_the_ring_gets_what_it_draws_with():
+    """A name in Dial.qml that the drawing doesn't know, or the other way around, shows nothing at all, and Qt says so only where there is a graphics card."""
+    drawing, item = (CONSOLE / "qml/dial.frag").read_text(), (CONSOLE / "qml/Dial.qml").read_text()
+    needs = set(re.findall(r"^    float (\w+);", drawing, re.M)) - {"qt_Opacity"} | set(re.findall(r"uniform sampler2D (\w+);", drawing))
+    given = set(re.findall(r"^        (?:readonly )?property (?:real|var) (\w+):", item.split("ShaderEffect {")[1].split("\n    }")[0], re.M))
+    assert needs == given == {"t", "away", "back", "wide", "grain", "span", "emblem"} and set(re.findall(r'uniform: "(\w+)"', item)) == {"t", "away"}
 
 
 # --- the installation -----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -769,18 +804,27 @@ def base(tmp_path):
         folder = tmp_path / "usr/lib64/qt6/qml" / module.replace(".", "/")
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "qmldir").write_text("")
+    (tmp_path / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes").write_text(" ".join(f'"{name}"' for name in re.findall(r"LayerShell\.Window\.(\w+)", (CONSOLE / "qml/Above.qml").read_text() + (CONSOLE / "qml/Over.qml").read_text())))
+    (tmp_path / "usr/lib64/libtaskmanager.so.6").write_text("StackingOrder")
     units = tmp_path / "usr/lib/systemd/user"
     units.mkdir(parents=True)
     (units / "plasma-plasmashell.service").write_text("[Service]\nType=dbus\nBusName=org.kde.plasmashell\n")
     (units / "plasma-core.target").write_text("[Unit]\nWants=plasma-plasmashell.service\n")
-    for unit in ("plasma-ksmserver.service", "plasma-ksplash.service", "plasma-kwin_wayland.service"):
+    for unit in ("plasma-ksmserver.service", "plasma-ksplash.service", "plasma-kwin_wayland.service", "graphical-session.target"):
         (units / unit).write_text("")
+    for file, text in (("lib64/qt6/plugins/plasma/kcms/systemsettings/kcm_landingpage.so", ""), ("share/systemsettings/categories/settings-root-category.desktop", "X-KDE-System-Settings-Category=rootcategory\n")):
+        (tmp_path / "usr" / file).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "usr" / file).write_text(text)
     (tmp_path / "usr/share/dbus-1/services").mkdir(parents=True)
     (tmp_path / "usr/share/dbus-1/services/org.kde.LogoutPrompt.service").write_text("")
     (tmp_path / "usr/lib64/libQt6Core.so.6.12.1").write_text("libglib-2.0.so.0")
     (tmp_path / "usr/bin").mkdir(parents=True)
-    for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec"):
+    for program in ("kscreen-doctor", "kstart", "systemd-run", "systemctl", "busctl", "pkexec", "qsb-qt6"):
         (tmp_path / "usr/bin" / program).write_text("")
+    (tmp_path / "usr/bin/qsb-qt6").write_text('#!/bin/sh\ncp "$5" "$4"\n')           # qsb-qt6 --glsl VERSIONS -o INTO FROM
+    (tmp_path / "usr/bin/qsb-qt6").chmod(0o755)
+    (tmp_path / "usr/bin/ksmserver").write_text("isShuttingDown")
+    (tmp_path / "usr/lib64/libsystemd.so.0").write_text("".join(f"{name}\0" for name in re.findall(r"sd_\w+", (CONSOLE.parents[1] / "src/tgos/console/button.py").read_text())))
     (tmp_path / "usr/lib64/libkwin.so.6").write_text("closeWaylandWindows cancellogout getWindowInfo clientMachine")
     lines, numbers = [f"{n:024x}00000000,Pad,a:b1,b:b2," for n in range(100)], [struct.pack("<HHI8x", n, 0x054c, 34) for n in range(0x05c4, 0x05c4 + 50)]
     (tmp_path / "usr/lib64/libSDL3.so.0").write_bytes("\0".join(["", *lines, ""]).encode() + b"".join(numbers) + bytes(16))
@@ -788,24 +832,29 @@ def base(tmp_path):
 
 
 def install(root):
-    return subprocess.run(["bash", str(CONSOLE / "install.sh"), str(root)], capture_output=True, text=True, env=os.environ | {"PYTHON": sys.executable})
+    return subprocess.run(["bash", str(CONSOLE / "install.sh"), str(root)], capture_output=True, text=True, env=os.environ | {"PYTHON": sys.executable, "QSB": str(root / "usr/bin/qsb-qt6")})
 
 
 def test_the_installation(base):
     p = install(base)
     assert p.returncode == 0, p.stderr
     shown = {f.name for f in (base / "usr/share/tgos/console").iterdir()}
-    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name} and buttons.TABLE.parent == app.SCREENS.parent
-    for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service"), ("usr/libexec/tgos/tgos-console-shell", "tgos.console.shell")):
+    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name, "dial.frag.qsb"} and buttons.TABLE.parent == app.SCREENS.parent
+    for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service"), ("usr/libexec/tgos/tgos-console-shell", "tgos.console.shell"),
+                         ("usr/libexec/tgos/tgos-console-button", "tgos.console.button")):
         text = (base / file).read_text()
         assert module in text and "@" not in text and os.access(base / file, os.X_OK)
     unit = (base / "usr/lib/systemd/user/tgos-console.service").read_text()
     bus = (base / "usr/share/dbus-1/services/org.tgos.ConsoleService.service").read_text()
     assert "ExecStart=/usr/libexec/tgos/tgos-console-service" in unit and f"BusName={service.NAME}" in unit and f"Name={service.NAME}" in bus and "SystemdService=tgos-console.service" in bus
+    for name, target in (("tgos-console-first.service", "plasma-core.target"), ("tgos-console-button.service", "graphical-session.target")):
+        link = base / f"usr/lib/systemd/user/{target}.wants/{name}"
+        assert link.is_symlink() and link.resolve() == (base / "usr/lib/systemd/user" / name).resolve() and link.is_file(), "nothing starts it"
     assert (base / f"usr/share/applications/{app.APP}.desktop").is_file() and app.SCREENS == Path("/usr/share/tgos/console/Main.qml")
 
 
-@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service"])
+@pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service",
+                                  "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver", "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)
@@ -818,6 +867,37 @@ def test_a_kwin_that_asks_in_another_way_stops_the_build(base, has, says):
     (base / "usr/lib64/libkwin.so.6").write_text(has)
     p = install(base)
     assert p.returncode != 0 and says in p.stderr
+
+
+def test_a_layer_that_lost_a_name_stops_the_build(base):
+    names = base / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"
+    names.write_text(names.read_text().replace('"KeyboardInteractivityNone"', ""))
+    p = install(base)
+    assert p.returncode != 0 and names.name in p.stderr
+
+
+def test_a_list_of_windows_that_lost_their_order_stops_the_build(base):
+    (base / "usr/lib64/libtaskmanager.so.6").write_text("StackingOrders are gone".replace("StackingOrder", "Order"))
+    p = install(base)
+    assert p.returncode != 0 and "list of windows" in p.stderr
+
+
+def test_the_menu_over_a_game_takes_no_key_either():
+    """The game stays the window in use. Many a game leaves the full screen when it isn't: Battlefield 4 was a small window beside the menu. The mouse is for the menu, so this one hears it."""
+    text = (CONSOLE / "qml/Over.qml").read_text()
+    asked = dict(re.findall(r"^ +LayerShell\.Window\.(\w+): (.*)$", text, re.M))
+    assert (asked["layer"], asked["keyboardInteractivity"], asked["activateOnShow"]) == ("LayerShell.Window.LayerOverlay", "LayerShell.Window.KeyboardInteractivityNone", "false")
+    assert asked["scope"] == '"on-screen-display"' and "Qt.WindowDoesNotAcceptFocus" in text and "WindowTransparentForInput" not in text and not re.search(r"Keys|requestActivate", text)
+
+
+def test_the_window_over_a_game_takes_no_key_no_pointer_and_no_touch():
+    """lab/console/screens.py leaves the lines of the layer out, because its stand-ins can't have them. Without them, or with a window that takes the keys, a game would stop as soon as somebody turns the volume."""
+    text = (CONSOLE / "qml/Above.qml").read_text()
+    asked = dict(re.findall(r"^ +LayerShell\.Window\.(\w+): (.*)$", text, re.M))
+    assert (asked["layer"], asked["keyboardInteractivity"], asked["activateOnShow"]) == ("LayerShell.Window.LayerOverlay", "LayerShell.Window.KeyboardInteractivityNone", "false")
+    assert asked["scope"] == '"on-screen-display"'                               # KWin's own movement for windows that open stays away from these
+    assert {"Qt.WindowTransparentForInput", "Qt.WindowDoesNotAcceptFocus"} <= set(re.search(r"^ +flags: (.*)$", text, re.M)[1].split(" | "))
+    assert not re.search(r"MouseArea|Handler|Keys|requestActivate", text)
 
 
 # --- a new picture that nobody has answered for ------------------------------------------------------------------------------------------------------------------------
@@ -1257,7 +1337,7 @@ def test_no_finding_is_cut_off_on_the_page_security():
     assert page_of_security(said) == [["This virtual machine didn't meet the security requirements", "when it was last checked"], [*("•  " + t for t in long[:5]), "And 2 more.", ON_THE_DESKTOP]]
     assert page_of_security(said | {"look": "pass", "text": "It passed.", "attention": long[:1]})[1] == ["It passed.", "•  " + long[0], ON_THE_DESKTOP]
     rows = re.search(r"^    rows: (.*)$", (CONSOLE / "qml/SecurityPage.qml").read_text(), re.M)[1]
-    assert rows == "!said || said.error ? [] : [first(said.title)]"             # no finding in a line
+    assert rows.count("first(") == 1 and rows.count("text:") == 1 and "attention.map" not in rows            # no finding in a line: only what the check says, and the way to the desktop
 
 
 # --- a question that hangs ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1302,7 +1382,7 @@ def bound(file, name, of, deep=4):
     return f"(world => {{ with (world) {{ {value if value.startswith(('{', 'if ')) else f'return ({value})'} }} }})({of})"
 
 
-HOST = """host = { choose(title, options) { log.push("choose " + title); host.options = options }, question(request, yes) { log.push("ask " + request.title); host.yes = yes; host.text = request.text }, say(words) { log.push("say " + words) },
+HOST = """host = { choose(title, options) { log.push("choose " + title); host.options = options }, question(request, yes) { log.push("ask " + request.title); host.yes = yes; host.text = request.text }, say(words) { log.push("say " + words) }, desktop(not, why) { log.push("desktop " + why.title) },
     type(request, done) { log.push("type " + request.title); host.done = done }, pick(text) { host.options.find(o => o.text === text).what() } }"""
 WORDS = "String.prototype.arg = function(x) { return this.replace(/%\\d/, x) }; const qsTr = text => text, log = [];"
 NET = """const net = (name, more) => Object.assign({ index: 0, name, key: "wifi " + name, place: "wifi " + name, wireless: true, cable: false, saved: true, secret: true, locked: false, active: false, busy: false, ending: false, failed: false, fresh: false, company: false,
@@ -1345,7 +1425,7 @@ def wifi(code):
         let lines = [home, work, wired];
         const clock = () => {{ const c = {{ on: false, restart() {{ c.on = true }}, stop() {{ c.on = false }} }}; return c }}, saves = (name, more) => {{ const n = net(name, Object.assign({{ model: {{ Uuid: "new", ConnectionPath: "/c/new", DevicePath: "/d/w", Ssid: name }} }}, more)); lines.unshift(n); known.push(n); return n }};
         const handler = {{ activateConnection: path => log.push("start " + path), addAndActivateConnection: (d, ap, password) => log.push("add " + ap + " " + (password ?? "")), deactivateConnection: path => log.push("stop " + path), removeConnection: path => log.push("remove " + path) }};
-        const its = (cable, wire, air) => {bound("Wifi.qml", "joining", "{ cable, wire, air }", deep=12)}, it = {screen("Wifi.qml", """all: [], on: true, host, handler, qsTr, air: null, wire: null, Network: { Enums: { Activated: 2 } }, list: { get count() { return lines.length }, itemAt: i => ({ index: i, now: Object.assign(lines[i], { index: i, joining: its(lines[i].cable, it.wire, it.air) }) }) },
+        const its = (cable, wire, air) => {bound("Wifi.qml", "joining", "{ cable, wire, air }", deep=12)}, it = {screen("Wifi.qml", """all: [], on: true, over: false, host, handler, qsTr, air: null, wire: null, Network: { Enums: { Activated: 2 } }, list: { get count() { return lines.length }, itemAt: i => ({ index: i, now: Object.assign(lines[i], { index: i, joining: its(lines[i].cable, it.wire, it.air) }) }) },
             kept: { get count() { return known.length }, itemAt: i => ({ model: { ...known[i].model, ConnectionState: known[i].active ? 2 : 4 } }) }""")};
         const joining = () => {screen("Joining.qml", 'from: it, asked: "", failed: "", fresh: null, gone: null, qsTr, patience: clock(), rest: clock()')}, unwanted = () => {bound("Joining.qml", "unwanted", "it.air")}, air = it.air = joining(), wire = it.wire = joining(); it.take(); {code}""")
 
@@ -1423,7 +1503,7 @@ def test_a_network_that_needs_a_name_is_not_forgotten_without_a_warning():
     active, away, new = (nets.replace("ACTIVE", a).replace("SAVED", s) for a, s in (("true", "true"), ("false", "true"), ("false", "false")))
     ask = 'row("{}").act(); host.pick("Forget this network"); return host.text'
     assert [network_page(active, ask.format(name)) for name in ("Work", "Home", "Cafe")] == ["You’ll need the desktop to set it up again.", "You’ll need its password to join it again.", "Your PC won’t join it by itself anymore."]
-    assert network_page(away, 'row("Work").act(); return log') == ["connect Work "] and network_page(new, 'row("Work").act(); return log') == ["say Set this one up on the desktop first."]
+    assert network_page(away, 'row("Work").act(); return log') == ["connect Work "] and network_page(new, 'row("Work").act(); return log') == ["desktop Work needs the desktop"]
 
 
 PADS = """const pad = (hci, address, more) => Object.assign({ ubi: "/org/bluez/" + hci + "/dev_" + address, address, name: "Pad", friendlyName: "Pad", icon: "input-gaming", paired: true, connected: true, trusted: true, battery: null,
@@ -1528,7 +1608,7 @@ def test_a_list_finds_its_place_again_when_its_length_changes():
         assert re.search(r"Spring \{ id: slide; .*calm: \w+\.calm \|\| !\w+\.going && !slide\.running", text)
 
 
-@pytest.mark.parametrize("file", ["Question.qml", "Choice.qml", "Typing.qml", "Menu.qml", "Leaving.qml"])
+@pytest.mark.parametrize("file", ["Question.qml", "Choice.qml", "Typing.qml", "Scrim.qml", "Leaving.qml"])
 def test_a_click_beside_a_question_reaches_nothing_behind_it(file):
     """Behind the question of the power button a click chose another game, and a second one started it."""
     text = (CONSOLE / "qml" / file).read_text()
@@ -1545,3 +1625,10 @@ def test_a_click_beside_a_question_reaches_nothing_behind_it(file):
         return found[:-1]
     areas = [m.start() for m in re.finditer(r"MouseArea \{ anchors\.fill: parent[;} ]", text)]
     assert any(all("anchors.fill: parent" in head for head in around(at)) for at in areas)
+
+
+@pytest.mark.parametrize("file", ["Menu.qml", "Settings.qml"])
+def test_a_panel_over_a_game_keeps_the_mouse_from_it(file):
+    """Both lie over the game at the right edge, and everything beside them is the scrim."""
+    text = (CONSOLE / "qml" / file).read_text()
+    assert re.search(r"^    Scrim \{ .*anchors\.fill: parent;.* onPressed: ", text, re.M) and text.index("    Scrim {") < text.index("        Panel {")

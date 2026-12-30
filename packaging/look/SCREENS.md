@@ -31,11 +31,11 @@ tidying up. **0** is the start menu, the status panel, the bar and the parts tha
 | Search bar (Alt+Space) | the look's field, rows and buttons on KDE's layout | nothing | 0 |
 | Clock and calendar | own | nothing | 4 |
 | Notices and their list | own | "Restart now" asks first | 4 |
-| Clipboard, plugged-in devices, media player, the arrow for more signs | own | their run on a virtual PC (KI-477) | 4 |
-| Choice of screens (Meta+P) | own | their run on a virtual PC (KI-477) | 4 |
+| Clipboard, plugged-in devices, media player, the arrow for more signs | own | nothing | 4 |
+| Choice of screens (Meta+P) | own | nothing | 4 |
 | Add widgets, edit mode, wallpaper settings | colors | part 1 | 1 |
-| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | own | their run on a virtual PC (KI-477) | 4 |
-| Sounds | own, none at sign-in | their run on a virtual PC (KI-477) | 4 |
+| Emoji choice, candidate list for Chinese, Japanese and Korean, on-screen keyboard | own | nothing | 4 |
+| Sounds | own, none at sign-in | nothing | 4 |
 
 ## Windows
 
@@ -57,7 +57,7 @@ One style draws all of these, so part 1 changes them together. Each one still ha
 |---|---|---|---|
 | Buttons, fields, switches, lists, tabs, menus, bars, tooltips | own | nothing | 1 |
 | Files, with its side bar, properties and copy windows | fits | nothing | 1 |
-| Drives: icons on the desktop, and the window that opens or ejects one | own, [seen in a container](../../evidence/clear-drives/README.md) | the window is in English in every language (KI-744) | 1 |
+| Drives: icons on the desktop, and the window that opens, ejects or formats one | own, [seen in a container](../../evidence/clear-drives/README.md) | the window is in English in every language (KI-744) | 1 |
 | Settings: about 60 pages, 11 of them in an older layout | fits | the calendar's dark red (KI-610); pages that nobody needs are hidden (part 7) | 1 |
 | Terminal, with the greeting and the menus of `ujust` | fits | the greeting | 1 |
 | Code Editor, Text Editor, Archives, Disk Usage, Find Files | fits | the first page of Archives names the program Ark (KI-610) | 1 |

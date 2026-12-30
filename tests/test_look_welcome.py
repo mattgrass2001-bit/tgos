@@ -201,6 +201,21 @@ def test_it_opens_on_the_desktop_of_an_ordinary_account_only(tmp_path, monkeypat
     assert welcome.on_the_desktop({"XDG_CURRENT_DESKTOP": "KDE", **env}, tmp_path) is there
 
 
+@pytest.mark.parametrize("first, unit, waits", [(True, "inactive", True), (False, "active", True), (False, "activating", True), (False, "inactive", False), (False, "failed", False), (False, None, False)])
+def test_it_waits_while_console_mode_is_on_the_screen(tmp_path, monkeypatch, first, unit, waits):
+    """It needs a mouse, and it lay over console mode after a sign-in that opens it."""
+    if first:
+        (tmp_path / "tgos-console-first").touch()
+
+    def answer(command, **how):
+        assert command == ["systemctl", "--user", "is-active", "tgos-console-mode.service"]
+        if unit is None:
+            raise subprocess.TimeoutExpired(command, 5)
+        return subprocess.CompletedProcess(command, 0, unit + "\n", "")
+    monkeypatch.setattr(subprocess, "run", answer)
+    assert welcome.console_mode({"HOME": str(tmp_path / "home"), "XDG_RUNTIME_DIR": str(tmp_path)}) is waits
+
+
 def test_an_account_that_does_not_wait_needs_no_toolkit(tmp_path):
     """Nearly every sign-in: it ends at once, without a display and without the toolkit."""
     done = subprocess.run([sys.executable, "-I", "-B", FILES / "usr/libexec/tgos/welcome"], env={"HOME": str(tmp_path), "XDG_CURRENT_DESKTOP": "KDE"}, capture_output=True, text=True, timeout=20)

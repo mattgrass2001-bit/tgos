@@ -1,0 +1,13 @@
+# random-presses-in-the-console-mode, 2026-12-29, console mode's files of commit da18537f on the developer build before it, run 52573594773 (E-1167)
+
++++ ok: the version under test runs: no service is started again and again
++++ ok: the version under test runs (boot menu: *older; check passed: True; grubenv: boot_success=1 tgos_start_measured=c8d69f5fb3b7d52262e114a314d61cde4120d62983aaaf7ad06a74c0b01e9450)
++++ ok: tgos status: exit 3
++++ ok: the desktop is open
++++ ok: presses in the order 1: 4000, and then B 1 times leads home
++++ ok: no state that nobody should get into, and no error
++++ ok: its other half has said no error
++++ ok: presses in the order 2: 4000, and then B 2 times leads home
++++ ok: presses in the order 3: 4000, and then B 2 times leads home
++++ ok: nothing has crashed
+RESULT: PASS (12 checks passed, 0 failed)

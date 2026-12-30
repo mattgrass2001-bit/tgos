@@ -1,0 +1,20 @@
+an-old-key-signs-along: cases 9.7. VIRTUAL. 2026-12-29 08:38:16Z, f7b15820238a6668f456f7b8e8d97a15e042dda8
+the PC runs sha256:26d78af1bd11f4368780c4c826edefd93dc61a8190ef6c3c10f1fc500ff7c3c4: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
+--- stable leads to "five" (ships CD, signed with CB): the PC knows A and B only, and B signed along
+uupd.service: exit 0
++++ ok: the update "five" is loaded (+five | *one)
++++ ok: "five" runs: no service is started again and again
+"five" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "five" runs (boot menu: *five | one; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:e6ed6624af1ff4ee522be9a478b934fd2b60770211847fd040cb7c0fba2b782c greenboot_next_deployment_id=sha256:e6ed6624af1ff4ee522be9a478b934fd2b60770211847fd040cb7c0fba2b782c boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
+--- stable leads to "six" (ships CD, signed with C): signed with C alone
+uupd.service: exit 0
++++ ok: the update "six" is loaded (+six | *five | one)
++++ ok: "six" runs: no service is started again and again
+"six" runs: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: "six" runs (boot menu: *six | five; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:1822d8ade560b7ca4d0f41779714ac52948b4e88f079dba2daa5ba730ca53d44 greenboot_next_deployment_id=sha256:1822d8ade560b7ca4d0f41779714ac52948b4e88f079dba2daa5ba730ca53d44 boot_counter=4)
++++ ok: the PC trusts CD now
++++ ok: and its rule is that version's, for ghcr.io/mattgrass2001-bit
++++ ok: tgos status: exit 3
+RESULT: PASS (11 checks passed, 0 failed)

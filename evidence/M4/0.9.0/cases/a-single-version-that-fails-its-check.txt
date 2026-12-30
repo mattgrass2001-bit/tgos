@@ -1,0 +1,162 @@
+a-single-version-that-fails-its-check: cases 1.3. VIRTUAL. 2026-12-29 08:25:38Z, seed 1798527552, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ FAILED: the case ended early: this PC has more than one version
+Traceback (most recent call last):
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 14026, in main
+    f(v)
+  File "/home/runner/work/tgos/tgos/lab/edge-cases.py", line 695, in a_single_version_that_fails_its_check
+    raise Failed("this PC has more than one version")
+Failed: this PC has more than one version
+
+--- the console since the last restart:
+NetworkManager.service
+- Network Manager...
+Starting
+accounts-daemon.service
+- Accounts Service...
+Starting
+ModemManager.service
+- Modem Manager...
+Starting
+systemd-logind.service
+- User Login Management...
+] Finished
+tgos-bootentries.service
+…ntries for the current deployments.
+] Started
+accounts-daemon.service
+- Accounts Service.
+Starting
+systemd-hostnamed.service
+- Hostname Service...
+] Started
+systemd-logind.service
+- User Login Management.
+Starting
+tgos-devices-while-locked…
+ices back while the PC is locked...
+] Started
+upower.service
+- Daemon for power management.
+] Finished
+bootloader-update.service
+- Update bootloader on boot.
+] Started
+systemd-hostnamed.service
+- Hostname Service.
+] Listening on
+systemd-rfkill.socket
+…ll Switch Status /dev/rfkill Watch.
+] Started
+tgos-devices-while-locked.…
+evices back while the PC is locked.
+] Started
+ModemManager.service
+- Modem Manager.
+Starting
+NetworkManager-dispatcher…
+anager Script Dispatcher Service...
+] Started
+NetworkManager.service
+- Network Manager.
+] Reached target
+network.target
+- Network.
+Starting
+NetworkManager-wait-onlin…ce
+- Network Manager Wait Online...
+] Reached target
+nfs-client.target
+- NFS client services.
+] Reached target
+remote-fs-pre.targe…
+reparation for Remote File Systems.
+] Reached target
+remote-cryptsetup.target
+- Remote Encrypted Volumes.
+] Reached target
+remote-fs.target
+- Remote File Systems.
+] Reached target
+remote-integrityset…
+Remote Integrity Protected Volumes.
+] Reached target
+remote-veritysetup.…
+- Remote Verity Protected Volumes.
+Starting
+sshd.service
+- OpenSSH server daemon...
+Starting
+systemd-pcrphase.service
+- TPM PCR Barrier (User)...
+Starting
+tuned.service
+- Dynamic System Tuning Daemon...
+] Started
+NetworkManager-dispatcher.…
+Manager Script Dispatcher Service.
+] Started
+sshd.service
+- OpenSSH server daemon.
+] Finished
+systemd-pcrphase.service
+- TPM PCR Barrier (User).
+] Finished
+NetworkManager-wait-onlin…vice
+- Network Manager Wait Online.
+] Reached target
+network-online.target
+- Network is Online.
+Starting
+rpc-statd-notify.service
+- Notify NFS peers of a restart...
+] Started
+rpc-statd-notify.service
+- Notify NFS peers of a restart.
+] Started
+input-remapper.service
+- S…ycodes without the GUI application.
+] Started
+cardwired.service
+- Cardwire Daemon.
+Starting
+tgos-ostree-setting.servi…
+s-verity-migrate.service (D-320)...
+] Finished
+tgos-ostree-setting.servi…
+gos-verity-migrate.service (D-320).
+Starting
+rpm-ostreed.service
+- rpm-ostree System Management Daemon...
+] Started
+rpm-ostreed.service
+- rpm-ostree System Management Daemon.
+] Started
+tuned.service
+- Dynamic System Tuning Daemon.
+Starting
+bazzite-hardware-setup.se…
+the system for current hardware...
+Starting
+greenboot-healthcheck.ser…
+- Greenboot Health Checks Runner...
+Starting
+tuned-ppd.service
+- PPD-to-TuneD API Translation Daemon...
+] Finished
+bazzite-hardware-setup.se…
+re the system for current hardware.
+Starting
+systemd-user-sessions.service
+- Permit User Sessions...
+] Finished
+systemd-user-sessions.service
+- Permit User Sessions.
+Starting
+plymouth-quit-wait.servic…
+d until boot process finishes up...
+Starting
+plymouth-quit.service
+- Terminate Plymouth Boot Screen...
+[!p]104\
+RESULT: FAIL (0 checks passed, 1 failed)

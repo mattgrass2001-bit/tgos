@@ -1,0 +1,39 @@
+# A whole session of the base 45.20261221 in a container (UNIT, no graphics card), 2026-12-29, E-1142: the windows that KWin has after each step, the lowest first
+
+on the desktop:
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false
+org.kde.kate|os-release — Kate|layer=2|geo=640,286,640,508|window|full=false|active=true
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false
+org.kde.plasmashell|plasmashell|layer=4|geo=1552,817,332,165|NOTICE|full=false|active=false
+
+Kate, chosen in the switcher:
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.kde.kate|os-release — Kate|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+
+the settings over it, from the menu:
+org.kde.kate|os-release — Kate|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+
+the center button:
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.kde.kate|os-release — Kate|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+
+a password window opens:
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.kde.kate|os-release — Kate|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.kde.kdialog|Password|layer=2|geo=750,433,420,214|window|full=false|active=true
+
+the menu over both:
+org.kde.kate|os-release — Kate|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.kde.kdialog|Password|layer=2|geo=750,433,420,214|window|full=false|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+
+B:
+org.kde.kate|os-release — Kate|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.kde.kdialog|Password|layer=2|geo=750,433,420,214|window|full=false|active=true
+
+on the desktop again:
+plasmashell||layer=0|geo=0,0,1920,1080|window|full=false|active=false
+org.kde.kate|os-release — Kate|layer=2|geo=640,286,640,508|window|full=false|active=true
+plasmashell||layer=3|geo=0,1018,1920,62|window|full=false|active=false

@@ -1,0 +1,28 @@
+What Steam itself noted about its main window in two games of War Thunder on one PC (local time, UTC-6).
+"WasHidden 1": Steam's browser engine was told that the window is hidden. "WasHidden 0": that it can be seen.
+From Steam's logs/webhelper.txt (the window) and logs/gameprocess_log.txt (start and end of the game, AppID 236390).
+The path at the end of the two start lines is left out. Nothing else is changed.
+
+== 2026-12-28, 0.9 dev-g598eb3a, without the KWin script (the game of E-1087)
+[2026-12-28 21:03:01] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 1920x1050
+[2026-12-28 21:03:02] SP Desktop_uid0-'Steam': WasHidden 1: (0, 0) 1920x1050
+[2026-12-28 21:03:09] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 1920x1050
+[2026-12-28 21:03:37] AppID 236390 adding PID 33086 as a tracked process ...
+[2026-12-28 21:20:33] Remove 236390 from running list
+[2026-12-28 21:20:45] SP Desktop_uid0-'Steam': WasHidden 1: (0, 0) 1920x1050
+
+== 2026-12-29, 0.9 dev-g9a53e15, with the KWin script
+[2026-12-29 08:53:45] AppID 236390 adding PID 17153 as a tracked process ...
+[2026-12-29 08:53:57] SP Desktop_uid0-'Steam': WasHidden 1: (0, 0) 3840x2069
+[2026-12-29 08:54:39] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 08:54:39] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 08:54:51] SP Desktop_uid0-'Steam': WasHidden 1: (0, 0) 3840x2069
+[2026-12-29 08:57:56] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 08:57:56] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 08:58:04] SP Desktop_uid0-'Steam': WasHidden 1: (0, 0) 3840x2069
+[2026-12-29 09:01:05] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 09:01:05] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 09:01:47] SP Desktop_uid0-'Steam': WasHidden 1: (0, 0) 3840x2069
+[2026-12-29 09:01:47] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 09:01:47] SP Desktop_uid0-'Steam': WasHidden 0: (0, 0) 3840x2069
+[2026-12-29 09:02:07] Remove 236390 from running list

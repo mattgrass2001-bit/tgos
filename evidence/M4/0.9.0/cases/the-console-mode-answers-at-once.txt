@@ -1,0 +1,44 @@
+the-console-mode-answers-at-once: cases 12.10, D-454. VIRTUAL. 2026-12-29 09:47:55Z, seed 1798534917, 79cdefa59816fa8f9a4c93cc266ab53c2752fc0e, as installed
+the PC runs sha256:22be61f6c772882385e9845178af0b7cbf593ffe70b71f4ebfd6ac06692052a1: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the desktop is open
++++ ok: the console mode is open
+picture: speed-1-before.png
+picture: speed-2-after.png
+home: the next game: done
+a game's page: done
+library: open: done
+library: the next game: done
+menu: open: done
+menu: close: done
+menu: the next line: done
+settings: open: done
+settings: another page: done
+at rest after all of it: done
+step                                               first  longest gap      at rest  frames  late  ms, median / worst; one picture stands 13.33 ms
+home: the next game                              50 / 66      40 / 67    607 / 620     145    55  ok
+a game's page                                    55 / 77      53 / 67    553 / 576     125    62  ok
+library: open                                    51 / 59      53 / 80    599 / 629     136    66  ok
+library: the next game                           29 / 46      27 / 40    323 / 542     279     4  ok
+menu: open                                       54 / 98      67 / 80    616 / 631     118    65  ok
+menu: close                                     67 / 100      53 / 67    598 / 620     122    72  over the limit: first_ms
+menu: the next line                              62 / 77      53 / 67    507 / 530      79    41  ok
+settings: open                                   48 / 66      40 / 53    590 / 604     156    44  ok
+settings: another page                           28 / 35      27 / 53    542 / 550     288     5  ok
+at rest after all of it                                -            -            -       1     0  ok
++++ ok: every step was measured
++++ ok: home: the next game: first_ms [50.5, 66.4], gap_ms [40.0, 66.7], done_ms [607.4, 619.5], frames 145
++++ ok: a game's page: first_ms [54.6, 77.2], gap_ms [53.3, 66.7], done_ms [552.6, 575.5], frames 125
++++ ok: library: open: first_ms [51.1, 59.4], gap_ms [53.3, 80.0], done_ms [598.9, 628.8], frames 136
++++ ok: library: the next game: first_ms [29.4, 46.0], gap_ms [26.7, 40.0], done_ms [322.8, 542.2], frames 279
++++ ok: menu: open: first_ms [53.8, 98.0], gap_ms [66.7, 80.0], done_ms [616.3, 631.4], frames 118
++++ FAILED: menu: close: first_ms [67.3, 100.3], gap_ms [53.3, 66.7], done_ms [598.4, 620.3], frames 122, over ['first_ms'], pictures_of_the_worst [100, 127, 180, 220, 274, 300, 367, 420, 460, 500, 554, 594, 620]
++++ ok: menu: the next line: first_ms [62.4, 76.8], gap_ms [53.3, 66.7], done_ms [506.9, 530.1], frames 79
++++ ok: settings: open: first_ms [48.0, 66.5], gap_ms [40.0, 53.3], done_ms [589.7, 603.6], frames 156
++++ ok: settings: another page: first_ms [28.5, 35.0], gap_ms [26.7, 53.3], done_ms [541.7, 550.4], frames 288
++++ ok: at rest after all of it: frames 1
++++ ok: and it is still open
++++ ok: the console mode's log has no error:
+1 tgos-console-first.service - Start in TGOS console mode skipped, unmet condition check ConditionPathExists=/run/user/1000/tgos-console-first
+      1 No object for name "@DEFAULT_SOURCE@"
++++ ok: tgos status: exit 3
+RESULT: FAIL (15 checks passed, 1 failed)

@@ -38,6 +38,11 @@ Item {
     DBus.DBusServiceWatcher { id: desktop; busType: DBus.BusType.Session; watchedService: "org.kde.plasmashell" }
     Instantiator { active: notices.alone && !desktop.registered; delegate: Notifications { showNotifications: true; showJobs: false } }
     onAloneChanged: if (!alone) { kept = [] }
+    // The same part also takes what Flatpaks send through the portal, under a name that Plasma asks for once, when it starts. So it is given back before that, and asked for again if no desktop came
+    function portal(on: bool): void {
+        const args = [new DBus.string("org.freedesktop.impl.portal.desktop.plasmanotify")];
+        DBus.SessionBus.asyncCall({ service: "org.freedesktop.DBus", path: "/org/freedesktop/DBus", iface: "org.freedesktop.DBus", member: on ? "RequestName" : "ReleaseName", arguments: on ? args.concat(new DBus.uint32(4)) : args, signature: on ? "(su)" : "(s)" });
+    }
     Repeater {
         model: all
         Item {

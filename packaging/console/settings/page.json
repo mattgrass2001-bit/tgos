@@ -1,0 +1,10 @@
+{
+    "KPlugin": {
+        "Description": "Your games on the TV, with a controller",
+        "Icon": "input-gamepad",
+        "Name": "Console Mode"
+    },
+    "X-KDE-Keywords": "console,console mode,controller,gamepad,center button,home button,guide button,TV,television,couch,living room,big picture,games,gaming,start,sign in,login,autostart",
+    "X-KDE-System-Settings-Parent-Category": "rootcategory",
+    "X-KDE-Weight": 50
+}

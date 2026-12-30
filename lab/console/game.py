@@ -1,4 +1,4 @@
-"""Shows game.qml as a window with the name that Steam's games have: game.py NAME [small] [stubborn]. LAB ONLY. The image has no program that shows a QML file, so the console mode's own way is used."""
+"""Shows game.qml as a window with the name that Steam's games have: game.py NAME [small] [stubborn] [shy]. LAB ONLY. The image has no program that shows a QML file, so the console mode's own way is used."""
 import sys
 from pathlib import Path
 

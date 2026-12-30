@@ -1,0 +1,192 @@
+# The menu over a game that leaves the full screen when it isn't the window in use (stand-in lab/console/game.qml, "shy"), with the base's real KWin 6.8.4 and Plasma in a container without a graphics card, 2026-12-29
+# (E-1173). Made-up controller. After each case: what was done, then KWin's own list of windows, the lowest first. org.tgos.Console is console mode's window, and python3.15 without a title the menu's own over a game.
+
+===== home, settings, another program, quitting
+
+touch /tmp/alone; echo shy > ~/lab-console/how
+prog lab-editor app-lab-editor; sleep 2
+tgos-console; sleep 7
+play; b home .8; b r .3; b A 1.5; layers "home"
+b A 1; layers "back in the game, 1 s"; sleep 1.5; layers "2.5 s"
+b home .8; b d d .2; b A 1.2; layers "settings over it"; b back .8; b back 1; layers "the game again"
+echo "key switch" >>/tmp/pad; sleep 1.2; b A 2; layers "the other program"
+echo "key switch" >>/tmp/pad; sleep 1.2; b A 2.5; layers "the game, from there"
+b home .8; b cross .8; b r .3; b A 4; layers "quit"
+
+-- home
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- back in the game, 1 s
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- 2.5 s
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- settings over it
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,1920,1080|window|full=false|active=false
+-- the game again
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- the other program
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+lab-editor|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- the game, from there
+lab-editor|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- quit
+lab-editor|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+
+===== first a controller that can't be held, then one that can; another window opens meanwhile; to the desktop
+
+echo shy > ~/lab-console/how
+prog lab-editor app-lab-editor; sleep 2
+tgos-console; sleep 7
+play; layers "game, a controller that can't be held"; b home 1.2; layers "menu"; b back 2.2; layers "2.2 s after"
+touch /tmp/alone; busctl --user call org.tgos.ConsoleService /org/tgos/Pad org.tgos.Pad1 Listen s center; b home 1.2; layers "menu, held"
+prog lab-question app-lab-q; sleep 2; layers "another window opens under the menu"
+b home 1.5; layers "menu over it"; b back 1; echo "key switch" >>/tmp/pad; sleep 1; b A 3; layers "game"; 
+b home .8; b d d d .3; b A 1; b r .3; b A .3; sleep .5; sleep 5; units; layers "desktop"
+
+-- game, a controller that can't be held
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- menu
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- 2.2 s after
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- menu, held
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,1920,1080|window|full=false|active=false
+-- another window opens under the menu
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=false
+lab-question|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- menu over it
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=false
+lab-question|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- game
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+lab-question|Lab game|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+-- desktop
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+lab-question|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=true
+
+===== quitting, keep playing, three presses at once, power
+
+touch /tmp/alone; echo shy > ~/lab-console/how
+prog lab-editor app-lab-editor; sleep 2
+tgos-console; sleep 7
+play; b home .8; b cross .8; b r .3; b A 1; sleep 5; layers "quit"; units
+play; b home .5; b A .1; sleep 1; layers "keep playing"
+for i in 1 2 3; do echo "key center" >>/tmp/pad; sleep .15; done; sleep 1; layers "three presses at once: the menu"; b back 1; layers "back"
+b home .7; b d d d d .3; b A 1; layers "power"; b back .5; b back 1; layers "back again"
+
+-- quit
+lab-editor|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+-- keep playing
+lab-editor|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- three presses at once: the menu
+lab-editor|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,1920,1080|window|full=false|active=false
+-- back
+lab-editor|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- power
+lab-editor|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,1920,1080|window|full=false|active=false
+-- back again
+lab-editor|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_1145360|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+
+===== to the desktop, both kinds of controller
+
+echo shy > ~/lab-console/how
+prog lab-editor app-lab-editor; sleep 2
+tgos-console; sleep 7
+play; b home 1.2; layers "menu"; b back 2.2
+touch /tmp/alone; busctl --user call org.tgos.ConsoleService /org/tgos/Pad org.tgos.Pad1 Listen s center
+b home .8; b d d d .3; b A 1; b r .3; b A .1; for i in 2 3 4 5 6 7 8 9; do picture /run/out/$i; done; layers "ring?"; sleep 4; units
+
+-- menu
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- ring?
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+steam_app_1145360|Lab game|layer=2|geo=0,0,700,428|window|full=false|active=true
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+
+===== an X11 game, and a click with a mouse in the menu
+
+touch /tmp/alone
+prog lab-editor app-lab-editor; sleep 2
+tgos-console; sleep 7
+echo "xwayland: $(pgrep -c Xwayland) DISPLAY=$DISPLAY $(systemctl --user show-environment | grep ^DISPLAY)"
+systemd-run --user -q --collect --unit=app-steam-app400-9 -E QT_QPA_PLATFORM=xcb python3 $HOME/lab-console/game.py steam_app_400 shy; sleep 5; layers "an X11 game"
+b home 1.2; layers "menu"
+b back .8; b back 1; layers "back"
+b home .8; b r .3; b A 1.5; layers "home"; b home .6; b A 2.5; layers "game"
+journalctl --user -u app-steam-app400-9 --no-pager 2>/dev/null | grep leaves; units
+
+-- an X11 game
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- menu
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,1920,1080|window|full=false|active=false
+-- a click on what's open
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,1920,1080|window|full=false|active=false
+-- back
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- home
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+steam_app_400|Lab game|layer=2|geo=610,326,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+-- game
+lab-editor|Lab game|layer=2|geo=610,300,700,428|window|full=false|active=false
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 

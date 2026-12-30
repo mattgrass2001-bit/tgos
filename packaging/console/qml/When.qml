@@ -6,8 +6,10 @@ QtObject {
     function last(seconds: real): string {
         const day = new Date(seconds * 1000), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(day).setHours(0, 0, 0, 0)) / 864e5);
         return !seconds ? qsTr("Not yet") : days <= 0 ? qsTr("Today") : days === 1 ? qsTr("Yesterday")
-            : days < 7 ? day.toLocaleDateString(Qt.locale(), "dddd") : day.toLocaleDateString(Qt.locale(), Locale.ShortFormat);
+            : days < 7 ? day.toLocaleDateString(Qt.locale(), "dddd") : day.toLocaleDateString(Qt.locale(), date(day.getFullYear() !== new Date().getFullYear()));
     }
+    // "December 11", and the year when it's another one: the long form of the language, without the day of the week
+    function date(year: bool): string { const long = Qt.locale().dateFormat(Locale.LongFormat).replace(/[\s,]*dddd[\s,]*/, ""); return year ? long : long.replace(/[\s,/]*y+[\s,/]*/, "") }
     function played(seconds: real): string {
         const word = last(seconds);
         return !seconds ? qsTr("Not played yet") : qsTr("Played %1").arg(word === qsTr("Today") || word === qsTr("Yesterday") ? word.toLowerCase() : word);

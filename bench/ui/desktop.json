@@ -1,4 +1,4 @@
-{"what": "The bar, the start menu, the status panel and windows of TGOS's desktop at 1920x1080, with one window of Files open and the bar as a new account has it",
+{"what": "The bar, the start menu, the status panel and windows of TGOS's desktop at 1920x1080, with one window of Files open and the bar as a new account has it: Firefox first, Files second",
  "steps": [
   {"step": "start menu: open", "ready": "move 960 300", "press": "down 125 ! up 125", "moves": 200, "back": "key 1"},
   {"step": "start menu: close", "ready": "key 125 sleep .6", "press": "key 1", "moves": 150},
@@ -10,12 +10,12 @@
   {"step": "status panel: close", "ready": "move -197 -34 click sleep .6", "press": "key 1", "moves": 150},
   {"step": "right click: the start button", "ready": "move 38 -34", "press": "right", "moves": 200, "back": "key 1"},
   {"step": "right click: the bar", "ready": "move 1250 -34", "press": "right", "moves": 200, "back": "key 1"},
-  {"step": "right click: an open program on the bar", "ready": "move 800 -34", "press": "right", "moves": 200, "back": "key 1"},
+  {"step": "right click: an open program on the bar", "ready": "move 830 -34", "press": "right", "moves": 200, "back": "key 1"},
   {"step": "right click: a file in Files", "ready": "key 102 key 57 sleep .1", "press": "key 127", "moves": 200, "back": "key 1"},
   {"step": "right click: the desktop", "before": ["down 125 key 32 up 125 sleep 1"], "ready": "move 1400 300", "press": "right", "moves": 200, "back": "key 1", "after": ["down 125 key 32 up 125 sleep 1"]},
   {"step": "window: maximize", "press": "down 125 ! key 104 up 125", "moves": 200, "back": "down 125 key 104 up 125"},
-  {"step": "window: minimize", "press": "down 125 ! key 2 up 125", "moves": 200, "back": "down 125 key 2 up 125"},
-  {"step": "window: back from the bar", "ready": "down 125 key 2 up 125", "press": "down 125 ! key 2 up 125", "moves": 200},
+  {"step": "window: minimize", "press": "down 125 ! key 3 up 125", "moves": 200, "back": "down 125 key 3 up 125"},
+  {"step": "window: back from the bar", "ready": "down 125 key 3 up 125", "press": "down 125 ! key 3 up 125", "moves": 200},
   {"step": "all windows (Overview)", "press": "down 125 ! key 17 up 125", "moves": 200, "back": "key 1", "limit": {"first_ms": 250, "gap_ms": 300}},
   {"step": "the message for the volume", "press": "key 115", "moves": 100, "quiet": 3.5, "runs": 10},
   {"step": "at rest after all of it", "rest": 10, "runs": 1, "frames_at_most": 12}

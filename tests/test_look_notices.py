@@ -3,6 +3,7 @@ and each one holds a fault that was made or that a second look found."""
 import configparser
 import json
 import os
+import inspect
 import re
 import subprocess
 from pathlib import Path
@@ -92,6 +93,8 @@ def test_a_file_is_whole_and_keeps_the_rules_of_the_look(file):
     if file.name == "Endless.qml":               # it turns to and fro for as long as nobody knows how far a job is, and stands still where movements are off
         assert "longDuration > 1" in body
         body = body.replace("duration: 1000", "")
+    if file.name == "Holding.qml":               # it fills up in the time that a button has to be held
+        assert "NumberAnimation on full { from: 0; to: 1; duration: Math.max(1, dial.time) }" in body
     assert not re.search(r"duration: \d|Animator\b|SpringAnimation|SmoothedAnimation|Screen\.devicePixelRatio", body), "movements follow the system's speed"
     assert not re.search(r"\bMouseArea \{", body) or re.search(r"\bPress \{|\bpressed\b", body), "a place that can be pressed and shows nothing"
     lines = [line for line in re.findall(r"(?m)^\s*(import [\w.]+).*$", raw)]
@@ -128,7 +131,7 @@ def test_a_press_that_was_meant_for_something_else_does_nothing():
 
 def test_an_answer_that_is_being_written_is_not_lost():
     popup = text("Popup.qml")
-    assert re.search(r"running: place\.stays > 0 && \(place\.listed \|\| \(place\.visible && !card\.touched && !holding\.running\)\) && !\(card\.answering && \(window\.active \|\| card\.unsent\)\)", popup)
+    assert re.search(r"running: place\.stays > 0 && \(place\.listed \|\| \(place\.visible && \(!card\.touched \|\| place\.held > 0\) && !holding\.running\)\) && !\(card\.answering && \(window\.active \|\| card\.unsent\)\)", popup)
     assert "takeFocus: card.answering" in popup, "a notice never takes the keyboard by itself"
 
 
@@ -236,7 +239,22 @@ def test_a_file_keeps_to_the_measures_of_every_other_screen(file, monkeypatch):
         monkeypatch.setattr(test_look, "MEASURES", {name: said for name, said in test_look.MEASURES.items() if name not in ("weight", "pointSize")})
     if file.name == "Endless.qml":
         monkeypatch.setitem(test_look.OTHER_TIMES, file.name, {"duration": {"1000"}, r"easing\.type": {"Easing.InOutSine"}})
+    if file.name == "Holding.qml":
+        monkeypatch.setitem(test_look.OTHER_TIMES, file.name, {"duration": {"Math.max(1"}})
     test_look.test_a_file_keeps_to_the_measures_that_all_screens_share(file)
+
+
+def test_the_dial_of_a_held_button_leads_into_console_mode():
+    """The program that listens for the button gives the time (tgos.console.button), the colors are those of the ring that opens console mode, and the notice goes when that ring's window is there."""
+    from tgos.console import button
+    dial, card, popup = text("Holding.qml"), text("Card.qml"), text("Popup.qml")
+    ring = (LOOK.parent / "console/qml/dial.frag").read_text()
+    for name in "COLD", "WARM", "HOT":
+        assert re.search(rf"\b{name} = vec3\(([^)]*)\)", ring)[1] == re.search(rf"color {name.lower()}: Qt\.rgba\((.*), 1\)", dial)[1]
+    hint = re.search(r'"(x-tgos-hold)", "i"', inspect.getsource(button.Bus.show))[1]
+    assert card.count(f'"{hint}"') == 2 and f'held: model.hints?.["{hint}"] ?? 0' in popup and '=== "org.tgos.Console"' in popup
+    assert "stays: held > 0 ? held + 4000 :" in popup and "!card.touched || place.held > 0" in popup, "it goes by itself, also when nobody takes it away: KDE gives urgent notices no end"
+    assert (LOOK.parent / "console/org.tgos.Console.desktop").is_file()
 
 
 def test_the_button_that_matters_stands_at_the_far_right():

@@ -1,0 +1,82 @@
+a-restored-backup-is-older-than-the-withdrawal: cases 13.5, D-304, D-305, D-379. VIRTUAL. 2026-12-29 08:00:08Z, seed 1798527559, 5506799579d70b71a13efd11f2a2d8dac3303e66, localhost/tgos:pc (id 360ed7ac44929647ef1eaf88b2e14e759baec5726cc1017d72465e6dc766f8cc)
+the PC runs sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57: VARIANT_ID=bazzite BUILD_ID=TGOS 0.9.0 dev-g9a53e15 on Bazzite Stable (F45.20261221)
++++ ok: the place where updates come from: reached
++++ ok: a file of the person says that this is before the copy: before
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "good" is loaded (+good | *older | 0.9.0)
++++ ok: the newer version: no service is started again and again
+the newer version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the newer version (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
++++ ok: now the file says that this is after the copy: after
++++ ok: 0.9.1 was taken back, and the disk is the copy from before it came: no service is started again and again
+0.9.1 was taken back, and the disk is the copy from before it came: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: 0.9.1 was taken back, and the disk is the copy from before it came (boot menu: *older | 0.9.0; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 greenboot_next_deployment_id=sha256:c0330486c2578aa5a909bc72138613ecabac0c17801b6d652efe9d79d9326a57 boot_counter=4)
++++ ok: that disk has neither the file nor the newer version: none, *older | 0.9.0
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "older" is not loaded (*older | 0.9.0)
++++ ok: no update brings the version that was taken back, and TGOS has nothing to say of any version: *older | 0.9.0, nothing, []
++++ ok: the disk is the copy with 0.9.1 loaded: the PC starts the version that was taken back: no service is started again and again
+the disk is the copy with 0.9.1 loaded: the PC starts the version that was taken back: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the disk is the copy with 0.9.1 loaded: the PC starts the version that was taken back (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
++++ ok: it is that disk, nothing is loaded, and the older version is still there: before, *good | older
+told at the login: updated 0.9.0 0.9.1
++++ ok: without the internet the place where updates come from: no way
+uupd.service without the internet: Starting uupd.service - Universal Blue Update Oneshot Service...
+{"level":"INFO","msg":"Waiting for network connectivity"}
+{"level":"WARN","msg":"Network is not ready, continuing with updates anyway","error":"network not online (connectivity state 3)"}
+{"level":"ERROR","msg":"Hardware checks failed","error":"Network, returned error: network not online"}
+{"level":"ERROR","msg":"Network, returned error: network not online"}
+uupd.service: Main process exited, code=exited, status=1/FAILURE
+uupd.service: Failed with result 'exit-code'.
+Failed to start uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnFailure= dependencies.
+Stopped uupd.service - Universal Blue Update Oneshot Service.
+uupd.service: Triggering OnSuccess= dependencies.
++++ ok: the daily update tries, and cannot: Job for uupd.service failed because the control process exited with error code.
+See "systemctl status uupd.service" and "journalctl -xeu uupd.service" for details.
+exit 1
++++ ok: the boot menu, TGOS's list (or that there is none) and GRUB's memory can be read:
+* default 706a33e2ac012bafc06eaaa0f091a8fa40cda33b8f87b5160be28e46449b734c.0
+    origin: <unknown origin type>
+  default 3edb27b24e58973a337f0297ef2dc2ec3f5a283aa37edb2bea5eda92a4249a13.0 (rollback)
+    origin: <unknown origin type>
+cat: /var/lib/tgos/failed-updates.json: No such file or directory
+boot_success=0
+tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f
+tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8
+boot_counter=4
+04a20cee-2ca0-4ba8-9ea7-8c47a3bd58ae
++++ ok: and that try changes none of them
++++ ok: nor does TGOS speak of a withdrawal or a failure: nothing is said of any version
++++ ok: tgos status: exit 3
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "older" is not loaded (*good | older)
++++ ok: with the internet again the update brings neither the older version nor anything else: *good | older
++++ ok: TGOS says why: older, and perhaps taken back, and not that it failed or was left here: registry.tgos.lab:5000/tgos:edge-cases names version 45.20261221-tgos.0.9.0 (registry.tgos.lab:5000/tgos:edge-cases, sha256:c0330486c257) now, which is older than the running version, 45.20261221-tgos.0.9.1. It was not loaded: an older version does not come by itself, also with a good signature, and the next newer version is loaded as usual. If the version that runs was taken back, TGOS's page for releases says so. To load it all the same: sudo bootc upgrade (with local rpm-ostree changes: sudo rpm-ostree upgrade --allow-downgrade), then restart. If that ends with an error about the signature, this version does not accept the older one, for example because it was signed with earlier keys: st
++++ ok: the page Updates says the same, and of no other version: ['0.9.0 (c0330486c257), older than 0.9.1, which ran here when an update offered it on 2026-12-29']
++++ ok: and offers the way back from 0.9.1 to 0.9.0: {'possible': True, 'leave': '0.9.1', 'keep': '0.9.0', 'restart': True, 'drop': False, 'missing': '', 'instead': '', 'done': False, 'failed': False, 'digest': 'sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8', 'checksum': '3edb27b24e58973a337f0297ef2dc2ec3f5a283aa37edb2bea5eda92a4249a13.0', 'drop_checksum': ''}
++++ ok: the next start: still that version, for nobody chose another: no service is started again and again
+the next start: still that version, for nobody chose another: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next start: still that version, for nobody chose another (boot menu: *good | older; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 greenboot_next_deployment_id=sha256:bfe4a8af2b6c310936259eceb4e6c649e13978ee8595c599c8c6bed05c0420a8 boot_counter=4)
++++ ok: the person is told at the login: older_offered 0.9.0 0.9.1
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "clash" is loaded (+clash | *good | older)
++++ ok: with the next version, 0.9.6, no version is skipped anymore: []
++++ ok: the next version: no service is started again and again
+the next version: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the next version (boot menu: *clash | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:73e8e4656c2271ab4d85610d3680f21252cd9f5131552529f7579f57fd65053b greenboot_next_deployment_id=sha256:73e8e4656c2271ab4d85610d3680f21252cd9f5131552529f7579f57fd65053b boot_counter=4)
+told at the login: updated 0.9.1 0.9.6
+uupd.service: exit 0
++++ ok: the daily update ran to its end: exit 0
++++ ok: the update "clash" is not loaded (*clash | good)
++++ ok: the update after that brings nothing more: *clash | good; the way back from there: {'possible': True, 'leave': '0.9.6', 'keep': '0.9.1', 'restart': True, 'drop': False, 'missing': '', 'instead': '', 'done': False, 'failed': False, 'digest': 'sha256:73e8e4656c2271ab4d85610d3680f21252cd9f5131552529f7579f57fd65053b', 'checksum': '706a33e2ac012bafc06eaaa0f091a8fa40cda33b8f87b5160be28e46449b734c.0', 'drop_checksum': ''}
++++ ok: the start after it: it stays: no service is started again and again
+the start after it: it stays: each start's kernel, its lines FILE CORRUPTED, its read errors: 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0; 7.3.9-ogc1.1.fc45.x86_64 0 0;
++++ ok: the start after it: it stays (boot menu: *clash | good; check passed: True; grubenv: boot_success=0 tgos_start_measured=34188acabf63bc5e4c46f2b03528f356350b2d446d5db0c83314be87b011eb0f tgos_counted=running:sha256:73e8e4656c2271ab4d85610d3680f21252cd9f5131552529f7579f57fd65053b greenboot_next_deployment_id=sha256:73e8e4656c2271ab4d85610d3680f21252cd9f5131552529f7579f57fd65053b boot_counter=4)
++++ ok: tgos status: exit 3
+RESULT: PASS (42 checks passed, 0 failed)

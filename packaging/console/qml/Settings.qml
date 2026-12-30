@@ -7,6 +7,11 @@ Item {
     property bool open: false
     property bool calm: false
     property bool held: false
+    property bool laid: false            // a panel over the program that is open, at the place of the menu it was opened from
+    property real shown: 1
+    readonly property var hints: (!inside ? [{ button: "yes", text: qsTr("Open") }] : list.rows[list.index]?.act ? [{ button: "yes", text: qsTr("Select") }] : []).concat([{ button: "no", text: qsTr("Back") }])
+    signal beside()                      // the mouse has pressed beside the panel
+    readonly property int wide: laid ? 360 : 470          // the sections
     property string clock
     property int index: 0
     property bool inside: false          // the controller is on the right side
@@ -49,72 +54,82 @@ Item {
     readonly property bool ready: !!page && !page.wait
     onReadyChanged: if (ready && eager) { settle.restart() }
 
-    Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#10141c" } GradientStop { position: 1; color: "#07090d" } } }
-    Text { x: 96; y: 60; text: qsTr("Settings"); color: Look.text; font { pixelSize: 56; weight: Font.DemiBold } }
-    Text { anchors { right: parent.right; rightMargin: 96 } y: 76; text: settings.clock; color: Look.text; font { pixelSize: 30; features: { "tnum": 1 } } }
+    Rectangle { visible: !settings.laid; anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#10141c" } GradientStop { position: 1; color: "#07090d" } } }
+    Scrim { visible: settings.laid; anchors.fill: parent; onPressed: settings.beside() }
     Item {
-        anchors { fill: parent; topMargin: 184; leftMargin: 96; rightMargin: 96; bottomMargin: 60 }
-        transform: Translate { x: nudge.x; y: nudge.y }
-        Column {
-            x: -24
-            width: 470
-            spacing: 6
-            Repeater {
-                model: settings.sections
-                Key {
-                    required property var modelData
-                    required property int index
-                    width: 470
-                    text: modelData.text; icon: modelData.icon
-                    here: !settings.inside && settings.index === index
-                    current: settings.inside && settings.index === index
-                    pressed: here && settings.held
-                    calm: settings.calm
-                    onClicked: { settings.inside = false; settings.index = index }
+        id: box
+        x: settings.laid ? parent.width - 54 - width : 0
+        y: settings.laid ? 54 : 0
+        width: settings.laid ? 1340 : parent.width
+        height: settings.laid ? parent.height - 182 : parent.height
+        transform: Translate { x: settings.laid ? 90 * (1 - settings.shown) + nudge.x : 0; y: settings.laid ? nudge.y : 0 }
+        Panel { visible: settings.laid; anchors.fill: parent }
+        Words { x: settings.laid ? 50 : 96; y: settings.laid ? 40 : 60; text: qsTr("Settings"); color: Look.text; size: settings.laid ? Look.large : Look.title; weight: Font.DemiBold }
+        Words { anchors { right: parent.right; rightMargin: settings.laid ? 50 : 96 } y: settings.laid ? 49 : 76; text: settings.clock; color: Look.text; size: Look.plain; even: true }
+        Item {
+            anchors { fill: parent; topMargin: settings.laid ? 134 : 184; leftMargin: settings.laid ? 50 : 96; rightMargin: settings.laid ? 50 : 96; bottomMargin: settings.laid ? 36 : 128 }
+            transform: Translate { x: settings.laid ? 0 : nudge.x; y: settings.laid ? 0 : nudge.y }
+            Column {
+                x: -24; y: list.pad          // its lines stand beside those of the page
+                width: settings.wide
+                spacing: Look.gap
+                Repeater {
+                    model: settings.sections
+                    Key {
+                        required property var modelData
+                        required property int index
+                        width: settings.wide
+                        text: modelData.text; icon: modelData.icon
+                        here: !settings.inside && settings.index === index
+                        current: settings.inside && settings.index === index
+                        pressed: here && settings.held
+                        calm: settings.calm
+                        onClicked: { settings.inside = false; settings.index = index }
+                    }
                 }
             }
-        }
-        Item {
-            id: right
-            anchors { left: parent.left; leftMargin: 540; right: parent.right; top: parent.top; bottom: parent.bottom }
-            opacity: come.value
-            transform: Translate { y: 28 * (1 - come.value) }
-            Spring { id: come; target: 1; response: 0.26; calm: settings.calm }
-            Loader {
-                id: view
-                readonly property string wanted: settings.open ? settings.sections[settings.index].page : ""
-                onWantedChanged: { item?.closing(); if (wanted) { setSource(wanted, wanted === "BluetoothPage.qml" ? { host: settings.host, pairing: pairing } : { host: settings.host }) } else { source = "" } if (!settings.calm) { come.value = 0; come.running = true } }
-            }
-            Column {                     // the shapes of the lines while they are being read
-                visible: settings.page?.wait ?? false
-                width: parent.width
-                spacing: 6
-                Repeater { model: 3; Rectangle { width: parent.width; height: 76; radius: Look.key; color: "white"; opacity: 0.07 } }
-            }
-            Rows {
-                id: list
-                anchors { left: parent.left; right: parent.right; top: parent.top }
-                height: Math.min(implicitHeight, parent.height - (words.visible ? words.height + 28 : 0))
-                rows: settings.page?.rows ?? []
-                here: settings.inside
-                held: settings.held
-                calm: settings.calm
-                onAtChanged: if (settings.inside && at === "") { settings.inside = false }        // no line is left
-                onRowsChanged: if (settings.eager) { settle.restart() }
-                Timer { id: settle; interval: 100; onTriggered: if (settings.eager && settings.ready) { settings.eager = false; if (list.enter()) { settings.inside = true } else { nudge.go(1, 0) } } }      // the lines come in twos and threes
-            }
-            Text {
-                id: words
-                visible: text !== ""
-                x: 24
-                anchors { top: list.bottom; topMargin: list.rows.length ? 28 : 12 }
-                width: parent.width - 48
-                text: settings.page?.note ?? ""
-                textFormat: Text.PlainText
-                wrapMode: Text.Wrap
-                lineHeight: 1.15
-                color: Look.mute
-                font.pixelSize: 30
+            Item {
+                id: right
+                anchors { left: parent.left; leftMargin: settings.laid ? 390 : 540; right: parent.right; top: parent.top; bottom: parent.bottom }
+                opacity: come.value
+                transform: Translate { y: 28 * (1 - come.value) }
+                Spring { id: come; target: 1; response: Look.quick; calm: settings.calm }
+                Loader {
+                    id: view
+                    readonly property string wanted: settings.open ? settings.sections[settings.index].page : ""
+                    onWantedChanged: { item?.closing(); if (wanted) { setSource(wanted, wanted === "BluetoothPage.qml" ? { host: settings.host, pairing: pairing } : { host: settings.host }) } else { source = "" } if (!settings.calm) { come.value = 0; come.running = true } }
+                }
+                Column {                     // the shapes of the lines while they are being read
+                    visible: settings.page?.wait ?? false
+                    width: parent.width
+                    spacing: 6
+                    Repeater { model: 3; Rectangle { width: parent.width; height: 76; radius: Look.key; color: "white"; opacity: 0.07 } }
+                }
+                Rows {
+                    id: list
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    height: Math.min(implicitHeight, parent.height - (words.visible ? words.height + 28 : 0))
+                    rows: settings.page?.rows ?? []
+                    here: settings.inside
+                    held: settings.held
+                    calm: settings.calm
+                    onAtChanged: if (settings.inside && at === "") { settings.inside = false }        // no line is left
+                    onRowsChanged: if (settings.eager) { settle.restart() }
+                    Timer { id: settle; interval: 100; onTriggered: if (settings.eager && settings.ready) { settings.eager = false; if (list.enter()) { settings.inside = true } else { nudge.go(1, 0) } } }      // the lines come in twos and threes
+                }
+                Words {
+                    id: words
+                    visible: text !== ""
+                    x: 24
+                    anchors { top: list.bottom; topMargin: list.rows.length ? 28 : 12 }
+                    width: parent.width - 48
+                    text: settings.page?.note ?? ""
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    lineHeight: 1.15
+                    color: Look.mute
+                    size: Look.small
+                }
             }
         }
     }

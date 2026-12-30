@@ -10,6 +10,8 @@ Item {
     property bool calm: false
     property bool held: false
     property int index: 0
+    readonly property var hints: [{ button: "yes", text: alone ? answers[0]?.text ?? "" : qsTr("Select") }].concat(alone ? [] : [{ button: "no", text: qsTr("Back") }])
+    property bool alone: false           // it has only one answer
     signal chosen(string what)
 
     function move(x: int, y: int): bool {
@@ -24,7 +26,7 @@ Item {
     visible: opacity > 0
     opacity: show.value
     enabled: open
-    Spring { id: show; target: question.open ? 1 : 0; response: 0.24; calm: question.calm }
+    Spring { id: show; target: question.open ? 1 : 0; response: Look.quick; calm: question.calm }
     Rectangle { anchors.fill: parent; color: "#b804060a"; MouseArea { anchors.fill: parent; onClicked: question.refuse() } }        // nothing behind a question can be pressed
     Rectangle {
         anchors.centerIn: parent
@@ -33,8 +35,7 @@ Item {
         radius: Look.big
         color: Look.panel
         border { width: 2; color: Look.edge }
-        scale: 0.96 + 0.04 * show.value
-        transform: Translate { x: nudge.x; y: nudge.y }
+        transform: Translate { x: nudge.x; y: nudge.y + 24 * (1 - show.value) }
         Accessible.role: Accessible.AlertMessage
         Accessible.name: question.title
         Column {
@@ -45,8 +46,8 @@ Item {
             Column {
                 width: parent.width
                 spacing: 12
-                Text { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; font { pixelSize: 42; weight: Font.DemiBold } }
-                Text { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; font.pixelSize: 32 }
+                Words { id: heading; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 3; elide: Text.ElideRight; color: "white"; size: Look.large; weight: Font.DemiBold }
+                Words { id: detail; visible: text !== ""; width: parent.width; textFormat: Text.PlainText; wrapMode: Text.Wrap; horizontalAlignment: Text.AlignHCenter; maximumLineCount: 11; elide: Text.ElideRight; color: Look.mute; size: Look.plain }
             }
             Row {                        // all equally wide, from one side of the text to the other; one alone stands in the middle
                 id: keys

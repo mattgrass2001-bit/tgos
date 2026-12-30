@@ -109,7 +109,7 @@ def test_the_release_build_stops_when_a_test_was_left_out_or_failed(tmp_path, lo
         (tmp_path / name).write_bytes((REPO / name).read_bytes())
     (tmp_path / "log").write_text(log)
     for name, does in {"podman": "exit 9", "skopeo": "exit 9", "rsync": "exit 9", "curl": "exit 0",
-                       "python3": f'if [[ "$*" == "-m pytest "* ]]; then cat "{tmp_path}/log"; exit {tests}; else exec "{sys.executable}" "$@"; fi'}.items():
+                       "python3": f'if [[ "$*" =~ ^-m\\ pytest\\ .*--basetemp=([^ ]*) ]]; then mkdir "${{BASH_REMATCH[1]}}"; truncate -s 1M "$_/x"; echo "${{BASH_REMATCH[1]}}" >"{tmp_path}/where"; cat "{tmp_path}/log"; exit {tests}; else exec "{sys.executable}" "$@"; fi'}.items():
         (tmp_path / "bin" / name).write_text(f"#!/bin/bash\n{does}\n")
         (tmp_path / "bin" / name).chmod(0o755)
     version = re.search(r'^__version__ = "(.*)"', (REPO / "src/tgos/__init__.py").read_text(), re.M)[1]
@@ -120,5 +120,8 @@ def test_the_release_build_stops_when_a_test_was_left_out_or_failed(tmp_path, lo
                        env={"PATH": f"{tmp_path}/bin:/usr/bin:/bin:/usr/sbin:/sbin", "LAB_ROOT": str(tmp_path / "srv"), "HOME": str(tmp_path)})
     assert r.returncode == code, r.stdout + r.stderr
     assert says in r.stderr and ("error: unit tests" in r.stderr) is bool(code) and kept.exists()
+    # what the tests wrote is gone, whatever came of them: /tmp is memory in the lab, and a whole PC has to fit beside it afterward
+    where = Path((tmp_path / "where").read_text().strip())
+    assert where.parent.parent == Path("/tmp") and "." not in str(where) and not where.parent.exists() and " MB; 0 MB are left" in r.stdout + r.stderr
     if tests:       # their names, also with more skipped tests than fit on a page
         assert r.stdout.startswith("FAILED tests/test_a.py::test_one - assert 1 == 2\nERROR tests/test_b.py::test_two\n1 failed, 5 passed")

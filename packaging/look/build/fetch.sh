@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Brings what the compile step needs into DIR: the packages of packages.txt and the source archives of */sources.txt. It needs the network, so it runs before
+# Brings what the compile step needs into DIR: the packages of packages.txt and the source archives of each part's sources.txt. It needs the network, so it runs before
 # `podman build`, as any user, with nothing but bash, curl and the usual small programs (sha256sum, cp, mv). A file counts only with the checksum that its list gives.
 #
 # usage: packaging/look/build/fetch.sh DIR        with TGOS_BUILD_CACHE=FOLDER the files stay there too, and the next run takes them from there
@@ -41,10 +41,12 @@ get() {  # get SUM ADDRESS...
   rm -f "$new"; return 1
 }
 
+source "$HERE/parts.sh"          # lists
+
 lines=()
 while read -r sum addresses; do
   [[ -z $sum || $sum == \#* ]] || lines+=("$sum $addresses")
-done < <(cat "$HERE/packages.txt" "$HERE"/*/sources.txt)
+done < <(cat "${lists[@]}")
 
 for line in "${lines[@]}"; do
   while (( $(jobs -rp | wc -l) >= AT_ONCE )); do wait -n || true; done

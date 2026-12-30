@@ -1,10 +1,11 @@
 """What the console mode's settings show and change where no part of KDE does it for a screen of ours: the picture on the TV, updates, the security checks, the
-launchers that are here and the games they start, and starting straight into console mode. Everything runs as the person who is signed in, and needs no password.
+launchers that are here and the games they start, and the switches for the ways into console mode. Everything runs as the person who is signed in, and needs no password.
 
 `answer(what, value)` takes and gives plain dictionaries (service.py carries them as JSON). A question that can't be answered gives {"error": why}, for the log.
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import math
 import os
@@ -12,6 +13,7 @@ import re
 import select
 import signal
 import subprocess
+import sys
 import threading
 import time
 from dataclasses import asdict, dataclass, field
@@ -382,9 +384,19 @@ def entry(files, folders: list[Path] | None = None) -> str:
     return next((f for f in files if f for d in (folders if folders is not None else data_folders()) if (d / "applications" / f).is_file()), "")
 
 
+def icon(file: str, folders: list[Path] | None = None) -> str:
+    """What this start menu entry has as its icon: a name, or a file."""
+    for d in folders if folders is not None else data_folders():
+        try:
+            return re.search(r"^Icon *= *(.*?) *$", (d / "applications" / file).read_text(errors="replace"), re.M)[1]
+        except (OSError, TypeError):
+            continue
+    return ""
+
+
 def launchers(folders: list[Path] | None = None) -> list[dict]:
     """The programs to get games with that are on this PC."""
-    return [{"id": picture, "name": name, "about": about} for name, picture, files, _address, about in LAUNCHERS if entry(files, folders)]
+    return [{"id": picture, "name": name, "about": about, "icon": icon(file, folders)} for name, picture, files, _address, about in LAUNCHERS if (file := entry(files, folders))]
 
 
 def opens(file: str, address: str = "") -> None:
@@ -527,6 +539,72 @@ def start(value: dict, file: Path | None = None) -> dict:
         return {"on": False}
 
 
+BUTTON = "tgos-console-button.service"
+
+
+def button(value: dict) -> dict:
+    """Whether holding the center button opens console mode from the desktop (button.py). Off is systemd's own word for it, a masked unit: nothing of it runs then, and no controller is open."""
+    if value.get("on") is True:
+        shell.systemctl("reset-failed", BUTTON)                 # one that crashed too often starts again too
+        steps = [("unmask", BUTTON), ("start", BUTTON)]
+    else:
+        steps = [("mask", "--now", BUTTON)] if value.get("on") is False else []
+    for step in steps:
+        code, said = shell.systemctl(*step)
+        if code:
+            raise Failed(f"systemctl {' '.join(step)}: {said}")
+    code, said = shell.systemctl("show", "-P", "LoadState", BUTTON)
+    if code:
+        raise Failed(f"systemctl show: {said}")
+    return {"on": said == "loaded"}
+
+
+# --- asking for the password ------------------------------------------------------------------------------------------------------------------------------------------------
+
+LOCK, LOCKS = ["--file", "kscreenlockerrc", "--group", "Daemon", "--key"], ("Autolock", "LockOnResume")          # after minutes without a press, and after sleep
+
+
+def fixed(env=os.environ) -> bool:
+    """Whether whoever looks after this PC has locked one of the two against changes: [$i] behind the key, behind the group, or at the top of the file."""
+    for folder in [env.get("XDG_CONFIG_HOME") or Path.home() / ".config", *(p for p in (env.get("XDG_CONFIG_DIRS") or "/etc/xdg").split(":") if p)]:
+        try:
+            text = (Path(folder) / LOCK[1]).read_text(errors="replace")
+        except OSError:
+            continue
+        group, flag = "", r"\[\$\w*i\w*\]"
+        for line in map(str.strip, text.splitlines()):
+            if line.startswith("["):
+                if re.fullmatch(flag, line) and not group or re.fullmatch(r"\[Daemon\]" + flag, line):
+                    return True
+                group = line
+            elif group.startswith("[Daemon]") and re.match(rf"({'|'.join(LOCKS)})(\[\w+\])*{flag}", line):
+                return True
+    return False
+
+
+def password(value: dict) -> dict:
+    """Whether the PC asks for the password after sleep and after a while without a press. These are KDE's two settings, changed as its page "Screen Locking" does it: they are written, and
+    KWin, which has the lock, is told to read them again. Locking by hand and signing in stay as they are."""
+    def reads(key):
+        return run(["kreadconfig6", *LOCK, key, "--default", "true"]).strip().lower() not in ("false", "no", "off", "0")         # as KDE reads it
+
+    def writes(wanted):
+        for key, on in wanted.items():
+            run(["kwriteconfig6", *LOCK, key, "--type", "bool", str(on).lower()])
+        run(["busctl", "--user", "--auto-start=no", "--timeout=5", "call", "org.freedesktop.ScreenSaver", "/ScreenSaver", "org.kde.screensaver", "configure"])
+
+    is_ = {key: reads(key) for key in LOCKS}
+    if value.get("on") in (True, False):
+        try:
+            writes(dict.fromkeys(LOCKS, value["on"]))
+        except Failed:
+            with contextlib.suppress(Failed):           # the switch shows what KWin does
+                writes(is_)
+            raise
+        is_ = {key: reads(key) for key in LOCKS}
+    return {"on": any(is_.values()), "fixed": fixed()}
+
+
 LISTED: dict[str, library.Game] = {}
 
 
@@ -540,7 +618,7 @@ def games() -> dict:
 PICTURE = Picture(note=trial(), sign_in=autostart().with_name("org.tgos.Console.picture.desktop"))
 ANSWERS = {
     "games": lambda v: games(), "play": play, "launchers": lambda v: {"launchers": launchers()}, "launch": launch, "unit": lambda v: {"unit": unit(v.get("pid"))}, "stop": stop, "alive": alive,
-    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.give(), "start": start, "updates": lambda v: updates(), "security": lambda v: security(),
+    "tray": lambda v: {"tray": tray.items(unit)}, "wake": wake, "alone": lambda v: shell.take(), "desktop": lambda v: shell.leave(), "stands": shell.stands, "start": start, "button": button, "password": password, "updates": lambda v: updates(), "security": lambda v: security(),
     "screen": lambda v: PICTURE.change(v) if len(v) > 1 else PICTURE.screen(str(v.get("name", ""))), "keep": lambda v: PICTURE.keep(), "back": lambda v: PICTURE.restore() or {},
 }
 
@@ -552,3 +630,24 @@ def answer(what: str, value: dict) -> dict:
         return ANSWERS[what](value)
     except Exception as e:  # noqa: BLE001 - one question that fails must not end the service, which also has the controller
         return {"error": f"{type(e).__name__}: {e}"}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """tgos-console-settings [start|button on|off]: the switches of console mode for its page in Settings (packaging/console/settings), which has them from here and changes them here.
+    It prints both as they are then, also when a change failed; null: nobody can say."""
+    words = sys.argv[1:] if argv is None else argv
+    switches = ("start", "button")
+    if words and (len(words) != 2 or words[0] not in switches or words[1] not in ("on", "off")):
+        print("usage: tgos-console-settings [start|button on|off]", file=sys.stderr)
+        return 2
+    said = answer(words[0], {"on": words[1] == "on"}) if words else {}
+    now = {what: answer(what, {}) for what in switches}
+    for each in (said, *now.values()):
+        if "error" in each:
+            print(each["error"], file=sys.stderr)
+    print(json.dumps({what: now[what].get("on") for what in switches}))
+    return int(None in (each.get("on") for each in now.values()) or bool(words) and now[words[0]].get("on") != (words[1] == "on"))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

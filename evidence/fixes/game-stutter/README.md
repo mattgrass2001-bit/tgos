@@ -1,11 +1,12 @@
-# Games that stutter on the desktop with HDR on (E-1086 to E-1088)
+# Games that stutter on the desktop with HDR on (E-1086 to E-1089)
 
 Games were reported to stutter on a real PC with a Radeon RX 9070 XT, a 4K monitor with 240 Hz and HDR on ([KI-695](../../../docs/known-issues.md)). In short:
 
 - With HDR on, KWin has to draw every picture of a game again, on the card that the game uses (below, E-1086).
 - One recording with HDR on and one with HDR off show pictures that stay too long: about 10 a second against 0.3 (E-1087, PHYSICAL).
 - They come in turn early and late, because Steam's window behind the game draws as often as the game does (E-1087).
-- TGOS minimizes Steam's window while a game covers it ([D-545](../../../docs/decisions.md#d-545), E-1088). **What that does to the stutter on a real card was not measured.**
+- TGOS minimizes Steam's window while a game covers it ([D-545](../../../docs/decisions.md#d-545), E-1088). In the first real game Steam was hidden whenever the game was in front, and the game was reported as
+  "mostly smooth" with two stutters (E-1089). **What the script does to the stutter on a real card was not measured.**
 
 ## Two recordings, HDR on and HDR off (E-1087)
 
@@ -59,8 +60,23 @@ designed: a full-screen game, one without a frame, Alt+Tab, Steam opened during 
 The first version did not: a second review found that Steam took the focus after a game although somebody had gone on in another window, that a game's next window opened behind Steam, that the desktop could change, and that a dialog on a second
 screen and a Steam window kept above the game were minimized although they could be seen. The steps for these cases came with the repair: Steam comes back before KWin looks for the next window, and KWin chooses. **Behind a game that stands still KWin drew 60 times a second for the covered window without the script, and not once with it.**
 
-**Not shown:** Steam itself. That it stops drawing when it is minimized is read in reports to Valve, not measured here. In [one of them](https://github.com/ValveSoftware/steam-for-linux/issues/13924) (open, KDE, a scale of 125 percent) Steam comes back with a wrong zoom after about 30
-minutes minimized; to restore the window's size and maximize it again repairs it there. And no game was played with the script: whether the stutter goes away is **[UNTESTED]**.
+**Not shown:** that Steam stops drawing when it is minimized. It is read in reports to Valve, not measured here. In [one of them](https://github.com/ValveSoftware/steam-for-linux/issues/13924) (open, KDE, a scale of 125 percent) Steam comes back with a wrong zoom after about 30
+minutes minimized; to restore the window's size and maximize it again repairs it there. How much of the stutter goes away on a real card was not measured.
+
+## The first game with the script (E-1089)
+
+2026-12-29, the PC and the game of E-1087, 0.9 `dev-g9a53e15` with the script on, about 8 minutes. Nothing was recorded, so there are no numbers about the pictures.
+
+- **Reported, not recorded:** "There were 2 stutters, but mostly smooth." Their cause is not known, and neither is when they came.
+- **PHYSICAL, from Steam's own log ([`steam-hidden.txt`](steam-hidden.txt)):** Steam's window was hidden from 12 seconds after the game's start until the game was left for good, except for two times of 12 and 8 seconds, as when
+  somebody switches to another window. In the game of E-1087, without the script, it was not hidden once. So the script does with the real Steam and a real game what it did with the stand-in windows.
+- HDR and wide color were on right after the game. No log says so for the time of the game.
+
+**Looked for in the logs of these minutes as a cause of the two stutters, and not found:** the graphics driver stored no new shader (its cache for the game had last changed 12 minutes before the start); Steam downloaded and updated nothing; no error of the
+card and no crash; `kernel.split_lock_mitigate` is 0, so the kernel did not hold the game up for its two split locks. TGOS's check for disk errors ran once and used 33 ms of the processor. Two things go on all the time, also without a game: the Intel
+graphics of the PC wakes about every 23 seconds, and NetworkManager's dispatcher runs about once a minute. Nothing ties them to the stutters.
+
+**Not shown:** a gain. This is one short game, judged by feel, without the same game beside it on the same build with the script off. The measurement that is still open: `bench/screenpace.py watch` with HDR on, the same place of one game, once with the script and once without.
 
 ## What KWin can do with a game's picture while HDR is on (E-1086)
 

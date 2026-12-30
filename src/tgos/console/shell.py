@@ -2,7 +2,7 @@
 KWin and everything that is open stay as they are.
 
 One of the two is always there. Console mode asks for `take` when its own picture is on the screen, and for `give` while it is still there: when the desktop doesn't come, console mode stays and
-says so. A crash and a hang are systemd's: whatever way tgos-console-mode.service ends, it runs `after`, which brings the desktop back.
+says so. A crash and a hang are systemd's: whatever way tgos-console-mode.service ends, it runs `after`. After the first crash that opens console mode again, and after everything else it brings the desktop back.
 """
 from __future__ import annotations
 
@@ -14,9 +14,12 @@ import time
 from pathlib import Path
 
 UNIT, DESKTOP, SESSION = "tgos-console-mode.service", "plasma-plasmashell.service", "graphical-session.target"
+AGAIN = "tgos-console-again.service"
 SPLASH = "plasma-ksplash.service"
 NOTICES = "org.freedesktop.Notifications"
 SESSION_ENDS = 3            # how console mode ends when the PC turns off, restarts or somebody signs out (Main.qml)
+REFUSES = 4                 # and how when it won't open: another program has the name of its service (app.py). A second try would find the same
+ONCE = 600.0                # console mode opens again by itself once in so many seconds
 COMES = 30.0                # seconds for the desktop to come up
 LOADS = 8.0                 # and for its bar, after which it is worth looking at
 QUIET = ("/.cache/", "/.config/", "/.local/share/", "/.local/state/")       # where Plasma writes for itself
@@ -43,6 +46,16 @@ def first(env=os.environ) -> Path:
     return Path(env.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "tgos-console-first"
 
 
+def again(env=os.environ) -> Path:
+    """There from a crash on, until the next console mode has opened: Plasma's shell doesn't start as long as it is, as after signing in. In it stands what was in front: "game", or "home"."""
+    return first(env).with_name("tgos-console-again")
+
+
+def place(env=os.environ) -> Path:
+    """What the person sees while console mode runs: "game" when another program is in front, "desktop" on the way there, nothing on its own pages."""
+    return first(env).with_name("tgos-console-place")
+
+
 def turn(seconds: float, clock=time.monotonic, wait=time.sleep, env=os.environ) -> int:
     """Only one at a time ends the desktop or brings it back: console mode may crash in the moment in which the desktop ends for it. The file that is locked until it is closed; also when somebody
     else still has it after so many seconds."""
@@ -59,7 +72,7 @@ def turn(seconds: float, clock=time.monotonic, wait=time.sleep, env=os.environ) 
 
 
 def failed(env=os.environ) -> Path:
-    """Console mode has ended by itself. The next sign-in leads to the desktop then, once (packaging/console/sign-in.sh)."""
+    """Console mode has ended by itself, and none has opened since. The next sign-in leads to the desktop then, once (packaging/console/sign-in.sh)."""
     return Path(env.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "tgos/console-failed"
 
 
@@ -110,10 +123,10 @@ def take() -> dict:
             code, said = systemctl("stop", DESKTOP, seconds=50, keeps=(fd,))        # the lock lasts until that is done, even if this process ends meanwhile
             if code:
                 return {"error": said}
+        for file in (first(), again(), failed()):           # `after` writes them only when it has the lock
+            file.unlink(missing_ok=True)
     finally:
         os.close(fd)
-    first().unlink(missing_ok=True)
-    failed().unlink(missing_ok=True)
     if run(["busctl", "--user", "--auto-start=no", "--timeout=2", "call", "org.kde.KSplash", "/KSplash", "org.kde.KSplash", "setStage", "s", "desktop"])[0]:      # at the sign-in: the picture before it can go
         systemctl("stop", SPLASH)               # it isn't there, or not yet: it would come later and lie over console mode for half a minute
     return {"alone": True}
@@ -135,9 +148,31 @@ def comes(clock, wait) -> bool:
     return state(DESKTOP) == "active"
 
 
+def stands(value: dict) -> dict:
+    """Console mode says what the person sees, each time that changes, so that it is the same after a crash."""
+    if value.get("in") == "game":
+        place().write_text("game")
+    else:
+        place().unlink(missing_ok=True)
+    return {}
+
+
+def leave() -> dict:
+    """Somebody has chosen the desktop. A crash on the way there doesn't open console mode again."""
+    try:
+        place().write_text("desktop")
+    except OSError as e:
+        print(e, file=sys.stderr, flush=True)
+    said = give()
+    if not said["desktop"]:
+        place().unlink(missing_ok=True)
+    return said
+
+
 def give(clock=time.monotonic, wait=time.sleep) -> dict:
     """The desktop comes back, behind whatever is on the screen. {desktop: whether it is there}"""
-    first().unlink(missing_ok=True)
+    for file in (first(), again()):
+        file.unlink(missing_ok=True)
     if state(DESKTOP) != "active":
         systemctl("reset-failed", DESKTOP)          # systemd counts the starts of a minute, and refuses the fourth
         systemctl("start", DESKTOP, seconds=COMES)
@@ -149,20 +184,65 @@ def give(clock=time.monotonic, wait=time.sleep) -> dict:
     return {"desktop": False}
 
 
+def lasts() -> bool:
+    """Whether the session goes on, or is just beginning, and nobody has stopped console mode."""
+    code, jobs = systemctl("list-jobs", "--no-legend", "--plain", SESSION, UNIT)
+    kinds = {line.split()[1]: line.split()[2] for line in jobs.splitlines() if len(line.split()) > 2}
+    return not code and not {"stop", "restart"} & set(kinds.values()) and (state(SESSION) == "active" or kinds.get(SESSION) == "start")
+
+
+def returns(env, now: float) -> bool:
+    """After a crash: console mode opens again, once in ten minutes, and the desktop doesn't start meanwhile. False: the desktop's turn, also when anything here fails.
+    A unit of its own starts it: this one hasn't ended yet, and when it was still starting, a start of it would be taken for the one that has just failed."""
+    file = first(env).with_name("tgos-console-crashed")
+    try:
+        was = place(env).read_text() if place(env).exists() else ""
+        last = float(file.read_text()) if file.exists() else now - ONCE
+        file.write_text(str(now))                       # by a clock that nobody can set. The file goes when the PC restarts
+        if not now - last >= ONCE or was == "desktop" or env.get("EXIT_STATUS") == str(REFUSES) or not lasts():
+            return False
+        again(env).write_text(was or "home")
+        code, said = systemctl("start", "--no-block", AGAIN)
+    except (OSError, ValueError) as e:
+        code, said = 1, str(e)
+    if code:
+        again(env).unlink(missing_ok=True)
+        print(f"console mode doesn't open again: {said}", file=sys.stderr, flush=True)
+    return not code
+
+
+def give_back() -> None:
+    """The center button of every controller is everybody's again (own.py). The program that has taken it does that too, unless it has crashed."""
+    try:
+        from .own import back
+        if done := back():
+            print(f"the center button of {done} controllers was given back", file=sys.stderr, flush=True)
+    except Exception as e:  # noqa: BLE001 - whatever is wrong with a controller, the desktop comes
+        print(f"the controllers: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
+
+
 def after(env=os.environ, clock=time.monotonic, wait=time.sleep) -> int:
     """tgos-console-mode.service has ended, in whatever way (ExecStopPost). $SERVICE_RESULT and $EXIT_STATUS say how."""
+    give_back()
     own = env.get("SERVICE_RESULT", "success") != "success"
     if own:
         failed(env).parent.mkdir(parents=True, exist_ok=True)
-        failed(env).touch()
+        failed(env).touch()             # also when it opens again: if the PC is turned off before that has its picture, the next sign-in leads to the desktop
     until = clock() + (20 if env.get("EXIT_STATUS") == str(SESSION_ENDS) else 0)
     while state(SESSION) == "active" and clock() < until:       # KWin has closed all windows. The session itself ends a moment later, or somebody has called it off
         wait(0.5)
-    if state(SESSION) != "active":
-        # it ends, or it isn't complete yet: right after signing in. Somebody who went to the desktop that early gets it from OnFailure= of the unit, which starts nothing while a session ends
-        return int(env.get("EXIT_STATUS") == "0")
+    if own:
+        fd = turn(2, clock, wait, env)          # the desktop may still be ending, which can take long. The next console mode waits for that behind its own picture
+        try:
+            if returns(env, clock()):
+                return 0
+        finally:
+            os.close(fd)
     fd = turn(30, clock, wait, env)
     try:
+        if state(SESSION) != "active":
+            # it ends, or it isn't complete yet: right after signing in. Somebody who went to the desktop that early gets it from OnFailure= of the unit, which starts nothing while a session ends
+            return int(env.get("EXIT_STATUS") == "0")
         there = give()["desktop"]
     finally:
         os.close(fd)
