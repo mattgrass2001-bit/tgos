@@ -2016,7 +2016,8 @@ QtObject {
             held();
             const its = place => parts(place, p => typeof p.hide === "function" && p.rest !== undefined)[0], arrow = its(m.contentItem), to = (x, y) => tester.mouseMove(m.contentItem, x, y, -1, 0, 0);
             to(100, 100); is("it comes in", arrow.shown, false);
-            to(400, 200); is("a leap", arrow.shown, false);
+            for (let i = 0; i < 9; i++) { to(400, 200) }
+            is("a leap, told again and again, as when the TV gets another size", arrow.shown, false);
             pass(0.5);
             for (let i = 0; i < 20; i++) { to(400 + i % 3, 200); if (i % 2) { pass(0.5) } }
             is("a table that shakes", arrow.shown, false);
