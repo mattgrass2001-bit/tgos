@@ -5,7 +5,6 @@ ec9215875e42efeb20010eba7847e9307182645ccdc80d03abcb17a016b20003  https://kojipk
 bd1c1e1df7dbda5fe5b4bb4298bbab06edbd434ac1b63f31f007c6d78b8f1c31  https://kojipkgs.fedoraproject.org/packages/cmake/4.3.0/7.fc45/noarch/cmake-data-4.3.0-7.fc45.noarch.rpm
 8ea47584f760751dc7e85a4ea0b90d680389c586ccb8642958af2c32e793dad9  https://kojipkgs.fedoraproject.org/packages/extra-cmake-modules/6.33.0/1.fc45/noarch/extra-cmake-modules-6.33.0-1.fc45.noarch.rpm
 2abe9d642588a71e072d341255adf83d27af0c8ae4c68913c6cc8ad8715df692  https://kojipkgs.fedoraproject.org/packages/kf6-attica/6.33.0/1.fc45/x86_64/kf6-attica-devel-6.33.0-1.fc45.x86_64.rpm
-b046771f30fcfdcfd0bb0da0899db0c69ce902ca79be0ce3b5f2f6b37e147a27  https://kojipkgs.fedoraproject.org/packages/kf6-kauth/6.33.0/1.fc45/x86_64/kf6-kauth-devel-6.33.0-1.fc45.x86_64.rpm
 9048ea83461bc50606d51399f4518ee5abf0f18667d88e8ca2ff80936f249d19  https://kojipkgs.fedoraproject.org/packages/kf6-kcodecs/6.33.0/1.fc45/x86_64/kf6-kcodecs-devel-6.33.0-1.fc45.x86_64.rpm
 6ac47655303859b9cfab8cff0ba51e10183d00b785cbeb34ad061fcf2263a17e  https://kojipkgs.fedoraproject.org/packages/kf6-kconfigwidgets/6.33.0/2.fc45/x86_64/kf6-kconfigwidgets-devel-6.33.0-2.fc45.x86_64.rpm
 7e2b4fbff6334ba54d5a54e416b08defc71da091c3c7da248f7049505a33cb52  https://kojipkgs.fedoraproject.org/packages/kf6-kcrash/6.33.0/1.fc45/x86_64/kf6-kcrash-devel-6.33.0-1.fc45.x86_64.rpm
