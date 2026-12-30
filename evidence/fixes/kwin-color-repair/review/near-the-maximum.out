@@ -1,0 +1,254 @@
+near-the-maximum.out: the second model of KWin's color repair, with six more questions.
+Printed by near-the-maximum.cpp, which build.sh compiles with KWin 6.8.4's source and the eight patches of packaging/kwin/patches.
+Level: UNIT. This is arithmetic on a computer without a graphics card. No picture was seen on a screen.
+
+How to read a line
+  HDR 203/1037     a desktop with HDR on (BT.2020, PQ), white at 203 nits, and a screen whose peak is 1037 nits. "SDR sRGB" and
+                   "SDR EDID P3" are desktops with HDR off, the second with the screen's P3 colors.
+  night            Night Light: "none" is off, else its color temperature.
+  RGB PQ1000       the window that fills the screen: HDR10 (BT.2020, PQ) that names 1000 nits as its maximum. The other windows are
+                   those of night-light.out.
+  HARDWARE         KWin's matching (DrmAbstractColorOp::matchPipeline) finds a setting of the plane's color steps for the conversion,
+                   so the picture can go to the screen as it is. The names behind it are the steps in use: 2degam a curve, 3mult a
+                   multiplier, 4ctm a 3x4 matrix, 5shaper a curve. The table of (e) leaves them out.
+  drawn            the matching finds none, and KWin draws the picture. "identity": there is nothing to convert.
+  mean, worst      how far the hardware's result is from KWin's own arithmetic (ColorPipeline::evaluate), in steps of the 1023 that a
+                   10-bit PQ signal has: the mean and the largest over the 14739 channel values (red, green and blue of 4913 colors,
+                   a grid with 17 steps a channel). Unless a section says otherwise, the grid of a PQ window ends at the PQ value 0.7518,
+                   a little below 1000 nits, as in night-light.cpp. The hardware is computed as the curve, the multiplier, the matrix
+                   rounded to 13 bits behind the point, and the inverse gamma 2.2 curve, which cuts at 0 and at 1. No other rounding
+                   of the hardware is in it.
+                   Both results are taken as light in the colors in which KWin mixes windows and written as a PQ signal, as in
+                   night-light.cpp, also for a desktop with HDR off. On an HDR desktop with Night Light off that is the screen's
+                   signal. With Night Light on, the desktop's own conversion comes behind it, with a multiplier for each channel.
+                   Sections (a) to (e) leave it out; (f) has it.
+  at in(r g b)     the color of the grid at which the worst value is, as the window's signal from 0 to 1, and the channel that is
+                   off. "KWin" and "hardware" are that channel's light in nits, in the colors in which KWin mixes windows.
+  colors not computed   the hardware takes the window, but the comparison is made only for the setting above. A video also goes
+                   through the hardware's fixed matrix, and its colors are not compared, as in night-light.out.
+  behind the |     the conversion that KWin asks for, in the words of night-light.out: TF2 is the PQ curve and TF3 gamma 2.2, each
+                   with its range in nits; inv is the inverse curve; mult(r g b) multiplies; clamp(a b) cuts at a and b nits;
+                   TONEMAP is KWin's tone mapping.
+                   The rule of patch 0006: a clamp(a b) right in front of inv[c,d] is dropped when a <= c + 0.02 and b >= 0.95 * d.
+
+== (a) An HDR10 game with a maximum of 1000 nits, Night Light off, on screens with a peak near 1000 nits
+   HDR 203/950   night none   RGB PQ1000   drawn |   TF2[0.005,10000]   MATRIX   inv2[0,10000]   MATRIX   TONEMAP   MATRIX   TF2[0,10000]   MATRIX   clamp(0.0150764 950)   inv3[0,950]
+   HDR 203/993   night none   RGB PQ1000   drawn |   TF2[0.005,10000]   MATRIX   inv2[0,10000]   MATRIX   TONEMAP   MATRIX   TF2[0,10000]   MATRIX   clamp(0.0150764 993)   inv3[0,993]
+   HDR 203/999   night none   RGB PQ1000   drawn |   TF2[0.005,10000]   MATRIX   inv2[0,10000]   MATRIX   TONEMAP   MATRIX   TF2[0,10000]   MATRIX   clamp(0.0150764 999)   inv3[0,999]
+   HDR 203/1000  night none   RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.00 worst 0.0 at in(0.00 0.00 0.52) blue KWin 109.12386 hardware 109.12440 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1000]
+   HDR 203/1001  night none   RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.00 worst 0.0 at in(0.00 0.00 0.70) blue KWin 649.06592 hardware 649.08368 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1001]
+   HDR 203/1015  night none   RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.00 worst 0.0 at in(0.00 0.00 0.66) blue KWin 420.04272 hardware 420.04807 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1015]
+   HDR 203/1037  night none   RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.00 worst 0.0 at in(0.00 0.00 0.75) blue KWin 999.75598 hardware 999.79730 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1037]
+   HDR 203/1040  night none   RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.00 worst 0.0 at in(0.00 0.00 0.70) blue KWin 649.06592 hardware 649.07544 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1040]
+   HDR 203/1052  night none   RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.00 worst 0.0 at in(0.00 0.00 0.56) blue KWin 172.68935 hardware 172.68857 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1052]
+   HDR 203/1053  night none   RGB PQ1000   drawn |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1053]
+   HDR 203/1060  night none   RGB PQ1000   drawn |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1060]
+   HDR 203/1100  night none   RGB PQ1000   drawn |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1100]
+
+== (b) The same game on a screen with a peak of 1037 nits, Night Light on, with the factors of night-light.cpp
+   HDR 203/1037  night 4500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.07 worst 37.2 at in(0.75 0.33 0.23) blue KWin 0.00500 hardware 0.03472 |   TF2[0.00663472,10000]   MATRIX   clamp(0.005 753.613)   inv3[0,781.501]
+   HDR 203/1037  night 2700K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.04 worst 21.8 at in(0.19 0.28 0.66) red KWin 0.01481 hardware 0.00482 |   TF2[0.00988311,10000]   MATRIX   clamp(0.005 508.42)   inv3[0,524.645]
+   HDR 203/1037  night 1500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.03 worst 15.3 at in(0.23 0.33 0.75) red KWin 0.00563 hardware 0.01354 |   TF2[0.014961,10000]   MATRIX   clamp(0.005 346.584)   inv3[0,346.584]
+
+== (c) The same game, Night Light off, with a grid that ends at the screen's peak and not below the game's maximum
+   "above 1000 nits": the channel values whose own input is brighter than the maximum that the game names (the last step of the
+   grid), of all values; by how many steps the hardware's result is brighter than KWin's there (the least and the most, where
+   they differ); and the light of both in nits where it is the most.
+   HDR 203/1037  night none   RGB PQ1000   grid ends at PQ 0.7558   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.24 worst 4.1 at in(0.00 0.00 0.76) blue KWin 1000.00031 hardware 1037.00000   above 1000 nits: 867 of 14739 values, hardware brighter by 4.05 steps, KWin 1000.00 hardware 1037.00 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1037]
+   HDR 203/1052  night none   RGB PQ1000   grid ends at PQ 0.7574   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.33 worst 5.7 at in(0.00 0.00 0.76) blue KWin 1000.00031 hardware 1051.99988   above 1000 nits: 867 of 14739 values, hardware brighter by 5.65 steps, KWin 1000.00 hardware 1052.00 |   TF2[0.005,10000]   clamp(0.005 1000)   inv3[0,1052]
+
+== (d) The same game on a screen with a peak of 1000 nits, Night Light on: how many values are off, and by how much light
+   "more than 1 step off" and "more than 4": how many of the channel values. "largest difference" and "brightest": among the
+   values that are more than 1 step off, the largest difference between KWin and the hardware, and the brightest value, in nits.
+   "worst": the value that is the most steps off, with the game's color there as its signal and in nits, the channel, and that
+   channel's light in nits.
+   with the factors of night-light.cpp:
+   HDR 203/1000  night 4500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.10   of 14739 values 135 more than 1 step off, 28 more than 4   largest difference 0.0619 nits, brightest 3.288 nits   worst 31.6 steps at in(0.75 0.38 0.23) = (999.8 24.82 4.153) nits, blue: KWin 0.02598 hardware 0.00000 nits
+   HDR 203/1000  night 2700K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.04   of 14739 values 56 more than 1 step off, 19 more than 4   largest difference 0.0283 nits, brightest 1.544 nits   worst 24.8 steps at in(0.70 0.00 0.33) = (649.1 0.00 14.351) nits, blue: KWin 0.02168 hardware 0.00535 nits
+   HDR 203/1000  night 1500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.02   of 14739 values 8 more than 1 step off, 1 more than 4   largest difference 0.0117 nits, brightest 0.223 nits   worst 8.6 steps at in(0.23 0.33 0.75) = (4.2 14.35 999.751) nits, red: KWin 0.00563 hardware 0.00893 nits
+   with KWin's own factors:
+   HDR 203/1000  night 4500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.10   of 14739 values 121 more than 1 step off, 19 more than 4   largest difference 0.0460 nits, brightest 1.616 nits   worst 22.3 steps at in(0.70 0.47 0.19) = (649.1 67.98 1.991) nits, blue: KWin 0.00500 hardware 0.01531 nits
+   HDR 203/1000  night 2700K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.03   of 14739 values 23 more than 1 step off, 4 more than 4   largest difference 0.0204 nits, brightest 1.016 nits   worst 13.0 steps at in(0.28 0.14 0.75) = (8.0 0.84 999.751) nits, red: KWin 0.02031 hardware 0.03998 nits
+   HDR 203/1000  night 1500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.02   of 14739 values 23 more than 1 step off, 5 more than 4   largest difference 0.0125 nits, brightest 0.547 nits   worst 22.9 steps at in(0.28 0.14 0.75) = (8.0 0.84 999.751) nits, red: KWin 0.01583 hardware 0.00385 nits
+
+== (e) The table of night-light.out with Night Light on, once with the factors of night-light.cpp and once with KWin's own
+   The factors are for red, green and blue in sRGB. KWin's own are sampleColorTemperature() of src/3rdparty/colortemperature.h,
+   which Night Light hands to the screen (NightLightManager::commitGammaRamps).
+   entered in night-light.cpp:       4500K (1 0.71 0.46)   2700K (1 0.4 0.1)   1500K (1 0.17 0)
+   KWin's own:                       4500K (1 0.733519 0.510838)   2700K (1 0.423185 0.097974)   1500K (1 0.150822 0)
+   Each line: the path, and the mean and the worst in steps, with the entered factors; then the same with KWin's own. A line
+   in which the two paths differ ends with "<- another path". Night Light off needs no factors and is not repeated here.
+== DESKTOP SDR sRGB
+   sRGB window            night 4500K   drawn                              drawn
+   sRGB window            night 2700K   drawn                              drawn
+   sRGB window            night 1500K   drawn                              drawn
+   RGB PQ1000             night 4500K   drawn                              drawn
+   RGB PQ1000             night 2700K   drawn                              drawn
+   RGB PQ1000             night 1500K   drawn                              drawn
+   RGB PQ800              night 4500K   drawn                              drawn
+   RGB PQ800              night 2700K   drawn                              drawn
+   RGB PQ800              night 1500K   drawn                              drawn
+   RGB PQ no meta         night 4500K   drawn                              drawn
+   RGB PQ no meta         night 2700K   drawn                              drawn
+   RGB PQ no meta         night 1500K   drawn                              drawn
+   NV12 default BT709 lim night 4500K   drawn                              drawn
+   NV12 default BT709 lim night 2700K   drawn                              drawn
+   NV12 default BT709 lim night 1500K   drawn                              drawn
+   NV12 BT1886            night 4500K   drawn                              drawn
+   NV12 BT1886            night 2700K   drawn                              drawn
+   NV12 BT1886            night 1500K   drawn                              drawn
+   P010 PQ1000            night 4500K   drawn                              drawn
+   P010 PQ1000            night 2700K   drawn                              drawn
+   P010 PQ1000            night 1500K   drawn                              drawn
+== DESKTOP SDR EDID P3
+   sRGB window            night 4500K   HARDWARE mean 0.02 worst 0.3       HARDWARE mean 0.02 worst 0.3
+   sRGB window            night 2700K   HARDWARE mean 0.02 worst 0.4       HARDWARE mean 0.03 worst 0.3
+   sRGB window            night 1500K   drawn                              drawn
+   RGB PQ1000             night 4500K   drawn                              drawn
+   RGB PQ1000             night 2700K   drawn                              drawn
+   RGB PQ1000             night 1500K   drawn                              drawn
+   RGB PQ800              night 4500K   drawn                              drawn
+   RGB PQ800              night 2700K   drawn                              drawn
+   RGB PQ800              night 1500K   drawn                              drawn
+   RGB PQ no meta         night 4500K   drawn                              drawn
+   RGB PQ no meta         night 2700K   drawn                              drawn
+   RGB PQ no meta         night 1500K   drawn                              drawn
+   NV12 default BT709 lim night 4500K   drawn                              drawn
+   NV12 default BT709 lim night 2700K   drawn                              drawn
+   NV12 default BT709 lim night 1500K   drawn                              drawn
+   NV12 BT1886            night 4500K   drawn                              drawn
+   NV12 BT1886            night 2700K   drawn                              drawn
+   NV12 BT1886            night 1500K   drawn                              drawn
+   P010 PQ1000            night 4500K   drawn                              drawn
+   P010 PQ1000            night 2700K   drawn                              drawn
+   P010 PQ1000            night 1500K   drawn                              drawn
+== DESKTOP HDR 203/1000
+   sRGB window            night 4500K   HARDWARE mean 0.04 worst 0.9       HARDWARE mean 0.02 worst 0.5
+   sRGB window            night 2700K   HARDWARE mean 0.06 worst 1.6       HARDWARE mean 0.04 worst 0.8
+   sRGB window            night 1500K   HARDWARE mean 0.06 worst 13.5      HARDWARE mean 0.08 worst 20.5
+   RGB PQ1000             night 4500K   HARDWARE mean 0.10 worst 31.6      HARDWARE mean 0.10 worst 22.3
+   RGB PQ1000             night 2700K   HARDWARE mean 0.04 worst 24.8      HARDWARE mean 0.03 worst 13.0
+   RGB PQ1000             night 1500K   HARDWARE mean 0.02 worst 8.6       HARDWARE mean 0.02 worst 22.9
+   RGB PQ800              night 4500K   drawn                              drawn
+   RGB PQ800              night 2700K   drawn                              drawn
+   RGB PQ800              night 1500K   drawn                              drawn
+   RGB PQ no meta         night 4500K   drawn                              drawn
+   RGB PQ no meta         night 2700K   drawn                              drawn
+   RGB PQ no meta         night 1500K   drawn                              drawn
+   NV12 default BT709 lim night 4500K   drawn                              drawn
+   NV12 default BT709 lim night 2700K   drawn                              drawn
+   NV12 default BT709 lim night 1500K   drawn                              drawn
+   NV12 BT1886            night 4500K   drawn                              drawn
+   NV12 BT1886            night 2700K   drawn                              drawn
+   NV12 BT1886            night 1500K   drawn                              drawn
+   P010 PQ1000            night 4500K   HARDWARE colors not computed       HARDWARE colors not computed
+   P010 PQ1000            night 2700K   HARDWARE colors not computed       HARDWARE colors not computed
+   P010 PQ1000            night 1500K   HARDWARE colors not computed       HARDWARE colors not computed
+== DESKTOP HDR 203/900
+   sRGB window            night 4500K   HARDWARE mean 0.05 worst 0.5       HARDWARE mean 0.04 worst 0.7
+   sRGB window            night 2700K   HARDWARE mean 0.04 worst 0.4       HARDWARE mean 0.07 worst 2.8
+   sRGB window            night 1500K   HARDWARE mean 0.04 worst 2.1       HARDWARE mean 0.06 worst 16.4
+   RGB PQ1000             night 4500K   drawn                              drawn
+   RGB PQ1000             night 2700K   drawn                              drawn
+   RGB PQ1000             night 1500K   drawn                              drawn
+   RGB PQ800              night 4500K   drawn                              drawn
+   RGB PQ800              night 2700K   drawn                              drawn
+   RGB PQ800              night 1500K   drawn                              HARDWARE mean 0.25 worst 6.8   <- another path
+   RGB PQ no meta         night 4500K   drawn                              drawn
+   RGB PQ no meta         night 2700K   drawn                              drawn
+   RGB PQ no meta         night 1500K   drawn                              drawn
+   NV12 default BT709 lim night 4500K   drawn                              drawn
+   NV12 default BT709 lim night 2700K   drawn                              drawn
+   NV12 default BT709 lim night 1500K   drawn                              drawn
+   NV12 BT1886            night 4500K   drawn                              drawn
+   NV12 BT1886            night 2700K   drawn                              drawn
+   NV12 BT1886            night 1500K   drawn                              drawn
+   P010 PQ1000            night 4500K   drawn                              drawn
+   P010 PQ1000            night 2700K   drawn                              drawn
+   P010 PQ1000            night 1500K   drawn                              drawn
+== DESKTOP HDR 203/960
+   sRGB window            night 4500K   HARDWARE mean 0.05 worst 0.8       HARDWARE mean 0.04 worst 0.5
+   sRGB window            night 2700K   HARDWARE mean 0.07 worst 3.0       HARDWARE mean 0.06 worst 0.8
+   sRGB window            night 1500K   HARDWARE mean 0.03 worst 1.5       HARDWARE mean 0.06 worst 19.0
+   RGB PQ1000             night 4500K   drawn                              drawn
+   RGB PQ1000             night 2700K   drawn                              drawn
+   RGB PQ1000             night 1500K   drawn                              drawn
+   RGB PQ800              night 4500K   drawn                              drawn
+   RGB PQ800              night 2700K   drawn                              drawn
+   RGB PQ800              night 1500K   drawn                              drawn
+   RGB PQ no meta         night 4500K   drawn                              drawn
+   RGB PQ no meta         night 2700K   drawn                              drawn
+   RGB PQ no meta         night 1500K   drawn                              drawn
+   NV12 default BT709 lim night 4500K   drawn                              drawn
+   NV12 default BT709 lim night 2700K   drawn                              drawn
+   NV12 default BT709 lim night 1500K   drawn                              drawn
+   NV12 BT1886            night 4500K   drawn                              drawn
+   NV12 BT1886            night 2700K   drawn                              drawn
+   NV12 BT1886            night 1500K   drawn                              drawn
+   P010 PQ1000            night 4500K   drawn                              drawn
+   P010 PQ1000            night 2700K   drawn                              drawn
+   P010 PQ1000            night 1500K   drawn                              drawn
+== DESKTOP HDR 203/1060
+   sRGB window            night 4500K   HARDWARE mean 0.08 worst 1.1       HARDWARE mean 0.05 worst 0.9
+   sRGB window            night 2700K   HARDWARE mean 0.05 worst 0.8       HARDWARE mean 0.05 worst 3.2
+   sRGB window            night 1500K   HARDWARE mean 0.06 worst 17.1      HARDWARE mean 0.09 worst 21.3
+   RGB PQ1000             night 4500K   drawn                              drawn
+   RGB PQ1000             night 2700K   drawn                              drawn
+   RGB PQ1000             night 1500K   HARDWARE mean 0.01 worst 9.3       HARDWARE mean 0.03 worst 16.3
+   RGB PQ800              night 4500K   drawn                              drawn
+   RGB PQ800              night 2700K   drawn                              drawn
+   RGB PQ800              night 1500K   drawn                              drawn
+   RGB PQ no meta         night 4500K   drawn                              drawn
+   RGB PQ no meta         night 2700K   drawn                              drawn
+   RGB PQ no meta         night 1500K   drawn                              drawn
+   NV12 default BT709 lim night 4500K   drawn                              drawn
+   NV12 default BT709 lim night 2700K   drawn                              drawn
+   NV12 default BT709 lim night 1500K   drawn                              drawn
+   NV12 BT1886            night 4500K   drawn                              drawn
+   NV12 BT1886            night 2700K   drawn                              drawn
+   NV12 BT1886            night 1500K   drawn                              drawn
+   P010 PQ1000            night 4500K   drawn                              drawn
+   P010 PQ1000            night 2700K   drawn                              drawn
+   P010 PQ1000            night 1500K   HARDWARE colors not computed       HARDWARE colors not computed
+== DESKTOP HDR 203/800
+   sRGB window            night 4500K   HARDWARE mean 0.05 worst 0.5       HARDWARE mean 0.05 worst 0.5
+   sRGB window            night 2700K   HARDWARE mean 0.05 worst 1.0       HARDWARE mean 0.06 worst 1.9
+   sRGB window            night 1500K   HARDWARE mean 0.04 worst 2.5       HARDWARE mean 0.04 worst 12.2
+   RGB PQ1000             night 4500K   drawn                              drawn
+   RGB PQ1000             night 2700K   drawn                              drawn
+   RGB PQ1000             night 1500K   drawn                              drawn
+   RGB PQ800              night 4500K   HARDWARE mean 0.10 worst 31.6      HARDWARE mean 0.10 worst 22.3
+   RGB PQ800              night 2700K   HARDWARE mean 0.04 worst 24.8      HARDWARE mean 0.03 worst 13.0
+   RGB PQ800              night 1500K   HARDWARE mean 0.02 worst 8.6       HARDWARE mean 0.02 worst 22.9
+   RGB PQ no meta         night 4500K   drawn                              drawn
+   RGB PQ no meta         night 2700K   drawn                              drawn
+   RGB PQ no meta         night 1500K   drawn                              drawn
+   NV12 default BT709 lim night 4500K   drawn                              drawn
+   NV12 default BT709 lim night 2700K   drawn                              drawn
+   NV12 default BT709 lim night 1500K   drawn                              drawn
+   NV12 BT1886            night 4500K   drawn                              drawn
+   NV12 BT1886            night 2700K   drawn                              drawn
+   NV12 BT1886            night 1500K   drawn                              drawn
+   P010 PQ1000            night 4500K   drawn                              drawn
+   P010 PQ1000            night 2700K   drawn                              drawn
+   P010 PQ1000            night 1500K   drawn                              drawn
+== Lines of (e) in which the path differs: 1 of 147
+   HDR 203/900, RGB PQ800, night 1500K: drawn with the entered factors, HARDWARE 2degam 3mult 4ctm 5shaper with KWin's own
+
+== (f) The lines of (d) once more, with the steps counted on the signal that the screen gets
+   Here both results first go through the desktop's own conversion (ColorPipeline::evaluate), which is printed behind the |.
+   The steps are those of the screen's 10-bit PQ signal, and "KWin" and "hardware" are the screen's light in nits.
+   "at the lowest value": of the values more than 4 steps off, those at which KWin's arithmetic holds the channel at the lowest
+   value of its clamp, 0.005 nits, and the hardware, whose setting has no clamp, gives less. Night Light's multiplier for red is
+   above 1 and lifts that value over the signal's own lowest, 0.005 nits. The first line, Night Light off, is for comparison.
+   The table behind the planes, which does this conversion in the hardware, is taken as exact here; night-light.out compares
+   it with KWin's arithmetic in its lines "LUT same with/without CTM".
+   with the factors of night-light.cpp:
+   HDR 203/1000  night none   RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.00   of 14739 values 0 more than 1 step off, 0 more than 4 (0 of them at the lowest value)   largest difference 0.0000 nits, brightest 0.000 nits   worst 0.0 steps at in(0.00 0.00 0.52) = (0.0 0.00 109.119) nits, blue: KWin 109.12386 hardware 109.12444 nits |   TF3[0,1000]   inv2[0.005,10000]
+   HDR 203/1000  night 4500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.19   of 14739 values 373 more than 1 step off, 275 more than 4 (247 of them at the lowest value)   largest difference 0.0403 nits, brightest 2.142 nits   worst 24.5 steps at in(0.23 0.23 0.75) = (4.2 4.15 999.751) nits, red: KWin 0.00585 hardware 0.02431 nits |   TF3[0,753.617]   mult(1.16919 0.964943 0.651332)   inv2[0.005,10000]
+   HDR 203/1000  night 2700K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.23   of 14739 values 325 more than 1 step off, 282 more than 4 (266 of them at the lowest value)   largest difference 0.0374 nits, brightest 2.367 nits   worst 21.3 steps at in(0.28 0.00 0.75) = (8.0 0.00 999.751) nits, red: KWin 0.05585 hardware 0.01926 nits |   TF3[0,505.926]   mult(1.50901 0.865838 0.279006)   inv2[0.005,10000]
+   HDR 203/1000  night 1500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.28   of 14739 values 245 more than 1 step off, 242 more than 4 (241 of them at the lowest value)   largest difference 0.0069 nits, brightest 0.139 nits   worst 15.8 steps at in(0.00 0.00 0.19) = (0.0 0.00 1.991) nits, red: KWin 0.01022 hardware 0.00500 nits |   TF3[0,334.218]   mult(2.04472 0.674468 0.0938122)   inv2[0.005,10000]
+   with KWin's own factors:
+   HDR 203/1000  night 4500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.19   of 14739 values 360 more than 1 step off, 251 more than 4 (233 of them at the lowest value)   largest difference 0.0390 nits, brightest 2.289 nits   worst 16.4 steps at in(0.70 0.47 0.19) = (649.1 67.98 1.991) nits, blue: KWin 0.00500 hardware 0.01065 nits |   TF3[0,774.107]   mult(1.15109 0.968085 0.695582)   inv2[0.005,10000]
+   HDR 203/1000  night 2700K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.22   of 14739 values 304 more than 1 step off, 281 more than 4 (276 of them at the lowest value)   largest difference 0.0301 nits, brightest 1.499 nits   worst 14.5 steps at in(0.28 0.14 0.75) = (8.0 0.84 999.751) nits, red: KWin 0.02997 hardware 0.05901 nits |   TF3[0,522.361]   mult(1.47598 0.879366 0.27066)   inv2[0.005,10000]
+   HDR 203/1000  night 1500K  RGB PQ1000   HARDWARE 2degam 3mult 4ctm 5shaper mean 0.28   of 14739 values 261 more than 1 step off, 242 more than 4 (236 of them at the lowest value)   largest difference 0.0264 nits, brightest 1.156 nits   worst 24.4 steps at in(0.28 0.14 0.75) = (8.0 0.84 999.751) nits, red: KWin 0.03343 hardware 0.00812 nits |   TF3[0,320.502]   mult(2.11252 0.648308 0.0925603)   inv2[0.005,10000]

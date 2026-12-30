@@ -35,3 +35,5 @@ them apart, for an unpacked base.
 - The version, the date and the kernel are Bazzite's own labels. The build checks the signature of an image, this tool does not.
 - Whether the newer base is better. [Changing the base](../../../docs/build-and-test.md#changing-the-base) says how to find that out.
 - A new kernel is not the only reason for a new image. For the other packages the comparison of the two bases (`lab/compare-bases/compare.sh`) is the way.
+- While the pinned base is a build of Bazzite's `testing` branch: that `testing` has a newer build, or that `stable` went back to an image older than the base. The tool compares the pinned base with `stable` only, so both give exit code 0, and the daily check opens no issue and
+  writes no comment. It still prints the image that `stable` names, and the build that `testing` names when its kernel is another than `stable`'s ([KI-776](../../../docs/known-issues.md)).

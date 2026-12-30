@@ -58,10 +58,15 @@ def test_the_color_hardware_is_on_unless_somebody_switches_it_off():
 
 
 def test_the_color_hardware_is_on_by_itself_for_radeon_cards_only():
-    """D-620, point 3: the colors were compared with a model of a Radeon's display hardware and with nothing else, so NVIDIA and Intel cards stay as KWin 6.8.4 has them."""
-    text = "".join(p.read_text() for p in PATCHES)
-    added = [x for x in text.splitlines() if x.startswith("+") and "s_colorPipelineEnv" in x]
-    assert len(added) == 1 and "s_colorPipelineEnv.value_or(m_drmDevice->isAmdgpu()) &&" in added[0]
+    """D-620, point 3: the colors were compared with a model of a Radeon's display hardware and with nothing else, so NVIDIA and Intel cards stay as KWin 6.8.4 has them.
+
+    KWin sets the switch in one line. All patches together take away one line and add one that name the switch (`m_colorPipelineSupported`, or the function
+    `colorPipelineSupported()` that answers for it), the variable of the environment or the kernel's capability: the two of patch 0008, compared whole. A second line
+    that sets the switch, more on the same line, or a changed line where the switch is read would decide anew for which cards it is on."""
+    switch = [x for p in PATCHES for x in p.read_text().splitlines() if x.startswith(("+", "-")) and not x.startswith(("+++", "---"))
+              and any(name in x for name in ("colorPipelineSupported", "s_colorPipelineEnv", "DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE"))]
+    assert switch == ["-        m_colorPipelineSupported = s_colorPipelineEnv.value_or(false) && drmSetClientCap(m_fd, DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE, 1) == 0;",
+                      "+        m_colorPipelineSupported = s_colorPipelineEnv.value_or(m_drmDevice->isAmdgpu()) && drmSetClientCap(m_fd, DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE, 1) == 0;"]
 
 
 def test_the_library_leaves_out_nothing_of_kwin():

@@ -39,11 +39,12 @@ What the series can do, by the models of the hardware:
 - **A game with normal colors on an HDR desktop** goes straight to the screen, and the colors differ by 0.16 steps of 1023 on average. Without merge request 9477 it was 12.
 - **A game with HDR of its own through Proton, up to 1000 nits**, goes straight to the screen, 2.3 steps off on average, when the screen's peak is 1000 nits too.
 - **Most other games with HDR of their own** are drawn by KWin as before: ones that name no brightness or up to 4000 nits, and a screen with another peak than the game's. The colors are right there and nothing is gained.
-- **Night Light changes none of this.** The first form of this page said that KWin draws everything while Night Light is on. A review computed it again: a game with normal colors goes to the screen with Night Light too, and so
+- **On an HDR desktop Night Light changes none of this.** The first form of this page said that KWin draws everything while Night Light is on. A review computed it again: a game with normal colors goes to the screen with Night Light too, and so
   does a game with HDR of its own whose maximum is the screen's peak. By the model the colors are right there, 0.02 to 0.10 steps off on average, with one nearly black blue 31.6 steps off. It is the case of the one report to KDE in which
   white was very dark (merge request 9477), so it is the first thing to look at on a real card.
-- **Not only games.** KWin hands on any window that fills the screen and is opaque, or that draws more than 20 times a second. A browser in full screen is converted like a game with normal colors. A video that its player hands over
-  as YUV goes through the hardware's fixed matrix in two cases: with HDR off when it has the sRGB curve, and with HDR on when it is HDR10 up to the screen's peak. The colors of such a video were not computed. Whether the lock screen,
+- **Not only games.** KWin hands on any window that fills the screen and is opaque. Its test also takes a window that draws more than 20 times a second, which decides only for a window with more than 32 bits per pixel; KWin 6.8.4 uses
+  no overlay planes by itself, so a smaller window is not handed on. A browser in full screen is converted like a game with normal colors. A video that its player hands over
+  as YUV goes through the hardware's fixed matrix in two cases: with HDR off and Night Light off when it has the sRGB curve, and with HDR on when it is HDR10 up to the screen's peak. The colors of such a video were not computed. Whether the lock screen,
   the sign-in page and console mode take the path was not looked at.
 
 ## To switch it off
@@ -70,8 +71,9 @@ One file: `/usr/lib64/libkwin.so.6.8.4`. `/usr/bin/kwin_wayland`, which has the 
 
 rpm's list still has Fedora's checksum for this file, as for `libKF6KIOFileWidgets.so` ([D-590](../../docs/decisions.md#d-590)). No check of the build or the lab compares KWin's files with their package, so none needed an exception.
 
-Two things the library lacks ([KI-778](../../docs/known-issues.md)). It is linked without the names of its functions, and no package with them fits it, so a crash inside the patched code leaves a trace of bare addresses. And it does not
-come out the same byte for byte: three builds of the same patches gave three checksums for a file of the same size, the try below and GitHub's two editions of commit `96623f2b` (`ef3145d1...` and `965be839...`). Nothing compares the file
+Two things the library lacks ([KI-778](../../docs/known-issues.md)). It is linked with `-Wl,-s` and keeps only the names of exported functions, about 8,000, and no package with the rest fits it. The changed functions of `DrmOutput`, `DrmGpu` and `Compositor` keep their names. The color
+operation classes that patches 0003 to 0006 change, `EglGbmLayer` and the functions that belong to one file have none, so a crash there leaves bare addresses in its trace. And it does not
+come out the same byte for byte: three builds of the same patches gave three checksums for a file of the same size, the try below and GitHub's two editions of commit `96623f2b` (`ef3145d1...` and `965be839...`, image run 52664740419, [the build's lines](../../evidence/fixes/kwin-color-repair/builds/run-52664740419-tgos.txt)). Nothing compares the file
 between builds. We did not look for the cause.
 
 ## When the base has another KWin

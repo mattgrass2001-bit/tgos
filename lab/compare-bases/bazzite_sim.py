@@ -16,6 +16,8 @@ python3 runs the two scripts, as in the build. For each ROOT:
     find. On the bare base it also runs (Bazzite's own helper is still there).
 Copies go into a fresh folder under WORK, which is deleted afterward. The roots and the repo are only read. Files that
 rollback-check.py never reads (above 4 MiB, or with a NUL byte in the first 8 KiB: text_of) are not copied.
+"Only read" rests on build.sh for one part: step 6f is run as build.sh has it, and only its `setup=` line is turned to the copy. It holds as long as the
+commands of that step read and write nothing but "$setup", as they do today. That is one more reason to run this in the container.
 """
 import hashlib
 import importlib.machinery
@@ -82,7 +84,11 @@ def build_step(mark: str, view: Path) -> str:
     """Run one step of image/build/build.sh on the copy: the lines between its heading `# --- MARK. ` and the next heading. Returns what went wrong, or "".
 
     The build changes Bazzite's hardware setup in step 6f before rollback-check.py reads it (D-243). Without that step here, the comparison said for every base, also the one
-    of a released version, that the build would stop (E-1179). The lines are taken from build.sh, so that this follows the build."""
+    of a released version, that the build would stop (E-1179). The lines are taken from build.sh, so that this follows the build.
+
+    The step is run as build.sh has it, by bash with the caller's rights, and only `$setup` is turned to the copy: nothing here reads the step's text for other paths. So only
+    the copy is changed as long as every command of step 6f works on "$setup" alone, as today. A later line of that step with another path would be run as written, which is why
+    this tool belongs in the throwaway container of the base."""
     found = re.search(rf"^# --- {re.escape(mark)}\. [^\n]*\n(.*?)(?=^# --- )", (REPO / "image/build/build.sh").read_text(encoding="utf-8"), re.S | re.M)
     if not found or f"setup=/{SETUP}\n" not in found.group(1):
         return f"image/build/build.sh has no step {mark} that names /{SETUP} anymore: change lab/compare-bases/bazzite_sim.py with it"
