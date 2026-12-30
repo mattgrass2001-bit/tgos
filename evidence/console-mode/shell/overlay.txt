@@ -1,0 +1,66 @@
+# The performance overlay over a game, with the base's real KWin 6.8.4 and Plasma in a container without a graphics card, 2026-12-30 (E-1177). Made-up controller. The game is a stand-in.
+# "MARK" and "END" are the seconds of the clock in which the game's own list of its pictures was read, and the processor time that KWin and console mode took in them, in hundredths of a second.
+# org.tgos.Console is console mode's window. Of python3.15 without a title, the one of 480 by 360, 240 by 120 or 120 by 120 at the top left is the overlay, and the one over the whole screen the menu.
+
+===== A game that draws 50 pictures a second in full screen (tgosbench.wlframes --fullscreen --pace 0.02), 1280 by 720, 12 seconds each: overlay off, frame rate, everything, off again
+-- game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1280,720|window|full=true|active=false
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1280,720|window|full=true|active=true
+MARK off 1263.027525495
+END off 1275.046937921 kwin=872 console=0
+-- rate
+org.tgos.Console|TGOS|layer=2|geo=0,0,1280,720|window|full=true|active=false
+org.tgos.vramfull|TGOS video memory test|layer=5|geo=0,0,1280,720|window|full=true|active=true
+python3.15||layer=9|geo=0,0,120,120|window|full=false|active=false
+MARK rate 1281.604681188
+END rate 1293.622778147 kwin=846 console=2
+MARK all 1299.902666714
+END all 1311.921795081 kwin=901 console=5
+MARK offagain 1318.114439913
+END offagain 1330.133424286 kwin=845 console=0
+   units: plasma-plasmashell=inactive tgos-console-mode=active tgos-console=active 
+
+The game's own list, between MARK and END:
+off 594 pictures 49.4/s median 16.7 p99 33.3 max 33.3 over 30 ms: 126
+rate 595 pictures 49.5/s median 16.7 p99 33.3 max 33.3 over 30 ms: 126
+all 594 pictures 49.4/s median 16.7 p99 33.3 max 33.3 over 30 ms: 126
+offagain 595 pictures 49.5/s median 16.7 p99 33.3 max 33.3 over 30 ms: 127
+
+===== A stand-in for a game under X11, 1920 by 1080, the overlay on "Frame rate". After "x11:", "after:" and "under the menu:" are the pictures a second that the service told the overlay, one number for each second.
+"service" is its process, and "KWin has" a script of ours that KWin holds then. One that is left over from a killed service has stopped counting; KWin forgets it when the person signs out.
+
+== X11
+-- an X11 game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,240,120|window|full=false|active=false
+x11: 54 59 60 60
+service 878
+   KWin has 878-1
+== the service is killed
+after: 60 60 60 60 60 60 60 60
+service 990
+   KWin has 878-1
+   KWin has 990-1
+-- menu
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,240,120|window|full=false|active=false
+python3.15||layer=9|geo=0,0,1920,1080|window|full=false|active=false
+under the menu: 36 36 37 37 37 37 35 36
+-- home
+home: 
+-- game
+org.tgos.Console|TGOS|layer=2|geo=0,0,1920,1080|window|full=true|active=false
+steam_app_400|Lab game|layer=5|geo=0,0,1920,1080|window|full=true|active=true
+python3.15||layer=9|geo=0,0,240,120|window|full=false|active=false
+   KWin has 990-2
+== to the desktop
+-- desktop
+desktop: 
+   units: plasma-plasmashell=active tgos-console-mode=inactive tgos-console=inactive 
+qml: draws 1920 by 1080 dots, at a scale of 1
+qml: over the game, with the controller
+qml: the game has the controller again
+qml: over the game, with the controller
+qml: the game has the controller again

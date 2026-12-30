@@ -62,7 +62,7 @@ This way what TGOS hangs on the desktop session goes on working: the lock screen
 | The screens, [`packaging/console/qml`](../packaging/console/README.md) | Qt Quick. Networks, Bluetooth, sound outputs, windows and power come from the parts of KDE that the desktop uses, so passwords and pairings are the same ones |
 | The program, [`src/tgos/console/app.py`](../src/tgos/console/app.py) | The base has no program that shows a file of ours, and the image is built without a compiler. So this calls seven public functions of Qt. The build stops when Qt lacks one of them |
 | The exchange, [`src/tgos/console/shell.py`](../src/tgos/console/shell.py) | Ends the desktop once console mode is on the screen, starts it before console mode closes, and after a crash opens console mode again or brings the desktop back. One of the two is always there |
-| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py); what is console mode's alone: [`own.py`](../src/tgos/console/own.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers |
+| The other half, [`src/tgos/console/service.py`](../src/tgos/console/service.py) | A process of its own on the session bus, started by the first question and gone with the screens. It reads the controllers ([`pad.py`](../src/tgos/console/pad.py); where their buttons are: [`buttons.py`](../src/tgos/console/buttons.py); what is console mode's alone: [`own.py`](../src/tgos/console/own.py)) and answers what KDE has no part for ([`facts.py`](../src/tgos/console/facts.py)): the picture on the TV, updates, the security checks, the launchers. For the performance overlay it has KWin count the game's pictures ([`pictures.py`](../src/tgos/console/pictures.py)) |
 | The way in with a controller, [`src/tgos/console/button.py`](../src/tgos/console/button.py) | `tgos-console-button.service` runs with the desktop session. It opens the controllers read-only and has the kernel hand over the center button alone, so a stick that moves doesn't wake it up. While the PC is locked, or nobody can say whether it is, no controller is open. After half a second it shows a notice, whose dial is the look's ([`Holding.qml`](../packaging/look/README.md#the-notices-and-the-calendar)). After three seconds it asks the kernel whether the button is still down, looks whether the PC is locked, the session is the one on the screen and doesn't end, and console mode isn't open already, and has the person's systemd start `tgos-console-mode.service` |
 | The page in Settings, [`packaging/console/settings`](../packaging/console/settings) | A plugin for KDE's System Settings, made of KDE's own forms and compiled with the parts of the look, because Settings takes a page in no other way ([D-606](decisions.md#d-606)). It holds no setting: `tgos-console-settings` reads and changes both switches with the lines of `facts.py` that console mode uses, in a process of its own, and the page asks again when somebody changes one elsewhere |
 | The games, [`src/tgos/console/library.py`](../src/tgos/console/library.py) | The launchers' own files, read only. Offline, with the pictures that the launchers already saved. A process of its own reads them, and has 4 seconds: a drive that doesn't answer costs its own games and not the others |
@@ -108,6 +108,8 @@ can be seen on any picture. Contrast is at least 4.5 to 1. Over a running game a
 
 **The game stays as it is** while something of ours lies over it: in use, in its full screen, and without hearing the controller. That is so with every controller that Steam and Proton can't read in a second way. With PlayStation's the game may leave the full screen; behind it is plain ground, and it gets the full screen back with the end of the menu.
 
+**The performance overlay** shows how a game runs, at the top left: the frame rate alone, or also the slowest picture of each second, the graphics card, the processor and the memory. The menu over the game has a line for it, and so have the settings. It is off by default. KWin counts the pictures, so nothing is loaded into the game ([D-618](decisions.md#d-618)). What it costs on a full graphics card isn't measured yet ([KI-774](known-issues.md)).
+
 **A mouse works too.** Its arrow is on the screen only while the mouse moves and for three seconds after that, and goes with the next press of the controller or of a key.
 
 ## What was tried
@@ -138,9 +140,10 @@ The [record](../evidence/console-mode/README.md) has each run with its output. I
 | Valve's own controllers, by their numbers and codes | UNIT, made up, and read in the kernel's source, E-1171 | they have their own signs. Whether console mode hears one is open ([KI-768](known-issues.md)) |
 | The center button and the whole controller as console mode's own, with the base's kernel and its driver | UNIT, in a small virtual PC with a made-up Xbox controller over Bluetooth, E-1172 and E-1174 | as described here, 23 of 23 checks passed. No real Steam and no real game |
 | A game that leaves the full screen when it isn't the window in use, below everything that console mode can put over it | UNIT, in a container with the base's real KWin, E-1173 | it stays full and in use. Before, it became a small window with another program behind it |
+| The performance overlay over a game that draws 50 pictures a second, over one under X11, after a crash of the service, and at 3840 by 2160 and 175 % | UNIT, in a container with the base's real KWin and without a graphics card, E-1177 | it counts what the game draws, and the game's pictures come as evenly as without it |
 | Controllers of many makes, by their numbers and codes | UNIT, all made up, E-895 | the buttons are where SDL has them |
 | The pages of the settings with made-up networks, controllers, sound outputs and TVs | UNIT, in containers, E-896 and E-897 | as described here |
-| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 114 cases, four of them press anything at all while windows come and go |
+| The screens themselves with a real Qt, on a PC that is made up | UNIT, in every run of the unit tests and in the image checks of a pull request | 116 cases, four of them press anything at all while windows come and go |
 | A review by a second line of work: 52 faults, each confirmed by a third look | read and tried, E-894 | all repaired, with tests |
 
 ## What only a real PC can answer
@@ -174,7 +177,7 @@ Short steps, in the order of an evening on the couch. Each is a yes or a no, and
 **Numbers, with nothing else running**
 
 16. `python3 bench/consoleperf.py` from a checkout, on the TV's own refresh rate (`--refresh 120` for 120 Hz). It ends with 0 when every screen answers within 50 ms and no movement misses two pictures.
-17. `bench/gameperf.py` with one game, started from the desktop and from console mode. Are the frame times the same?
+17. `bench/gameperf.py` with one game, started from the desktop and from console mode. Are the frame times the same? Then `bench/screenpace.py` in one scene with HDR on, with the performance overlay off, on "Frame rate" and on "Everything": are there more long waits with it ([KI-774](known-issues.md))?
 
 **The way in with the controller**
 

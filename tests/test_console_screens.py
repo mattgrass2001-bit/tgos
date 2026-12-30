@@ -84,7 +84,13 @@ def test_what_the_buttons_do_on_every_screen(qt):
     ("Windows.qml", "if (returns[win] <= 5)", "if (true)", "left alone in the end"),
     ("Over.qml", "if (over.open) { over.taken() }", "", "a TV that is turned off"),
     ("Main.qml", ' || over === "typing" || !pad.item?.here', ' || !pad.item?.here', "types on a real keyboard"),
-    ("Main.qml", ' || over === "typing" || !pad.item?.here', ' || over === "typing"', "the last controller goes")],
+    ("Main.qml", ' || over === "typing" || !pad.item?.here', ' || over === "typing"', "the last controller goes"),
+    ("Main.qml", '{ steam: windows.item?.still("steam") ?? false }', "{}", "back before console mode closes"),
+    ("Meter.qml", "meter.now?.lines[index] ?? ({})", "meter.now && sensors.item ? sensors.item.read()[index] : ({})", "once a second"),
+    ("Meter.qml", "property bool calm: false\n", "property bool calm: false\n    NumberAnimation { target: body; property: 'radius'; from: 10; to: 20; duration: 900; loops: -1; running: true }\n", "once a second"),
+    ("Main.qml", "(list.game(w) || !!running && !running.tool && list.its().includes(w))", "true", "once a second"),
+    ("Menu.qml", "about: menu.game ? \"\" : to; value: menu.game ? to : \"\"", "about: to", "once a second"),
+    ("Main.qml", 'source: "Meter.qml"; active: window.shell && window.stage === 3', 'source: "Meter.qml"; active: window.stage === 3', "stays as it was chosen")],
     ids=["quitting closes every program", "'Go back' turns the PC off", "an error in a function", "it ends by itself after a second", "it ends before the cases are over", "B at home ends it",
          "Steam's window counts as the game", "nothing leads from the menu back to the game", "Sleep turns the PC off", "Alt+F4 leaves nothing behind", "nobody waits for the desktop", "nobody takes the notices",
          "a page of ours stands behind the menu", "the program behind the menu can't be seen", "a window keeps the size it had on the desktop", "console mode covers what somebody opened", "a picture is drawn small and enlarged", "letters are drawn in another way", "a button stretches its words", "a page stretches its words",
@@ -94,7 +100,8 @@ def test_what_the_buttons_do_on_every_screen(qt):
          "console mode covers the game after a crash", "nobody hears of the crash", "the desktop is ended while it comes", "a crash on the way to the desktop leads back", "a crash forgets the game", "the password goes without a question", "a locked setting is offered",
          "the small window stays over the game", "a message is told behind the game", "the menu takes the keys away from the game", "the menu blinks as it closes",
          "the game hears what is pressed in the menu", "a game lies behind the next program", "another program shows behind a small game", "nothing goes behind a small game", "a game stays small",
-         "a game and we fight over its size", "a menu that nobody can see", "a password goes into the game", "nobody can close the menu"])
+         "a game and we fight over its size", "a menu that nobody can see", "a password goes into the game", "nobody can close the menu",
+         "Steam stays in Big Picture", "the overlay draws with each number of a sensor", "something in the overlay moves", "the overlay lies over any program", "a line of the menu lies under Power", "the overlay is on the desktop too"])
 def test_a_screen_that_does_the_wrong_thing_is_noticed(qt, tmp_path, file, old, new, word):
     """Otherwise the test above could be green because it sees nothing."""
     shutil.copytree(QML, tmp_path / "qml")
