@@ -247,6 +247,13 @@ def test_a_program_in_a_unit_of_the_desktop(program, tmp_path):
     assert ends(program, 43) == [43], "a program from a text console, and not what it was opened from"
 
 
+def test_the_only_program_in_the_unit_of_the_bar(program, tmp_path, monkeypatch):
+    """end-task is a child of the bar's and leaves that out itself: then the unit still is the bar's and not the program's."""
+    put(tmp_path, f"{BASE}/session.slice/plasma-plasmashell.service", f"20 {SYSTEMD} plasmashell", "22 20 kate", "23 22 lsp", "29 20 end-task")
+    monkeypatch.setattr(program.os, "getpid", lambda: 29)
+    assert ends(program, 22) == [22, 23] and offered(tmp_path, 22) and ends(program, 20) == []
+
+
 def test_the_programs_of_the_desktop_itself_do_not_count_among_a_programs_own(program, tmp_path):
     put(tmp_path, "app-gamescope@1f.service", f"10 {SYSTEMD} gamescope", "11 10 Xwayland", "12 10 dbus-daemon", "13 10 game")
     assert ends(program, 10) == [10, 11, 12, 13]
@@ -407,6 +414,55 @@ def test_the_password_comes_before_the_end(monkeypatch):
         for one in window, helper:
             one.kill()
             one.wait()
+
+
+def test_what_happens_while_the_question_is_open(monkeypatch):
+    """The program ends by itself, or it starts another process that needs the password, too."""
+    program = look.program(LOOK / "files/usr/libexec/tgos/end-task")
+    window, held, new = (subprocess.Popen(["sleep", "60"]) for _ in range(3))
+    try:
+        told, said = alone(program, monkeypatch, window, held, new)
+        asked, known, real = [], {window.pid, held.pid}, program.belongs
+        monkeypatch.setattr(program, "may_end", lambda _fd: False)
+        monkeypatch.setattr(program, "tell", lambda *_: None)
+        monkeypatch.setattr(program, "HIDE", 0.2)
+        monkeypatch.setattr(program, "belongs", lambda *x: {pid: p for pid, p in real(*x).items() if pid in known})
+
+        def yes(processes):
+            asked.append(processes)
+            if len(asked) == 1:                                # the window's process is still there, as when the kernel holds it, and so the next look finds the new one
+                known.add(new.pid)
+            else:
+                for one in window, held, new:
+                    one.kill()
+            return True
+        ended, code = program.end([window.pid], [], yes, said.append)
+        assert asked == [sorted([window.pid, held.pid]), [new.pid]] and sorted(ended) == sorted([window.pid, held.pid, new.pid]) and code == 0
+    finally:
+        for one in window, held, new:
+            one.kill()
+            one.wait()
+    last = subprocess.Popen(["sleep", "60"])
+    try:
+        alone(program, monkeypatch, last)
+
+        def gone(_processes):
+            last.kill()
+            last.wait()
+            return False
+        assert program.end([last.pid], [], gone, said.append) == ({}, 0) and not said, "nothing is left that needs a password"
+    finally:
+        last.kill()
+        last.wait()
+
+
+def test_one_question_at_a_time():
+    """KAuth gives an answer to everyone who waits for one to the same action."""
+    text = (LOOK / "build/menus/endtask.cpp").read_text()
+    ask = text[text.index("void EndTask::askForPassword("):]
+    assert ask.index("if (asking) {") < ask.index("waiting.append({this, processes});\n        return;") < ask.index("asking = m_asks = true;") < ask.index("xdgActivationToken")
+    assert "connect(job, &KJob::result, qApp, &EndTask::nextQuestion, Qt::QueuedConnection);" in text and text.count("end.execute()") == 1
+    assert "m_helper.disconnect(this);" in text[text.index("EndTask::~EndTask()"):text.index("void EndTask::start(")], "else it tells of an end that is none, out of what has gone"
 
 
 @pytest.mark.parametrize("answer, code", [("yes", 0), ("no", 3), ("", 3)])
