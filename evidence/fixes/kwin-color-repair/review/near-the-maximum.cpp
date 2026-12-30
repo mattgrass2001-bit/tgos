@@ -214,7 +214,7 @@ static Answer ask(const Description &desktop, QVector3D nightLight, const Descri
             for (int b = 0; b <= 16; b++) {
                 double t16 = isPq ? top : 1;
                 QVector3D in(rr * t16 / 16, g * t16 / 16, b * t16 / 16);
-                // KWin's own arithmetic, which is what it draws
+                // KWin's own arithmetic (ColorPipeline::evaluate)
                 auto e = pp.evaluate(in);
                 // the hardware: the curve (PQ gives 125 for 10,000 nits), the multiplier, the matrix with 13 bits
                 // behind the point, the inverse gamma 2.2 curve, which cuts at 0 and 1

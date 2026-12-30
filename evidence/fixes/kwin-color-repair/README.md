@@ -41,18 +41,25 @@ from the description that `applyNightLight` returns). So "(b) HDR10 Wine with Ni
 ## The second model, from the review (`review/`)
 
 A reviewer wrote a second program from KWin's source without the first one, `night-light.cpp`, to ask two things that the first had not: what Night Light changes, and which windows other than games are concerned. A second
-reviewer built it twice, once with the series' code and once without the rule of patch 0006 that drops a clamp in front of an inverse curve of the same range. The two outputs here are from those two programs, run again for this record:
+reviewer built it twice, once with the series' code and once without the rule of patch 0006, which drops a clamp in front of an inverse curve when the clamp's highest value is at least 95 % of the curve's. The two outputs here are from those two programs, run again for this record:
 `night-light.out` and `night-light-without-the-clamp-rule.out`. The stand-ins that it was compiled with are in `review/stand-ins`. Of KWin's `drm_colorop.cpp` it used everything in front of the class `DrmColorOp`, which reads the
-kernel's objects. The command that compiled it was not kept, so this model was not built again from this folder.
+kernel's objects. The command that compiled it was not kept at first. `review/build.sh` has it now: it takes KWin's patched source, cuts the two files in front of `class DrmColorOp` and of `DrmColorOp::DrmColorOp(` by pattern, and compiles in a folder outside
+the repository. On December 30, 2026, both outputs were built again with it from this folder and the patched source (g++ 14.2.0, Qt 6.4.2, libdrm 2.4.125, lcms2 2.14), and each came out the same byte for byte.
+
+```
+review/build.sh KWIN_TREE WORK && WORK/night-light                # also writes WORK/near-the-maximum
+review/build.sh KWIN_TREE WORK --without-the-clamp-rule && WORK/night-light-without-the-clamp-rule
+```
 
 Its error is simpler than the first model's: the 4913 colors of a 17-step grid, in steps of 1023, and of the hardware's rounding only the matrix's.
 
 | Desktop | Window that fills the screen | Night Light off | Night Light on (4500 K, 2700 K, 1500 K) |
 |---|---|---|---|
 | HDR, peak 1000 nits | normal colors (a game through Xwayland, a browser) | hardware, 0.05 on average | hardware, 0.04 to 0.06 on average, worst 13.5 |
-| HDR, peak 1000 nits | HDR10 with a maximum of 1000 nits | hardware | hardware, 0.02 to 0.10 on average, worst 31.6 in one nearly black blue |
+| HDR, peak 1000 nits | HDR10 with a maximum of 1000 nits | hardware | hardware, 0.02 to 0.10 on average, worst 31.6 in the blue part of a bright red, 0.026 nits in KWin's arithmetic and none from the hardware ([more](#near-a-games-maximum)) |
 | HDR, peak 800 nits | HDR10 with a maximum of 800 nits | hardware | hardware, the same numbers |
 | HDR, peak 900, 960 or 1060 nits | HDR10 with a maximum of 1000 nits | KWin draws it | KWin draws it, except at 1060 nits and 1500 K |
+| HDR, peak 1001 to 1052 nits | HDR10 with a maximum of 1000 nits | hardware, 0.00 ([below](#near-a-games-maximum)) | on 1037 nits, the one peak that was asked: hardware, 0.03 to 0.07 on average, worst 37.2 |
 | HDR, any peak | HDR10 without a maximum | KWin draws it | KWin draws it |
 | HDR | a video handed over as NV12 with the sRGB curve, or as BT.1886 | KWin draws it | KWin draws it |
 | HDR, peak 1000 nits | a video handed over as P010 with HDR10 up to 1000 nits | hardware, colors not computed | hardware, colors not computed |
@@ -62,11 +69,45 @@ Its error is simpler than the first model's: the 4913 colors of a 17-step grid, 
 
 Without the clamp rule of patch 0006 no window with HDR10 and no video goes to the hardware, with or without Night Light. Windows with normal colors go there all the same.
 
-So Night Light does not keep a picture away from the hardware. A game with HDR of its own goes there when its maximum is the screen's peak, with Night Light on or off, and by this model the colors are right. That is the case of
+So Night Light does not keep a picture away from the hardware. A game with HDR of its own goes there when its maximum is the screen's peak or up to 5 % below it, with Night Light on or off. By this model the colors are right with Night Light off, and with it on a few nearly black values differ
+([below](#near-a-games-maximum)). That is the case of
 the one report to KDE in which white was very dark (merge request 9477), so it is the first thing to look at on a real card.
 
 The output also shows that the table behind the planes, which converts the desktop when KWin draws, is the same byte for byte with and without the matrix of the screen, for each desktop and Night Light setting above that needs one
 ("LUT same with/without CTM 1").
+
+## Near a game's maximum
+
+`review/near-the-maximum.out` is the second model with more questions (`near-the-maximum.cpp`, built by the same script). They came from a review of these records, which found "when its maximum is the screen's peak" too narrow, and "by this model the colors
+are right" too wide for Night Light. A second reader built the program again, got the same bytes, and counted its numbers once more with a program of their own.
+
+- **A window of 5 %.** A game with HDR10 that names 1000 nits goes to the hardware on a screen whose peak is 1000 to 1052 nits (12 peaks from 950 to 1100 nits, Night Light off): patch 0006 drops the clamp when its highest value is at least 95 % of the screen's peak.
+  KWin draws it from 1053 nits on, and at 999 nits and below, where it maps the tones. A screen's own data codes its peak as 50 × 2^(n/32) nits, which gives 993, 1015, 1037 and 1060 nits near 1000, so a screen of 1015 or 1037 nits is in the window.
+  The second reader's finer steps, which are not in the output: the edges are at 999.1 and 1052.6 nits, because KWin maps the tones only when the game's maximum is more than 0.1 % above the screen's peak.
+- **In the window the hardware does not cut at the game's maximum** (Night Light off). With a grid that ends at the screen's peak, a value at the screen's peak (867 of 14,739 values) is 4.05 steps brighter than in KWin's arithmetic on a screen of 1037 nits, 1037 against 1000 nits, and
+  5.65 steps on one of 1052 nits. A game that keeps to the maximum it names has no such pixel.
+- **Night Light in the window.** On a screen of 1037 nits the game goes to the hardware at all three temperatures: 0.07, 0.04 and 0.03 steps off on average. The worst values, 37.2, 21.8 and 15.3 steps, are nearly black (for the 37.2, 0.005 nits in KWin's arithmetic against 0.035).
+  The output has no counts for this screen. The second reader's recount, reported and not recorded: at 2700 K 66 values are more than 1 step off and 10 more than 4, and 25 of the 66 are bright, up to 8.6 nits apart (508.4 nits in KWin's arithmetic, 517.0 from the hardware, 1.85 steps),
+  in colors inside the game's maximum; none such at 4500 K and 1500 K.
+- **How many values are off with Night Light, and by how much light**, on a screen of 1000 nits. "Largest" is the largest difference among the values that are more than 1 step off.
+
+  | Factors | Temperature | More than 1 step off | More than 4 | Largest, in nits | Worst, in steps |
+  |---|---|---|---|---|---|
+  | entered | 4500 K | 135 | 28 | 0.0619 | 31.6 |
+  | entered | 2700 K | 56 | 19 | 0.0283 | 24.8 |
+  | entered | 1500 K | 8 | 1 | 0.0117 | 8.6 |
+  | KWin's own | 4500 K | 121 | 19 | 0.0460 | 22.3 |
+  | KWin's own | 2700 K | 23 | 4 | 0.0204 | 13.0 |
+  | KWin's own | 1500 K | 23 | 5 | 0.0125 | 22.9 |
+
+  All counts are of 14,739 channel values. The 31.6 is the blue part of the bright red (0.75, 0.38, 0.23) of the game's signal: 0.026 nits in KWin's arithmetic where the hardware gives none. The brightest value that is more than 1 step off at 4500 K has 3.3 nits.
+- **The factors.** The three temperatures of `night-light.cpp` are factors for red, green and blue that were entered by hand: (1, 0.71, 0.46), (1, 0.4, 0.1) and (1, 0.17, 0). KWin's own, from `sampleColorTemperature()`, are (1, 0.734, 0.511), (1, 0.423, 0.098) and (1, 0.151, 0).
+  With them no row of the second model's table changes its path, and some of its numbers do: for normal colors on a screen of 1000 nits the worst is 0.5, 0.8 and 20.5 steps in place of 0.9, 1.6 and 13.5. Of the 147 lines with Night Light on, one changes its path:
+  a game of 800 nits on a screen of 900 nits at 1500 K goes to the hardware.
+- **On the signal that the screen gets** (the output's section (f)). The steps above are counted in the colors in which KWin mixes windows. With Night Light on, the desktop's own conversion comes behind that. Counted behind it, on a screen of 1000 nits with the entered
+  factors, 275, 282 and 242 values are more than 4 steps off at 4500, 2700 and 1500 K, worst 24.5, 21.3 and 15.8 steps, none by more than 0.041 nits. All but 28, 16 and 1 of them are values that `ColorPipeline::evaluate` holds at 0.005 nits, the lowest value of its clamp, where the
+  hardware gives less. KWin's shader, which draws the picture, cuts at 0 and not at 0.005 nits (`doTonemapping` in `src/opengl/colormanagement.glsl`), so these values were not shown to differ in the picture: with that floor at 0 the second reader counted 28, 17 and 2
+  (reported, not recorded). With Night Light off no value is off there.
 
 ## What neither model shows
 

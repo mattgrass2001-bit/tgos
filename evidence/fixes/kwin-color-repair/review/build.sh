@@ -5,7 +5,8 @@
 #   build.sh KWIN_TREE WORK --without-the-clamp-rule   writes WORK/night-light-without-the-clamp-rule
 #
 # KWIN_TREE is KWin's source with the eight patches of packaging/kwin/patches applied, as for ../model/prepare.sh.
-# WORK is a folder outside the repository; it is made when it is not there. Nothing is written beside this script:
+# WORK is a folder outside the repository; it is made when it is not there. Its folder kw (with the option:
+# kw-without-the-clamp-rule) is deleted and made anew, so do not give the first model's folder. Nothing is written beside this script:
 # KWin's files carry their authors' e-mail addresses, and the repository's check for personal data would find them.
 #
 # Each program prints one of the outputs that are kept here:
@@ -24,8 +25,8 @@
 #                      the line before "DrmColorOp::DrmColorOp(", each with a brace that closes the namespace. What is
 #                      left out reads the kernel's objects. The cut is made by these two patterns, not by line numbers.
 # With --without-the-clamp-rule, "withoutRedundantClamps(pipeline.ops)" becomes "pipeline.ops" in the copy of
-# drm_colorop.cpp. That is KWin's matching without the rule of patch 0006, which drops a clamp right in front of an
-# inverse curve when the clamp does not cut inside the curve's range (its highest value may be 5 % below the curve's).
+# drm_colorop.cpp. That is KWin's matching without the rule of patch 0006, which drops a clamp(a b) right in front of
+# an inverse curve with the range [c, d] when a <= c + 0.02 and b >= 0.95 * d.
 #
 # Needs g++ 14, pkg-config, and Qt 6 (Gui), libdrm and lcms2 with their headers. It was run on December 30, 2026, with
 # g++-14 14.2.0 (Ubuntu 14.2.0-4ubuntu2~24.04.2), Qt 6.4.2, libdrm 2.4.125 and lcms2 2.14: night-light.out and

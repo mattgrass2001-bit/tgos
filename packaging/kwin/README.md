@@ -37,10 +37,13 @@ The parts belong together. Merge request 10567 alone does not give right colors,
 What the series can do, by the models of the hardware:
 
 - **A game with normal colors on an HDR desktop** goes straight to the screen, and the colors differ by 0.16 steps of 1023 on average. Without merge request 9477 it was 12.
-- **A game with HDR of its own through Proton, up to 1000 nits**, goes straight to the screen, 2.3 steps off on average, when the screen's peak is 1000 nits too.
-- **Most other games with HDR of their own** are drawn by KWin as before: ones that name no brightness or up to 4000 nits, and a screen with another peak than the game's. The colors are right there and nothing is gained.
+- **A game with HDR of its own through Proton, up to 1000 nits**, goes straight to the screen, 2.3 steps off on average, when its maximum is the screen's peak or up to 5 % below it: a game of 1000 nits on a screen of 1000 to 1052 nits. On a screen above the game's maximum
+  the hardware does not cut a pixel that is brighter than the maximum the game names, as KWin's own arithmetic does: such a pixel shows up to 5.65 steps brighter, on a screen of 1052 nits.
+- **Most other games with HDR of their own** are drawn by KWin as before: ones that name no brightness or up to 4000 nits, and a game on a screen whose peak is below the game's maximum, where KWin maps the tones, or more than 5 % above it. The colors are right there and nothing is gained.
 - **On an HDR desktop Night Light changes none of this.** The first form of this page said that KWin draws everything while Night Light is on. A review computed it again: a game with normal colors goes to the screen with Night Light too, and so
-  does a game with HDR of its own whose maximum is the screen's peak. By the model the colors are right there, 0.02 to 0.10 steps off on average, with one nearly black blue 31.6 steps off. It is the case of the one report to KDE in which
+  does a game with HDR of its own whose maximum is the screen's peak or up to 5 % below it. By the model the colors are close there, and not the same. On a screen of 1000 nits they are 0.02 to 0.10 steps off on average, and at 4500 K 135 of 14,739 channel values are more than 1 step off,
+  28 of them more than 4 and none by more than 0.062 nits; the worst, 31.6 steps, is the blue part of a bright red, 0.026 nits in KWin's arithmetic where the hardware gives none. On a screen of 1037 nits a recount found bright values
+  up to 8.6 nits apart at 2700 K, which is 1.85 steps ([the numbers, and which of them are kept as a file](../../evidence/fixes/kwin-color-repair/README.md#near-a-games-maximum)). It is the case of the one report to KDE in which
   white was very dark (merge request 9477), so it is the first thing to look at on a real card.
 - **Not only games.** KWin hands on any window that fills the screen and is opaque. Its test also takes a window that draws more than 20 times a second, which decides only for a window with more than 32 bits per pixel; KWin 6.8.4 uses
   no overlay planes by itself, so a smaller window is not handed on. A browser in full screen is converted like a game with normal colors. A video that its player hands over
