@@ -834,6 +834,8 @@ def base(tmp_path):
     for part, names in (("gpu", "totalVram usedVram usage temperature"), ("cpu", "usage averageTemperature"), ("memory", "physical used total")):
         (tmp_path / f"usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_{part}.so").write_text(names, encoding="utf-16-le")
     (tmp_path / "usr/lib64/libtaskmanager.so.6").write_text("StackingOrder")
+    (tmp_path / "usr/lib64/libQt6WaylandClient.so.6").write_text("QT_WAYLAND_DISABLED_INTERFACES left_ptr")
+    (tmp_path / "usr/lib64/libwayland-cursor.so.0").write_text("XCURSOR_PATH default")
     units = tmp_path / "usr/lib/systemd/user"
     units.mkdir(parents=True)
     (units / "plasma-plasmashell.service").write_text("[Service]\nType=dbus\nBusName=org.kde.plasmashell\n")
@@ -867,7 +869,7 @@ def test_the_installation(base):
     p = install(base)
     assert p.returncode == 0, p.stderr
     shown = {f.name for f in (base / "usr/share/tgos/console").iterdir()}
-    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name, "dial.frag.qsb"} and buttons.TABLE.parent == app.SCREENS.parent
+    assert shown == {f.name for f in (CONSOLE / "qml").iterdir()} | {buttons.TABLE.name, "dial.frag.qsb", "pointer"} and buttons.TABLE.parent == app.SCREENS.parent
     for file, module in (("usr/bin/tgos-console", "tgos.console.app"), ("usr/libexec/tgos/tgos-console-service", "tgos.console.service"), ("usr/libexec/tgos/tgos-console-shell", "tgos.console.shell"),
                          ("usr/libexec/tgos/tgos-console-button", "tgos.console.button")):
         text = (base / file).read_text()
@@ -883,7 +885,7 @@ def test_the_installation(base):
 
 @pytest.mark.parametrize("gone", ["usr/lib64/qt6/qml/org/kde/taskmanager", "usr/bin/kstart", "usr/bin/qsb-qt6", "usr/bin/kscreen-doctor", "usr/lib64/libSDL3.so.0", "usr/lib/systemd/user/plasma-plasmashell.service",
                                   "usr/lib64/libsystemd.so.0", "usr/bin/ksmserver", "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes",
-                                  "usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_gpu.so"])
+                                  "usr/lib64/qt6/plugins/ksystemstats/ksystemstats_plugin_gpu.so", "usr/lib64/libQt6WaylandClient.so.6", "usr/lib64/libwayland-cursor.so.0"])
 def test_a_base_that_lacks_a_part_stops_the_build(base, gone):
     shutil.rmtree(base / gone) if (base / gone).is_dir() else (base / gone).unlink()
     p = install(base)
@@ -899,6 +901,31 @@ def test_a_kwin_that_asks_in_another_way_stops_the_build(base, lost, says):
     assert p.returncode != 0 and says in p.stderr
 
 
+def test_the_arrow_of_the_mouse(base, monkeypatch):
+    """Its file as Wayland's library reads it: a list of sizes, and for each a picture with the place where it points. One that can't be divided by the scale would end the program, and one with more than
+    64 dots at 200 % would take the arrow away from the graphics card."""
+    assert install(base).returncode == 0
+    data = (base / "usr/share/tgos/console/pointer/default/cursors/left_ptr").read_bytes()
+    magic, head, _version, many = struct.unpack_from("<4s3I", data)
+    assert (magic, head) == (b"Xcur", 16)
+    sides, end = {}, 16 + 12 * many
+    for kind, size, at in struct.iter_unpack("<3I", data[16:end]):
+        long, same, nominal, version, wide, high, x, y, wait = struct.unpack_from("<9I", data, at)
+        assert at == end and (long, same, nominal, version, wait) == (36, kind, size, 1, 0) and kind == 0xFFFD0002 and wide == high and x == y < wide / 8
+        dots = [data[at + 36 + 4 * i:at + 40 + 4 * i] for i in range(wide * high)]
+        assert all(max(dot[:3]) <= dot[3] for dot in dots), "a color above its alpha shines at the edges"
+        assert dots[y * wide + x][3] > 200 and dots[-1][3] == 0 and sum(dot[3] == 255 for dot in dots) > 0.1 * wide * high
+        sides[size], end = wide, at + 36 + 4 * wide * high
+    assert end == len(data) and sides[24] == 32 and sides[48] == 64 and all(sides[24 * scale] % scale == 0 for scale in (1, 2, 3, 4)) and all(sides[size] % 2 == 0 for size in (48, 64, 72, 96))
+    for name in ("XCURSOR_PATH", "QT_WAYLAND_DISABLED_INTERFACES"):
+        monkeypatch.delenv(name, raising=False)
+    app.pointer(base / "nowhere")
+    assert "XCURSOR_PATH" not in os.environ, "without the file Qt keeps the arrow of the desktop"
+    app.pointer(base / "usr/share/tgos/console/pointer")
+    assert os.environ["XCURSOR_PATH"] == str(base / "usr/share/tgos/console/pointer") and os.environ["QT_WAYLAND_DISABLED_INTERFACES"] == "wp_cursor_shape_manager_v1"
+    monkeypatch.delenv("XCURSOR_PATH"), monkeypatch.delenv("QT_WAYLAND_DISABLED_INTERFACES")
+
+
 def test_a_layer_that_lost_a_name_stops_the_build(base):
     names = base / "usr/lib64/qt6/qml/org/kde/layershell/LayerShellQtQml.qmltypes"
     names.write_text(names.read_text().replace('"KeyboardInteractivityNone"', ""))
@@ -910,6 +937,14 @@ def test_a_list_of_windows_that_lost_their_order_stops_the_build(base):
     (base / "usr/lib64/libtaskmanager.so.6").write_text("StackingOrders are gone".replace("StackingOrder", "Order"))
     p = install(base)
     assert p.returncode != 0 and "list of windows" in p.stderr
+
+
+@pytest.mark.parametrize("file, name, said", [("libQt6WaylandClient.so.6", "left_ptr", "desktop's arrow"), ("libwayland-cursor.so.0", "XCURSOR_PATH", "desktop's arrow")])
+def test_an_arrow_that_would_come_from_elsewhere_stops_the_build(base, file, name, said):
+    file = base / "usr/lib64" / file
+    file.write_text(file.read_text().replace(name, ""))
+    p = install(base)
+    assert p.returncode != 0 and said in p.stderr and file.name in p.stderr
 
 
 def test_the_menu_over_a_game_takes_no_key_either():
@@ -1595,7 +1630,7 @@ def test_a_press_that_did_nothing_is_told():
 
 def test_the_chosen_game_stays_the_chosen_one():
     """A game that was installed or removed meanwhile put another one under the finger, and A opened that one."""
-    world = """i: 0, get index() { return this.i }, set index(to) { if (to !== this.i) { this.i = to; onIndex() } }, row: [], at: "", column: 0, across: 7, ready: true, shops: false, used: false, going: false, visible: true, store: "", stores: [""],
+    world = """i: 0, get index() { return this.i }, set index(to) { if (to !== this.i) { this.i = to; onIndex() } }, row: [], at: "", column: 0, across: 7, ready: true, shops: false, used: false, going: false, visible: true, store: "", stores: [""], aim: null, pinned: -1,
         get game() { return this.row[this.i] ?? null }, nudge: { go: () => false }, slide: { jump() { } }"""
 
     def library(code, visible=True):

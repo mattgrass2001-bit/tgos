@@ -3,23 +3,34 @@
 import QtQuick
 import org.kde.notificationmanager
 import org.kde.plasma.workspace.dbus as DBus
+import org.tgos.notices as Desktop
 
 Item {
     id: notices
     property bool front: false           // our screens are in front
     property bool alone: false           // no desktop is there to take them
-    property var kept: []                // [{id, title, text, from}], the newest first
+    property var kept: []                // [{id, title, text, from, program, way: where a press leads, as on the desktop (Ways.qml of the look), or ""}], the newest first
     signal passing(string title)
-    function open(id: int): void { const it = kept.find(n => n.id === id); if (it) { kept = kept.filter(n => n.id !== id); waiting = waiting.concat({ id: id, urgent: true, title: it.title || it.from, text: it.text }) } }
+    // False: there is nothing to open. A notice goes once somebody has opened what it is about, or has read it
+    function open(it: var): bool {
+        const [kind, name] = [it.way.split(" ")[0], it.way.slice(6)];
+        if (kind === "default") { all.invokeDefaultAction(it.id); Desktop.Ways.expect(it.program) } else if (kind === "press") { all.invokeAction(it.id, name) } else if (!Desktop.Ways.go(it.way)) { return false }
+        kept = kept.filter(n => n.id !== it.id);
+        if (kind === "default" || kind === "press") { heard.triggered(); heard.id_ = it.id; heard.restart() } else { clear(it.id) }
+        return true;
+    }
+    // KDE's part passes the press on a little later than it closes the notice, and a program forgets a notice that is closed
+    Timer { id: heard; property int id_: -1; interval: 1000; onTriggered: { if (id_ >= 0) { notices.clear(id_) } id_ = -1 } }
+    function clear(id: int): void {      // it stays in the corner of the desktop until somebody closes it. (The model's own close() takes it out of the model only)
+        DBus.SessionBus.asyncCall({ service: "org.freedesktop.Notifications", path: "/org/freedesktop/Notifications", iface: "org.freedesktop.Notifications", member: "CloseNotification", arguments: [new DBus.uint32(id)], signature: "(u)" });
+    }
     property var waiting: []             // [{id, urgent, title, text}], the oldest first
     property var held: null              // KWin's own question when programs did not close as the PC was to turn off, which needs a mouse on the desktop: {id, ways: what to answer it with, first the one that stops it}
     function go(on: bool): void { if (held) { all.invokeAction(held.id, held.ways[on ? 1 : 0]) } }
     function told(): void {
         const [it, ...rest] = waiting;
         waiting = rest;
-        if (it?.urgent) {                // it stays in the corner of the screen until somebody closes it. (The model's own close() takes it out of the model only)
-            DBus.SessionBus.asyncCall({ service: "org.freedesktop.Notifications", path: "/org/freedesktop/Notifications", iface: "org.freedesktop.Notifications", member: "CloseNotification", arguments: [new DBus.uint32(it.id)], signature: "(u)" });
-        }
+        if (it?.urgent) { clear(it.id) }
     }
     function plain(text: string): string {
         const named = { "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&apos;": "'", "&amp;": "&", "&nbsp;": " " };
@@ -55,7 +66,7 @@ Item {
                 if (urgent || notices.front && ["org.tgos.Dashboard", "org.tgos.Warnings"].includes(model.desktopEntry)) { notices.waiting = notices.waiting.concat({ id: number, urgent: urgent, title: model.summary.trim(), text: notices.plain(model.body) }) }
                 else if (notices.alone) {
                     const title = notices.plain(model.summary ?? ""), text = notices.plain(model.body ?? ""), from = model.applicationName ?? "";
-                    notices.kept = [{ id: number, title: title, text: text, from: from }].concat(notices.kept).slice(0, 50);
+                    notices.kept = [{ id: number, title: title, text: text, from: from, program: model.desktopEntry ?? "", way: Desktop.Ways.to(model) }].concat(notices.kept).slice(0, 50);
                     if (notices.front) { notices.passing(from && title ? from + ": " + title : title || from) }
                 }
             }
