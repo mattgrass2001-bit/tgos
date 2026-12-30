@@ -1,0 +1,36 @@
+Config options that differ from the config of kernel 7.3.9-ogc2.1.fc45.x86_64
+==============================================================================
+
+Start:  config-7.3.9-ogc2.1.fc45.x86_64.orig (taken from the package, /lib/modules/7.3.9-ogc2.1.fc45.x86_64/config)
+Result: config-used (after "make olddefconfig" with gcc 13.3.0; the same file for the base and the patched build)
+Full difference: config-diff-after-olddefconfig.txt
+
+Nothing was switched off by hand. "make olddefconfig" dropped what this compiler and this machine cannot do:
+
+Rust (no Rust compiler here):
+  CONFIG_RUST and everything under it: RUST_IS_AVAILABLE, RUSTC_VERSION*, RUSTC_LLVM_VERSION, BINDGEN_VERSION_TEXT,
+  RUST_OVERFLOW_CHECKS, RUST_FW_LOADER_ABSTRACTIONS, RUST_PHYLIB_ABSTRACTIONS, the RUST_*_KUNIT_TEST options
+  CONFIG_DRM_PANIC_SCREEN_QR_CODE (with its URL and version)   needs Rust
+  CONFIG_BLK_DEV_RUST_NULL=m                                    needs Rust
+  CONFIG_AX88796B_RUST_PHY=y                                    needs Rust
+
+Compiler abilities gcc 13 does not have (gcc 16 does):
+  CONFIG_CC_HAS_COUNTED_BY, CONFIG_CC_HAS_COUNTED_BY_PTR
+  CONFIG_CC_HAS_MULTIDIMENSIONAL_NONSTRING
+  CONFIG_CC_HAS_MIN_FUNCTION_ALIGNMENT, CONFIG_CC_HAS_SANE_FUNCTION_ALIGNMENT
+  CONFIG_CC_HAS_KASAN_SW_TAGS
+  CONFIG_CC_OPT_INLINE_MEMSET="-finline-stringops=memset"
+
+Module signing (the OpenSSL here has no ML-DSA):
+  CONFIG_MODULE_SIG_KEY_TYPE_MLDSA_87=y  ->  CONFIG_MODULE_SIG_KEY_TYPE_RSA=y
+  CONFIG_OPENSSL_SUPPORTS_ML_DSA dropped
+  (no module was signed or installed here)
+
+Version strings only:
+  CONFIG_CC_VERSION_TEXT, CONFIG_GCC_VERSION 160201 -> 130300, CONFIG_AS_VERSION, CONFIG_LD_VERSION, CONFIG_PAHOLE_VERSION 131 -> 125
+
+Options that matter for this series and are UNCHANGED (same in both files):
+  CONFIG_DRM_AMDGPU=m, CONFIG_DRM_AMDGPU_SI=y, CONFIG_DRM_AMDGPU_CIK=y, CONFIG_DRM_AMDGPU_USERPTR=y, CONFIG_DRM_AMD_DC=y
+  CONFIG_HSA_AMD=y, CONFIG_HSA_AMD_SVM=y, CONFIG_HSA_AMD_P2P=y
+  CONFIG_DRM_WERROR=y      (a compiler warning under drivers/gpu/drm stops the build)
+  CONFIG_MODVERSIONS: not set

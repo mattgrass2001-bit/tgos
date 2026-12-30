@@ -1,0 +1,19 @@
+# tools/awaited-repairs.py on the pinned NVIDIA base of 0.1.10: Bazzite 45.20261221, ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746 (lab/bases.sh).
+# 2026-12-30, in the cloud. The tool reads files and starts nothing of them. Nothing here ran on a Radeon card.
+# Commands, from the repository's root (BASE is a new folder, removed afterward):
+#   python3 -I tools/unpack-base.py BASE nvidia
+#   python3 -I tools/awaited-repairs.py --root BASE; echo "exit status $?"
+# The module is the file of ../nm-check.txt for 7.3.9-ogc1.1 (the same SHA-256).
+# The NVIDIA base has RADV's library too, the same file as the desktop base. So a base without it is no answer for either edition (exit status 2).
+# In the unpacked folder the kernel's `build` is a plain file, because tar makes no link that leads out of the folder. In a mounted image it is a link, and the line "listed" would name it too.
+
+kernel: 7.3.9-ogc1.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko (51572722 bytes, SHA-256 e131c5953da2aaf4d4e7365111ba0a1bd4d42ee549dcde24017e5333572ca287): amdgpu_gem_va2_ioctl is not in it
+  listed usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64 (1153 folders with 6317 entries; 1 symbolic link not followed: source): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (18690512 bytes, SHA-256 2b7ee4a4cac7624dee172c3efff884838124c0f87e6a968e2edd5c1f7d4576f0): radv_vm_explicit_sync is not in it
+  read 27 drirc files in usr/share/drirc.d: 00-anv-defaults.conf, 00-asahi-defaults.conf, 00-crocus-defaults.conf, 00-d3d12-defaults.conf, 00-dzn-defaults.conf, 00-hasvk-defaults.conf, 00-hk-defaults.conf, 00-iris-defaults.conf, 00-lavapipe-defaults.conf, 00-mesa-defaults.conf, 00-msm-defaults.conf, 00-nvk-defaults.conf, 00-panfrost-defaults.conf, 00-panvk-defaults.conf, 00-pvr-defaults.conf, 00-r300-defaults.conf, 00-r600-defaults.conf, 00-radeonsi-defaults.conf, 00-radv-defaults.conf, 00-turnip-defaults.conf, 00-v3d-defaults.conf, 00-v3dv-defaults.conf, 00-venus-defaults.conf, 00-virtio_gpu-defaults.conf, 00-vmwgfx-defaults.conf, 00-zink-defaults.conf, 01-radv-performance.conf
+  drirc: radv_vm_explicit_sync is on for 0 programs
+NOT THERE: amdgpu-sparse-binding (KI-782). No mark is in the base, and its kernel series 7.3 is not newer than 7.4, the newest series of mainline Linux whose source was read and found without the repair (2026-12-30). Nothing to do. The record: evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair".
+exit status 0

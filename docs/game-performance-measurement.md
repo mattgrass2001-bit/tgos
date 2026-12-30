@@ -3,6 +3,8 @@
 This is the rule and the tool for every change that is meant to make games run better, start faster or stutter less. The
 tool is [`bench/gameperf.py`](../bench/gameperf.py). A second one, [`bench/screenpace.py`](../bench/screenpace.py), looks at how
 the pictures reach the screen ([section 9](#9-do-the-pictures-reach-the-screen-evenly)). Both are made for real games on a real PC.
+A third, [`bench/tgosbench/vksparse.py`](../bench/tgosbench/vksparse.py), needs no game: it moves pages of sparse memory while the card works
+([section 10](#10-does-moving-pages-of-sparse-memory-hold-up-the-card); UNIT, never run on a graphics card).
 The older M7 bench ([performance.md](performance.md)) compares TGOS's two modes in lab VMs.
 
 **Level of this work:** the harness and its parsers are **UNIT** (made-up logs, one real MangoHud log, a stand-in for a
@@ -378,3 +380,49 @@ One run of each kind shows a large difference only. A change of a default needs 
 
 `screenpace.py beside` answers another question: does something else on the PC work while a game runs? It fills the screen with a window of its own and adds up the processor time of the PC's control groups meanwhile, and what
 systemd says of the services whose names match `--units`, also of those that ended or started again. A service that systemd forgets at its end is only in the group it ran in. Two versions are compared by hand. It says nothing about a graphics card, HDR or a variable refresh rate.
+
+## 10. Does moving pages of sparse memory hold up the card?
+
+[`bench/tgosbench/vksparse.py`](../bench/tgosbench/vksparse.py) does without a game what a game does that streams "tiled" textures: it binds 64 KiB pages of a Vulkan sparse buffer to other memory while the card works.
+**Level:** UNIT: it was run on Mesa's software driver only, without a graphics card ([outputs](../evidence/fixes/amdgpu-sparse-rebinds/vksparse/)). **[UNTESTED]** on a graphics card. On the development PC it runs through `tools/capped.sh`, like every command of the project that could hold much memory
+([the rule](build-and-test.md#commands-on-the-pc-itself)):
+
+```
+export PYTHONPATH=bench
+tools/capped.sh python3 -m tgosbench.vksparse check
+tools/capped.sh python3 -m tgosbench.vksparse stall --out stall.json
+tools/capped.sh python3 -m tgosbench.vksparse verify --out verify.json
+tools/capped.sh python3 -m tgosbench.vksparse verify --neighbors --out neighbors.json
+```
+
+It takes 260 MiB of the card's memory, keeps the card busy and ends by itself. No subcommand starts while a game runs, `check` and `--software` included (exit code 3). A game is what [`tools/pc-use.sh`](../tools/pc-use.sh) calls one:
+a game that Steam started, or anything in Wine or Proton. A native game that was started outside Steam is not seen, and neither is a game that starts after the program did. Run `stall` and both kinds of `verify` a second time with `--queue same`:
+then the binds go through the queue of the work, as a game's do. `--software` tries the program on a software driver and measures nothing.
+
+**`stall`** prints one entry for each number of pages that it moved before every frame (0, 64, 512, 2,048, and 0 again): compare `frames_per_second` with the two entries for 0. When those two differ much, something else used the PC, and the run says
+nothing. `card_busy_share` is the share of the time that the card worked for the program, by the kernel's count, and `null` where the driver does not count. If both numbers fall as the pages rise, the card was idle more. That has two possible causes: the
+card waited for the binds, or the binds by themselves take longer than the frames that lie ahead (`--ahead` times `one_frame_ms`). `bind_alone_call_ms` and `bind_alone_done_ms` tell them apart: how long the same bind took with nothing on the card,
+until the call was back and until the bind was done (the middle of five). When `bind_alone_done_ms` is well below `one_frame_ms`, the binds by themselves do not explain the drop. `bind_call_ms_middle` and `bind_call_ms_99` are how long the call held the
+program between frames. With a queue of its own for binds the driver may do the work later, in a thread, and then the times of the call say little.
+
+**`verify`** checks a changed driver or kernel: after each round of moves, the first and the last word of every page have to lead to its own memory. **`verify --neighbors`** checks that pages which nobody moves stay reachable while pages next to them move,
+which a kernel can break when it lets such changes overtake work that runs. For both, `faults` has to be 0. Otherwise the exit code is 1, and `first_faults` names the round and the page, for most faults the memory, and for most faults of `--neighbors` the submission too.
+After a fault, look for page faults of amdgpu in `journalctl -k -b -n 200`. A card that is lost, or that does not finish within 30 seconds, is a fault as well, and so is any other error of the driver after the first round: `ended_by` says so, `rounds` is the round that it was in, and the faults found before it are kept.
+
+`--neighbors` counts only when binds and work overlapped. Two numbers say something about that, each for another queue (read in RADV of Mesa 26.3.3, not measured on a card):
+
+- `bind_calls_returned_while_the_card_wrote`: calls that came back before the write given just before them had finished. It means something with `--queue same` on RADV, which there hands the binds to the kernel inside the call. With `auto`,
+  RADV only puts the bind into the queue of a thread, so this number is near `bind_calls` whatever happens.
+- `binds_done_while_the_card_wrote_at_least`: binds that the driver called done, by their own fence, while that write still ran. It means something with `auto` on RADV, whose thread signals the fence after the binds. With `--queue same` it stays near 0,
+  because the fence there waits for the work before it. It is a lower bound: the program looks only right after the call and right before it waits anyway, so that looking does not hold up the test.
+
+A run in which the number for its queue is 0 shows nothing about overlapping. On Mesa's software driver the first number is 997 of 1,000 and the second is 0 ([output](../evidence/fixes/amdgpu-sparse-rebinds/vksparse/verifyneighbors.txt)), because that driver does binds in order with the work. Both numbers say what the
+driver did. They do not say when the kernel changed the page table.
+
+What it does not see: a wrong mapping of the middle of a page (both kinds of `verify` look only at words near the start and the end of a page). A result without faults is no proof: it says that this many rounds found none. The unit tests do not guard every part of the load either. A second review made faulty copies of the program, and five pass all tests: `verify` without the other work on the card,
+`--neighbors` with submissions that take no time, that compare no earlier words or whose compare results are dropped, and a last wait that leaves out the binds' fences. A `stall` whose binds are not chained to each other passes too. So a result on a card counts only together with
+the numbers above.
+
+How it ends: 0 without faults, 1 with faults (also when `--out` could not be written then), 2 when it could not run, when `--out` could not be written, or when a later try to find the right amount of work took more than 4 times what `--frame-ms` asked for (at most 100 ms, because the kernel resets a card whose work takes too long). A card that is lost during `stall` also gives 2, and the entries measured before it are not printed. Ctrl+C prints and
+writes what is there, marked `"interrupted": true`, and gives 130, or 1 when there were faults. When something hangs for good, the program's own alarm ends it with signal 14 (142 in a shell) and without output: for the default runs after 150 seconds
+(`stall`), 1,027 seconds (`verify`) and 458 seconds (`verify --neighbors`).

@@ -1,0 +1,21 @@
+$ VK_DRIVER_FILES=/usr/share/vulkan/icd.d/lvp_icd.json PYTHONPATH=bench python3 -m tgosbench.vksparse check --software
+{
+ "test": "check",
+ "setup": {
+  "card": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "kind": "software",
+  "driver_version": "25.2.8",
+  "kernel": "6.18.44-fc-v5796",
+  "queue_families": [
+   [
+    15,
+    1
+   ]
+  ],
+  "work_family": 0,
+  "bind_family": 0,
+  "page_bytes": 65536,
+  "pages": 2048
+ }
+}
+exit code: 0

@@ -1,0 +1,23 @@
+# tools/awaited-repairs.py on a made-up base of real compiled files: the shipped driver, and RADV without the repair.
+# 2026-12-30, in the cloud. The tool reads files and starts nothing of them. Nothing here ran on a Radeon card.
+# The kernel part: amdgpu.ko of Bazzite's kernel 7.3.9-ogc2.1 as shipped, from the kernel-core package in ghcr.io/ublue-os/akmods, tag ogc-45-7.3.9-ogc2.1.fc45.x86_64 (the file of
+#   ../nm-check.txt, the same SHA-256). No pinned base has this kernel yet.
+# The RADV part: libvulkan_radeon.so of Mesa 26.3.3 with the three patches of Bazzite's Mesa package and without the repair (../port/mesa/recipe.md, the base), built here, not stripped.
+# The drirc file: src/amd/vulkan/00-radv-defaults.conf of that source tree, not one that a package installed.
+# Commands, from the repository's root (B is a new folder; PACKAGES: the folder with the modules taken out of the kernel packages; MESA: the build folder of that Mesa; SOURCE: its source tree):
+#   mkdir -p B/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu B/usr/lib64 B/usr/share/drirc.d
+#   ln PACKAGES/ogc2.1.amdgpu.ko B/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko
+#   ln MESA/src/amd/vulkan/libvulkan_radeon.so B/usr/lib64/libvulkan_radeon.so
+#   cp SOURCE/src/amd/vulkan/00-radv-defaults.conf B/usr/share/drirc.d/
+#   python3 -I tools/awaited-repairs.py --root B; echo "exit status $?"
+
+kernel: 7.3.9-ogc2.1.fc45.x86_64, series 7.3 (the one folder in usr/lib/modules)
+
+amdgpu-sparse-binding (KI-782): games that rebind sparse Vulkan memory at a high rate (Forza Horizon 4, 5 and 6) stutter on Radeon cards
+  read usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/kernel/drivers/gpu/drm/amd/amdgpu/amdgpu.ko (51573122 bytes, SHA-256 116a84e49dc65774833f9a1634eb79c020bd62f4ace06681eed1c08c6bcad394): amdgpu_gem_va2_ioctl is not in it
+  listed usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64 (7 folders with 7 entries): no second file has the name amdgpu.ko, also not with .xz, .zst or .gz
+  read usr/lib64/libvulkan_radeon.so (130122688 bytes, SHA-256 f9628e946084487e00df3d510f23d159e76465e28f8272402f4de4a631a6e974): radv_vm_explicit_sync is not in it
+  read 1 drirc file in usr/share/drirc.d: 00-radv-defaults.conf
+  drirc: radv_vm_explicit_sync is on for 0 programs
+NOT THERE: amdgpu-sparse-binding (KI-782). No mark is in the base, and its kernel series 7.3 is not newer than 7.4, the newest series of mainline Linux whose source was read and found without the repair (2026-12-30). Nothing to do. The record: evidence/fixes/amdgpu-sparse-rebinds/README.md, section "When a base brings the repair".
+exit status 0

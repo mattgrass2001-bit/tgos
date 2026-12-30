@@ -1,0 +1,6 @@
+Compiler used here:        gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+Assembler/linker here:     GNU ld (GNU Binutils for Ubuntu) 2.42
+Compiler of the OGC build: gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)   (CONFIG_CC_VERSION_TEXT in the package's config)
+Rust of the OGC build:     rustc 1.100.0 (Fedora 1.100.0-1.fc45); no Rust compiler was used here
+make:                      GNU Make 4.3
+Build host kernel:         6.18.44-fc-v5796 (only the build host; nothing was booted or loaded)

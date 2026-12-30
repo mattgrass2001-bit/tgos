@@ -69,6 +69,7 @@ What turns FSR 4 on depends on the version of Proton that a game uses (Steam: Pr
 | Setting | Why it stays off |
 |---|---|
 | Another scheduler (`scx_lavd` and others), TuneD's profile for performance, `bpftune`, huge pages for everything, `irqbalance`, KDE's boost for the window in front, Steam's shader work in the background | Measure first ([D-053](decisions.md#d-053), [D-054](decisions.md#d-054)) |
+| The processor writes a Radeon card's page tables (the kernel parameter `amdgpu.vm_update_mode=3`), which players report against the stutter of games that rebind sparse memory | It acts on every game, one of the driver's maintainers calls this way one for testing, and a fault that can lose an update is open. Not measured by us. A person can set it on their own PC, and [KI-782](known-issues.md) says how to take it back ([D-625](decisions.md#d-625)) |
 | PCIe ports that never save power (`ujust manage-pcie-power`) | Measure first. It also keeps a laptop's second graphics card awake |
 | No power saving for Intel's network chips I225-V and I226-V (`ujust manage-intel-ethernet`) | The kernel's driver already avoids the state that made trouble. The switch would take that away |
 | The kernel's watchdog off (`ujust configure-watchdog`) | It restarts a PC that hangs, and says why |

@@ -1,0 +1,35 @@
+ 1/30 util - mesa:drirc xml validation         OK                0.01s
+ 2/30 util - mesa:xmlconfig                    OK                0.01s
+ 3/30 util - mesa:util_tests                   OK                1.87s
+ 4/30 util - mesa:process                      OK                0.00s
+ 5/30 util - mesa:process_with_overrides       OK                0.00s
+ 6/30 util - mesa:clear                        OK                0.00s
+ 7/30 util - mesa:clone_into                   OK                0.00s
+ 8/30 util - mesa:collision                    OK                0.00s
+ 9/30 util - mesa:delete_and_lookup            OK                0.00s
+10/30 util - mesa:delete_management            OK                0.00s
+11/30 util - mesa:destroy_callback             OK                0.00s
+12/30 util - mesa:insert_and_lookup            OK                0.00s
+13/30 util - mesa:insert_many                  OK                0.00s
+14/30 util - mesa:null_destroy                 OK                0.00s
+15/30 util - mesa:random_entry                 OK                0.00s
+16/30 util - mesa:remove_key                   OK                0.00s
+17/30 util - mesa:remove_null                  OK                0.00s
+18/30 util - mesa:replacement                  OK                0.00s
+19/30 util - mesa:vma_random                   OK                0.00s
+20/30 format - mesa:srgb                       OK                0.00s
+21/30 format - mesa:u_format_compatible_test   OK                0.00s
+22/30 format - mesa:u_format_test              OK                0.01s
+23/30 compiler+nir - mesa:nir_algebraic_parser OK                0.10s
+24/30 compiler+spirv - mesa:spirv_tests        OK                0.01s
+25/30 amd - mesa:ac_surface_modifier_test      OK                0.60s
+26/30 compiler+nir - mesa:nir_tests            OK                2.38s
+27/30 amd - mesa:ac_nir_tests                  OK                0.06s
+28/30 amd - mesa:ac_surface_meta_address_test  OK                1.78s
+29/30 amd - mesa:radv symbols check            OK                0.07s
+30/30 compiler+nir - mesa:radv_tests           OK                0.04s
+
+Ok:                30  
+Fail:              0   
+
+Full log written to WORK/b-port/meson-logs/testlog.txt

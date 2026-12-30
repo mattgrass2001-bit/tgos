@@ -1,0 +1,61 @@
+# 2026-12-30T02:44:14Z gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+# make -C WORK/linux-ogc O=WORK/obj-patched -j2 W=1 drivers/gpu/drm/amd/amdgpu/amdgpu_vm.o drivers/gpu/drm/amd/amdgpu/amdgpu_gem.o drivers/gpu/drm/amd/amdgpu/amdgpu_cs.o drivers/gpu/drm/amd/amdgpu/amdgpu_csa.o drivers/gpu/drm/amd/amdgpu/amdgpu_drv.o drivers/gpu/drm/amd/amdgpu/amdgpu_seq64.o drivers/gpu/drm/amd/amdgpu/amdgpu_amdkfd_gpuvm.o drivers/gpu/drm/amd/amdgpu/amdgpu_userq.o drivers/gpu/drm/amd/amdgpu/amdgpu_dma_buf.o drivers/gpu/drm/amd/amdgpu/amdgpu_vm_sdma.o drivers/gpu/drm/amd/amdgpu/amdgpu_vm_cpu.o drivers/gpu/drm/amd/amdgpu/amdgpu_vm_pt.o drivers/gpu/drm/amd/amdgpu/amdgpu_vm_tlb_fence.o drivers/gpu/drm/amd/amdgpu/amdgpu_kms.o drivers/gpu/drm/amd/amdgpu/amdgpu_ids.o drivers/gpu/drm/amd/amdgpu/amdgpu_object.o drivers/gpu/drm/amd/amdgpu/amdgpu_amdkfd.o drivers/gpu/drm/amd/amdgpu/amdgpu_ttm.o drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_svm.o drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_chardev.o drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_process.o
+make: Entering directory 'WORK/linux-ogc'
+make[1]: Entering directory 'WORK/obj-patched'
+  DESCEND objtool
+  DESCEND bpf/resolve_btfids
+  HDRINST usr/include/drm/amdgpu_drm.h
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_gem.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_vm.o
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c:896 function parameter 'ctx' not described in 'amdgpu_gem_va_update_vm'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c:896 Excess function parameter 'adev' description in 'amdgpu_gem_va_update_vm'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c:896 Excess function parameter 'vm' description in 'amdgpu_gem_va_update_vm'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c:896 function parameter 'ctx' not described in 'amdgpu_gem_va_update_vm'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c:896 Excess function parameter 'adev' description in 'amdgpu_gem_va_update_vm'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c:896 Excess function parameter 'vm' description in 'amdgpu_gem_va_update_vm'
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_cs.o
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1061 function parameter 'ctx' not described in 'amdgpu_vm_update_pdes'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1061 Excess function parameter 'adev' description in 'amdgpu_vm_update_pdes'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1061 Excess function parameter 'vm' description in 'amdgpu_vm_update_pdes'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 function parameter 'ctx' not described in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'adev' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'vm' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'immediate' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'unlocked' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'sync' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'fence' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1561 function parameter 'ctx' not described in 'amdgpu_vm_bo_update'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1561 Excess function parameter 'adev' description in 'amdgpu_vm_bo_update'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1061 function parameter 'ctx' not described in 'amdgpu_vm_update_pdes'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1061 Excess function parameter 'adev' description in 'amdgpu_vm_update_pdes'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1061 Excess function parameter 'vm' description in 'amdgpu_vm_update_pdes'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 function parameter 'ctx' not described in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'adev' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'vm' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'immediate' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'unlocked' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'sync' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1284 Excess function parameter 'fence' description in 'amdgpu_vm_update_range'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1561 function parameter 'ctx' not described in 'amdgpu_vm_bo_update'
+Warning: WORK/linux-ogc/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c:1561 Excess function parameter 'adev' description in 'amdgpu_vm_bo_update'
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_csa.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_drv.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_seq64.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_amdkfd_gpuvm.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_userq.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_dma_buf.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_vm_sdma.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_vm_cpu.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_vm_pt.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_vm_tlb_fence.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_kms.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_ids.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_object.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_amdkfd.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/amdgpu_ttm.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_svm.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_chardev.o
+  CC [M]  drivers/gpu/drm/amd/amdgpu/../amdkfd/kfd_process.o
+make[1]: Leaving directory 'WORK/obj-patched'
+make: Leaving directory 'WORK/linux-ogc'
+exit 0

@@ -1,0 +1,12 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+index 138fefbab..3633061d6 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+@@ -1513,7 +1513,6 @@ void amdgpu_vm_bo_finish_update(struct amdgpu_vm_update_ctx *ctx,
+ 	struct amdgpu_bo_va_mapping *mapping;
+ 	struct amdgpu_bo *bo = bo_va->base.bo;
+ 	struct amdgpu_vm *vm = ctx->vm;
+-	uint32_t current_domain;
+ 
+ 	/* If the BO is not in its preferred location add it back to
+ 	 * the evicted list so that it gets validated again on the

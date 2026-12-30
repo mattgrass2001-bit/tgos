@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Compare the Bazzite bases of an older version with those of this checkout's lab/bases.sh, desktop and NVIDIA, for everything TGOS depends on.
 #   OLD_BASES=FILE LOGS=FOLDER W=FOLDER lab/compare-bases/compare.sh [SECTION ...]     as root. FILE: `git show v0.1.8:lab/bases.sh`; the four images must be in podman's storage.
-#                                     SECTION = bootchain keys kernel kargs userspace bazzite buildtools flaws (default: all). Each writes LOGS/SECTION.txt (some also extra files there).
+#                                     SECTION = bootchain keys kernel kargs userspace bazzite buildtools flaws awaited (default: all). Each writes LOGS/SECTION.txt (some also extra files there).
 # lab/github/run.sh "compare-bases VERSION" runs it on one of GitHub's machines. First written for 0.1.8 (evidence/M4/0.1.8/base). Read-only for the images; nothing is started from
 # them except programs that print something, without a network.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 for c in podman python3 sha256sum objdump zstd modinfo sbverify openssl diff cmp file strings jq; do
   command -v "$c" >/dev/null || { echo "missing $c" >&2; exit 1; }
 done
-SECTIONS=("$@"); ((${#SECTIONS[@]})) || SECTIONS=(bootchain keys kernel kargs userspace bazzite buildtools flaws)
+SECTIONS=("$@"); ((${#SECTIONS[@]})) || SECTIONS=(bootchain keys kernel kargs userspace bazzite buildtools flaws awaited)
 WK="$REPO/data/wellknown-keys"
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -491,6 +491,15 @@ s_flaws() {  # the only section that needs the network: the kernel project's CVE
   echo "--- what the new base still has, and what came with it (\"not in\" the old version): <new-desktop>'s kernel $new"
   py "${tool[@]}" --base "${MNT[new-desktop]}" --other "$old" || echo "NOT COMPARED"
   [[ $(kver new-nvidia) == "$new" ]] || echo "THE NVIDIA BASE HAS ANOTHER KERNEL: $(kver new-nvidia)"
+}
+
+s_awaited() {  # exit status 1 of the tool is an answer for a person to read (ARRIVED, PARTLY, LOOK AGAIN), and 2 means that it could not find out; neither stops the comparison
+  local n
+  section "9. repairs that TGOS waits for a base to bring: are they in the new bases? (tools/awaited-repairs.py; docs/build-and-test.md, \"Changing the base\")"
+  for n in new-desktop new-nvidia; do
+    echo "--- <$n>"
+    run python3 -B -I "$REPO/tools/awaited-repairs.py" --root "${MNT[$n]}"
+  done
 }
 
 # ---------------------------------------------------------------------------------------------------------------------

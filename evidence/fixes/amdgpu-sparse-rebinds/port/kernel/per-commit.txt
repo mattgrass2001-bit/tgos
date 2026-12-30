@@ -1,0 +1,11 @@
+01 33b753771 exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Add and use vm_update_ctx struct
+02 8cdb614e6 exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Make amdgpu_vm_update_pdes take an update c
+03 8c65e462c exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Make VM maps pending per update context
+04 b56111114 exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Make removed/cleared mappings pending per u
+05 9483bab14 exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Track dirty bo_va structures in update ctx
+06 67784fca2 exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Batch VM update submissions per update cont
+07 2c7e2a80c exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Split up amdgpu_vm_bo_update
+08 be70aa1ca exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Add function to roll back a VM update ctx
+09 168fda9df exit 0 CC=1 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Move some VA op validation to a helper
+10 b31c33373 exit 0 CC=1 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Only reject conflicting mappings if they ar
+11 c97986c00 exit 0 CC=21 compiler-errors=0 [FOR-UPSTREAM] drm/amdgpu: Add new AMDGPU_GEM_VA2 ioctl

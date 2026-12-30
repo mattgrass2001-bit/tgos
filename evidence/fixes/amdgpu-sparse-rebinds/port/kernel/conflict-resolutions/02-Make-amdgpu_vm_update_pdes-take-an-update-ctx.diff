@@ -1,0 +1,56 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
+index 6142aadc9..34dbff54f 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_gem.c
+@@ -805,8 +805,10 @@ amdgpu_gem_va_update_vm(struct amdgpu_vm_update_ctx *ctx,
+ 
+ 	/* Always update PDEs after we touched the mappings. */
+ 	r = amdgpu_vm_update_pdes(ctx, false);
+-	if (r)
+-		goto error;
++
++error:
++	if (r && r != -ERESTARTSYS)
++		DRM_ERROR("Couldn't update BO_VA (%d)\n", r);
+ 
+ 	if ((operation == AMDGPU_VA_OP_MAP ||
+ 	     operation == AMDGPU_VA_OP_REPLACE) &&
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+index df7f6461d..04c9da4ae 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+@@ -1085,6 +1085,12 @@ int amdgpu_vm_update_pdes(struct amdgpu_vm_update_ctx *ctx, bool immediate)
+ 	params.vm = ctx->vm;
+ 	params.immediate = immediate;
+ 
++	amdgpu_vm_eviction_lock(ctx->vm);
++	if (ctx->vm->evicting) {
++		r = -EBUSY;
++		goto error;
++	}
++
+ 	r = ctx->vm->update_funcs->prepare(&params, NULL,
+ 					   AMDGPU_KERNEL_JOB_ID_VM_UPDATE_PDES);
+ 	if (r)
+@@ -1103,8 +1109,10 @@ int amdgpu_vm_update_pdes(struct amdgpu_vm_update_ctx *ctx, bool immediate)
+ 	if (r)
+ 		goto error;
+ 
+-	if (flush_tlb_needed)
+-		atomic64_inc(&ctx->vm->tlb_seq);
++	if (flush_tlb_needed) {
++		amdgpu_vm_tlb_flush(&params, chain, ctx->vm->last_update);
++		chain = NULL;
++	}
+ 
+ 	list_for_each_entry_safe(entry, tmp, &ctx->vm->kernel.needs_update,
+ 				 vm_status)
+@@ -1112,7 +1120,7 @@ int amdgpu_vm_update_pdes(struct amdgpu_vm_update_ctx *ctx, bool immediate)
+ 
+ error:
+ 	dma_fence_chain_free(chain);
+-	amdgpu_vm_eviction_unlock(vm);
++	amdgpu_vm_eviction_unlock(ctx->vm);
+ 
+ error_dev_exit:
+ 	drm_dev_exit(idx);

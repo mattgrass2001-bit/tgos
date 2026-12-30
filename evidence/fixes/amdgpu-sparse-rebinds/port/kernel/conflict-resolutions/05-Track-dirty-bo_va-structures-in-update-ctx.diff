@@ -1,0 +1,30 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_object.h b/drivers/gpu/drm/amd/amdgpu/amdgpu_object.h
+index 66ebf90b1..65bc051fc 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_object.h
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_object.h
+@@ -80,13 +80,6 @@ struct amdgpu_bo_va {
+ 	/* protected by bo being reserved */
+ 	unsigned			ref_count;
+ 
+-	/* For VM_ALWAYS_VALID buffers - eviction priority.
+-	 * Opaque value passed by userspace. May only be compared to
+-	 * other priority values from VM_ALWAYS_VALID buffers of the
+-	 * same VM. UINT32_MAX means unset.
+-	 */
+-	uint32_t			priority;
+-
+ 	struct list_head		update_link;
+ 
+ 	/* all other members protected by the VM PD being reserved */
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+index af3b04042..f549dfeaf 100644
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_vm.c
+@@ -2138,7 +2138,6 @@ struct amdgpu_bo_va *amdgpu_vm_bo_add(struct amdgpu_device *adev,
+ 
+ 	bo_va->ref_count = 1;
+ 	bo_va->last_pt_update = dma_fence_get_stub();
+-	bo_va->priority = U32_MAX;
+ 	INIT_LIST_HEAD(&bo_va->update_link);
+ 	INIT_LIST_HEAD(&bo_va->valids);
+ 	INIT_LIST_HEAD(&bo_va->invalids);
