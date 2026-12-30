@@ -1,0 +1,460 @@
+# 2026-12-30T02:52:44Z, lab runnervmdxvd2, podman version 4.9.3
+# <old-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:f4657136464032661431b24559223ad54e7a1f5181ab5c8718eae0a55259f94c
+# <new-desktop> = the root of: podman image mount ghcr.io/ublue-os/bazzite@sha256:1356d2a4d86880443bbce11f007f884801be51effe2218feaf55b9672ad98fd3
+# <old-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:04f56e1b3dea820a3d93a9c7f592b706a4f8ad8d0a41c1fab4888ab282c15746
+# <new-nvidia> = the root of: podman image mount ghcr.io/ublue-os/bazzite-nvidia-open@sha256:13e89167f9cac7169756527a992e74024b0833f77ea19aa787c693362d5bc662
+# lab/compare-bases/compare.sh keys
+
+=================== 2a. /etc/pki/akmods (and Bazzite's copy under usr/share/ublue-os/etc) in each base; the certificate; against TGOS's pinned copy
+$ openssl x509 -in data/wellknown-keys/universal-blue-ksign-20240711.pem -outform DER -out /var/tgos/compare/work/ub-pinned.der
+TGOS's pinned copy, as DER: sha256 4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1
+--- <old-desktop>
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 etc/pki/akmods/certs/akmods-ublue.der
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der
+$ openssl x509 -inform DER -in <old-desktop>/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -issuer -serial -dates -fingerprint -sha256
+subject=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+issuer=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notBefore=Jul 11 03:07:09 2024 GMT
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+$ cmp /var/tgos/compare/work/ub-pinned.der <old-desktop>/etc/pki/akmods/certs/akmods-ublue.der
+(exit status 0)
+--- <new-desktop>
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 etc/pki/akmods/certs/akmods-ublue.der
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der
+$ openssl x509 -inform DER -in <new-desktop>/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -issuer -serial -dates -fingerprint -sha256
+subject=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+issuer=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notBefore=Jul 11 03:07:09 2024 GMT
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+$ cmp /var/tgos/compare/work/ub-pinned.der <new-desktop>/etc/pki/akmods/certs/akmods-ublue.der
+(exit status 0)
+--- <old-nvidia>
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 etc/pki/akmods/certs/akmods-ublue.der
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der
+$ openssl x509 -inform DER -in <old-nvidia>/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -issuer -serial -dates -fingerprint -sha256
+subject=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+issuer=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notBefore=Jul 11 03:07:09 2024 GMT
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+$ cmp /var/tgos/compare/work/ub-pinned.der <old-nvidia>/etc/pki/akmods/certs/akmods-ublue.der
+(exit status 0)
+--- <new-nvidia>
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 etc/pki/akmods/certs/akmods-ublue.der
+  4e5c68474cb133fd8984d9599762cece9100c3e6cd8a9709aeaabd85dd9e70d1 1466 usr/share/ublue-os/etc/pki/akmods/certs/akmods-ublue.der
+$ openssl x509 -inform DER -in <new-nvidia>/etc/pki/akmods/certs/akmods-ublue.der -noout -subject -issuer -serial -dates -fingerprint -sha256
+subject=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+issuer=O = Universal Blue, OU = kernel signing, CN = ublue kernel, emailAddress = security@universal-blue.org
+serial=7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+notBefore=Jul 11 03:07:09 2024 GMT
+notAfter=Jun 17 03:07:09 2124 GMT
+sha256 Fingerprint=4E:5C:68:47:4C:B1:33:FD:89:84:D9:59:97:62:CE:CE:91:00:C3:E6:CD:8A:97:09:AE:AA:BD:85:DD:9E:70:D1
+(exit status 0)
+$ cmp /var/tgos/compare/work/ub-pinned.der <new-nvidia>/etc/pki/akmods/certs/akmods-ublue.der
+(exit status 0)
+
+=================== 2b. the kernel's own signature (what shim checks against the MOK): sbverify
+--- <old-desktop> kernel 7.3.9-ogc1.1.fc45.x86_64, vmlinuz sha256 6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605
+$ sbverify --list <old-desktop>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+signature 1
+image signature issuers:
+ - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+image signature certificates:
+ - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+   issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/universal-blue-ksign-20240711.pem <old-desktop>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+Signature verification OK
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/fedora-secure-boot-ca-20200709.pem <old-desktop>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/microsoft-uefi-ca-2011.pem <old-desktop>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+--- <new-desktop> kernel 7.3.9-ogc2.1.fc45.x86_64, vmlinuz sha256 81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b
+$ sbverify --list <new-desktop>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+signature 1
+image signature issuers:
+ - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+image signature certificates:
+ - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+   issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/universal-blue-ksign-20240711.pem <new-desktop>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+Signature verification OK
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/fedora-secure-boot-ca-20200709.pem <new-desktop>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/microsoft-uefi-ca-2011.pem <new-desktop>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+--- <old-nvidia> kernel 7.3.9-ogc1.1.fc45.x86_64, vmlinuz sha256 6b02d2ff62cacdea186251c09cdf1a93c8bf0247ad533f04b1a0695c67a5f605
+$ sbverify --list <old-nvidia>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+signature 1
+image signature issuers:
+ - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+image signature certificates:
+ - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+   issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/universal-blue-ksign-20240711.pem <old-nvidia>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+Signature verification OK
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/fedora-secure-boot-ca-20200709.pem <old-nvidia>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/microsoft-uefi-ca-2011.pem <old-nvidia>/usr/lib/modules/7.3.9-ogc1.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+--- <new-nvidia> kernel 7.3.9-ogc2.1.fc45.x86_64, vmlinuz sha256 81d22f1538841111f2c06a756e3d21aa799b66b3597302c0512b4be8357b191b
+$ sbverify --list <new-nvidia>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+signature 1
+image signature issuers:
+ - /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+image signature certificates:
+ - subject: /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+   issuer:  /O=Universal Blue/OU=kernel signing/CN=ublue kernel/emailAddress=security@universal-blue.org
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/universal-blue-ksign-20240711.pem <new-nvidia>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+Signature verification OK
+(exit status 0)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/fedora-secure-boot-ca-20200709.pem <new-nvidia>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+$ sbverify --cert /home/runner/work/tgos/tgos/data/wellknown-keys/microsoft-uefi-ca-2011.pem <new-nvidia>/usr/lib/modules/7.3.9-ogc2.1.fc45.x86_64/vmlinuz
+Signature verification failed
+(exit status 1)
+
+=================== 2c. the certificates built into each kernel (kcerts.py: system_certificate_list, and a scan of all of vmlinux)
+--- <old-desktop>
+$ file /var/tgos/compare/work/kernel/old-desktop/vmlinux
+/var/tgos/compare/work/kernel/old-desktop/vmlinux: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=1d77c5875c412ceb5c9a8bf9fd49e2ad7be37c42, stripped
+(exit status 0)
+$ python3 -B -I /home/runner/work/tgos/tgos/lab/compare-bases/kcerts.py /var/tgos/compare/work/kernel/old-desktop/vmlinux /var/tgos/compare/work/kernel/old-desktop/System.map
+vmlinux vmlinux: 81745656 bytes, sha256 af2e24f7da1ad2014e22f717df0599d5d3effd6b066e9c81c46467d92134a6bd
+  System.map system_certificate_list: 0xffffffff84b89818
+  System.map system_certificate_list_size: 0xffffffff84b8c588
+  System.map module_cert_size: 0xffffffff84b8c590
+  System.map system_extra_cert: 0xffffffff84b8b584
+  System.map system_extra_cert_used: 0xffffffff84b8c584
+  System.map revocation_certificate_list: absent
+  System.map revocation_certificate_list_size: absent
+  System.map blacklist_hashes: 0xffffffff84b8c598
+
+1. system_certificate_list: 7532 bytes at file offset 0x3d89818; 1 certificate(s), 0 byte(s) after them
+  [1] subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 5AA25C9B486786B6512079D8F0217423B1BB0FE4  valid 2026-12-16 .. 2126-11-22  key MLDSA87PublicKey 
+      subjectKeyIdentifier D5282446006AB80FF65033F0D29004ABA53064DB
+      sha256(DER) c44e5f7b31a0dd358979d7083b48a399d0cdb02f99b92b4ff30d7a6bc3dc4817
+      sha256(SPKI) e7fd972df0d36670030c41d812abd762747868f69bf865812c634ea29c6fe205  data/wellknown-keys: not listed
+
+2. every DER certificate in vmlinux (scan for 30 82 .. .. 30 82)
+  at 0x3d89818 (in system_certificate_list): subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 5AA25C9B486786B6512079D8F0217423B1BB0FE4  valid 2026-12-16 .. 2126-11-22  key MLDSA87PublicKey 
+      subjectKeyIdentifier D5282446006AB80FF65033F0D29004ABA53064DB
+      sha256(DER) c44e5f7b31a0dd358979d7083b48a399d0cdb02f99b92b4ff30d7a6bc3dc4817
+      sha256(SPKI) e7fd972df0d36670030c41d812abd762747868f69bf865812c634ea29c6fe205  data/wellknown-keys: not listed
+  1 distinct certificate(s); 0 outside system_certificate_list
+--- <new-desktop>
+$ file /var/tgos/compare/work/kernel/new-desktop/vmlinux
+/var/tgos/compare/work/kernel/new-desktop/vmlinux: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=49511d07511d48e5dc50599e1b0ef90ce85cc337, stripped
+(exit status 0)
+$ python3 -B -I /home/runner/work/tgos/tgos/lab/compare-bases/kcerts.py /var/tgos/compare/work/kernel/new-desktop/vmlinux /var/tgos/compare/work/kernel/new-desktop/System.map
+vmlinux vmlinux: 81745996 bytes, sha256 63d7cc50dc2d7459c42ad17ff3ea43e96d70d203b65016e4f2d4c04febb4a599
+  System.map system_certificate_list: 0xffffffff84b89878
+  System.map system_certificate_list_size: 0xffffffff84b8c5e8
+  System.map module_cert_size: 0xffffffff84b8c5f0
+  System.map system_extra_cert: 0xffffffff84b8b5e4
+  System.map system_extra_cert_used: 0xffffffff84b8c5e4
+  System.map revocation_certificate_list: absent
+  System.map revocation_certificate_list_size: absent
+  System.map blacklist_hashes: 0xffffffff84b8c5f8
+
+1. system_certificate_list: 7532 bytes at file offset 0x3d89878; 1 certificate(s), 0 byte(s) after them
+  [1] subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 4C5E99BF7B946D2BD173687AFB66466E1918D7AC  valid 2026-12-18 .. 2126-11-24  key MLDSA87PublicKey 
+      subjectKeyIdentifier 65B9A1A4B65DB9137BD94440C6ADFC81491AAC89
+      sha256(DER) 93a75898a8bf24575cf10ac93f2b93571a85b8e2788b380012286768c383f03d
+      sha256(SPKI) 169dbcca3a70decf743fcf236418f9f18d3d4f3a0bd8e2cf4387b0a8d13c21f2  data/wellknown-keys: not listed
+
+2. every DER certificate in vmlinux (scan for 30 82 .. .. 30 82)
+  at 0x3d89878 (in system_certificate_list): subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 4C5E99BF7B946D2BD173687AFB66466E1918D7AC  valid 2026-12-18 .. 2126-11-24  key MLDSA87PublicKey 
+      subjectKeyIdentifier 65B9A1A4B65DB9137BD94440C6ADFC81491AAC89
+      sha256(DER) 93a75898a8bf24575cf10ac93f2b93571a85b8e2788b380012286768c383f03d
+      sha256(SPKI) 169dbcca3a70decf743fcf236418f9f18d3d4f3a0bd8e2cf4387b0a8d13c21f2  data/wellknown-keys: not listed
+  1 distinct certificate(s); 0 outside system_certificate_list
+--- <old-nvidia>
+$ file /var/tgos/compare/work/kernel/old-nvidia/vmlinux
+/var/tgos/compare/work/kernel/old-nvidia/vmlinux: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=1d77c5875c412ceb5c9a8bf9fd49e2ad7be37c42, stripped
+(exit status 0)
+$ python3 -B -I /home/runner/work/tgos/tgos/lab/compare-bases/kcerts.py /var/tgos/compare/work/kernel/old-nvidia/vmlinux /var/tgos/compare/work/kernel/old-nvidia/System.map
+vmlinux vmlinux: 81745656 bytes, sha256 af2e24f7da1ad2014e22f717df0599d5d3effd6b066e9c81c46467d92134a6bd
+  System.map system_certificate_list: 0xffffffff84b89818
+  System.map system_certificate_list_size: 0xffffffff84b8c588
+  System.map module_cert_size: 0xffffffff84b8c590
+  System.map system_extra_cert: 0xffffffff84b8b584
+  System.map system_extra_cert_used: 0xffffffff84b8c584
+  System.map revocation_certificate_list: absent
+  System.map revocation_certificate_list_size: absent
+  System.map blacklist_hashes: 0xffffffff84b8c598
+
+1. system_certificate_list: 7532 bytes at file offset 0x3d89818; 1 certificate(s), 0 byte(s) after them
+  [1] subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 5AA25C9B486786B6512079D8F0217423B1BB0FE4  valid 2026-12-16 .. 2126-11-22  key MLDSA87PublicKey 
+      subjectKeyIdentifier D5282446006AB80FF65033F0D29004ABA53064DB
+      sha256(DER) c44e5f7b31a0dd358979d7083b48a399d0cdb02f99b92b4ff30d7a6bc3dc4817
+      sha256(SPKI) e7fd972df0d36670030c41d812abd762747868f69bf865812c634ea29c6fe205  data/wellknown-keys: not listed
+
+2. every DER certificate in vmlinux (scan for 30 82 .. .. 30 82)
+  at 0x3d89818 (in system_certificate_list): subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 5AA25C9B486786B6512079D8F0217423B1BB0FE4  valid 2026-12-16 .. 2126-11-22  key MLDSA87PublicKey 
+      subjectKeyIdentifier D5282446006AB80FF65033F0D29004ABA53064DB
+      sha256(DER) c44e5f7b31a0dd358979d7083b48a399d0cdb02f99b92b4ff30d7a6bc3dc4817
+      sha256(SPKI) e7fd972df0d36670030c41d812abd762747868f69bf865812c634ea29c6fe205  data/wellknown-keys: not listed
+  1 distinct certificate(s); 0 outside system_certificate_list
+--- <new-nvidia>
+$ file /var/tgos/compare/work/kernel/new-nvidia/vmlinux
+/var/tgos/compare/work/kernel/new-nvidia/vmlinux: ELF 64-bit LSB executable, x86-64, version 1 (SYSV), statically linked, BuildID[sha1]=49511d07511d48e5dc50599e1b0ef90ce85cc337, stripped
+(exit status 0)
+$ python3 -B -I /home/runner/work/tgos/tgos/lab/compare-bases/kcerts.py /var/tgos/compare/work/kernel/new-nvidia/vmlinux /var/tgos/compare/work/kernel/new-nvidia/System.map
+vmlinux vmlinux: 81745996 bytes, sha256 63d7cc50dc2d7459c42ad17ff3ea43e96d70d203b65016e4f2d4c04febb4a599
+  System.map system_certificate_list: 0xffffffff84b89878
+  System.map system_certificate_list_size: 0xffffffff84b8c5e8
+  System.map module_cert_size: 0xffffffff84b8c5f0
+  System.map system_extra_cert: 0xffffffff84b8b5e4
+  System.map system_extra_cert_used: 0xffffffff84b8c5e4
+  System.map revocation_certificate_list: absent
+  System.map revocation_certificate_list_size: absent
+  System.map blacklist_hashes: 0xffffffff84b8c5f8
+
+1. system_certificate_list: 7532 bytes at file offset 0x3d89878; 1 certificate(s), 0 byte(s) after them
+  [1] subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 4C5E99BF7B946D2BD173687AFB66466E1918D7AC  valid 2026-12-18 .. 2126-11-24  key MLDSA87PublicKey 
+      subjectKeyIdentifier 65B9A1A4B65DB9137BD94440C6ADFC81491AAC89
+      sha256(DER) 93a75898a8bf24575cf10ac93f2b93571a85b8e2788b380012286768c383f03d
+      sha256(SPKI) 169dbcca3a70decf743fcf236418f9f18d3d4f3a0bd8e2cf4387b0a8d13c21f2  data/wellknown-keys: not listed
+
+2. every DER certificate in vmlinux (scan for 30 82 .. .. 30 82)
+  at 0x3d89878 (in system_certificate_list): subject CN=Build time autogenerated kernel key
+      issuer CN=Build time autogenerated kernel key
+      serial 4C5E99BF7B946D2BD173687AFB66466E1918D7AC  valid 2026-12-18 .. 2126-11-24  key MLDSA87PublicKey 
+      subjectKeyIdentifier 65B9A1A4B65DB9137BD94440C6ADFC81491AAC89
+      sha256(DER) 93a75898a8bf24575cf10ac93f2b93571a85b8e2788b380012286768c383f03d
+      sha256(SPKI) 169dbcca3a70decf743fcf236418f9f18d3d4f3a0bd8e2cf4387b0a8d13c21f2  data/wellknown-keys: not listed
+  1 distinct certificate(s); 0 outside system_certificate_list
+
+=================== 2d. who signed the modules: modinfo -F signer and -F sig_key of every module file (census in modules-NAME.txt)
+--- <old-desktop>: 5134 module files; count | signer | sig_key
+     5101 Build time autogenerated kernel key|5AA25C9B486786B6512079D8F0217423B1BB0FE4
+       33 ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  not signed by the build key (every module whose signer is not 'Build time autogenerated kernel key'):
+    extra/ayaneo-platform/ayaneo-platform.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/evdi/evdi.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/gcadapter_oc/gcadapter_oc.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-hori/hid-hori.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tmff-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/usb-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/kvmfr/kvmfr.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/logitech-trueforce/hid-logitech-dd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nct6687d/nct6687.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/new-lg4ff/hid-logitech-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razeraccessory.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkbd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkraken.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razermouse.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/ryzen_smu/ryzen_smu.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/sc0710/sc0710.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-driver/system76.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-thelio-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/t150-driver/hid-t150.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/v4l2loopback/v4l2loopback.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/vhba/vhba.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/wl/wl.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_dongle.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_chatpad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_gamepad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_headset.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_glam.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_strat.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_pdp_jaguar.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/zenergy/zenergy.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+--- <new-desktop>: 5134 module files; count | signer | sig_key
+     5101 Build time autogenerated kernel key|4C5E99BF7B946D2BD173687AFB66466E1918D7AC
+       33 ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  not signed by the build key (every module whose signer is not 'Build time autogenerated kernel key'):
+    extra/ayaneo-platform/ayaneo-platform.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/evdi/evdi.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/gcadapter_oc/gcadapter_oc.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-hori/hid-hori.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tmff-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/usb-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/kvmfr/kvmfr.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/logitech-trueforce/hid-logitech-dd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nct6687d/nct6687.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/new-lg4ff/hid-logitech-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razeraccessory.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkbd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkraken.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razermouse.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/ryzen_smu/ryzen_smu.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/sc0710/sc0710.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-driver/system76.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-thelio-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/t150-driver/hid-t150.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/v4l2loopback/v4l2loopback.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/vhba/vhba.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/wl/wl.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_dongle.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_chatpad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_gamepad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_headset.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_glam.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_strat.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_pdp_jaguar.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/zenergy/zenergy.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+--- <old-nvidia>: 5139 module files; count | signer | sig_key
+     5101 Build time autogenerated kernel key|5AA25C9B486786B6512079D8F0217423B1BB0FE4
+       38 ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  not signed by the build key (every module whose signer is not 'Build time autogenerated kernel key'):
+    extra/ayaneo-platform/ayaneo-platform.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/evdi/evdi.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/gcadapter_oc/gcadapter_oc.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-hori/hid-hori.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tmff-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/usb-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/kvmfr/kvmfr.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/logitech-trueforce/hid-logitech-dd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nct6687d/nct6687.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/new-lg4ff/hid-logitech-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-drm.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-modeset.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-peermem.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-uvm.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razeraccessory.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkbd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkraken.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razermouse.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/ryzen_smu/ryzen_smu.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/sc0710/sc0710.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-driver/system76.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-thelio-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/t150-driver/hid-t150.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/v4l2loopback/v4l2loopback.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/vhba/vhba.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/wl/wl.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_dongle.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_chatpad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_gamepad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_headset.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_glam.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_strat.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_pdp_jaguar.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/zenergy/zenergy.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+--- <new-nvidia>: 5139 module files; count | signer | sig_key
+     5101 Build time autogenerated kernel key|4C5E99BF7B946D2BD173687AFB66466E1918D7AC
+       38 ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+  not signed by the build key (every module whose signer is not 'Build time autogenerated kernel key'):
+    extra/ayaneo-platform/ayaneo-platform.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/evdi/evdi.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/gcadapter_oc/gcadapter_oc.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-hori/hid-hori.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tmff-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/hid-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/hid-tmff2/usb-tminit-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/kvmfr/kvmfr.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/logitech-trueforce/hid-logitech-dd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nct6687d/nct6687.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/new-lg4ff/hid-logitech-new.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-drm.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-modeset.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-peermem.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia-uvm.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/nvidia/nvidia.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razeraccessory.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkbd.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razerkraken.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/openrazer/razermouse.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/ryzen_smu/ryzen_smu.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/sc0710/sc0710.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-driver/system76.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/system76-io/system76-thelio-io.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/t150-driver/hid-t150.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/v4l2loopback/v4l2loopback.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/vhba/vhba.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/wl/wl.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_dongle.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_chatpad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_gamepad.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_headset.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_glam.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_madcatz_strat.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/xone/xone_gip_pdp_jaguar.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+    extra/zenergy/zenergy.ko.xz|ublue kernel|7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7
+--- module files, <old-desktop> -> <new-desktop> (paths without the .ko suffix kind): only in <old-desktop> | only in <new-desktop>
+--- hardware ids that a module of <old-desktop> takes and none of <new-desktop> does (modules.alias; a driver may be gone, as hid-fanatecff in 45.20261221, KI-277):
+--- module files, <old-nvidia> -> <new-nvidia> (paths without the .ko suffix kind): only in <old-nvidia> | only in <new-nvidia>
+--- hardware ids that a module of <old-nvidia> takes and none of <new-nvidia> does (modules.alias; a driver may be gone, as hid-fanatecff in 45.20261221, KI-277):
+
+=================== 2e. the NVIDIA modules of the NVIDIA bases (lab/release_judge.py wants nvidia, nvidia_drm, nvidia_modeset, nvidia_peermem, nvidia_uvm, signer 'ublue kernel')
+--- <old-nvidia>
+  extra/nvidia/nvidia-drm.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc1.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia-modeset.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc1.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia-peermem.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual BSD/GPL | vermagic 7.3.9-ogc1.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia-uvm.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc1.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc1.1.fc45.x86_64 SMP preempt mod_unload 
+  kernel/drivers/platform/x86/nvidia-wmi-ec-backlight.ko | version  | signer Build time autogenerated kernel key | sig_key 5AA25C9B486786B6512079D8F0217423B1BB0FE4 | sig_hashalgo sha512 | license GPL | vermagic 7.3.9-ogc1.1.fc45.x86_64 SMP preempt mod_unload 
+  (6 nvidia*.ko* files; also: kernel/drivers/gpu/drm/nouveau/nouveau.ko )
+--- <new-nvidia>
+  extra/nvidia/nvidia-drm.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc2.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia-modeset.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc2.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia-peermem.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual BSD/GPL | vermagic 7.3.9-ogc2.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia-uvm.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc2.1.fc45.x86_64 SMP preempt mod_unload 
+  extra/nvidia/nvidia.ko.xz | version 620.85.02 | signer ublue kernel | sig_key 7DF87AF5DEE738D9FAC2F8A38219374BE0A180A7 | sig_hashalgo sha256 | license Dual MIT/GPL | vermagic 7.3.9-ogc2.1.fc45.x86_64 SMP preempt mod_unload 
+  kernel/drivers/platform/x86/nvidia-wmi-ec-backlight.ko | version  | signer Build time autogenerated kernel key | sig_key 4C5E99BF7B946D2BD173687AFB66466E1918D7AC | sig_hashalgo sha512 | license GPL | vermagic 7.3.9-ogc2.1.fc45.x86_64 SMP preempt mod_unload 
+  (6 nvidia*.ko* files; also: kernel/drivers/gpu/drm/nouveau/nouveau.ko )
+--- <old-desktop>
+  kernel/drivers/platform/x86/nvidia-wmi-ec-backlight.ko | version  | signer Build time autogenerated kernel key | sig_key 5AA25C9B486786B6512079D8F0217423B1BB0FE4 | sig_hashalgo sha512 | license GPL | vermagic 7.3.9-ogc1.1.fc45.x86_64 SMP preempt mod_unload 
+  (1 nvidia*.ko* files; also: kernel/drivers/gpu/drm/nouveau/nouveau.ko )
+--- <new-desktop>
+  kernel/drivers/platform/x86/nvidia-wmi-ec-backlight.ko | version  | signer Build time autogenerated kernel key | sig_key 4C5E99BF7B946D2BD173687AFB66466E1918D7AC | sig_hashalgo sha512 | license GPL | vermagic 7.3.9-ogc2.1.fc45.x86_64 SMP preempt mod_unload 
+  (1 nvidia*.ko* files; also: kernel/drivers/gpu/drm/nouveau/nouveau.ko )
+
+=================== 2f. the kernel and module signers against data/wellknown-keys (tgos.policy.wellknown.WellKnownKeys)
+$ python3 -B -I - \<old-desktop\>/etc/pki/akmods/certs/akmods-ublue.der
+  spki d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 -> universal-blue-ksign-20240711 roles mok,kernel-signer,module-signer epic_listed True
+$ python3 -B -I - \<new-desktop\>/etc/pki/akmods/certs/akmods-ublue.der
+  spki d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 -> universal-blue-ksign-20240711 roles mok,kernel-signer,module-signer epic_listed True
+$ python3 -B -I - \<old-nvidia\>/etc/pki/akmods/certs/akmods-ublue.der
+  spki d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 -> universal-blue-ksign-20240711 roles mok,kernel-signer,module-signer epic_listed True
+$ python3 -B -I - \<new-nvidia\>/etc/pki/akmods/certs/akmods-ublue.der
+  spki d4a2d02f646009ad6e2ea837db17c54f7d5923146922752380896122314459f9 -> universal-blue-ksign-20240711 roles mok,kernel-signer,module-signer epic_listed True

@@ -25,6 +25,7 @@ The desktop edition has a later build of the same day, testing-45.20261229.1. It
 | `changed-settings.diff` | The differences in twenty files that are settings or scripts |
 | `build-on-the-base.txt` | What the steps of the image build printed on the unpacked desktop base ([below](#the-steps-of-the-image-build)) |
 | `inside.sh` | How they were run: an overlay over the unpacked base as the root, without a network |
+| `compare-bases/` | What the lab's comparison of the bases said on one of GitHub's machines ([below](#the-labs-comparison)): the twelve files of its sections, as the job wrote them. Its lists of every module and package of the four bases are left out (3 MB; `packages-*.txt` here has the differences). The job's own archive of all of it has the SHA-256 `686ca2ae2f6bfe180a0bdfc82c0f61046a1626c3073fcfa044286e2bc98a8078` and stands in the job's log |
 
 ## What changed, and what it means
 
@@ -57,6 +58,22 @@ The three `RUN` steps of `image/Containerfile` ran one after the other on the un
 - `bootc container lint`: 14 checks passed, 1 skipped.
 
 What this run is not: podman's build, NVIDIA's edition, or an image. `tools/unpack-base.py` does not keep set-user-ID bits, file capabilities and some links; they were put back from the package database and the layers before the run, and the sizes and the digest of the initramfs are not those of GitHub's build.
+
+## The lab's comparison
+
+The line `bases compare-bases 0.1.10` ran `lab/compare-bases/compare.sh` on one of GitHub's machines on 2026-12-30, after the change was on `dev` (run 52665169905): the two bases of 0.1.10 against the two of this change, mounted from the registry by their digests.
+What it names, by the list of [Changing the base](../../../docs/build-and-test.md#changing-the-base):
+
+- **No driver went:** no "only old" and no "hardware ids gone". Of 92,724 functions of the kernel 2 are only in the old one and 20 only in the new one; none of them has a name that TGOS watches, and the functions for the IOMMU, Yama and lockdown are the same machine code.
+- **The kernel's signature:** `sbverify` says "Signature verification OK" for both editions' kernel with Universal Blue's certificate from `data/wellknown-keys`, and "failed" with Fedora's and Microsoft's, as for the old kernel. The modules' signer is the same key.
+- **The boot loader's record:** "RECORD IS BEHIND" stands for the two old bases only. The new ones name GRUB 2.12-84 themselves.
+- **The lines that `tgos why` reads:** 59 of 59 texts are in the new kernel.
+- **TGOS's rules for the kernel's command line** give no finding on the words that the new bases bring.
+- **Published flaws:** Linux 7.3.9 has 786 by the kernel project's records of 2026-12-29, for the old build as for the new one.
+
+The job ended with an error, and that was a fault of the comparison and not of the base: "STOPS THE BUILD: 1 of these results", for the bases of 0.1.10 as well as for the new ones. The comparison ran the build's check for programs that take a protected kernel parameter away
+on Bazzite's hardware setup as the base ships it, while the build rewrites one line of it first (`image/build/build.sh`, step 6f, [D-243](../../../docs/decisions.md#d-243)). `lab/compare-bases/bazzite_sim.py` now runs that step from `build.sh` itself before it judges
+(`tests/test_compare_bases_sim.py`; tried on this base's own file: one finding before the step, none after). The build's own check passed on this base on GitHub.
 
 ## The way back
 
