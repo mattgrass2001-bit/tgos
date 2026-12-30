@@ -1,0 +1,22 @@
+== recording 1
+pictures on the screen: 1447, middle 31.7 ms, late 106
+pictures the game finished: middle 31.6 ms, more than 1.5 times that: 1
+KWin's drawings: 2889, from asked for to done: middle 26.5 ms, longest 34.0 ms
+second:pictures/late/KWin's drawings
+0:33/3/68  1:34/1/68  2:34/5/68  3:33/5/66  4:32/4/64  5:35/5/70  6:35/4/68  7:34/6/68  8:35/3/70  9:34/6/70  10:30/2/60  11:27/1/54  12:32/4/64  13:33/1/66  14:32/3/62  15:33/5/66  16:27/7/56  17:27/3/54  18:30/3/60  19:30/1/60  20:30/0/60  21:31/1/62  22:31/0/62  23:31/0/62  24:30/0/60  25:30/0/60  26:31/0/62  27:30/0/60  28:31/4/60  29:31/1/62  30:42/2/79  31:31/3/62  32:33/2/66  33:31/1/62  34:36/0/74  35:34/3/68  36:34/0/68  37:33/1/66  38:33/3/66  39:35/1/70  40:33/2/66  41:32/0/62  42:31/2/64  43:31/5/62  44:32/3/64
+KWin draws: 45 seconds, 1447 pictures, 106 late
+== recording 2
+pictures on the screen: 983, middle 33.0 ms, late 47
+pictures the game finished: middle 32.9 ms, more than 1.5 times that: 2
+KWin's drawings: 1966, from asked for to done: middle 30.0 ms, longest 33.9 ms
+second:pictures/late/KWin's drawings
+0:34/4/70  1:34/3/68  2:35/6/70  3:33/6/64  4:28/1/58  5:28/3/56  6:34/2/68  7:31/3/62  8:32/0/64  9:31/5/60  10:27/5/56  11:30/6/58  12:28/1/58  13:30/1/60  14:30/1/60  15:31/0/62  16:31/0/62  17:30/0/60  18:30/0/60  19:31/0/62  20:30/0/60  21:31/0/60  22:30/0/62  23:30/0/60  24:31/0/62  25:30/0/60  26:31/0/62  27:30/0/60  28:31/0/60  29:30/0/62  30:30/0/60  31:31/0/62
+KWin draws: 32 seconds, 983 pictures, 47 late
+== recording 3
+pictures on the screen: 1512, middle 29.4 ms, late 22
+pictures the game finished: middle 29.4 ms, more than 1.5 times that: 1
+KWin's drawings: 442, from asked for to done: middle 25.7 ms, longest 29.3 ms
+second:pictures/late/KWin's drawings
+0:34/0/70  1:34/2/68  2:34/3/68  3:34/6/66  4:33/5/68  5:34/6/68  6:36/0/34  7:32/0/0  8:32/0/0  9:31/0/0  10:31/0/0  11:32/0/0  12:31/0/0  13:33/0/0  14:35/0/0  15:34/0/0  16:34/0/0  17:33/0/0  18:32/0/0  19:33/0/0  20:35/0/0  21:36/0/0  22:36/0/0  23:35/0/0  24:35/0/0  25:34/0/0  26:33/0/0  27:31/0/0  28:30/0/0  29:30/0/0  30:32/0/0  31:32/0/0  32:32/0/0  33:34/0/0  34:35/0/0  35:34/0/0  36:35/0/0  37:36/0/0  38:35/0/0  39:36/0/0  40:36/0/0  41:35/0/0  42:35/0/0  43:35/0/0  44:33/0/0
+KWin draws: 7 seconds, 239 pictures, 22 late
+KWin does not draw: 38 seconds, 1273 pictures, 0 late
